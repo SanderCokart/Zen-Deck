@@ -12,6 +12,7 @@ export const BACKED_UP_STORAGE_KEYS = [
   "mcpBridgeToken",
   "complexitySetupDone",
   "tagDefinitions",
+  "customTodos",
 ] as const;
 
 const BACKUP_VERSION = 1;

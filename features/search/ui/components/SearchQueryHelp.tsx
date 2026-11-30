@@ -7,9 +7,12 @@ import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 export function SearchQueryHelp({
   todos = true,
   forge = true,
+  tags = false,
 }: {
   todos?: boolean;
   forge?: boolean;
+  /** `tag:` filters, shown while the Tags feature is on. */
+  tags?: boolean;
 }) {
   const hints = [
     ...(todos
@@ -23,6 +26,16 @@ export function SearchQueryHelp({
             meaning: "MRs and PRs",
             example: "!feature",
             result: `PR's / MR's containing "feature"`,
+          },
+        ]
+      : []),
+    ...(tags
+      ? [
+          {
+            key: "tag:",
+            meaning: "Tagged",
+            example: "tag:bug,ui",
+            result: 'Tagged "bug" and "ui"',
           },
         ]
       : []),

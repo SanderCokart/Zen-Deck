@@ -16,6 +16,7 @@ import type { ForgeKindCounts, ForgeKindFilter } from "@/features/forge/model/fo
 import { forgeRowParts, type ForgeRowTag } from "@/features/forge/model/forge-label";
 import { PrefixHint } from "@/features/search/ui/components/PrefixHint";
 import { TabActions } from "@/features/search/ui/components/TabActions";
+import { TagChips } from "@/features/tags/ui/TagButton";
 import type { DisplaySettings } from "@/features/settings/model/display-settings";
 import { tabActionFlags } from "@/features/settings/model/complexity";
 import { formatForgeEntryDate, formatShortAge } from "@/features/search/ui/lib/format";
@@ -216,7 +217,10 @@ export function ForgeIssueNavigator({
                 {isTodo && <Led on class="zs-todo-dot" />}
               </button>
             </div>
+            {/* The tags get a line of their own under the whole row. */}
+            <TagChips tab={entry.tab} class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]" />
             <TabActions
+              tags
               tab={entry.tab}
               timer={timer}
               timerOpen={timerOpen}

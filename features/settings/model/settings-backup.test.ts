@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  BACKED_UP_STORAGE_KEYS,
   parseSettingsBackup,
   serializeSettingsBackup,
   settingsToRestore,
 } from "@/features/settings/model/settings-backup";
+import { CUSTOM_TODOS_STORAGE_KEY } from "@/features/todos/model/custom-todo";
 
 describe("settings backup", () => {
   it("round-trips the settings keys and drops everything else", () => {
@@ -41,5 +43,9 @@ describe("settings backup", () => {
 
   it("has nothing to restore from an empty backup", () => {
     expect(settingsToRestore({}, {})).toBeUndefined();
+  });
+
+  it("backs up the custom todos", () => {
+    expect(BACKED_UP_STORAGE_KEYS).toContain(CUSTOM_TODOS_STORAGE_KEY);
   });
 });

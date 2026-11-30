@@ -35,7 +35,13 @@ import {
 import type { DisplaySettings } from "@/features/settings/model/display-settings";
 import type { SearchLayout } from "@/features/search/ui/types";
 import { applyTodoOrder, collectTodoTabs } from "@/features/todos/model/todo";
-import type { SpaceInfo, TabInfo, TabTodo } from "@/shared/types";
+import {
+  parseTagQuery,
+  resolveTagFilter,
+  tabMatchesTagFilter,
+} from "@/features/tags/model/tag-query";
+import type { TagDefinition } from "@/features/tags/model/tags";
+import { tabBrowserId, type SpaceInfo, type TabInfo, type TabTodo } from "@/shared/types";
 
 export interface UseSearchResultsOptions {
   tabs: TabInfo[];
@@ -54,6 +60,9 @@ export interface UseSearchResultsOptions {
   forgeCollapsed?: ForgeCollapsedSet;
   /** Collapsed tab folders, by `tabFolderKey`; ignored while a query is active. */
   tabFolderCollapsed?: ReadonlySet<string>;
+  /** Tag definitions and per-tab tag IDs, for `tag:` terms. Without them `tag:` filters nothing out. */
+  tags?: readonly TagDefinition[];
+  tabTags?: ReadonlyMap<number, readonly string[]>;
 }
 
 /**
@@ -62,6 +71,9 @@ export interface UseSearchResultsOptions {
  */
 /** A stable empty set, so an absent prop does not rebuild every memo. */
 const NO_COLLAPSED_FOLDERS: ReadonlySet<string> = new Set();
+const NO_TAGS: readonly TagDefinition[] = [];
+const NO_TAG_QUERY = { rest: "", names: [] as string[] };
+const NO_TAB_TAGS: ReadonlyMap<number, readonly string[]> = new Map();
 
 export function useSearchResults({
   tabs,
@@ -70,13 +82,38 @@ export function useSearchResults({
   todos,
   displaySettings,
   layout,
-  query,
+  query: rawQuery,
   forgeSortMode,
   forgeKindFilter = "all",
   forgeCollapsed,
   tabFolderCollapsed,
   todoOrder = [],
+  tags,
+  tabTags = NO_TAB_TAGS,
 }: UseSearchResultsOptions) {
+  // `tag:` terms come out of the query first; the rest searches as usual, and
+  // the tags narrow the tab list and the issue navigator (not the todo column).
+  // Without tags (the feature is off) `tag:` is ordinary text.
+  const tagQuery = useMemo(
+    () => (tags === undefined ? NO_TAG_QUERY : parseTagQuery(rawQuery)),
+    [rawQuery, tags],
+  );
+  // A bare `tag:` still being typed is not searched for as text.
+  const query = tags !== undefined && /(^|\s)tag:/i.test(rawQuery) ? tagQuery.rest : rawQuery;
+  const tagFilter = useMemo(
+    () => resolveTagFilter(tags ?? NO_TAGS, tagQuery.names),
+    [tagQuery.names, tags],
+  );
+  const passesTagFilter = useMemo(
+    () =>
+      tagFilter === null
+        ? undefined
+        : (tab: TabInfo) => {
+            const tabId = tabBrowserId(tab);
+            return tabId !== undefined && tabMatchesTagFilter(tabTags.get(tabId), tagFilter);
+          },
+    [tabTags, tagFilter],
+  );
   // Essential tabs carry an extension-local name rather than a Zen label.
   const labeledTabs = useMemo(
     () =>
@@ -91,22 +128,25 @@ export function useSearchResults({
   // reuse it instead of re-parsing each tab's URL one array at a time.
   const allForgeEntries = useMemo(() => buildForgeIssueEntries(labeledTabs), [labeledTabs]);
 
-  const forgeIssueEntries = useMemo(
-    () => (displaySettings.detectForgeIssues ? allForgeEntries : []),
-    [allForgeEntries, displaySettings.detectForgeIssues],
-  );
+  const forgeIssueEntries = useMemo(() => {
+    if (!displaySettings.detectForgeIssues) return [];
+    return passesTagFilter
+      ? allForgeEntries.filter((entry) => passesTagFilter(entry.tab))
+      : allForgeEntries;
+  }, [allForgeEntries, displaySettings.detectForgeIssues, passesTagFilter]);
 
   const visibleTabs = useMemo(() => {
+    const taggedTabs = passesTagFilter ? labeledTabs.filter(passesTagFilter) : labeledTabs;
     if (layout !== "overlay" || !displaySettings.forgeTree) {
-      return labeledTabs;
+      return taggedTabs;
     }
     const hiddenTabs = new Set(
       allForgeEntries
         .filter((entry) => hidesForgeEntryInOverlay(entry, displaySettings))
         .map((entry) => entry.tab),
     );
-    return hiddenTabs.size === 0 ? labeledTabs : labeledTabs.filter((tab) => !hiddenTabs.has(tab));
-  }, [allForgeEntries, displaySettings, labeledTabs, layout]);
+    return hiddenTabs.size === 0 ? taggedTabs : taggedTabs.filter((tab) => !hiddenTabs.has(tab));
+  }, [allForgeEntries, displaySettings, labeledTabs, layout, passesTagFilter]);
 
   // "@" sends the keyboard to the todo column; the rest of the query still
   // filters the tab list and the issue navigator, as "!" and "#" do.
@@ -292,6 +332,8 @@ export function useSearchResults({
   );
 
   return {
+    /** The `tag:` names in the query; empty when it has none. */
+    tagNames: tagQuery.names,
     labeledTabs,
     forgeIssueEntries,
     visibleTabs,

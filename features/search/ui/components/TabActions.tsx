@@ -2,6 +2,8 @@ import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { StatusButton } from "@/features/status/ui/StatusButton";
+import { TagButton } from "@/features/tags/ui/TagButton";
+import { useTagContext } from "@/features/tags/ui/TagContext";
 import { TodoIcon } from "@/features/todos/ui/TodoIcon";
 import { copyText } from "@/shared/ui/lib/copy-text";
 import { miniKeyClass } from "@/features/search/ui/lib/styles";
@@ -35,6 +37,7 @@ export function TabActions({
   onOpenStatusMenu,
   always = false,
   actions = {},
+  tags = false,
 }: {
   tab: TabInfo;
   timer?: TabTimer;
@@ -57,7 +60,13 @@ export function TabActions({
     timers?: boolean;
     statusColors?: boolean;
   };
+  /**
+   * Adds the tag key after the status key. Only issue and request rows ask for
+   * it; it still hides while the Tags feature is off.
+   */
+  tags?: boolean;
 }) {
+  const showTags = useTagContext() !== null && tags;
   const tabId = tabBrowserId(tab);
   if (tabId === undefined) {
     return null;
@@ -77,6 +86,8 @@ export function TabActions({
       data-testid="zen-tab-actions"
       // An open timer form or status menu keeps its keys up after the pointer leaves.
       data-always={always || timerOpen || statusMenuOpen || undefined}
+      // Widens the room the row keeps for its keys by one (see `.zs-acts[data-tag-key]`).
+      data-tag-key={showTags || undefined}
     >
       {showTodos && !essential && (
         <TooltipButton
@@ -153,6 +164,9 @@ export function TabActions({
           class={miniKeyClass}
           iconClass="size-[var(--zen-icon-md)]"
         />
+      )}
+      {showTags && (
+        <TagButton tab={tab} class={miniKeyClass} iconClass="size-[var(--zen-icon-sm)]" />
       )}
     </span>
   );

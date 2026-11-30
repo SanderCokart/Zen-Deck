@@ -7,6 +7,7 @@ import {
   setTagColor,
   TAG_DEFINITIONS_STORAGE_KEY,
   toggleTabTag,
+  toggleTagFavorite,
   type TagColor,
   type TagDefinition,
 } from "@/features/tags/model/tags";
@@ -102,6 +103,10 @@ export function useTags({ cache, tabTags, setTabTags, onLatch, onOpen }: UseTags
     stored.set(setTagColor(stored.latest(), tagId, color));
   };
 
+  const toggleFavorite = (tagId: string) => {
+    stored.set(toggleTagFavorite(stored.latest(), tagId));
+  };
+
   const remove = (tagId: string) => {
     stored.set(deleteTag(stored.latest(), tagId));
     setTabTags((current) => {
@@ -139,6 +144,7 @@ export function useTags({ cache, tabTags, setTabTags, onLatch, onOpen }: UseTags
     toggleTag,
     createAndAssign,
     recolor,
+    toggleFavorite,
     remove,
   };
 }

@@ -69,10 +69,11 @@ export function CurrentTabStrip({
   return (
     <div
       class={cn(
-        // Sized to its content and left-aligned, never wider than the row.
-        "zs-card flex max-w-full min-w-0 shrink-0 items-center self-start overflow-hidden",
+        // Sized to its content, never wider than the header row it shares with
+        // the todo field; it shrinks (truncating its title) before that field does.
+        "zs-card flex max-w-full min-w-0 items-center overflow-hidden",
         compact ? "w-full gap-[var(--zen-space-3)]" : "w-fit gap-[var(--zen-space-4)]",
-        "mb-[var(--zen-space-5)] min-h-[var(--zen-row-height)] cursor-pointer rounded-[var(--zen-radius-lg)]",
+        "min-h-[var(--zen-row-height)] cursor-pointer rounded-[var(--zen-radius-lg)]",
         "py-[var(--zen-space-2)] pr-[var(--zen-space-3)] pl-[var(--zen-space-4)]",
       )}
       data-testid="zen-current-tab"

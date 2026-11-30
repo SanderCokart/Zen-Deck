@@ -43,11 +43,14 @@ vi.mock("motion/react", async () => {
         onReorder?: (ids: number[]) => void;
         className?: string;
         class?: string;
+        "data-testid"?: string;
       }) => {
-        motionReorder.onReorder = props.onReorder;
+        if (props["data-testid"] !== "zen-custom-todo-list") {
+          motionReorder.onReorder = props.onReorder;
+        }
         return h(
           props.as ?? "div",
-          { class: props.class ?? props.className, "data-testid": "zen-todo-list" },
+          { class: props.class ?? props.className, "data-testid": props["data-testid"] },
           props.children as never,
         );
       },
@@ -1246,7 +1249,7 @@ describe("SearchApp", () => {
       ],
     );
     const todoRows = () => [
-      ...root.querySelectorAll("[data-testid='zen-todo-column'] .zen-scroll > div"),
+      ...root.querySelectorAll("[data-testid='zen-todo-column'] [data-testid='zen-todo-row']"),
     ];
 
     await vi.waitFor(() =>
@@ -1596,16 +1599,17 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("creates, recolours and deletes a tag from a todo's tag key", async () => {
+  it("creates, recolours and deletes a tag from an issue's tag key", async () => {
     const { root, sendMessage } = mountSearchApp(
       vi.fn(),
-      tabs,
+      [
+        { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
+        { ...tabs[1] },
+      ],
       "overlay",
-      undefined,
-      [],
-      [{ tabId: 1, status: "todo" }],
+      { detectForgeIssues: true, filterIssuesInOverlay: false },
     );
-    const row = () => root.querySelector("[data-testid='zen-todo-row']")!;
+    const row = () => root.querySelector("[data-testid='zen-issue-entry']")!;
     const tagButton = () =>
       row().querySelector<HTMLButtonElement>("[data-testid='zen-tag-button']");
     const menu = () => root.querySelector("[data-testid='zen-tag-menu']");
@@ -1672,19 +1676,24 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("shows a todo's tags beside its workspace and removes one from its close key", async () => {
+  it("shows an issue's tags in its row and removes one from its close key", async () => {
     const { root, sendMessage } = mountSearchApp(
       vi.fn(),
-      tabs.map((tab) => ({ ...tab, workspaceName: "Work" })),
+      [
+        { ...tabs[0] },
+        {
+          ...tabs[1],
+          title: "Review MR",
+          url: "https://gitlab.com/acme/project/-/merge_requests/7",
+        },
+      ],
       "overlay",
-      undefined,
-      [],
-      [{ tabId: 2, status: "todo" }],
+      { detectForgeIssues: true, filterIssuesInOverlay: false },
     );
-    const todoRow = () => root.querySelector<HTMLElement>("[data-testid='zen-todo-row']");
-    await vi.waitFor(() => expect(todoRow()).not.toBeNull());
+    const issueRow = () => root.querySelector<HTMLElement>("[data-testid='zen-issue-entry']");
+    await vi.waitFor(() => expect(issueRow()).not.toBeNull());
 
-    todoRow()!.querySelector<HTMLButtonElement>("[data-testid='zen-tag-button']")!.click();
+    issueRow()!.querySelector<HTMLButtonElement>("[data-testid='zen-tag-button']")!.click();
     const input = await vi.waitFor(() => {
       const found = root.querySelector<HTMLInputElement>("[data-testid='zen-tag-input']");
       expect(found).not.toBeNull();
@@ -1697,14 +1706,20 @@ describe("SearchApp", () => {
     );
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 
-    const chip = () => todoRow()!.querySelector<HTMLElement>("[data-testid='zen-tag-chip']");
+    const chip = () => issueRow()!.querySelector<HTMLElement>("[data-testid='zen-tag-chip']");
     await vi.waitFor(() => expect(chip()?.textContent).toContain("Later"));
-    // Same line as Mark as done, right after the workspace name.
-    const line = chip()!.closest("[data-testid='zen-tag-chips']")!.parentElement!.parentElement!;
-    expect(line.querySelector("[data-testid='zen-todo-done-button']")).not.toBeNull();
+    // On a line of their own under the whole row; the key sits with the row's other keys.
+    const chips = chip()!.closest("[data-testid='zen-tag-chips']")!;
+    expect(chips.parentElement).toBe(issueRow());
+    expect(chips.previousElementSibling?.classList.contains("zs-row-line")).toBe(true);
     expect(
-      chip()!.closest("[data-testid='zen-tag-chips']")!.previousElementSibling?.textContent,
-    ).toBe("Work");
+      issueRow()!.querySelector(
+        ".zs-row-line [data-testid='zen-tag-button'], .zs-row-line [data-testid='zen-tag-chips']",
+      ),
+    ).toBeNull();
+    expect(
+      issueRow()!.querySelector("[data-testid='zen-tab-actions'] [data-testid='zen-tag-button']"),
+    ).not.toBeNull();
 
     const sent = vi.mocked(sendMessage).mock.calls.length;
     chip()!.querySelector<HTMLButtonElement>("[data-testid='zen-tag-chip-remove']")!.click();
@@ -1717,22 +1732,41 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("puts the tag key on todo rows only, and hides it while Tags is off", async () => {
+  it("puts the tag key on issue rows only, and hides it while Tags is off", async () => {
+    // Tab 1 is an issue; tab 2 is a plain tab marked as a todo.
+    const issueTabs = [
+      { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
+      { ...tabs[1] },
+    ];
     const todos = [{ tabId: 2, status: "todo" as const }];
-    const on = mountSearchApp(vi.fn(), tabs, "overlay", undefined, [], todos);
+    const settings = { detectForgeIssues: true, filterIssuesInOverlay: false };
+    const on = mountSearchApp(vi.fn(), issueTabs, "overlay", settings, [], todos);
     await vi.waitFor(() =>
       expect(
-        on.root.querySelector("[data-testid='zen-todo-row'] [data-testid='zen-tag-button']"),
+        on.root.querySelector("[data-testid='zen-issue-entry'] [data-testid='zen-tag-button']"),
       ).not.toBeNull(),
     );
-    // Tab rows, issue entries and the current-tab strip have no tag key.
+    await vi.waitFor(() =>
+      expect(on.root.querySelector("[data-testid='zen-todo-row']")).not.toBeNull(),
+    );
+    // Tab rows, todo rows and the current-tab strip have no tag key.
     expect(on.root.querySelectorAll("[data-testid='zen-tag-button']")).toHaveLength(1);
+    expect(
+      on.root.querySelector("[data-testid='zen-todo-row'] [data-testid='zen-tag-button']"),
+    ).toBeNull();
     render(null, on.root);
     on.root.remove();
 
-    const off = mountSearchApp(vi.fn(), tabs, "overlay", { tags: false }, [], todos);
+    const off = mountSearchApp(
+      vi.fn(),
+      issueTabs,
+      "overlay",
+      { ...settings, tags: false },
+      [],
+      todos,
+    );
     await vi.waitFor(() =>
-      expect(off.root.querySelector("[data-testid='zen-todo-row']")).not.toBeNull(),
+      expect(off.root.querySelector("[data-testid='zen-issue-entry']")).not.toBeNull(),
     );
     expect(off.root.querySelector("[data-testid='zen-tag-button']")).toBeNull();
     render(null, off.root);
@@ -2551,6 +2585,196 @@ describe("SearchApp", () => {
       expect(sendMessage).toHaveBeenCalledWith({ type: "switchTab", tabId: 3, domId: undefined }),
     );
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("adds a todo with its timer from the field beside the NOW strip, with no todo column yet", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      [{ ...tabs[0], active: true }, { ...tabs[1] }],
+      "overlay",
+      { detectForgeIssues: false },
+    );
+    const column = () => root.querySelector("[data-testid='zen-todo-column']");
+    const header = () => root.querySelector("[data-testid='zen-header-row']");
+
+    await vi.waitFor(() =>
+      expect(header()?.querySelector("[data-testid='zen-current-tab']")).toBeTruthy(),
+    );
+    // NOW on the left, the todo field on the right, in one row.
+    const children = [...header()!.children].map((child) => child.getAttribute("data-testid"));
+    expect(children).toEqual(["zen-current-tab", "zen-new-todo"]);
+    expect(column()).toBeNull();
+
+    const field = header()!.querySelector<HTMLInputElement>("input[aria-label='New todo']")!;
+    const before = Date.now();
+    field.value = "Call the bank in 25 minutes";
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    await vi.waitFor(() =>
+      expect(browser.storage.local.set).toHaveBeenCalledWith({
+        customTodos: [
+          expect.objectContaining({
+            title: "Call the bank",
+            endAt: expect.any(Number),
+          }),
+        ],
+      }),
+    );
+    const stored = vi
+      .mocked(browser.storage.local.set)
+      .mock.calls.map(([value]) => (value as { customTodos?: { endAt?: number }[] }).customTodos)
+      .filter((value) => value !== undefined)
+      .at(-1)!;
+    expect(stored[0]!.endAt).toBeGreaterThanOrEqual(before + 25 * 60_000);
+    await vi.waitFor(() =>
+      expect(column()?.querySelector("[data-testid='zen-custom-todo-row']")?.textContent).toContain(
+        "Call the bank",
+      ),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("keeps the todo field without a NOW strip, and hides it while todos are off", async () => {
+    const on = mountSearchApp(vi.fn(), tabs, "overlay", { detectForgeIssues: false });
+    await vi.waitFor(() => expect(on.root.textContent).toContain("First tab"));
+    expect(
+      on.root.querySelector("[data-testid='zen-header-row'] [data-testid='zen-new-todo']"),
+    ).not.toBeNull();
+    render(null, on.root);
+    on.root.remove();
+
+    const off = mountSearchApp(vi.fn(), tabs, "overlay", {
+      detectForgeIssues: false,
+      todos: false,
+    });
+    await vi.waitFor(() => expect(off.root.textContent).toContain("First tab"));
+    expect(off.root.querySelector("[data-testid='zen-new-todo']")).toBeNull();
+    render(null, off.root);
+    off.root.remove();
+  });
+
+  it("filters issues by a right-clicked tag chip and completes tag: names", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      [
+        { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
+        {
+          ...tabs[1],
+          title: "Review MR",
+          url: "https://gitlab.com/acme/project/-/merge_requests/7",
+        },
+      ],
+      "overlay",
+      { detectForgeIssues: true, filterIssuesInOverlay: false },
+    );
+    const entries = () => [
+      ...root.querySelectorAll<HTMLElement>("[data-testid='zen-issue-entry']"),
+    ];
+    const searchInput = () =>
+      root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    await vi.waitFor(() => expect(entries()).toHaveLength(2));
+
+    const mr = entries().find((entry) => entry.textContent?.includes("Review MR"))!;
+    mr.querySelector<HTMLButtonElement>("[data-testid='zen-tag-button']")!.click();
+    const tagInput = await vi.waitFor(() => {
+      const found = root.querySelector<HTMLInputElement>("[data-testid='zen-tag-input']");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    tagInput.value = "Later";
+    tagInput.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tag-create']")).not.toBeNull(),
+    );
+    tagInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    tagInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await vi.waitFor(() => expect(root.querySelector("[data-testid='zen-tag-menu']")).toBeNull());
+
+    const chip = await vi.waitFor(() => {
+      const found = root.querySelector<HTMLElement>("[data-testid='zen-tag-chip']");
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    chip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+    await vi.waitFor(() => expect(searchInput().value).toBe("tag:Later"));
+    await vi.waitFor(() => expect(entries()).toHaveLength(1));
+    expect(entries()[0]!.textContent).toContain("Review MR");
+    expect(root.querySelector("[data-testid='zen-tab-context-menu']")).toBeNull();
+
+    // Typing a tag: name lists the matching tags; Enter puts the full name in.
+    searchInput().value = "tag:la";
+    searchInput().dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tag-suggestion']")?.textContent).toContain(
+        "Later",
+      ),
+    );
+    searchInput().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(searchInput().value).toBe("tag:Later"));
+    expect(root.querySelector("[data-testid='zen-tag-suggestions']")).toBeNull();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("offers quick tags in an issue's context menu, not a plain tab's", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      [
+        { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
+        { ...tabs[1] },
+      ],
+      "overlay",
+      { detectForgeIssues: true, filterIssuesInOverlay: false },
+    );
+    const contextMenu = () => root.querySelector("[data-testid='zen-tab-context-menu']");
+    const rightClick = (target: Element) =>
+      target.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 20,
+          clientY: 20,
+        }),
+      );
+
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-issue-entry']")).not.toBeNull(),
+    );
+    rightClick(root.querySelector("[data-testid='zen-issue-entry']")!);
+    await vi.waitFor(() => expect(contextMenu()).not.toBeNull());
+    const addTags = contextMenu()!.querySelector<HTMLButtonElement>(
+      "[data-testid='zen-context-all-tags']",
+    )!;
+    expect(addTags.textContent).toContain("Add tags…");
+
+    // With no tags yet, it opens the full tag menu to create one.
+    addTags.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tag-menu']")).not.toBeNull(),
+    );
+    expect(contextMenu()).toBeNull();
+
+    root
+      .querySelector<HTMLElement>("[data-testid='zen-tag-menu'] input")!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await vi.waitFor(() => expect(root.querySelector("[data-testid='zen-tag-menu']")).toBeNull());
+
+    const plainRow = [...root.querySelectorAll("[role='option']")].find((row) =>
+      row.textContent?.includes("Second tab"),
+    )!;
+    rightClick(plainRow);
+    await vi.waitFor(() => expect(contextMenu()).not.toBeNull());
+    expect(contextMenu()!.querySelector("[data-testid='zen-context-tags']")).toBeNull();
 
     render(null, root);
     root.remove();

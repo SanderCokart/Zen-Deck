@@ -53,6 +53,12 @@ import {
 } from "@/features/search/model/essential-tab-names";
 import { BRIDGE_TOKEN_STORAGE_KEY } from "@/shared/messaging/bridge-protocol";
 import { createTodoService } from "@/features/todos/background/todo-service";
+import { createCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
+import {
+  CUSTOM_TODOS_STORAGE_KEY,
+  customTodoIdFromAlarm,
+  parseCustomTodos,
+} from "@/features/todos/model/custom-todo";
 import { createStatusService } from "@/features/status/background/status-service";
 import { createTagService } from "@/features/tags/background/tag-service";
 import { detectForgeLabels } from "@/features/forge/background/label-command";
@@ -87,6 +93,13 @@ export default defineBackground(() => {
   });
 
   const todoService = createTodoService();
+  const customTodoTimers = createCustomTodoTimers({
+    readTodos: async () =>
+      parseCustomTodos(
+        (await browser.storage.local.get(CUSTOM_TODOS_STORAGE_KEY))[CUSTOM_TODOS_STORAGE_KEY],
+      ),
+    writeTodos: (todos) => browser.storage.local.set({ [CUSTOM_TODOS_STORAGE_KEY]: todos }),
+  });
   const statusService = createStatusService();
   const tagService = createTagService();
   const hostOverrideService = createHostOverrideService();
@@ -201,6 +214,14 @@ export default defineBackground(() => {
         void timerService.finishTimer(tabId, true);
       }
     }
+    if (customTodoIdFromAlarm(alarm.name) !== null) {
+      void customTodoTimers.finish(alarm.name).catch((error) => {
+        debugWarn(`${LOG_PREFIX} Could not finish custom todo timer:`, formatError(error));
+      });
+    }
+  });
+  void customTodoTimers.hydrate().catch((error) => {
+    debugWarn(`${LOG_PREFIX} Could not restore custom todo timers:`, formatError(error));
   });
 
   browser.tabs.onCreated.addListener((tab) => {
@@ -429,6 +450,17 @@ export default defineBackground(() => {
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && BRIDGE_TOKEN_STORAGE_KEY in changes) {
       bridge.reconnect();
+    }
+    const customTodoChange = changes[CUSTOM_TODOS_STORAGE_KEY];
+    if (area === "local" && customTodoChange) {
+      void customTodoTimers
+        .sync(
+          parseCustomTodos(customTodoChange.oldValue),
+          parseCustomTodos(customTodoChange.newValue),
+        )
+        .catch((error) => {
+          debugWarn(`${LOG_PREFIX} Could not update custom todo timers:`, formatError(error));
+        });
     }
   });
 });

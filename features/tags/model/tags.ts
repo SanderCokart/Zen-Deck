@@ -50,6 +50,8 @@ const tagDefinitionSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(TAG_NAME_MAX_LENGTH)),
   color: v.fallback(v.picklist(TAG_COLORS), "gray"),
+  /** Favourites are the tags the context menu offers; only `true` is kept. */
+  favorite: v.fallback(v.optional(v.boolean()), undefined),
 });
 
 export type TagDefinition = v.InferOutput<typeof tagDefinitionSchema>;
@@ -67,7 +69,8 @@ export function parseTagDefinitions(value: unknown): TagDefinition[] {
     if (ids.has(parsed.output.id) || names.has(key)) continue;
     ids.add(parsed.output.id);
     names.add(key);
-    tags.push(parsed.output);
+    const { favorite, ...tag } = parsed.output;
+    tags.push(favorite === true ? { ...tag, favorite } : tag);
   }
   return tags;
 }
@@ -84,7 +87,8 @@ export function sameTagDefinitions(
         other !== undefined &&
         other.id === tag.id &&
         other.name === tag.name &&
-        other.color === tag.color
+        other.color === tag.color &&
+        (other.favorite === true) === (tag.favorite === true)
       );
     })
   );
@@ -146,6 +150,21 @@ export function setTagColor(
 
 export function deleteTag(tags: readonly TagDefinition[], tagId: string): TagDefinition[] {
   return tags.filter((tag) => tag.id !== tagId);
+}
+
+/** Marks the tag as a favourite, or takes the mark off again. */
+export function toggleTagFavorite(tags: readonly TagDefinition[], tagId: string): TagDefinition[] {
+  return tags.map((tag) => {
+    if (tag.id !== tagId) return tag;
+    const { favorite, ...rest } = tag;
+    return favorite === true ? rest : { ...rest, favorite: true };
+  });
+}
+
+/** The tags the context menu offers: the favourites, or every tag when none are. */
+export function quickTags(tags: readonly TagDefinition[]): TagDefinition[] {
+  const favorites = tags.filter((tag) => tag.favorite === true);
+  return favorites.length > 0 ? favorites : [...tags];
 }
 
 /** The tags a tab has, in list order; IDs of deleted tags are skipped. */

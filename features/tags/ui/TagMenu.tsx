@@ -13,6 +13,7 @@ import {
 } from "@/features/tags/model/tags";
 import { cn } from "@/shared/ui/cn";
 import "@/shared/ui/hardware/menu.css";
+import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
 
 export const TAG_MENU_SELECTOR = "[data-testid='zen-tag-menu']";
 
@@ -28,6 +29,8 @@ export interface TagMenuProps {
   onSetColor: (tagId: string, color: TagColor) => void;
   /** Deletes the tag everywhere. */
   onDelete: (tagId: string) => void;
+  /** Stars or unstars a tag; starred tags are the ones the context menu offers. */
+  onToggleFavorite: (tagId: string) => void;
 }
 
 type Option = { kind: "tag"; tag: TagDefinition } | { kind: "create"; name: string };
@@ -61,6 +64,7 @@ export function TagMenu({
   onCreate,
   onSetColor,
   onDelete,
+  onToggleFavorite,
 }: TagMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,6 +75,7 @@ export function TagMenu({
   const [active, setActive] = useState(0);
   const [colorFor, setColorFor] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const typing = useTypingSound();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -102,6 +107,7 @@ export function TagMenu({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    typing.onKeyDown(event);
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (options.length === 0) return;
@@ -178,6 +184,7 @@ export function TagMenu({
             setConfirmDelete(null);
           }}
           onKeyDown={onKeyDown}
+          onKeyUp={typing.onKeyUp}
         />
       </div>
       <div class="zs-hardware-menu-separator" role="separator" />
@@ -251,6 +258,21 @@ export function TagMenu({
                   <Swatch color={tag.color} />
                 </button>
                 <span class="min-w-0 flex-1 truncate normal-case">{tag.name}</span>
+                <button
+                  type="button"
+                  class="zs-tag-favorite"
+                  aria-pressed={tag.favorite === true}
+                  aria-label={`${tag.favorite === true ? "Unfavourite" : "Favourite"} ${tag.name}`}
+                  data-testid="zen-tag-favorite"
+                  onMouseDown={keepFocus}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setConfirmDelete(null);
+                    onToggleFavorite(tag.id);
+                  }}
+                >
+                  {tag.favorite === true ? "★" : "☆"}
+                </button>
                 <button
                   type="button"
                   class={cn("zs-tag-delete", confirming && "zs-tag-delete-confirm")}

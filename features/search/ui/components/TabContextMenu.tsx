@@ -4,6 +4,15 @@ import { useClampedPosition } from "@/features/search/ui/hooks/useClampedPositio
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { folderMenuLabel, foldersForMenu } from "@/features/search/model/folder-menu";
 import { TodoIcon } from "@/features/todos/ui/TodoIcon";
+import {
+  cleanTagName,
+  filterTags,
+  findTagByName,
+  TAG_COLOR_SWATCH,
+  TAG_NAME_MAX_LENGTH,
+  type TagDefinition,
+} from "@/features/tags/model/tags";
+import { TagIcon } from "@/features/tags/ui/TagButton";
 import { TRAFFIC_LIGHT_OPTIONS } from "@/features/status/model/status";
 import { trafficLightDotClass } from "@/features/status/ui/traffic-light";
 import { debugError } from "@/shared/debug";
@@ -20,6 +29,7 @@ import {
 } from "@/shared/types";
 import { cn } from "@/shared/ui/cn";
 import "@/shared/ui/hardware/menu.css";
+import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
 
 export interface TabContextMenuActions {
   todos?: boolean;
@@ -27,6 +37,22 @@ export interface TabContextMenuActions {
   timers?: boolean;
   statusColors?: boolean;
   hosts?: boolean;
+}
+
+/** The quick-tag section, given only for tabs that can carry tags. */
+export interface TabContextMenuTags {
+  /** The tags to offer: the favourites, or every tag when none are favourites. */
+  tags: readonly TagDefinition[];
+  /** Every tag, which the search field looks through. Defaults to `tags`. */
+  allTags?: readonly TagDefinition[];
+  /** Creates a tag named `name` (unless one exists, in any case) and puts it on the tab. */
+  onCreate?: (name: string) => void;
+  /** The tab's current tag IDs. */
+  assignedIds: readonly string[];
+  /** Puts the tag on the tab or takes it off; the menu stays open. */
+  onToggle: (tagId: string) => void;
+  /** Opens the full tag menu, where tags are created, starred and recoloured. */
+  onOpenAll: (anchor: DOMRect) => void;
 }
 
 export interface TabContextMenuProps {
@@ -51,6 +77,8 @@ export interface TabContextMenuProps {
   onReplacePinnedUrl: (tabId: number) => void;
   onMoveToFolder: (tabId: number, folderId: string) => void;
   onRemoveFromFolder: (tabId: number) => void;
+  /** Left out for tabs without tags, and while the Tags feature is off. */
+  tags?: TabContextMenuTags;
 }
 
 const itemClass = "zs-hardware-menu-item w-full";
@@ -89,6 +117,7 @@ export function TabContextMenu({
   onReplacePinnedUrl,
   onMoveToFolder,
   onRemoveFromFolder,
+  tags: tagSection,
 }: TabContextMenuProps) {
   const tabId = tabBrowserId(tab);
   const showTodos = actions.todos !== false;
@@ -299,6 +328,12 @@ export function TabContextMenu({
           </MenuItem>
         </div>
       )}
+      {tagSection && (
+        <>
+          <div class="zs-hardware-menu-separator" role="separator" />
+          <ContextMenuTags section={tagSection} itemClass={itemClass} />
+        </>
+      )}
       {tabId !== undefined && (showTimers || showHosts) && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
@@ -326,6 +361,134 @@ export function TabContextMenu({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+type TagOption = { kind: "tag"; tag: TagDefinition } | { kind: "create"; name: string };
+
+/**
+ * The context menu's tag section: a find-or-create field over the tags. Empty,
+ * it lists the quick tags; typed, it lists every tag whose name matches (in any
+ * case) and offers to create the name when no tag has it. Enter takes the
+ * first entry, so an exact match is toggled and a new name is created.
+ */
+function ContextMenuTags({
+  section,
+  itemClass,
+}: {
+  section: TabContextMenuTags;
+  itemClass: string;
+}) {
+  const [query, setQuery] = useState("");
+  const typing = useTypingSound();
+  const name = cleanTagName(query);
+  const all = section.allTags ?? section.tags;
+  const options: TagOption[] =
+    name === ""
+      ? section.tags.map((tag) => ({ kind: "tag", tag }))
+      : filterTags(all, name).map((tag) => ({ kind: "tag", tag }));
+  if (name !== "" && section.onCreate !== undefined && findTagByName(all, name) === undefined) {
+    options.push({ kind: "create", name });
+  }
+
+  const choose = (option: TagOption | undefined) => {
+    if (option === undefined) return;
+    if (option.kind === "create") {
+      section.onCreate?.(option.name);
+      setQuery("");
+      return;
+    }
+    section.onToggle(option.tag.id);
+  };
+
+  return (
+    <div role="group" aria-label="Tags" data-testid="zen-context-tags">
+      {(section.onCreate !== undefined || all.length > 0) && (
+        <input
+          type="text"
+          class="zs-tag-input zs-context-tag-input"
+          aria-label="Find or create a tag"
+          placeholder={all.length === 0 ? "New tag…" : "Find or create a tag…"}
+          maxLength={TAG_NAME_MAX_LENGTH}
+          value={query}
+          data-testid="zen-context-tag-input"
+          onInput={(event) => setQuery(event.currentTarget.value)}
+          onKeyUp={typing.onKeyUp}
+          onKeyDown={(event) => {
+            typing.onKeyDown(event);
+            // The menu's own keys (and the search page's) must not see typing here.
+            event.stopPropagation();
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            const typed = cleanTagName(event.currentTarget.value);
+            if (typed === "") return;
+            const first = filterTags(all, typed)[0];
+            choose(
+              first !== undefined
+                ? { kind: "tag", tag: first }
+                : section.onCreate !== undefined
+                  ? { kind: "create", name: typed }
+                  : undefined,
+            );
+          }}
+        />
+      )}
+      {options.map((option) => {
+        if (option.kind === "create") {
+          return (
+            <button
+              key="create"
+              type="button"
+              class={itemClass}
+              role="menuitem"
+              data-testid="zen-context-tag-create"
+              onClick={() => choose(option)}
+            >
+              <span aria-hidden="true" class="w-[var(--zen-icon-md)] shrink-0 text-center">
+                +
+              </span>
+              <span class="min-w-0 flex-1 truncate normal-case">Create “{option.name}”</span>
+            </button>
+          );
+        }
+        const { tag } = option;
+        const on = section.assignedIds.includes(tag.id);
+        return (
+          <button
+            key={tag.id}
+            type="button"
+            class={itemClass}
+            role="menuitemcheckbox"
+            aria-checked={on}
+            data-testid="zen-context-tag"
+            data-tag-id={tag.id}
+            onClick={() => choose(option)}
+          >
+            <span
+              aria-hidden="true"
+              class="zs-tag-swatch shrink-0"
+              style={{ "--zs-tag-color": TAG_COLOR_SWATCH[tag.color] }}
+            />
+            <span class="min-w-0 flex-1 truncate normal-case">{tag.name}</span>
+            {on && (
+              <MenuIcon>
+                <path d="M5 12.5 10 17 19 7" />
+              </MenuIcon>
+            )}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        class={itemClass}
+        role="menuitem"
+        data-testid="zen-context-all-tags"
+        onClick={(event) => section.onOpenAll(event.currentTarget.getBoundingClientRect())}
+      >
+        <TagIcon class="size-[var(--zen-icon-md)] shrink-0" />
+        {all.length === 0 ? "Add tags…" : "All tags…"}
+      </button>
     </div>
   );
 }

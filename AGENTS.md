@@ -87,6 +87,10 @@ are stored in two places and must stay in step, because nothing checks them.
 | Interface sounds                                   | `SOUND_VOICES` and `VOICE_TABLE` in `shared/ui/sound/engine.ts`                                                         |
 | Search ranking                                     | `features/search/model/ranking.ts`                                                                                      |
 | GitLab/GitHub URL recognition                      | `parseForgeUrl` in `features/forge/model/forge-label.ts`                                                                |
+| Custom (tabless) todos                             | `features/todos/model/custom-todo.ts` (model), `features/todos/background/custom-todo-timers.ts` (alarms), `features/todos/ui/useCustomTodos.ts` (storage hook), `customTodos` in `BACKED_UP_STORAGE_KEYS` |
+| How a typed todo is read ("call Sam in 20m")       | `parseTodoPhrase` in `features/todos/model/todo-phrase.ts`; the field is `features/todos/ui/components/NewTodoField.tsx` |
+| The `tag:` search term and its completions         | `features/tags/model/tag-query.ts`; applied in `features/search/ui/hooks/useSearchResults.ts`, dropdown in `SearchInput.tsx` |
+| Quick tags in the tab context menu                 | `quickTags` in `features/tags/model/tags.ts`; the section in `features/search/ui/components/TabContextMenu.tsx`, built in `SearchApp.tsx` (`contextMenuTags`) |
 | A context-menu entry                               | `features/<name>/background/context-menu.ts`, wired in `app/background/context-menus.ts`                                |
 | A background listener or service                   | `entrypoints/background.ts`                                                                                             |
 | A storage key                                      | A `*_STORAGE_KEY` constant beside the code that owns it (`grep -rn '_KEY = "' features shared`); user settings also go in `BACKED_UP_STORAGE_KEYS` (`features/settings/model/settings-backup.ts`) |
@@ -193,10 +197,34 @@ context menu and popup, and its own UI — all in one directory.
 - **Tags are split in two.** Names and colours are a user setting in storage.local
   (`tagDefinitions`, backed up); the tag IDs on each tab live in that tab's session
   data, like status colours. Deleting a tag only reaches tabs the background has
-  read, so readers skip IDs not in the list (`resolveTabTags`). Tags are a todo
-  feature: the tag key and chips appear on todo rows only, not on tab rows or
-  issue entries. They get their state from `TagContext`, which is null while the
-  Tags flag is off.
+  read, so readers skip IDs not in the list (`resolveTabTags`). Tags are an issue
+  and request feature: on issue/MR/PR rows in `ForgeIssueNavigator` the tag key
+  is the fifth of the row keys (`TabActions` with `tags`, shown on hover or
+  selection like the others) and the chips sit on a line of their own under the
+  row. Tab rows and todo rows have neither, and only an issue's context menu
+  has the quick-tag section: the starred tags (`favorite`), or every tag when
+  none are starred, under a find-or-create field (case-insensitive) that
+  searches every tag. They get their state from `TagContext`, which is null while
+  the Tags flag is off. The `tag:` search term (`tag:bug,"my tag"`, every one of
+  the names) lives in `features/tags/model/tag-query.ts`: `useSearchResults` takes it
+  out of the query and narrows the tab list and issue navigator by it,
+  `SearchInput` completes names in a dropdown, and right-clicking a chip adds
+  its name through `TagContext.filterByTag`.
+- **Custom todos have no tab.** They live in storage.local under `customTodos`
+  (backed up), not in tab session data, so they survive restarts. Their timers are
+  alarms named `custom-todo-timer:<id>`, armed by the background from a
+  `storage.onChanged` diff (`features/todos/background/custom-todo-timers.ts`),
+  since the omnibar page may be closed when a timer fires. Their status color and
+  order live in the same list (`status` on each entry; dragging rewrites the
+  array order), and the shared `TrafficLightMenu` targets them through
+  `statusMenu.customId` in `SearchApp`. They sit in the todo column's scroll area
+  under the tab todos, in a `Reorder.Group` of their own. They are added from the
+  field across from the NOW strip, which shows whenever todos are on, so an empty
+  todo column can stay hidden. A time in the typed sentence becomes the timer
+  (`parseTodoPhrase`, using timelang's `parse` then `scan`); a time that has
+  passed, is over 31 days off, or is a lone month name ("may") stays in the
+  title. Keyboard navigation does not reach custom todos yet, and the "@" query
+  does not filter them.
 - **Essential tabs have no writable Zen label**, so the extension stores its own
   names under the `essentialTabNames` storage key, keyed by DOM id.
 - **`noUncheckedIndexedAccess` is on.** Indexing an array gives `T | undefined`.

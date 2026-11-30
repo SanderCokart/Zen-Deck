@@ -1,14 +1,15 @@
-import { useRef, useState } from "preact/hooks";
-import { Reorder, useDragControls } from "motion/react";
+import { useState } from "preact/hooks";
+import { Reorder } from "motion/react";
 import { entryTextClass } from "@/features/search/ui/lib/styles";
 import { hostname } from "@/features/search/ui/lib/format";
 import { NowTag } from "@/features/search/ui/components/NowTag";
 import { PrefixHint } from "@/features/search/ui/components/PrefixHint";
 import { TODO_NAVIGATOR_PREFIXES } from "@/features/search/model/ranking";
 import { StatusButton } from "@/features/status/ui/StatusButton";
-import { TagButton, TagChips } from "@/features/tags/ui/TagButton";
 import { TRAFFIC_LIGHT_OPTIONS } from "@/features/status/model/status";
-import { pointerMovedPastDragThreshold } from "@/features/todos/model/todo-pointer";
+import type { CustomTodo } from "@/features/todos/model/custom-todo";
+import { CustomTodoRow } from "@/features/todos/ui/components/CustomTodoRow";
+import { isTodoRowAction, useRowDrag } from "@/features/todos/ui/hooks/useRowDrag";
 import { todoTabIdsToClear, type TodoClearFilter } from "@/features/todos/model/todo";
 import { statusRowClass } from "@/features/status/ui/traffic-light";
 import {
@@ -34,6 +35,9 @@ import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
  * rendered while there is at least one todo.
  */
 type PendingClear = { filter: TodoClearFilter; close: boolean };
+
+/** Stands in for a custom todo handler when the column is given none. */
+const noop = () => {};
 
 /** The confirmation the "Clear" menu shows before marking `count` todos done. */
 function clearMessage(filter: TodoClearFilter, count: number, close: boolean): string {
@@ -65,13 +69,6 @@ function todoRowClass(light: TrafficLight | undefined, selected: boolean, grab =
     "px-[var(--zen-space-3)] py-[calc(var(--zen-space-3)+var(--zen-todo-pad))]",
     statusRowClass(light, selected),
     grab && "cursor-grab",
-  );
-}
-
-/** Mark as done and status keep their own clicks; the title is part of the row. */
-function isTodoRowAction(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element && target.closest("button:not(.zs-row-title), select, a") !== null
   );
 }
 
@@ -115,13 +112,10 @@ function TodoRowBody({
         </button>
       </div>
       <div class="zs-todo-meta text-zen-muted relative z-10 flex min-w-0 items-center justify-between gap-[var(--zen-space-2)] font-mono text-[length:var(--zen-text-xs)] tracking-[0.04em]">
-        {/* Workspace, then the tab's tags, sharing the line with the actions. */}
         <span class="flex min-w-0 flex-1 items-center gap-[var(--zen-space-2)]">
           <span class={cn("max-w-[50%] min-w-[4ch] shrink-0", entryTextClass(truncate))}>
             {tab.workspaceName || hostname(tab.url)}
           </span>
-          {/* Chips keep their size; ones that do not fit are clipped at the actions. */}
-          <TagChips tab={tab} class="zs-tag-chips-line flex-nowrap overflow-hidden" />
         </span>
         <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
           <button
@@ -141,11 +135,6 @@ function TodoRowBody({
             light={light}
             open={tabId !== undefined && statusMenuTabId === tabId}
             onOpenMenu={onOpenStatusMenu}
-            class="text-zen-subtle hover:text-zen-text border-0 bg-transparent p-[calc(var(--zen-space-1)*0.5)]"
-            iconClass="size-[var(--zen-icon-sm)]"
-          />
-          <TagButton
-            tab={tab}
             class="text-zen-subtle hover:text-zen-text border-0 bg-transparent p-[calc(var(--zen-space-1)*0.5)]"
             iconClass="size-[var(--zen-icon-sm)]"
           />
@@ -182,61 +171,17 @@ function ReorderTodoRow({
   statuses: Map<number, TrafficLight>;
   onDraggingChange: (dragging: boolean) => void;
 }) {
-  const skipClick = useRef(false);
-  const origin = useRef<{ x: number; y: number } | null>(null);
-  const dragControls = useDragControls();
+  const drag = useRowDrag(onDraggingChange);
   const tabId = tabBrowserId(tab);
   const light = tabId === undefined ? undefined : statuses.get(tabId);
   return (
     <Reorder.Item
       as="div"
       value={tabId}
-      dragListener={false}
-      dragControls={dragControls}
-      whileDrag={{ opacity: 0.7, userSelect: "none", cursor: "grabbing" }}
-      onPointerDown={(event: PointerEvent) => {
-        if (event.button !== 0 || isTodoRowAction(event.target)) return;
-        origin.current = { x: event.clientX, y: event.clientY };
-        skipClick.current = false;
-        window.getSelection()?.removeAllRanges();
-        const row = event.currentTarget;
-        if (row instanceof HTMLElement && typeof row.setPointerCapture === "function") {
-          row.setPointerCapture(event.pointerId);
-        }
-      }}
-      onPointerMove={(event: PointerEvent) => {
-        if (origin.current === null || skipClick.current) return;
-        if (
-          !pointerMovedPastDragThreshold(origin.current, { x: event.clientX, y: event.clientY })
-        ) {
-          return;
-        }
-        skipClick.current = true;
-        origin.current = null;
-        window.getSelection()?.removeAllRanges();
-        onDraggingChange(true);
-        dragControls.start(event);
-      }}
-      onPointerUp={() => {
-        origin.current = null;
-        onDraggingChange(false);
-      }}
-      onPointerCancel={() => {
-        origin.current = null;
-        onDraggingChange(false);
-      }}
-      onDragStart={() => {
-        skipClick.current = true;
-        window.getSelection()?.removeAllRanges();
-        onDraggingChange(true);
-      }}
-      onDragEnd={() => onDraggingChange(false)}
+      {...drag.itemProps}
       onClick={(event: MouseEvent) => {
         if (isTodoRowAction(event.target)) return;
-        if (skipClick.current) {
-          skipClick.current = false;
-          return;
-        }
+        if (drag.consumeClick()) return;
         onActivate(tab);
       }}
       className={todoRowClass(light, selected, true)}
@@ -251,10 +196,7 @@ function ReorderTodoRow({
         tab={tab}
         truncate={truncate}
         onActivate={(next) => {
-          if (skipClick.current) {
-            skipClick.current = false;
-            return;
-          }
+          if (drag.consumeClick()) return;
           onActivate(next);
         }}
         onSelect={() => onSelect(index)}
@@ -281,6 +223,13 @@ export function TodoNavigator({
   onOpenStatusMenu,
   onContextMenu,
   onReorder,
+  customTodos = [],
+  onRenameCustomTodo,
+  onSetCustomTodoTimer,
+  onDeleteCustomTodo,
+  onReorderCustomTodos = noop,
+  customStatusMenuId = null,
+  onOpenCustomStatusMenu = noop,
 }: {
   /** The rows to list: every todo, or the ones an "@" query matches. */
   tabs: TabInfo[];
@@ -301,6 +250,17 @@ export function TodoNavigator({
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
   /** Motion Reorder callback with the new tab-id order. Left out while filtering. */
   onReorder?: (tabIds: number[]) => void;
+  /** Todos that live in storage rather than on a tab. New ones come from the header field. */
+  customTodos?: CustomTodo[];
+  onRenameCustomTodo?: (id: string, title: string) => void;
+  onSetCustomTodoTimer?: (id: string, endAt: number | undefined) => void;
+  /** Motion Reorder callback with the new custom todo id order. */
+  onReorderCustomTodos?: (ids: string[]) => void;
+  /** The custom todo whose status menu is open, if any. */
+  customStatusMenuId?: string | null;
+  onOpenCustomStatusMenu?: (id: string, anchor: DOMRect) => void;
+  /** A custom todo is removed by "Mark as done". */
+  onDeleteCustomTodo?: (id: string) => void;
 }) {
   // The omnibar is a <browser> in Zen's chrome, not a tab, so `window.confirm`
   // has nowhere to show and returns false: the confirmation lives in the column.
@@ -315,6 +275,7 @@ export function TodoNavigator({
 
   const listClass =
     "zen-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-todo-gap)] overflow-x-hidden overflow-y-auto";
+  const groupClass = "flex min-w-0 shrink-0 flex-col gap-[var(--zen-todo-gap)]";
 
   const rows = tabs.map((tab, index) => {
     const selected = selectedIndex === index;
@@ -382,7 +343,7 @@ export function TodoNavigator({
         <strong class="min-w-0 truncate font-[inherit] font-medium">Todos</strong>
         <span class="zs-head-rule" aria-hidden="true" />
         <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
-          <span class="text-zen-danger">{allTabs.length} to do</span>
+          <span class="text-zen-danger">{allTabs.length + customTodos.length} to do</span>
           <>
             <span class="relative inline-flex items-center" data-testid="zen-todo-clear-wrap">
               <button
@@ -463,27 +424,58 @@ export function TodoNavigator({
           onCancel={() => setPendingClear(null)}
         />
       )}
-      {canReorder ? (
-        <Reorder.Group
-          as="div"
-          axis="y"
-          values={reorderIds}
-          onReorder={onReorder}
-          className={cn(listClass, dragging && "select-none")}
-          data-testid="zen-todo-list"
-        >
-          {rows}
-        </Reorder.Group>
-      ) : (
-        <div class={listClass} data-testid="zen-todo-list">
-          {tabs.length === 0 && (
-            <p class="text-zen-muted m-0 py-[var(--zen-space-3)] text-center text-[length:var(--zen-text-sm)]">
-              No matching todos.
-            </p>
-          )}
-          {rows}
-        </div>
-      )}
+      {/* One scroll area: tab todos, then custom todos, each reordered within its own group. */}
+      <div class={cn(listClass, dragging && "select-none")} data-testid="zen-todo-list">
+        {tabs.length === 0 && customTodos.length === 0 && (
+          <p class="text-zen-muted m-0 py-[var(--zen-space-3)] text-center text-[length:var(--zen-text-sm)]">
+            No matching todos.
+          </p>
+        )}
+        {canReorder ? (
+          <Reorder.Group
+            as="div"
+            axis="y"
+            values={reorderIds}
+            onReorder={onReorder}
+            className={groupClass}
+            data-testid="zen-todo-tab-list"
+          >
+            {rows}
+          </Reorder.Group>
+        ) : (
+          rows
+        )}
+        {tabs.length > 0 && customTodos.length > 0 && (
+          <hr
+            class="border-zen-line mx-[var(--zen-space-3)] my-[var(--zen-space-3)] shrink-0 border-0 border-t border-solid"
+            data-testid="zen-todo-divider"
+          />
+        )}
+        {customTodos.length > 0 && (
+          <Reorder.Group
+            as="div"
+            axis="y"
+            values={customTodos.map((todo) => todo.id)}
+            onReorder={onReorderCustomTodos}
+            className={groupClass}
+            data-testid="zen-custom-todo-list"
+          >
+            {customTodos.map((todo) => (
+              <CustomTodoRow
+                key={todo.id}
+                todo={todo}
+                truncate={truncate}
+                statusMenuOpen={customStatusMenuId === todo.id}
+                onRename={onRenameCustomTodo ?? noop}
+                onSetTimer={onSetCustomTodoTimer ?? noop}
+                onDelete={onDeleteCustomTodo ?? noop}
+                onOpenStatusMenu={onOpenCustomStatusMenu}
+                onDraggingChange={setDragging}
+              />
+            ))}
+          </Reorder.Group>
+        )}
+      </div>
     </aside>
   );
 }

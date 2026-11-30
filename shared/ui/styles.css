@@ -825,6 +825,37 @@
     outline: none;
   }
 
+  /* The `tag:` completions, dropped from under the search field. */
+  .zs-search-lcd {
+    position: relative;
+  }
+
+  .zs-tag-suggestions {
+    position: absolute;
+    z-index: 50;
+    top: calc(100% + var(--zen-space-1));
+    right: 0;
+    left: 0;
+    display: grid;
+    gap: 1px;
+    max-width: calc(var(--zen-font-size) * 24);
+    margin: 0;
+    padding: var(--zen-space-1);
+    list-style: none;
+  }
+
+  /* The context menu's find-or-create field, drawn as the tag menu's field. */
+  .zs-context-tag-input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--zen-font-size) * 2.143);
+    margin-bottom: var(--zen-space-1);
+    padding: var(--zen-space-1) var(--zen-space-2);
+    border-radius: calc(var(--zen-font-size) * 0.214);
+    background: var(--zs-card);
+  }
+
   .zs-tag-input::placeholder {
     color: var(--zs-ink-3);
   }
@@ -879,6 +910,31 @@
   .zs-tag-delete:hover,
   .zs-tag-delete-confirm {
     color: var(--zs-red-ink);
+  }
+
+  /* The favourite star: always shown once starred, otherwise like the delete key. */
+  .zs-tag-favorite {
+    flex: none;
+    padding: 0 var(--zen-space-1);
+    border: 0;
+    border-radius: calc(var(--zen-font-size) * 0.214);
+    background: transparent;
+    color: var(--zs-ink-3);
+    cursor: pointer;
+    font: inherit;
+    opacity: 0;
+  }
+
+  .zs-tag-option:hover .zs-tag-favorite,
+  .zs-tag-option[data-active] .zs-tag-favorite,
+  .zs-tag-favorite:focus-visible,
+  .zs-tag-favorite[aria-pressed="true"] {
+    opacity: 1;
+  }
+
+  .zs-tag-favorite:hover,
+  .zs-tag-favorite[aria-pressed="true"] {
+    color: var(--color-zen-timer);
   }
 
   .zs-tag-palette {
@@ -999,6 +1055,11 @@
 
   .zs-row[data-essential] {
     --zen-row-actions: var(--zen-row-actions-essential);
+  }
+
+  /* Issue and request rows add a fifth key for tags. */
+  .zs-row:has(> .zs-acts[data-tag-key]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 5 + var(--zen-font-size) * 0.43 * 4);
   }
 
   .zs-row[data-essential] .zs-row-title {

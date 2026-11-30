@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { SearchEngineId } from "@/features/search/model/web-search";
 import { SearchEnginePicker } from "@/features/search/ui/components/SearchEnginePicker";
 import { SearchQueryHelp } from "@/features/search/ui/components/SearchQueryHelp";
+import {
+  applyTagCompletion,
+  tagQueryCompletion,
+  type TagQueryCompletion,
+} from "@/features/tags/model/tag-query";
+import { TAG_COLOR_SWATCH, type TagDefinition } from "@/features/tags/model/tags";
 import { cn } from "@/shared/ui/cn";
 import { Lcd } from "@/shared/ui/primitives/Lcd";
 import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
@@ -23,7 +29,14 @@ export interface SearchInputProps {
   onKeyDown: (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => void;
   /** When this changes, the field shows `initialValue` again. The deck stays mounted. */
   resetToken?: number;
+  /** Puts `value` in the field (and reports it) each time `id` changes, e.g. from a tag chip. */
+  valueRequest?: { value: string; id: number };
+  /** The tags `tag:` completes from. Without them there is no tag dropdown. */
+  tags?: readonly TagDefinition[];
 }
+
+/** At most this many tags in the `tag:` dropdown. */
+const MAX_TAG_SUGGESTIONS = 8;
 
 /**
  * Owns the displayed value so the caret can paint before the parent re-ranks
@@ -42,12 +55,18 @@ export function SearchInput({
   onQueryChange,
   onKeyDown,
   resetToken,
+  valueRequest,
+  tags,
 }: SearchInputProps) {
   const typing = useTypingSound();
   const [value, setValue] = useState(initialValue);
   const frameRef = useRef<number | undefined>(undefined);
   const queryRef = useRef(value);
   const resetSeen = useRef(resetToken);
+  const requestSeen = useRef(valueRequest?.id);
+  const [activeTag, setActiveTag] = useState(0);
+  // Set once a name is picked, so Enter then searches; typing brings the list back.
+  const [tagsDismissed, setTagsDismissed] = useState(false);
 
   useEffect(() => {
     if (resetToken === undefined || resetToken === resetSeen.current) return;
@@ -55,6 +74,14 @@ export function SearchInput({
     setValue(initialValue);
     queryRef.current = initialValue;
   }, [resetToken, initialValue]);
+
+  useEffect(() => {
+    if (valueRequest === undefined || valueRequest.id === requestSeen.current) return;
+    requestSeen.current = valueRequest.id;
+    setValue(valueRequest.value);
+    setTagsDismissed(true);
+    flushQuery(valueRequest.value);
+  }, [valueRequest]);
 
   useEffect(() => {
     return () => {
@@ -74,6 +101,21 @@ export function SearchInput({
     }
     queryRef.current = next;
     onQueryChange(next);
+  };
+
+  const completion: TagQueryCompletion | null =
+    tags === undefined || tagsDismissed || inert ? null : tagQueryCompletion(value, tags);
+  const suggestions = completion?.suggestions.slice(0, MAX_TAG_SUGGESTIONS) ?? [];
+  const tagListOpen = completion !== null && suggestions.length > 0;
+  const activeIndex = Math.min(activeTag, Math.max(0, suggestions.length - 1));
+
+  const pickTag = (tag: TagDefinition) => {
+    if (completion === null) return;
+    const next = applyTagCompletion(value, completion, tag);
+    setValue(next);
+    setTagsDismissed(true);
+    setActiveTag(0);
+    flushQuery(next);
   };
 
   return (
@@ -109,9 +151,15 @@ export function SearchInput({
           compact && "w-full",
         )}
         value={value}
+        role={tags === undefined ? undefined : "combobox"}
+        aria-expanded={tags === undefined ? undefined : tagListOpen}
+        aria-controls={tagListOpen ? "zen-tag-suggestions" : undefined}
+        aria-activedescendant={tagListOpen ? `zen-tag-suggestion-${activeIndex}` : undefined}
         onInput={(event) => {
           const next = event.currentTarget.value;
           setValue(next);
+          setTagsDismissed(false);
+          setActiveTag(0);
           if (frameRef.current !== undefined) {
             cancelAnimationFrame(frameRef.current);
           }
@@ -122,6 +170,23 @@ export function SearchInput({
         }}
         onKeyDown={(event) => {
           typing.onKeyDown(event);
+          // While the tag list is open its keys stay with it, not the result list.
+          if (tagListOpen) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActiveTag((activeIndex + step + suggestions.length) % suggestions.length);
+              return;
+            }
+            if (event.key === "Enter" || event.key === "Tab") {
+              const tag = suggestions[activeIndex];
+              if (tag !== undefined) {
+                event.preventDefault();
+                pickTag(tag);
+                return;
+              }
+            }
+          }
           if (
             event.key === "Enter" ||
             event.key === "Tab" ||
@@ -134,7 +199,39 @@ export function SearchInput({
         }}
         onKeyUp={typing.onKeyUp}
       />
-      <SearchQueryHelp todos={todos} forge={forge} />
+      <SearchQueryHelp todos={todos} forge={forge} tags={tags !== undefined} />
+      {tagListOpen && (
+        <ul
+          id="zen-tag-suggestions"
+          role="listbox"
+          aria-label="Tags"
+          class="zs-menu zs-hardware-menu zs-tag-suggestions"
+          data-testid="zen-tag-suggestions"
+        >
+          {suggestions.map((tag, index) => (
+            <li
+              key={tag.id}
+              id={`zen-tag-suggestion-${index}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              class="zs-hardware-menu-item zs-tag-option"
+              data-active={index === activeIndex || undefined}
+              data-testid="zen-tag-suggestion"
+              // Keep focus in the search field while picking.
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActiveTag(index)}
+              onClick={() => pickTag(tag)}
+            >
+              <span
+                aria-hidden="true"
+                class="zs-tag-swatch"
+                style={{ "--zs-tag-color": TAG_COLOR_SWATCH[tag.color] }}
+              />
+              <span class="min-w-0 flex-1 truncate normal-case">{tag.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Lcd>
   );
 }

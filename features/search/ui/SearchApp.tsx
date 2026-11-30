@@ -35,7 +35,12 @@ import { RenameTabDialog } from "@/features/search/ui/components/RenameTabDialog
 import { SearchInput } from "@/features/search/ui/components/SearchInput";
 import { SearchResultsList } from "@/features/search/ui/components/SearchResultsList";
 import { SearchShell } from "@/features/search/ui/components/SearchShell";
-import { TabContextMenu } from "@/features/search/ui/components/TabContextMenu";
+import {
+  TabContextMenu,
+  type TabContextMenuTags,
+} from "@/features/search/ui/components/TabContextMenu";
+import { quickTags } from "@/features/tags/model/tags";
+import { NewTodoField } from "@/features/todos/ui/components/NewTodoField";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { useCloseOnOutsideClick } from "@/shared/ui/hooks/useCloseOnOutsideClick";
 import {
@@ -86,6 +91,8 @@ import { TagContext } from "@/features/tags/ui/TagContext";
 import { TAG_MENU_TRIGGER_SELECTOR } from "@/features/tags/ui/TagButton";
 import { TAG_MENU_SELECTOR, TagMenu } from "@/features/tags/ui/TagMenu";
 import { useTags } from "@/features/tags/ui/useTags";
+import { addTagToQuery } from "@/features/tags/model/tag-query";
+import { useCustomTodos } from "@/features/todos/ui/useCustomTodos";
 
 export type { SearchLayout };
 
@@ -142,6 +149,8 @@ export function SearchApp({
   );
 
   const [query, setQuery] = useState(initialQuery);
+  // Text a tag chip or other control puts in the search field.
+  const [queryRequest, setQueryRequest] = useState<{ value: string; id: number } | undefined>();
   const [closeRequest, setCloseRequest] = useState(0);
   const revealSeen = useRef(reveal);
   const [forgeSortMode, setForgeSortMode] = useState<ForgeIssueSortMode>("asc");
@@ -155,9 +164,13 @@ export function SearchApp({
     null,
   );
 
-  const [statusMenu, setStatusMenu] = useState<{ tabId: number; x: number; y: number } | null>(
-    null,
-  );
+  // A tab's status menu has `tabId`; a custom todo's has `customId` instead.
+  const [statusMenu, setStatusMenu] = useState<{
+    tabId?: number;
+    customId?: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [pinnedUrlDialog, setPinnedUrlDialog] = useState<{
     tab: TabInfo;
     tabId: number;
@@ -191,6 +204,16 @@ export function SearchApp({
     volume: displaySettings.soundVolume,
   });
 
+  const tagState = useTags({
+    cache,
+    tabTags,
+    setTabTags,
+    onLatch: (down) => sound.play(down ? "latch-down" : "latch-up"),
+    onOpen: () => {
+      setStatusMenu(null);
+      setContextMenu(null);
+    },
+  });
   const results = useSearchResults({
     tabs,
     spaces,
@@ -204,6 +227,8 @@ export function SearchApp({
     forgeCollapsed: forgeCollapse.collapsed,
     tabFolderCollapsed: tabFolderCollapse.collapsed,
     todoOrder: todoOrder.order,
+    tags: displaySettings.tags ? tagState.tags : undefined,
+    tabTags: displaySettings.tags ? tabTags : undefined,
   });
 
   const onTimerFormClose = useCallback(() => setTimerTabId(null), []);
@@ -215,17 +240,24 @@ export function SearchApp({
   const rename = useTabRename({ essentialNames, setEssentialNames, setTabs });
   const todoActions = useTodoActions({ setTodos, setStatuses });
   const statusActions = useStatusActions({ setStatuses });
-  const tagState = useTags({
-    cache,
-    tabTags,
-    setTabTags,
-    onLatch: (down) => sound.play(down ? "latch-down" : "latch-up"),
-    onOpen: () => {
-      setStatusMenu(null);
-      setContextMenu(null);
-    },
-  });
+  const customTodos = useCustomTodos(cache);
   const closeTagMenu = tagState.closeMenu;
+  // Read through a ref so the tag context does not change on every keystroke.
+  const latestQuery = useRef(query);
+  latestQuery.current = query;
+  const tagContext = useMemo(
+    () => ({
+      ...tagState.context,
+      filterByTag: (name: string) => {
+        const next = addTagToQuery(latestQuery.current, name);
+        setQuery(next);
+        setQueryRequest((current) => ({ value: next, id: (current?.id ?? 0) + 1 }));
+        navigation.inputRef.current?.focus();
+      },
+    }),
+    // `navigation` is declared further down; its input ref is stable.
+    [tagState.context],
+  );
   const todoTabs = results.todoTabs;
 
   useCloseOnOutsideClick(contextMenu !== null, "[data-testid='zen-tab-context-menu']", () =>
@@ -306,6 +338,18 @@ export function SearchApp({
     [closeTagMenu, sound, statusMenu],
   );
 
+  const toggleCustomStatusMenu = useCallback(
+    (customId: string, anchor: DOMRect) => {
+      setContextMenu(null);
+      closeTagMenu();
+      sound.play(statusMenu?.customId === customId ? "latch-up" : "latch-down");
+      setStatusMenu((current) =>
+        current?.customId === customId ? null : { customId, x: anchor.left, y: anchor.bottom + 4 },
+      );
+    },
+    [closeTagMenu, sound, statusMenu],
+  );
+
   const requestClose = useCallback(() => {
     if (layout !== "overlay") {
       onClose();
@@ -374,7 +418,18 @@ export function SearchApp({
   // detection flag here reserved a second column before any issues existed,
   // so the panel jumped the moment the snapshot arrived.
   const showForgeColumn = displaySettings.forgeTree && results.forgeIssueEntries.length > 0;
-  const showTodoColumn = displaySettings.todos && results.allTodoTabs.length > 0;
+  // An empty column stays hidden so the overlay keeps its size; new todos come
+  // from the field beside the NOW strip, which is always there.
+  const showTodoColumn =
+    displaySettings.todos && (results.allTodoTabs.length > 0 || customTodos.todos.length > 0);
+  const showCurrentTabStrip =
+    Boolean(results.currentTab) &&
+    !(view?.kind === "timer" || view?.kind === "hosts") &&
+    (layout !== "overlay" || displaySettings.fullscreen);
+  const showNewTodoField =
+    displaySettings.todos &&
+    layout === "overlay" &&
+    !(view?.kind === "timer" || view?.kind === "hosts");
   // Fullscreen has room for the soonest LCD and the next two. Spotlight keeps
   // timers behind the header key so the card does not grow a third pane.
   const showTimersDock =
@@ -474,6 +529,34 @@ export function SearchApp({
   }, [navigation.inputRef]);
 
   const tagMenuOpen = tagState.menu !== null;
+
+  // Tags show on issue and request rows only, so only their context menu offers them.
+  const contextMenuTags = ((): TabContextMenuTags | undefined => {
+    if (!contextMenu || !displaySettings.tags) return undefined;
+    const tab = contextMenu.tab;
+    const tabId = tabBrowserId(tab);
+    if (tabId === undefined) return undefined;
+    if (!results.forgeIssueEntries.some((entry) => tabBrowserId(entry.tab) === tabId)) {
+      return undefined;
+    }
+    return {
+      tags: quickTags(tagState.tags),
+      allTags: tagState.tags,
+      assignedIds: tabTags.get(tabId) ?? [],
+      onCreate: (name) => {
+        sound.play("mark");
+        tagState.createAndAssign(tabId, name);
+      },
+      onToggle: (tagId) => {
+        sound.play("tick");
+        tagState.toggleTag(tabId, tagId);
+      },
+      onOpenAll: (anchor) => {
+        setContextMenu(null);
+        tagState.context.toggleMenu(tab, anchor);
+      },
+    };
+  })();
   // Escape always closes the whole search, whatever view, menu or form is
   // open. Embedded panels leave Escape to this handler.
   useEffect(() => {
@@ -542,7 +625,7 @@ export function SearchApp({
   const nestedPanes = layout === "overlay" && displaySettings.fullscreen;
 
   return (
-    <TagContext.Provider value={displaySettings.tags ? tagState.context : null}>
+    <TagContext.Provider value={displaySettings.tags ? tagContext : null}>
       <SearchShell
         layout={layout}
         onClose={onClose}
@@ -594,6 +677,8 @@ export function SearchApp({
                   if (view) setView(undefined);
                 }}
                 onKeyDown={navigation.onKeyDown}
+                valueRequest={queryRequest}
+                tags={displaySettings.tags ? tagState.tags : undefined}
               />
               {displaySettings.timers && (
                 <TooltipButton
@@ -653,30 +738,47 @@ export function SearchApp({
               </TooltipButton>
             </div>
 
-            {results.currentTab &&
-              !(view?.kind === "timer" || view?.kind === "hosts") &&
-              (layout !== "overlay" || displaySettings.fullscreen) && (
-                <CurrentTabStrip
-                  tab={results.currentTab}
-                  forgeEntry={results.currentTabForgeEntry}
-                  timer={timers.get(currentTabId ?? -1)}
-                  isTodo={todos.has(currentTabId ?? -1)}
-                  light={currentTabId === undefined ? undefined : statuses.get(currentTabId)}
-                  statusMenuOpen={currentTabId !== undefined && statusMenu?.tabId === currentTabId}
-                  truncate={
-                    results.currentTabForgeEntry
-                      ? displaySettings.truncateIssueTitles
-                      : displaySettings.truncateTabTitles
-                  }
-                  compact={compact}
-                  onContextMenu={openContextMenu}
-                  onToggleTodo={onToggleTodo}
-                  onOpenTimer={openTimer}
-                  onOpenStatusMenu={toggleStatusMenu}
-                  onClose={requestClose}
-                  displaySettings={displaySettings}
-                />
-              )}
+            {(showCurrentTabStrip || showNewTodoField) && (
+              // NOW on the left, the todo field on the right; both size to their content.
+              <div
+                class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
+                data-testid="zen-header-row"
+              >
+                {showCurrentTabStrip && results.currentTab && (
+                  <CurrentTabStrip
+                    tab={results.currentTab}
+                    forgeEntry={results.currentTabForgeEntry}
+                    timer={timers.get(currentTabId ?? -1)}
+                    isTodo={todos.has(currentTabId ?? -1)}
+                    light={currentTabId === undefined ? undefined : statuses.get(currentTabId)}
+                    statusMenuOpen={
+                      currentTabId !== undefined && statusMenu?.tabId === currentTabId
+                    }
+                    truncate={
+                      results.currentTabForgeEntry
+                        ? displaySettings.truncateIssueTitles
+                        : displaySettings.truncateTabTitles
+                    }
+                    compact={compact}
+                    onContextMenu={openContextMenu}
+                    onToggleTodo={onToggleTodo}
+                    onOpenTimer={openTimer}
+                    onOpenStatusMenu={toggleStatusMenu}
+                    onClose={requestClose}
+                    displaySettings={displaySettings}
+                  />
+                )}
+                {showNewTodoField && (
+                  <NewTodoField
+                    class="ml-auto max-w-[50%]"
+                    onAdd={(todo) => {
+                      sound.play("mark");
+                      customTodos.add(todo);
+                    }}
+                  />
+                )}
+              </div>
+            )}
 
             {view && (
               <OmnibarViewPanel
@@ -890,6 +992,16 @@ export function SearchApp({
                       }}
                       onOpenStatusMenu={toggleStatusMenu}
                       onContextMenu={openContextMenu}
+                      customTodos={customTodos.todos}
+                      onRenameCustomTodo={customTodos.rename}
+                      onSetCustomTodoTimer={customTodos.setTimer}
+                      onDeleteCustomTodo={(id) => {
+                        sound.play("success");
+                        customTodos.remove(id);
+                      }}
+                      onReorderCustomTodos={customTodos.reorder}
+                      customStatusMenuId={statusMenu?.customId ?? null}
+                      onOpenCustomStatusMenu={toggleCustomStatusMenu}
                       onReorder={
                         results.todoNavigatorQuery.active
                           ? undefined
@@ -928,10 +1040,20 @@ export function SearchApp({
               <TrafficLightMenu
                 x={statusMenu.x}
                 y={statusMenu.y}
-                light={statuses.get(statusMenu.tabId)}
+                light={
+                  statusMenu.customId !== undefined
+                    ? customTodos.todos.find((todo) => todo.id === statusMenu.customId)?.status
+                    : statusMenu.tabId !== undefined
+                      ? statuses.get(statusMenu.tabId)
+                      : undefined
+                }
                 onSelect={(light) => {
                   setStatusMenu(null);
-                  statusActions.setStatus(statusMenu.tabId, light);
+                  if (statusMenu.customId !== undefined) {
+                    customTodos.setStatus(statusMenu.customId, light);
+                  } else if (statusMenu.tabId !== undefined) {
+                    statusActions.setStatus(statusMenu.tabId, light);
+                  }
                 }}
               />
             )}
@@ -960,6 +1082,10 @@ export function SearchApp({
                 onDelete={(tagId) => {
                   sound.play("success");
                   tagState.remove(tagId);
+                }}
+                onToggleFavorite={(tagId) => {
+                  sound.play("tick");
+                  tagState.toggleFavorite(tagId);
                 }}
               />
             )}
@@ -1049,6 +1175,7 @@ export function SearchApp({
                     debugError("Could not remove tab from folder:", error),
                   );
                 }}
+                tags={contextMenuTags}
               />
             )}
 

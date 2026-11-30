@@ -3,6 +3,7 @@ import { resolveTabTags, TAG_COLOR_SWATCH } from "@/features/tags/model/tags";
 import { useTagContext } from "@/features/tags/ui/TagContext";
 import { tabBrowserId, type TabInfo } from "@/shared/types";
 import { cn } from "@/shared/ui/cn";
+import { useSound } from "@/shared/ui/sound/SoundContext";
 
 /** Matches the tag keys, so clicking one again closes the menu instead of reopening it. */
 export const TAG_MENU_TRIGGER_SELECTOR = "[data-tag-menu-trigger]";
@@ -86,6 +87,7 @@ export function TagChips({
   class?: string;
 }) {
   const context = useTagContext();
+  const { play } = useSound();
   const tabId = tabBrowserId(tab);
   if (context === null || tabId === undefined) return null;
   const assigned = resolveTabTags(context.tags, context.tabTags.get(tabId));
@@ -102,6 +104,15 @@ export function TagChips({
           style={{ "--zs-tag-color": TAG_COLOR_SWATCH[tag.color] }}
           data-tag-color={tag.color}
           data-testid="zen-tag-chip"
+          title={context.filterByTag ? `Right-click to search tag:${tag.name}` : undefined}
+          onContextMenu={(event) => {
+            if (!context.filterByTag) return;
+            // The chip's own menu replaces the row's tab menu.
+            event.preventDefault();
+            event.stopPropagation();
+            play("tick");
+            context.filterByTag(tag.name);
+          }}
         >
           <span class="min-w-0 truncate">{tag.name}</span>
           <button
@@ -112,6 +123,7 @@ export function TagChips({
             onClick={(event) => {
               event.stopPropagation();
               context.removeFromTab(tabId, tag.id);
+              play("tick");
               onRemove?.();
             }}
           >
