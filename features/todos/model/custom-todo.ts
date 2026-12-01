@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { isAllowedTimerEnd } from "@/features/timers/model/timer";
+import { timerRepeatSchema } from "@/shared/messaging/protocol";
 
 export const CUSTOM_TODOS_STORAGE_KEY = "customTodos";
 export const CUSTOM_TODO_TITLE_MAX_LENGTH = 200;
@@ -13,6 +14,7 @@ const customTodoSchema = v.object({
   endAt: v.optional(v.number()),
   /** The status color, as a tab todo has in its session data. */
   status: v.optional(v.picklist(["red", "orange", "green"])),
+  repeat: v.optional(timerRepeatSchema),
 });
 
 /** A todo that lives in storage rather than on a tab. */
@@ -60,6 +62,7 @@ export function setCustomTodoTimer(
   id: string,
   endAt: number | undefined,
   now: number,
+  repeat?: CustomTodo["repeat"],
 ): CustomTodo[] {
   if (endAt !== undefined && !isAllowedTimerEnd(endAt, now)) {
     return [...todos];
@@ -69,10 +72,14 @@ export function setCustomTodoTimer(
       return todo;
     }
     if (endAt === undefined) {
-      const { endAt: _removed, ...rest } = todo;
+      const { endAt: _removed, repeat: _repeat, ...rest } = todo;
       return rest;
     }
-    return { ...todo, endAt };
+    if (repeat === undefined) {
+      const { repeat: _repeat, ...rest } = todo;
+      return { ...rest, endAt };
+    }
+    return { ...todo, endAt, repeat };
   });
 }
 

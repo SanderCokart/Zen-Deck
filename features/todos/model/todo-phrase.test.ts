@@ -94,6 +94,14 @@ describe("parseTodoPhrase", () => {
     });
   });
 
+  it("reads a repeating schedule off the end", () => {
+    expect(parseTodoPhrase("standup every weekday at 9am", NOW)).toEqual({
+      title: "standup",
+      endAt: at(11, 1, 9),
+      repeat: { kind: "weekly", days: [1, 2, 3, 4, 5], minuteOfDay: 9 * 60 },
+    });
+  });
+
   it("does not read a lone month name as a time", () => {
     expect(parseTodoPhrase("update docs for may release", NOW)).toEqual({
       title: "update docs for may release",

@@ -7,6 +7,7 @@ import {
   timerAlarmChanges,
   type CustomTodo,
 } from "@/features/todos/model/custom-todo";
+import { nextRepeatEndAt } from "@/features/timers/model/repeat";
 
 export interface CustomTodoTimersDependencies {
   readTodos(): Promise<CustomTodo[]>;
@@ -66,6 +67,18 @@ export function createCustomTodoTimers({
       if (!todo) {
         return;
       }
+      if (todo.repeat) {
+        const nextEnd = nextRepeatEndAt(todo.repeat, new Date(now()));
+        if (nextEnd !== null) {
+          await writeTodos(
+            todos.map((candidate) =>
+              candidate.id === id ? { ...candidate, endAt: nextEnd } : candidate,
+            ),
+          );
+          await notifyFinished(todo);
+          return;
+        }
+      }
       await writeTodos(finishCustomTodoTimer(todos, id));
       await notifyFinished(todo);
     },
@@ -83,6 +96,17 @@ export function createCustomTodoTimers({
           continue;
         }
         if (todo.endAt <= current) {
+          if (todo.repeat) {
+            const nextEnd = nextRepeatEndAt(todo.repeat, new Date(current));
+            if (nextEnd !== null) {
+              next = next.map((candidate) =>
+                candidate.id === todo.id ? { ...candidate, endAt: nextEnd } : candidate,
+              );
+              await notifyFinished(todo);
+              await arm(todo.id, nextEnd);
+              continue;
+            }
+          }
           next = finishCustomTodoTimer(next, todo.id);
           await notifyFinished(todo);
         } else {

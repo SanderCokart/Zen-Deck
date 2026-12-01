@@ -12,7 +12,7 @@ export const BRIDGE_PORT = 47652;
 export const BRIDGE_URL = `ws://127.0.0.1:${BRIDGE_PORT}`;
 export const BRIDGE_TOKEN_STORAGE_KEY = "mcpBridgeToken";
 // Bump when a command is added or changed, so mismatched releases say so.
-export const BRIDGE_PROTOCOL_VERSION = 8;
+export const BRIDGE_PROTOCOL_VERSION = 9;
 
 const tabIdSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
 const tabIdsSchema = v.pipe(v.array(tabIdSchema), v.minLength(1), v.maxLength(200));
@@ -173,6 +173,13 @@ export const bridgeCommandSchema = v.variant("type", [
     url: webUrlSchema,
   }),
   v.object({ type: v.literal("replacePinnedUrlWithCurrent"), tabId: tabIdSchema }),
+  v.object({ type: v.literal("listCustomTodos") }),
+  v.object({
+    type: v.literal("addCustomTodo"),
+    title: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(200)),
+    when: v.optional(v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100))),
+  }),
+  v.object({ type: v.literal("deleteCustomTodo"), ids: idsSchema }),
 ]);
 
 /** One tab that forge detection looked at. */

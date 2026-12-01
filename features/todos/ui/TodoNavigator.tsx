@@ -271,7 +271,11 @@ export function TodoNavigator({
   /** Enter from search opens this custom todo's title for renaming. */
   renameCustomId?: string | null;
   onRenameCustomTodo?: (id: string, title: string) => void;
-  onSetCustomTodoTimer?: (id: string, endAt: number | undefined) => void;
+  onSetCustomTodoTimer?: (
+    id: string,
+    endAt: number | undefined,
+    repeat?: CustomTodo["repeat"],
+  ) => void;
   /** Motion Reorder callback with the new custom todo id order. */
   onReorderCustomTodos?: (ids: string[]) => void;
   /** The custom todo whose status menu is open, if any. */

@@ -41,7 +41,7 @@ export interface SearchResultsListProps {
   onToggleTodo: (tabId: number) => void;
   onToggleTimerForm: (tabId: number) => void;
   onOpenTimerPopup: (tabId: number) => void;
-  onSetTimer: (tabId: number, endAt: number) => void;
+  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
   onClearTimer: (tabId: number) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
 }

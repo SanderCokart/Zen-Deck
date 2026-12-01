@@ -220,7 +220,7 @@ export function registerZenTools(server: McpServer, bridge: ZenBridge): void {
 
   workflow(
     "zen_set_timer",
-    'Set the same timer on tabs. Omit "when" to clear. Same text as the timer field: "45m", "1h 30m", "tomorrow at 9am". 1 minute–31 days.',
+    'Set the same timer on tabs. Omit "when" to clear. Same text as the timer field: "45m", "every 25 minutes", "tomorrow at 9am". 1 minute–31 days.',
     z.object({
       tabIds,
       when: z.string().trim().min(1).max(100).optional().describe("When it ends; omit to clear"),
@@ -237,6 +237,37 @@ export function registerZenTools(server: McpServer, bridge: ZenBridge): void {
   tool("zen_list_todos", "Tabs marked as todo, with title and location.", {}, readOnly, () => ({
     type: "listTodos",
   }));
+
+  tool(
+    "zen_list_custom_todos",
+    "Tabless todos stored in Zen Deck (title, timer, status). Not the same as tabs marked todo.",
+    {},
+    readOnly,
+    () => ({ type: "listCustomTodos" }),
+  );
+
+  tool(
+    "zen_add_custom_todo",
+    'Create a tabless todo. Optional "when" is the same timer language as the field: "20m", "every weekday at 9am".',
+    {
+      title: z.string().trim().min(1).max(200),
+      when: z.string().trim().min(1).max(100).optional(),
+    },
+    writes,
+    (input) => ({
+      type: "addCustomTodo",
+      title: input.title,
+      ...(input.when ? { when: input.when } : {}),
+    }),
+  );
+
+  tool(
+    "zen_delete_custom_todo",
+    "Delete tabless todos by id from zen_list_custom_todos.",
+    { ids: z.array(z.string().min(1)).min(1).max(200) },
+    destructive,
+    (input) => ({ type: "deleteCustomTodo", ids: input.ids }),
+  );
 
   tool(
     "zen_set_todo",

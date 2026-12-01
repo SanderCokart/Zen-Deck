@@ -9,6 +9,7 @@ import {
   type TrafficLight,
   type UpdateStatus,
   type BridgeStatus,
+  type TabTimer,
 } from "@/shared/types";
 import {
   type ExtensionRequest,
@@ -28,7 +29,7 @@ export interface MessageRouterHandlers {
   getTodos(tabIds: number[]): Promise<unknown>;
   getTimers(): Promise<unknown>;
   openTimerPopup(tabId: number): Promise<void>;
-  setTimer(tabId: number, endAt: number): Promise<unknown>;
+  setTimer(tabId: number, endAt: number, repeat?: TabTimer["repeat"]): Promise<unknown>;
   clearTimer(tabId: number): Promise<boolean>;
   clearAllTimers(): Promise<number>;
   openSettings(): Promise<void>;
@@ -159,7 +160,7 @@ function handleParsedRequest(
           error: "Timer duration must be between 1 minute and 31 days.",
         });
       }
-      return handlers.setTimer(message.tabId, endAt);
+      return handlers.setTimer(message.tabId, endAt, message.repeat);
     }
     case "clearTimer":
       return handlers.clearTimer(message.tabId).then((cleared) => ({ success: true, cleared }));

@@ -107,6 +107,17 @@ describe("createCustomTodoTimers.finish", () => {
     expect(stored()[0]).not.toHaveProperty("endAt");
   });
 
+  it("re-arms a repeating todo timer when it fires", async () => {
+    const repeat = { kind: "interval" as const, ms: 25 * 60_000 };
+    const { timers, stored } = setup([
+      todo("a", { title: "Standup", endAt: NOW, repeat }),
+    ]);
+
+    await timers.finish(customTodoAlarmName("a"));
+
+    expect(stored()).toEqual([todo("a", { title: "Standup", endAt: NOW + 25 * 60_000, repeat })]);
+  });
+
   it("ignores alarms that are not custom todo timers", async () => {
     const { browserMock, timers, readTodos, writeTodos } = setup([todo("5", { endAt: NOW })]);
 

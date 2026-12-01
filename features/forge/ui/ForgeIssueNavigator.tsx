@@ -131,7 +131,7 @@ export function ForgeIssueNavigator({
   onToggleTodo: (tabId: number) => void;
   onToggleTimerForm: (tabId: number) => void;
   onOpenTimerPopup: (tabId: number) => void;
-  onSetTimer: (tabId: number, endAt: number) => void;
+  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
   onClearTimer: (tabId: number) => void;
   statuses: Map<number, TrafficLight>;
   /** The tab whose status menu is open, if any. */
@@ -238,7 +238,7 @@ export function ForgeIssueNavigator({
                 <TimerForm
                   compact
                   timer={timer}
-                  onSet={(endAt) => onSetTimer(tabId, endAt)}
+                  onSet={(endAt, repeat) => onSetTimer(tabId, endAt, repeat)}
                   onClear={() => onClearTimer(tabId)}
                 />
               </div>

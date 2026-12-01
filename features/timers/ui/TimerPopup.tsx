@@ -164,8 +164,8 @@ export function TimerPopup({ tabId, onClose, embedded = false }: TimerPopupProps
           disabled={!tab}
           error={error}
           onPreview={onPreview}
-          onSet={(endAt) => {
-            void sendExtensionMessage({ type: "setTimer", tabId, endAt })
+          onSet={(endAt, repeat) => {
+            void sendExtensionMessage({ type: "setTimer", tabId, endAt, repeat })
               .then(onClose)
               .catch((reason) => {
                 debugError("Could not set custom timer:", reason);

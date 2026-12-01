@@ -90,6 +90,10 @@ are stored in two places and must stay in step, because nothing checks them.
 | Custom (tabless) todos                             | `features/todos/model/custom-todo.ts` (model), `features/todos/background/custom-todo-timers.ts` (alarms), `features/todos/ui/useCustomTodos.ts` (storage hook), `customTodos` in `BACKED_UP_STORAGE_KEYS` |
 | How a typed todo is read ("call Sam in 20m")       | `parseTodoPhrase` in `features/todos/model/todo-phrase.ts`; `@` in the search field, Shift+Enter adds it |
 | The `tag:` search term and its completions         | `features/tags/model/tag-query.ts`; applied in `features/search/ui/hooks/useSearchResults.ts`, dropdown in `SearchInput.tsx` |
+| Query operators (`status:`, `is:`, `space:`, `in:`, `timer:`) | `features/search/model/query-operators.ts`; applied in `useSearchResults.ts` |
+| `>` omnibar commands (`>close`, `>dedupe`, `>timer 20m`, …) | `features/search/model/search-command.ts`, `plan-search-command.ts`; run from `SearchApp.tsx` |
+| Recurring timers                                   | `parseTimerSchedule` in `features/timers/model/repeat.ts`; `repeat` on `tabTimerSchema` / custom todos |
+| Parked product ideas                               | `docs/ideas.md` |
 | Quick tags in the tab context menu                 | `quickTags` in `features/tags/model/tags.ts`; the section in `features/search/ui/components/TabContextMenu.tsx`, built in `SearchApp.tsx` (`contextMenuTags`) |
 | Tab row quick actions (built-in toggles and custom keys) | `features/actions/model/quick-actions.ts`; icon picker in `features/actions/model/icons.ts`; settings in `features/actions/ui/QuickActionsSettings.tsx`; row keys in `features/search/ui/components/TabActions.tsx`; `quickActions` in `BACKED_UP_STORAGE_KEYS` |
 | A context-menu entry                               | `features/<name>/background/context-menu.ts`, wired in `app/background/context-menus.ts`                                |

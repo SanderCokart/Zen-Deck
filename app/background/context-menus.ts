@@ -39,11 +39,11 @@ export function registerContextMenus({
   registerHostOverrideMenuRefresh(hosts);
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
-    const tabId = tab?.id;
-    if (!isUsableTabId(tabId)) {
+    if (handleTodoContextMenuClick(info, tab, todos, onChanged)) {
       return;
     }
-    if (handleTodoContextMenuClick(info.menuItemId, tabId, todos, onChanged)) {
+    const tabId = tab?.id;
+    if (!isUsableTabId(tabId)) {
       return;
     }
     if (handleTimerContextMenuClick(info.menuItemId, tabId, timers)) {

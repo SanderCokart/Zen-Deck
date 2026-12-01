@@ -135,6 +135,22 @@ describe("createTimerService", () => {
     await expect(service.getActiveTimers()).resolves.toEqual([expected]);
   });
 
+  it("re-arms a repeating timer when it fires", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    const { service, storage } = installBrowser({}, { openTabIds: [7] });
+    const repeat = { kind: "interval" as const, ms: 25 * 60_000 };
+    await service.setTabTimer(7, NOW + 60_000, repeat);
+    await service.finishTimer(7, true);
+
+    const stored = (storage.tabTimers as Record<string, { endAt: number; repeat: unknown }>)["7"];
+    expect(stored?.repeat).toEqual(repeat);
+    expect(stored?.endAt).toBe(NOW + 25 * 60_000);
+    expect(browser.notifications.create).toHaveBeenCalled();
+    await expect(service.getActiveTimers()).resolves.toEqual([
+      expect.objectContaining({ tabId: 7, endAt: NOW + 25 * 60_000, repeat }),
+    ]);
+  });
+
   it("ignores malformed stored timers when restoring", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     const stored = timer("t4", 4, { originalLabel: "⏱ 1m | Note" });

@@ -41,7 +41,7 @@ export const TabSearchRow = memo(function TabSearchRow({
   displayTitle?: string;
   onToggleTimer: (tabId: number) => void;
   onOpenTimerPopup: (tabId: number) => void;
-  onSetTimer: (tabId: number, endAt: number) => void;
+  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
   onClearTimer: (tabId: number) => void;
   /** Marks the tab as todo, or as done (which removes the todo). */
   onToggleTodo: (tabId: number) => void;
@@ -100,7 +100,7 @@ export const TabSearchRow = memo(function TabSearchRow({
           <TimerForm
             compact
             timer={timer}
-            onSet={(endAt) => onSetTimer(tabId, endAt)}
+            onSet={(endAt, repeat) => onSetTimer(tabId, endAt, repeat)}
             onClear={() => onClearTimer(tabId)}
           />
         </div>

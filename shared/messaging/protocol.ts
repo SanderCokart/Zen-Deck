@@ -39,6 +39,21 @@ export const spaceInfoSchema = v.object({
   score: v.optional(v.number()),
 });
 
+export const timerRepeatSchema = v.variant("kind", [
+  v.object({
+    kind: v.literal("interval"),
+    ms: v.pipe(v.number(), v.minValue(60_000)),
+  }),
+  v.object({
+    kind: v.literal("weekly"),
+    days: v.pipe(
+      v.array(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(6))),
+      v.minLength(1),
+    ),
+    minuteOfDay: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1439)),
+  }),
+]);
+
 export const tabTimerSchema = v.object({
   /** Identifies the timer across browser sessions, which give tabs new IDs. */
   timerId: v.string(),
@@ -48,6 +63,7 @@ export const tabTimerSchema = v.object({
   title: v.fallback(v.string(), ""),
   /** The tab's URL, which helps find the tab again after a restart. */
   url: v.fallback(v.string(), ""),
+  repeat: v.optional(timerRepeatSchema),
 });
 
 /** Timers saved before timer IDs existed have none; the timer service assigns one. */
@@ -252,6 +268,7 @@ export const extensionRequestSchema = v.variant("type", [
     tabId: tabIdSchema,
     endAt: v.optional(v.number()),
     durationMinutes: v.optional(v.number()),
+    repeat: v.optional(timerRepeatSchema),
   }),
   v.object({
     type: v.literal("clearTimer"),
@@ -520,6 +537,7 @@ export type OverlayFolderInfo = v.InferOutput<typeof overlayFolderInfoSchema>;
 export type ForgePageInfo = v.InferOutput<typeof forgePageInfoSchema>;
 export type TabInfo = v.InferOutput<typeof tabInfoSchema>;
 export type TabTimer = v.InferOutput<typeof tabTimerSchema>;
+export type TimerRepeat = v.InferOutput<typeof timerRepeatSchema>;
 export type StoredTabTimer = v.InferOutput<typeof storedTabTimerSchema>;
 export type SpaceInfo = v.InferOutput<typeof spaceInfoSchema>;
 export type TabTodo = v.InferOutput<typeof tabTodoSchema>;

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { parseTimerSchedule, type TimerRepeat } from "@/features/timers/model/repeat";
 import {
   durationParts,
   endAtFromDuration,
   formatTimerEndSentence,
   isAllowedTimerEnd,
-  parseTimerInput,
   TIMER_PRESETS,
   type TimerDurationParts,
 } from "@/features/timers/model/timer";
@@ -33,7 +33,7 @@ export interface TimerFormProps {
   onPreview?: (endAt: number) => void;
   /** Smaller wells for the form opened under a tab row. */
   compact?: boolean;
-  onSet: (endAt: number) => void;
+  onSet: (endAt: number, repeat?: TimerRepeat) => void;
   onClear?: () => void;
 }
 
@@ -55,9 +55,10 @@ export function TimerForm({
   const [draft, setDraft] = useState<{ part: keyof TimerDurationParts; value: string } | null>(
     null,
   );
-  const parsedNaturalInput = naturalInput.trim()
-    ? parseTimerInput(naturalInput, new Date(now))
-    : endAt;
+  const parsedSchedule = naturalInput.trim()
+    ? parseTimerSchedule(naturalInput, new Date(now))
+    : null;
+  const parsedNaturalInput = parsedSchedule?.endAt ?? (naturalInput.trim() ? null : endAt);
   const valid = parsedNaturalInput !== null && isAllowedTimerEnd(parsedNaturalInput, now);
   const message = error || localError;
   const parts = durationParts(endAt, now);
@@ -83,9 +84,12 @@ export function TimerForm({
   };
 
   const submit = () => {
-    const nextEndAt = naturalInput.trim() ? parseTimerInput(naturalInput, new Date(now)) : endAt;
+    const schedule = naturalInput.trim()
+      ? parseTimerSchedule(naturalInput, new Date(now))
+      : { endAt };
+    const nextEndAt = schedule?.endAt ?? null;
     if (nextEndAt === null) {
-      setLocalError("Enter a time like “tomorrow at 9am” or “1d 30m”.");
+      setLocalError("Enter a time like “tomorrow at 9am”, “1d 30m”, or “every 25 minutes”.");
       play("error");
       return;
     }
@@ -96,7 +100,7 @@ export function TimerForm({
     }
     setLocalError(undefined);
     play("success");
-    onSet(nextEndAt);
+    onSet(nextEndAt, schedule?.repeat);
   };
 
   return (
@@ -191,7 +195,7 @@ export function TimerForm({
         ref={whenInputRef}
         inputClass="h-[calc(var(--zen-font-size)*3.25*var(--zen-scale))] px-[var(--zen-space-3)] text-[length:var(--zen-text-lg)]"
         type="text"
-        placeholder="tomorrow at 9am or 1d 30m"
+        placeholder="tomorrow at 9am, 1d 30m, or every 25 minutes"
         disabled={disabled}
         value={naturalInput}
         onInput={(event) => {
@@ -199,9 +203,9 @@ export function TimerForm({
           setLocalError(undefined);
           setDraft(null);
           setNaturalInput(value);
-          const parsed = parseTimerInput(value, new Date(now));
+          const parsed = parseTimerSchedule(value, new Date(now));
           if (parsed !== null) {
-            setEndAt(parsed);
+            setEndAt(parsed.endAt);
           }
         }}
       />

@@ -438,6 +438,16 @@ export default defineBackground(() => {
           notify();
         },
       },
+      customTodos: {
+        list: async () =>
+          parseCustomTodos(
+            (await browser.storage.local.get(CUSTOM_TODOS_STORAGE_KEY))[CUSTOM_TODOS_STORAGE_KEY],
+          ),
+        write: async (todos) => {
+          await browser.storage.local.set({ [CUSTOM_TODOS_STORAGE_KEY]: todos });
+          notify();
+        },
+      },
       detectForgeLabels: async (tabs, options) => {
         const detections = await detectForgeLabels(workspace, tabs, options);
         if (detections.some((detection) => detection.applied)) {

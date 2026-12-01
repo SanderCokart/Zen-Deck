@@ -1558,6 +1558,153 @@ describe("SearchApp", () => {
     expect(tip).toContain("-Hide matches");
     expect(tip).toContain("Todos");
     expect(tip).toContain("Hide matches");
+    expect(tip).toContain("status:");
+    expect(tip).toContain(">");
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("narrows the tab list with status:red", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      tabs,
+      "popup",
+      undefined,
+      [],
+      [],
+      [{ tabId: 1, light: "red" }],
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Second tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = "status:red";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => expect(root.textContent).not.toContain("Second tab"));
+    expect(root.textContent).toContain("First tab");
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("closes extras of the same URL with >dedupe", async () => {
+    const copies: Partial<TabInfo>[] = [
+      {
+        id: 1,
+        title: "MR 84",
+        url: "https://gitlab.com/acme/app/-/merge_requests/84",
+        favIconUrl: "",
+        windowId: 1,
+        active: true,
+        workspaceId: "work",
+      },
+      {
+        id: 2,
+        title: "MR 84 note",
+        url: "https://gitlab.com/acme/app/-/merge_requests/84#note_1",
+        favIconUrl: "",
+        windowId: 1,
+        workspaceId: "work",
+      },
+      {
+        id: 3,
+        title: "MR 84 diffs",
+        url: "https://gitlab.com/acme/app/-/merge_requests/84/diffs",
+        favIconUrl: "",
+        windowId: 1,
+        workspaceId: "work",
+      },
+    ];
+    const { root, sendMessage } = mountSearchApp(vi.fn(), copies);
+    await vi.waitFor(() => expect(root.textContent).toContain("MR 84"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">dedupe";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 2 }),
+    );
+    expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 3 });
+    expect(sendMessage).not.toHaveBeenCalledWith({ type: "closeTab", tabId: 1 });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("closes matching tabs from a leading >close with operators", async () => {
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      tabs,
+      "popup",
+      undefined,
+      [],
+      [],
+      [{ tabId: 2, light: "green" }],
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Second tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">close status:green";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      const items = [...root.querySelectorAll("[data-testid='zen-search-item']")].map(
+        (node) => node.textContent ?? "",
+      );
+      expect(items.some((text) => text.includes("Second tab"))).toBe(true);
+      expect(items.every((text) => !text.includes("First tab"))).toBe(true);
+    });
+    expect(root.querySelector("[data-testid='zen-tag-suggestions']")).toBeNull();
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 2 }),
+    );
+    expect(sendMessage).not.toHaveBeenCalledWith({ type: "closeTab", tabId: 1 });
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" }));
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("does not close tabs on Enter in a >close query", async () => {
+    const { root, sendMessage } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">close";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "switchTab", tabId: 1, domId: undefined }),
+    );
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "closeTab" }));
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("closes the selected tab with Shift+Enter on a bare >close", async () => {
+    const { root, sendMessage } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">close";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 1 }),
+    );
+    expect(sendMessage).not.toHaveBeenCalledWith({ type: "closeTab", tabId: 2 });
 
     render(null, root);
     root.remove();

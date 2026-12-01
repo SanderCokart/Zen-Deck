@@ -1,6 +1,15 @@
 import type { JSX, Ref } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import {
+  applyOperatorCompletion,
+  operatorCompletion,
+} from "@/features/search/model/query-operators";
 import { parseTodoNavigatorQuery } from "@/features/search/model/ranking";
+import {
+  applyCommandCompletion,
+  commandCompletion,
+  parseSearchCommand,
+} from "@/features/search/model/search-command";
 import type { SearchEngineId } from "@/features/search/model/web-search";
 import { SearchEnginePicker } from "@/features/search/ui/components/SearchEnginePicker";
 import { SearchQueryHelp } from "@/features/search/ui/components/SearchQueryHelp";
@@ -114,10 +123,28 @@ export function SearchInput({
     onQueryChange(next);
   };
 
+  const parsedCommand = parseSearchCommand(value).command;
   const completion: TagQueryCompletion | null =
-    tags === undefined || tagsDismissed || inert ? null : tagQueryCompletion(value, tags);
-  const suggestions = completion?.suggestions.slice(0, MAX_TAG_SUGGESTIONS) ?? [];
-  const tagListOpen = completion !== null && suggestions.length > 0;
+    tags === undefined || tagsDismissed || inert || parsedCommand !== null
+      ? null
+      : tagQueryCompletion(value, tags);
+  const tagSuggestions = completion?.suggestions.slice(0, MAX_TAG_SUGGESTIONS) ?? [];
+  const rawCommand = inert || parsedCommand !== null ? null : commandCompletion(value);
+  const commandComp =
+    rawCommand !== null && rawCommand.suggestions.length > 0 ? rawCommand : null;
+  const rawOperator =
+    inert || parsedCommand !== null || commandComp !== null ? null : operatorCompletion(value);
+  const operatorComp =
+    rawOperator !== null && rawOperator.suggestions.length > 0 ? rawOperator : null;
+  const extraSuggestions: { id: string; label: string; tag?: TagDefinition }[] =
+    commandComp !== null
+      ? commandComp.suggestions.map((name) => ({ id: name, label: `>${name}` }))
+      : (operatorComp?.suggestions.map((name) => ({ id: name, label: name })) ?? []);
+  const suggestions: { id: string; label: string; tag?: TagDefinition }[] =
+    tagSuggestions.length > 0
+      ? tagSuggestions.map((tag) => ({ id: tag.id, label: tag.name, tag }))
+      : extraSuggestions;
+  const tagListOpen = suggestions.length > 0;
   const activeIndex = Math.min(activeTag, Math.max(0, suggestions.length - 1));
   const todoQuery = todos ? parseTodoNavigatorQuery(value) : null;
   const todoDraft = todoQuery?.active ? parseTodoPhrase(todoQuery.filterQuery) : null;
@@ -129,11 +156,19 @@ export function SearchInput({
       ? "Filter todos, Shift+Enter to add"
       : "Search tabs and spaces...";
 
-  const pickTag = (tag: TagDefinition) => {
-    if (completion === null) return;
-    const next = applyTagCompletion(value, completion, tag);
+  const pickIndex = (index: number) => {
+    const picked = suggestions[index];
+    if (picked === undefined) return;
+    let next = value;
+    if (completion !== null && picked.tag !== undefined) {
+      next = applyTagCompletion(value, completion, picked.tag);
+      setTagsDismissed(true);
+    } else if (commandComp !== null) {
+      next = applyCommandCompletion(value, commandComp, picked.id as (typeof commandComp.suggestions)[number]);
+    } else if (operatorComp !== null) {
+      next = applyOperatorCompletion(value, operatorComp, picked.id);
+    }
     setValue(next);
-    setTagsDismissed(true);
     setActiveTag(0);
     flushQuery(next);
   };
@@ -199,10 +234,9 @@ export function SearchInput({
               return;
             }
             if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
-              const tag = suggestions[activeIndex];
-              if (tag !== undefined) {
+              if (suggestions[activeIndex] !== undefined) {
                 event.preventDefault();
-                pickTag(tag);
+                pickIndex(activeIndex);
                 return;
               }
             }
@@ -232,13 +266,13 @@ export function SearchInput({
         <ul
           id="zen-tag-suggestions"
           role="listbox"
-          aria-label="Tags"
+          aria-label={completion !== null ? "Tags" : "Suggestions"}
           class="zs-menu zs-hardware-menu zs-tag-suggestions"
           data-testid="zen-tag-suggestions"
         >
-          {suggestions.map((tag, index) => (
+          {suggestions.map((item, index) => (
             <li
-              key={tag.id}
+              key={item.id}
               id={`zen-tag-suggestion-${index}`}
               role="option"
               aria-selected={index === activeIndex}
@@ -248,14 +282,16 @@ export function SearchInput({
               // Keep focus in the search field while picking.
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setActiveTag(index)}
-              onClick={() => pickTag(tag)}
+              onClick={() => pickIndex(index)}
             >
-              <span
-                aria-hidden="true"
-                class="zs-tag-swatch"
-                style={{ "--zs-tag-color": TAG_COLOR_SWATCH[tag.color] }}
-              />
-              <span class="min-w-0 flex-1 truncate normal-case">{tag.name}</span>
+              {item.tag !== undefined && (
+                <span
+                  aria-hidden="true"
+                  class="zs-tag-swatch"
+                  style={{ "--zs-tag-color": TAG_COLOR_SWATCH[item.tag.color] }}
+                />
+              )}
+              <span class="min-w-0 flex-1 truncate normal-case">{item.label}</span>
             </li>
           ))}
         </ul>

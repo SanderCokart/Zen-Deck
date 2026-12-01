@@ -41,7 +41,19 @@ import {
   tabMatchesTagFilter,
 } from "@/features/tags/model/tag-query";
 import type { TagDefinition } from "@/features/tags/model/tags";
-import { tabBrowserId, type SpaceInfo, type TabInfo, type TabTodo } from "@/shared/types";
+import {
+  filterTabsByOperators,
+  operatorsActive,
+  parseQueryOperators,
+} from "@/features/search/model/query-operators";
+import { parseSearchCommand, type SearchCommand } from "@/features/search/model/search-command";
+import {
+  tabBrowserId,
+  type SpaceInfo,
+  type TabInfo,
+  type TabTodo,
+  type TrafficLight,
+} from "@/shared/types";
 
 export interface UseSearchResultsOptions {
   tabs: TabInfo[];
@@ -63,6 +75,10 @@ export interface UseSearchResultsOptions {
   /** Tag definitions and per-tab tag IDs, for `tag:` terms. Without them `tag:` filters nothing out. */
   tags?: readonly TagDefinition[];
   tabTags?: ReadonlyMap<number, readonly string[]>;
+  /** Tab ids with a running timer, for `timer:` / `is:timer`. */
+  timers?: ReadonlySet<number>;
+  /** Traffic lights, for `status:`. */
+  statuses?: ReadonlyMap<number, TrafficLight>;
 }
 
 /**
@@ -74,6 +90,8 @@ const NO_COLLAPSED_FOLDERS: ReadonlySet<string> = new Set();
 const NO_TAGS: readonly TagDefinition[] = [];
 const NO_TAG_QUERY = { rest: "", names: [] as string[] };
 const NO_TAB_TAGS: ReadonlyMap<number, readonly string[]> = new Map();
+const NO_TIMERS: ReadonlySet<number> = new Set();
+const NO_STATUSES: ReadonlyMap<number, TrafficLight> = new Map();
 
 export function useSearchResults({
   tabs,
@@ -90,16 +108,27 @@ export function useSearchResults({
   todoOrder = [],
   tags,
   tabTags = NO_TAB_TAGS,
+  timers = NO_TIMERS,
+  statuses = NO_STATUSES,
 }: UseSearchResultsOptions) {
+  const commandQuery = useMemo(() => parseSearchCommand(rawQuery), [rawQuery]);
+  const operatorQuery = useMemo(
+    () => parseQueryOperators(commandQuery.rest),
+    [commandQuery.rest],
+  );
+  const command: SearchCommand | null = commandQuery.command;
+  const operators = operatorQuery.operators;
+  const queryForTags = operatorQuery.rest;
   // `tag:` terms come out of the query first; the rest searches as usual, and
   // the tags narrow the tab list and the issue navigator (not the todo column).
   // Without tags (the feature is off) `tag:` is ordinary text.
   const tagQuery = useMemo(
-    () => (tags === undefined ? NO_TAG_QUERY : parseTagQuery(rawQuery)),
-    [rawQuery, tags],
+    () => (tags === undefined ? NO_TAG_QUERY : parseTagQuery(queryForTags)),
+    [queryForTags, tags],
   );
   // A bare `tag:` still being typed is not searched for as text.
-  const query = tags !== undefined && /(^|\s)tag:/i.test(rawQuery) ? tagQuery.rest : rawQuery;
+  const query =
+    tags !== undefined && /(^|\s)tag:/i.test(queryForTags) ? tagQuery.rest : queryForTags;
   const tagFilter = useMemo(
     () => resolveTagFilter(tags ?? NO_TAGS, tagQuery.names),
     [tagQuery.names, tags],
@@ -115,13 +144,27 @@ export function useSearchResults({
     [tabTags, tagFilter],
   );
   // Essential tabs carry an extension-local name rather than a Zen label.
-  const labeledTabs = useMemo(
+  const renamedTabs = useMemo(
     () =>
       tabs.map((tab) => {
         const essentialName = tab.domId ? essentialNames[tab.domId] : undefined;
         return essentialName ? { ...tab, customLabel: essentialName } : tab;
       }),
     [essentialNames, tabs],
+  );
+
+  const operatorContext = useMemo(
+    () => ({
+      todos: new Set(todos.keys()),
+      timers,
+      statuses,
+    }),
+    [statuses, timers, todos],
+  );
+
+  const labeledTabs = useMemo(
+    () => filterTabsByOperators(renamedTabs, operators, operatorContext),
+    [operatorContext, operators, renamedTabs],
   );
 
   // Computed over every tab regardless of the setting, so `visibleTabs` can
@@ -295,10 +338,11 @@ export function useSearchResults({
   const collapsedFolders = useMemo(
     () =>
       activeCollapsedFolders(tabFolderCollapsed ?? NO_COLLAPSED_FOLDERS, {
-        query: effectiveQuery,
+        query:
+          operatorsActive(operators) || command !== null ? `${effectiveQuery} x` : effectiveQuery,
         groupFolders: displaySettings.groupFolders,
       }),
-    [displaySettings.groupFolders, effectiveQuery, tabFolderCollapsed],
+    [command, displaySettings.groupFolders, effectiveQuery, operators, tabFolderCollapsed],
   );
   const items = useMemo(
     () =>
@@ -332,6 +376,9 @@ export function useSearchResults({
   );
 
   return {
+    command,
+    operators,
+    commandRest: query,
     /** The `tag:` names in the query; empty when it has none. */
     tagNames: tagQuery.names,
     labeledTabs,

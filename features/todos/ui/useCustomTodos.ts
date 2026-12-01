@@ -25,18 +25,29 @@ export function useCustomTodos(cache?: StoredStateCache) {
     todos: stored.value,
     loaded: stored.loaded,
     /** Adds a todo, with a timer when `endAt` is given; one write either way. */
-    add: ({ title, endAt }: { title: string; endAt?: number }) => {
+    add: ({
+      title,
+      endAt,
+      repeat,
+    }: {
+      title: string;
+      endAt?: number;
+      repeat?: CustomTodo["repeat"];
+    }) => {
       const now = Date.now();
-      const todo = createCustomTodo(title, crypto.randomUUID(), now);
-      if (todo === null) return;
+      const created = createCustomTodo(title, crypto.randomUUID(), now);
+      if (created === null) return;
+      const todo = repeat === undefined ? created : { ...created, repeat };
       const added = [...stored.latest(), todo];
-      stored.set(endAt === undefined ? added : setCustomTodoTimer(added, todo.id, endAt, now));
+      stored.set(
+        endAt === undefined ? added : setCustomTodoTimer(added, todo.id, endAt, now, repeat),
+      );
     },
     rename: (id: string, title: string) => {
       stored.set(renameCustomTodo(stored.latest(), id, title));
     },
-    setTimer: (id: string, endAt: number | undefined) => {
-      stored.set(setCustomTodoTimer(stored.latest(), id, endAt, Date.now()));
+    setTimer: (id: string, endAt: number | undefined, repeat?: CustomTodo["repeat"]) => {
+      stored.set(setCustomTodoTimer(stored.latest(), id, endAt, Date.now(), repeat));
     },
     setStatus: (id: string, light: NonNullable<CustomTodo["status"]> | "none") => {
       stored.set(setCustomTodoStatus(stored.latest(), id, light));

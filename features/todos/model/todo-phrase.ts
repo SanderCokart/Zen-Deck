@@ -1,10 +1,12 @@
 import { parse, scan, type ParseResult } from "@timelang/parse";
+import { parseTimerSchedule, type TimerRepeat } from "@/features/timers/model/repeat";
 import { isAllowedTimerEnd } from "@/features/timers/model/timer";
 
 /** A typed todo: what to do, and when its timer ends if the sentence named a time. */
 export interface TodoPhrase {
   title: string;
   endAt?: number;
+  repeat?: TimerRepeat;
 }
 
 /**
@@ -90,6 +92,14 @@ export function parseTodoPhrase(input: string, now = new Date()): TodoPhrase | n
   const value = cleanTitle(input);
   if (value === "") {
     return null;
+  }
+  const everyAt = /\bevery\b/i.exec(value);
+  if (everyAt) {
+    const schedule = parseTimerSchedule(value.slice(everyAt.index), now);
+    const title = cleanTitle(value.slice(0, everyAt.index));
+    if (schedule?.repeat && title !== "") {
+      return { title, endAt: schedule.endAt, repeat: schedule.repeat };
+    }
   }
   const { title, endAt } = splitPhrase(value, now);
   if (endAt === undefined) {

@@ -153,6 +153,23 @@ describe("pinned URL commands", () => {
   });
 });
 
+describe("custom todo commands", () => {
+  it("accepts list, add and delete", () => {
+    expect(parseBridgeRequest({ id: "1", command: { type: "listCustomTodos" } })?.command).toEqual({
+      type: "listCustomTodos",
+    });
+    expect(
+      parseBridgeRequest({
+        id: "1",
+        command: { type: "addCustomTodo", title: "  Call Sam  ", when: "20m" },
+      })?.command,
+    ).toEqual({ type: "addCustomTodo", title: "Call Sam", when: "20m" });
+    expect(
+      parseBridgeRequest({ id: "1", command: { type: "deleteCustomTodo", ids: ["a"] } })?.command,
+    ).toEqual({ type: "deleteCustomTodo", ids: ["a"] });
+  });
+});
+
 describe("openTab command", () => {
   it("accepts web URLs with defaults for active and pinned", () => {
     expect(

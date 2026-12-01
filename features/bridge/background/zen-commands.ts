@@ -1,7 +1,14 @@
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
 import type { ForgeDetection } from "@/features/forge/background/label-command";
 import { applyEssentialTabNames } from "@/features/search/model/essential-tab-names";
-import { isAllowedTimerEnd, parseTimerInput } from "@/features/timers/model/timer";
+import { parseTimerSchedule, type TimerRepeat } from "@/features/timers/model/repeat";
+import { isAllowedTimerEnd } from "@/features/timers/model/timer";
+import {
+  createCustomTodo,
+  deleteCustomTodo,
+  type CustomTodo,
+} from "@/features/todos/model/custom-todo";
+import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import type { BridgeCommand, TabSummary } from "@/shared/messaging/bridge-protocol";
 import {
   isEssentialTab,
@@ -49,7 +56,7 @@ export type BridgeWorkspace = Pick<
 
 /** Timer operations, backed by the same service the timer UI uses. */
 export interface BridgeTimers {
-  setTabTimer(tabId: number, endAt: number): Promise<TabTimer>;
+  setTabTimer(tabId: number, endAt: number, repeat?: TimerRepeat): Promise<TabTimer>;
   clearTabTimer(tabId: number): Promise<boolean>;
   getActiveTimers(): Promise<TabTimer[]>;
 }
@@ -72,12 +79,18 @@ export interface BridgeEssentialNames {
   setNames(names: Record<string, string>): Promise<void>;
 }
 
+export interface BridgeCustomTodos {
+  list(): Promise<CustomTodo[]>;
+  write(todos: CustomTodo[]): Promise<void>;
+}
+
 /** Everything beyond the Zen workspace that a bridge command may need. */
 export interface BridgeServices {
   timers: BridgeTimers;
   todos: BridgeTodos;
   statuses: BridgeStatuses;
   essentialNames: BridgeEssentialNames;
+  customTodos?: BridgeCustomTodos;
   /** Labels the given tabs (or only reports them when `dryRun`). */
   detectForgeLabels(tabs: TabInfo[], options: { dryRun: boolean }): Promise<ForgeDetection[]>;
 }
@@ -99,6 +112,10 @@ const unavailableServices: BridgeServices = {
   essentialNames: {
     getNames: async () => ({}),
     setNames: async () => unavailable("essential tab names"),
+  },
+  customTodos: {
+    list: async () => [],
+    write: async () => unavailable("custom todos"),
   },
   detectForgeLabels: async () => unavailable("forge detection"),
 };
@@ -272,6 +289,10 @@ export function createBridgeCommandHandler(
   services: BridgeServices = unavailableServices,
 ) {
   const pendingUrls = createPendingUrls();
+  const customTodos: BridgeCustomTodos = services.customTodos ?? {
+    list: async () => [],
+    write: async () => unavailable("custom todos"),
+  };
   const summarize = (tab: TabInfo) => pendingUrls.apply(summarizeTab(tab));
 
   async function withColors(tabs: TabSummary[]): Promise<TabSummary[]> {
@@ -356,20 +377,28 @@ export function createBridgeCommandHandler(
       }
 
       case "setTimer": {
-        const endAt = parseTimerInput(command.when);
-        if (endAt === null) {
+        const schedule = parseTimerSchedule(command.when);
+        if (schedule === null) {
           throw new Error(
-            `Could not read "${command.when}" as a time. Try "30m", "1h 30m", or "tomorrow at 9am".`,
+            `Could not read "${command.when}" as a time. Try "30m", "every 25 minutes", or "tomorrow at 9am".`,
           );
         }
-        if (!isAllowedTimerEnd(endAt)) {
+        if (!isAllowedTimerEnd(schedule.endAt)) {
           throw new Error("Timer duration must be between 1 minute and 31 days.");
         }
         const timers: ReturnType<typeof timerView>[] = [];
         for (const tabId of command.tabIds) {
-          timers.push(timerView(await services.timers.setTabTimer(tabId, endAt)));
+          timers.push(
+            timerView(
+              await services.timers.setTabTimer(tabId, schedule.endAt, schedule.repeat),
+            ),
+          );
         }
-        return { endAt, endsAt: new Date(endAt).toISOString(), timers };
+        return {
+          endAt: schedule.endAt,
+          endsAt: new Date(schedule.endAt).toISOString(),
+          timers,
+        };
       }
 
       case "clearTimer": {
@@ -641,6 +670,45 @@ export function createBridgeCommandHandler(
         await workspace.replacePinnedUrlWithCurrent(command.tabId);
         const updated = await workspace.getTab(command.tabId);
         return { tabId: command.tabId, url: updated.url };
+      }
+
+      case "listCustomTodos": {
+        const todos = await customTodos.list();
+        return { todoCount: todos.length, todos };
+      }
+
+      case "addCustomTodo": {
+        const phrase = parseTodoPhrase(
+          command.when ? `${command.title} ${command.when}` : command.title,
+        );
+        if (phrase === null) {
+          throw new Error("The todo title is empty.");
+        }
+        const schedule = command.when ? parseTimerSchedule(command.when) : null;
+        const todos = await customTodos.list();
+        const created = createCustomTodo(phrase.title, crypto.randomUUID(), Date.now());
+        if (created === null) {
+          throw new Error("The todo title is empty.");
+        }
+        const endAt = schedule?.endAt ?? phrase.endAt;
+        const repeat = schedule?.repeat ?? phrase.repeat;
+        const todo = {
+          ...created,
+          ...(endAt !== undefined ? { endAt } : {}),
+          ...(repeat !== undefined ? { repeat } : {}),
+        };
+        await customTodos.write([...todos, todo]);
+        return { todo };
+      }
+
+      case "deleteCustomTodo": {
+        let todos = await customTodos.list();
+        const before = todos.length;
+        for (const id of command.ids) {
+          todos = deleteCustomTodo(todos, id);
+        }
+        await customTodos.write(todos);
+        return { ids: command.ids, deleted: before - todos.length };
       }
     }
   };

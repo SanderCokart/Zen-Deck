@@ -13,8 +13,8 @@ export interface UseTimerActionsOptions {
 /** Timer mutations shared by the result rows, the context menu and the panel. */
 export function useTimerActions({ setTimers, onTimerFormClose }: UseTimerActionsOptions) {
   const setTimer = useCallback(
-    (tabId: number, endAt: number) => {
-      void sendExtensionMessage({ type: "setTimer", tabId, endAt })
+    (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => {
+      void sendExtensionMessage({ type: "setTimer", tabId, endAt, repeat })
         .then((timer) => {
           setTimers((current) => new Map(current).set(tabId, timer));
           onTimerFormClose();

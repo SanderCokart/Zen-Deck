@@ -388,6 +388,7 @@ describe("createBridgeCommandHandler", () => {
               Object.assign(names, next);
             },
           },
+          customTodos: { list: async () => [], write: async () => undefined },
           detectForgeLabels: async () => [],
         },
       );

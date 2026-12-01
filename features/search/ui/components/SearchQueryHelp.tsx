@@ -47,6 +47,24 @@ export function SearchQueryHelp({
         ]
       : []),
     {
+      key: "status:",
+      meaning: "Color",
+      example: "status:red",
+      result: "Red traffic light",
+    },
+    {
+      key: "is:",
+      meaning: "Kind",
+      example: "is:todo",
+      result: "Tabs marked todo",
+    },
+    {
+      key: ">",
+      meaning: "Command",
+      example: ">close status:red",
+      result: "Shift+Enter runs",
+    },
+    {
       key: "-",
       meaning: "Hide matches",
       example: "-beta",

@@ -40,7 +40,10 @@ describe("parseCustomTodos", () => {
   });
 
   it("keeps valid entries, with or without a timer", () => {
-    const stored = [todo("a"), todo("b", { endAt: NOW + 60_000 })];
+    const stored = [
+      todo("a"),
+      todo("b", { endAt: NOW + 60_000, repeat: { kind: "interval", ms: 60_000 } }),
+    ];
     expect(parseCustomTodos(stored)).toEqual(stored);
   });
 
@@ -120,10 +123,20 @@ describe("setCustomTodoTimer", () => {
   });
 
   it("removes the timer when the end time is undefined", () => {
-    const todos = [todo("a", { endAt: NOW + 60_000 })];
+    const todos = [todo("a", { endAt: NOW + 60_000, repeat: { kind: "interval", ms: 60_000 } })];
     const [cleared] = setCustomTodoTimer(todos, "a", undefined, NOW);
     expect(cleared?.endAt).toBeUndefined();
+    expect(cleared).not.toHaveProperty("repeat");
     expect(cleared).toEqual(todo("a"));
+  });
+
+  it("stores a repeating schedule with the timer", () => {
+    const todos = [todo("a")];
+    const endAt = NOW + 25 * 60_000;
+    const repeat = { kind: "interval" as const, ms: 25 * 60_000 };
+    expect(setCustomTodoTimer(todos, "a", endAt, NOW, repeat)).toEqual([
+      todo("a", { endAt, repeat }),
+    ]);
   });
 
   it("accepts an end time exactly 31 days away", () => {

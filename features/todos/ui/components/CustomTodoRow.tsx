@@ -5,9 +5,10 @@ import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { TrafficLightIcon } from "@/features/status/ui/TrafficLightIcon";
 import { statusRowClass } from "@/features/status/ui/traffic-light";
-import { isAllowedTimerEnd, parseTimerInput } from "@/features/timers/model/timer";
-import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
+import { parseTimerSchedule } from "@/features/timers/model/repeat";
+import { isAllowedTimerEnd } from "@/features/timers/model/timer";
 import type { CustomTodo } from "@/features/todos/model/custom-todo";
+import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import { isTodoRowAction, useRowDrag } from "@/features/todos/ui/hooks/useRowDrag";
 import { cn } from "@/shared/ui/cn";
 import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
@@ -45,7 +46,7 @@ export function CustomTodoRow({
   /** Whether this todo's status menu is the one open. */
   statusMenuOpen: boolean;
   onRename: (id: string, title: string) => void;
-  onSetTimer: (id: string, endAt: number | undefined) => void;
+  onSetTimer: (id: string, endAt: number | undefined, repeat?: CustomTodo["repeat"]) => void;
   onDelete: (id: string) => void;
   onOpenStatusMenu: (id: string, anchor: DOMRect) => void;
   onSelect?: () => void;
@@ -71,9 +72,9 @@ export function CustomTodoRow({
   };
 
   const commitTimer = (text: string) => {
-    const endAt = parseTimerInput(text);
-    if (endAt === null || !isAllowedTimerEnd(endAt)) return;
-    onSetTimer(todo.id, endAt);
+    const schedule = parseTimerSchedule(text);
+    if (schedule === null || !isAllowedTimerEnd(schedule.endAt)) return;
+    onSetTimer(todo.id, schedule.endAt, schedule.repeat);
     setSettingTimer(false);
     setTimerDraft("");
   };

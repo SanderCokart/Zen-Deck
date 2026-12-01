@@ -1,9 +1,10 @@
 # Zen Deck MCP server
 
 Lets Claude, Cursor and other MCP clients drive the same deck the omnibar uses: spaces, folders,
-tabs (including essentials and pinned URLs), timers, todos, traffic-light colors, and GitHub /
-GitLab labels. Host overrides, display theme, sound, and in-place updates stay in the extension
-UI. Layout create/rename/move is one tool (`zen_apply_patch`); close, delete, and the rest take ids.
+tabs (including essentials and pinned URLs), timers, tab todos, tabless custom todos, traffic-light
+colors, and GitHub / GitLab labels. Host overrides, display theme, sound, and in-place updates stay
+in the extension UI. Layout create/rename/move is one tool (`zen_apply_patch`); close, delete, and
+the rest take ids.
 
 ```
 MCP client ──stdio──▶ zen-deck-mcp ◀──WebSocket (127.0.0.1:47652)── Zen Deck extension ──▶ Zen
@@ -263,9 +264,12 @@ port and must still have the token to drive Zen. Only use the tunnel on a server
 | `zen_get_pinned_url`    | Stored restore URL of a pinned or essential tab, plus the page currently open there       |
 | `zen_set_pinned_url`    | Set that stored URL (`tabId` + http(s) `url`); does not navigate the tab                  |
 | `zen_list_timers`       | Running tab timers with the tab, its label and when it ends                               |
-| `zen_set_timer`         | Set a timer (`tabIds` + `when`, such as `45m`); omit `when` to clear                      |
+| `zen_set_timer`         | Set a timer (`tabIds` + `when`, such as `45m` or `every 25 minutes`); omit `when` to clear |
 | `zen_list_todos`        | Tabs marked as todo, with title, URL and where they sit                                   |
 | `zen_set_todo`          | Mark tabs as todo, or `"done"` to clear them                                              |
+| `zen_list_custom_todos` | Tabless todos (title, timer, status)                                                      |
+| `zen_add_custom_todo`   | Create a tabless todo (`title`, optional `when` like `20m` or `every weekday at 9am`)     |
+| `zen_delete_custom_todo`| Delete tabless todos by `ids` from `zen_list_custom_todos`                                |
 | `zen_set_color`         | Traffic light: `red`, `orange`, `green`, or `none` to clear                               |
 | `zen_detect_forge_tabs` | Label every open GitHub and GitLab tab (issue, PR or MR number and title); `dryRun` previews it |
 

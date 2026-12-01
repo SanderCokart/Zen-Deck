@@ -303,12 +303,15 @@ afterEach(async () => {
 
 const MCP_TOOLS = [
   "zen_activate_tab",
+  "zen_add_custom_todo",
   "zen_apply_patch",
   "zen_close_tab",
+  "zen_delete_custom_todo",
   "zen_delete_folder",
   "zen_delete_space",
   "zen_detect_forge_tabs",
   "zen_get_pinned_url",
+  "zen_list_custom_todos",
   "zen_list_folders",
   "zen_list_tabs",
   "zen_list_timers",

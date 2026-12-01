@@ -93,8 +93,8 @@ Every option in this guide lives in **Display options**. Open it by clicking Zen
 - **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project, with each request's target branch shown.
 - **Todos** sit in a third column as tinted blocks, each with a **Mark as done** button and a **Clear…** dropdown for the whole column.
 - **Keyboard:** `Up` and `Down` move one result, `Left` and `Right` jump several, `Enter` activates, `Escape` closes, and `Tab` moves between the tab list and the issue navigator.
-- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo.
-- **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@`. See [Web search](#web-search).
+- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo. `status:red`, `is:todo`, `space:`, `in:` and `timer:` narrow the tab list. `>` at the start of the query is a command (`>close status:green`, `>dedupe`, `>timer 20m`, `>fold`); `Shift+Enter` runs it.
+- **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@` or `>`. See [Web search](#web-search).
 
 > **Note:** the browser chrome is the browser's own interface around the page, such as the toolbars, sidebar and tab strip. It is not Google Chrome. Zen is built on Firefox, so this is the Firefox-style chrome you already know.
 
@@ -327,7 +327,7 @@ When another app opens a link in Zen (a mail client, Slack, a terminal), or you 
 
 ### AI agents (MCP)
 
-Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs, close and delete, reorder tabs, set colors, timers and todos, edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
+Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs, close and delete, reorder tabs, set colors, timers and todos (including tabless custom todos), edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
 
 ![AI agents (MCP) setting](docs/screenshots/mcp-settings.png)
 

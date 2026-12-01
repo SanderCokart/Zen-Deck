@@ -19,6 +19,10 @@ import {
   parseTodoNavigatorQuery,
   type ForgeIssueSortMode,
 } from "@/features/search/model/ranking";
+import { planSearchCommand } from "@/features/search/model/plan-search-command";
+import { parseQueryOperators } from "@/features/search/model/query-operators";
+import { parseSearchCommand } from "@/features/search/model/search-command";
+import { parseTagQuery } from "@/features/tags/model/tag-query";
 import { pluralize } from "@/shared/text";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import { TodoNavigator } from "@/features/todos/ui/TodoNavigator";
@@ -225,6 +229,7 @@ export function SearchApp({
       setContextMenu(null);
     },
   });
+  const timerIds = useMemo(() => new Set(timers.keys()), [timers]);
   const results = useSearchResults({
     tabs,
     spaces,
@@ -240,6 +245,8 @@ export function SearchApp({
     todoOrder: todoOrder.order,
     tags: displaySettings.tags ? tagState.tags : undefined,
     tabTags: displaySettings.tags ? tabTags : undefined,
+    timers: timerIds,
+    statuses,
   });
 
   const onTimerFormClose = useCallback(() => setTimerTabId(null), []);
@@ -588,6 +595,86 @@ export function SearchApp({
       .catch((error) => debugError("Could not open web search:", error));
   };
 
+  const runCommandRef = useRef(() => undefined as void);
+  runCommandRef.current = () => {
+    const typed = navigation.inputRef.current?.value ?? query;
+    const parsed = parseSearchCommand(typed);
+    const command = parsed.command ?? results.command;
+    if (!command) return;
+    const operatorQuery = parseQueryOperators(parsed.rest);
+    const tagQuery = displaySettings.tags
+      ? parseTagQuery(operatorQuery.rest)
+      : { rest: operatorQuery.rest, names: [] as string[] };
+    const plan = planSearchCommand({
+      command,
+      items: results.items,
+      selected: results.items[navigation.selectedIndex],
+      current: results.currentTab,
+      rest: tagQuery.rest,
+      operators: operatorQuery.operators,
+      tagNames: tagQuery.names,
+    });
+    const clearField = () => {
+      setQuery("");
+      setQueryRequest((current) => ({ value: "", id: (current?.id ?? 0) + 1 }));
+    };
+    if (plan.type === "error") {
+      sound.play("error");
+      return;
+    }
+    if (plan.type === "noop") return;
+    if (plan.type === "clear-todos") {
+      const count = results.allTodoTabs.length + customTodos.todos.length;
+      if (count === 0) return;
+      todoActions.clearTodos(
+        results.allTodoTabs.flatMap((tab) => {
+          const id = tabBrowserId(tab);
+          return id === undefined ? [] : [id];
+        }),
+        false,
+      );
+      for (const todo of customTodos.todos) customTodos.remove(todo.id);
+      sound.play("success");
+      clearField();
+      return;
+    }
+    if (plan.type === "fold") {
+      tabFolderCollapse.setKeys(collectTabFolderKeys(results.itemGroups));
+      forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups));
+      sound.play("tick");
+      clearField();
+      return;
+    }
+    if (plan.type === "unfold") {
+      tabFolderCollapse.setKeys([]);
+      forgeCollapse.setKeys([]);
+      sound.play("tick");
+      clearField();
+      return;
+    }
+    if (plan.type === "close" || plan.type === "dedupe") {
+      for (const tabId of plan.tabIds) {
+        void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
+          debugError("Could not close tab:", error),
+        );
+      }
+      sound.play("success");
+      clearField();
+      return;
+    }
+    if (plan.type === "todo") {
+      for (const tabId of plan.tabIds) todoActions.setTodo(tabId, plan.status);
+      sound.play(plan.status === "todo" ? "mark" : "success");
+      clearField();
+      return;
+    }
+    if (plan.type === "timer") {
+      for (const tabId of plan.tabIds) timerActions.setTimer(tabId, plan.endAt, plan.repeat);
+      sound.play("mark");
+      clearField();
+    }
+  };
+
   const onSearchEngineChange = (engineId: SearchEngineId) => {
     const next = { ...displaySettings, searchEngine: engineId };
     setDisplaySettings(next);
@@ -761,7 +848,21 @@ export function SearchApp({
                     // Typing goes back to the search the input is for.
                     if (view) setView(undefined);
                   }}
-                  onKeyDown={navigation.onKeyDown}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && event.shiftKey) {
+                      const typed = event.currentTarget.value;
+                      if (parseSearchCommand(typed).command) {
+                        event.preventDefault();
+                        // The field flushes the query in this same keydown; wait
+                        // so the plan sees the filtered list, not the previous one.
+                        requestAnimationFrame(() => {
+                          requestAnimationFrame(() => runCommandRef.current());
+                        });
+                        return;
+                      }
+                    }
+                    navigation.onKeyDown(event);
+                  }}
                   valueRequest={queryRequest}
                   tags={displaySettings.tags ? tagState.tags : undefined}
                 />

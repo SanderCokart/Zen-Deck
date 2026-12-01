@@ -4,6 +4,7 @@ import {
   type BridgeServices,
   type BridgeWorkspace,
 } from "@/features/bridge/background/zen-commands";
+import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import type {
   TabInfo,
   TabStatus,
@@ -63,7 +64,10 @@ function services(
 ): BridgeServices {
   return {
     timers: {
-      setTabTimer: vi.fn(async (tabId: number, endAt: number) => timer(tabId, endAt)),
+      setTabTimer: vi.fn(async (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => ({
+        ...timer(tabId, endAt),
+        ...(repeat !== undefined ? { repeat } : {}),
+      })),
       clearTabTimer: vi.fn(async () => true),
       getActiveTimers: vi.fn(async () => []),
       ...partial,
@@ -126,6 +130,19 @@ describe("bridge timer commands", () => {
       'Could not read "whenever" as a time.',
     );
     expect(svc.timers.setTabTimer).not.toHaveBeenCalled();
+  });
+
+  it("passes a repeating schedule through to the timer service", async () => {
+    const svc = services();
+    const handle = createBridgeCommandHandler(workspace(), svc);
+
+    await handle({ type: "setTimer", tabIds: [9], when: "every 25 minutes" });
+
+    expect(svc.timers.setTabTimer).toHaveBeenCalledWith(
+      9,
+      expect.any(Number),
+      { kind: "interval", ms: 25 * 60_000 },
+    );
   });
 
   it("lists active timers and reports whether a clear removed one", async () => {
@@ -399,5 +416,37 @@ describe("bridge status color commands", () => {
     await expect(handle({ type: "setStatus", tabIds: [1], light: "red" })).rejects.toThrow(
       "status colors are not available in this context.",
     );
+  });
+});
+
+describe("bridge custom todo commands", () => {
+  it("lists, adds and deletes tabless todos", async () => {
+    const store: CustomTodo[] = [];
+    const handle = createBridgeCommandHandler(workspace(), {
+      ...services(),
+      customTodos: {
+        list: async () => store,
+        write: async (todos) => {
+          store.length = 0;
+          store.push(...todos);
+        },
+      },
+    });
+
+    const added = (await handle({ type: "addCustomTodo", title: "Call Sam", when: "20m" })) as {
+      todo: CustomTodo;
+    };
+    expect(added.todo.title).toBe("Call Sam");
+    expect(added.todo.endAt).toBeGreaterThan(Date.now());
+
+    await expect(handle({ type: "listCustomTodos" })).resolves.toEqual({
+      todoCount: 1,
+      todos: [added.todo],
+    });
+    await expect(handle({ type: "deleteCustomTodo", ids: [added.todo.id] })).resolves.toEqual({
+      ids: [added.todo.id],
+      deleted: 1,
+    });
+    await expect(handle({ type: "listCustomTodos" })).resolves.toEqual({ todoCount: 0, todos: [] });
   });
 });

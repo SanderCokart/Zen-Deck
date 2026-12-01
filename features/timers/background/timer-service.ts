@@ -13,6 +13,7 @@ import {
   stripTimerPrefix,
   TIMER_PREFIX_RE,
 } from "@/features/timers/model/timer";
+import { nextRepeatEndAt, type TimerRepeat } from "@/features/timers/model/repeat";
 import { isSameTimer, matchTimersToTabs, type TabClues } from "@/features/timers/model/timer-match";
 import {
   readTabValue,
@@ -273,6 +274,21 @@ export function createTimerService({ setLabel, listTabs }: TimerServiceDependenc
         return;
       }
 
+      if (timer.repeat) {
+        const nextEnd = nextRepeatEndAt(timer.repeat, new Date(Date.now()));
+        if (nextEnd !== null) {
+          if (notify) {
+            await notifications.notifyFinished(timer);
+          }
+          const nextTimer = { ...timer, endAt: nextEnd };
+          timers[String(tabId)] = nextTimer;
+          await writeTimers(timers);
+          await writeSessionTimer(nextTimer);
+          await armTimer(nextTimer);
+          return;
+        }
+      }
+
       delete timers[String(tabId)];
       await writeTimers(timers);
       await Promise.all([
@@ -351,7 +367,7 @@ export function createTimerService({ setLabel, listTabs }: TimerServiceDependenc
     return list.length;
   }
 
-  async function setTabTimer(tabId: number, endAt: number): Promise<TabTimer> {
+  async function setTabTimer(tabId: number, endAt: number, repeat?: TimerRepeat): Promise<TabTimer> {
     if (!isAllowedTimerEnd(endAt)) {
       throw new Error("Timer duration must be between 1 minute and 31 days.");
     }
@@ -371,6 +387,7 @@ export function createTimerService({ setLabel, listTabs }: TimerServiceDependenc
       originalLabel: stripTimerPrefix(existing?.originalLabel ?? tab?.customLabel ?? ""),
       title: stripTimerPrefix(tab?.title || "") || tab?.url || existing?.title || "Untitled tab",
       url: tab?.url || existing?.url || "",
+      ...(repeat !== undefined ? { repeat } : {}),
     };
     existingTimers[String(tabId)] = timer;
     await writeTimers(existingTimers);
