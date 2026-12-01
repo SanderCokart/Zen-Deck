@@ -5,6 +5,7 @@ import {
   serializeSettingsBackup,
   settingsToRestore,
 } from "@/features/settings/model/settings-backup";
+import { QUICK_ACTIONS_STORAGE_KEY } from "@/features/actions/model/quick-actions";
 import { CUSTOM_TODOS_STORAGE_KEY } from "@/features/todos/model/custom-todo";
 
 describe("settings backup", () => {
@@ -47,5 +48,9 @@ describe("settings backup", () => {
 
   it("backs up the custom todos", () => {
     expect(BACKED_UP_STORAGE_KEYS).toContain(CUSTOM_TODOS_STORAGE_KEY);
+  });
+
+  it("backs up the quick actions", () => {
+    expect(BACKED_UP_STORAGE_KEYS).toContain(QUICK_ACTIONS_STORAGE_KEY);
   });
 });

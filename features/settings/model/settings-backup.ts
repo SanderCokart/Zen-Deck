@@ -13,6 +13,7 @@ export const BACKED_UP_STORAGE_KEYS = [
   "complexitySetupDone",
   "tagDefinitions",
   "customTodos",
+  "quickActions",
 ] as const;
 
 const BACKUP_VERSION = 1;
