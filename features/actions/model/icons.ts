@@ -8,7 +8,9 @@ export type IconPart =
   | { type: "circle"; cx: number; cy: number; r: number }
   | { type: "line"; x1: number; y1: number; x2: number; y2: number }
   | { type: "rect"; x: number; y: number; width: number; height: number; rx?: number }
-  | { type: "polyline"; points: string };
+  | { type: "polyline"; points: string }
+  | { type: "polygon"; points: string }
+  | { type: "ellipse"; cx: number; cy: number; rx: number; ry: number };
 
 export interface ActionIcon {
   id: string;
@@ -177,7 +179,7 @@ export const ACTION_ICONS: readonly ActionIcon[] = [
   {
     id: "flag",
     name: "Flag",
-    keywords: "mark status",
+    keywords: "mark status report",
     parts: [
       { type: "path", d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" },
       { type: "line", x1: 4, y1: 22, x2: 4, y2: 15 },
@@ -259,13 +261,13 @@ export const ACTION_ICONS: readonly ActionIcon[] = [
   {
     id: "circle",
     name: "Circle",
-    keywords: "status empty",
+    keywords: "status empty issue",
     parts: [{ type: "circle", cx: 12, cy: 12, r: 10 }],
   },
   {
     id: "circle-dot",
     name: "Circle dot",
-    keywords: "status light",
+    keywords: "status light issue github open",
     parts: [
       { type: "circle", cx: 12, cy: 12, r: 10 },
       { type: "circle", cx: 12, cy: 12, r: 1 },
@@ -403,7 +405,7 @@ export const ACTION_ICONS: readonly ActionIcon[] = [
   {
     id: "tag",
     name: "Tag",
-    keywords: "label",
+    keywords: "label issue bug",
     parts: [
       {
         type: "path",
@@ -465,7 +467,7 @@ export const ACTION_ICONS: readonly ActionIcon[] = [
   {
     id: "refresh",
     name: "Refresh",
-    keywords: "reload retry",
+    keywords: "reload retry pipeline rerun",
     parts: [
       { type: "path", d: "M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" },
       { type: "path", d: "M3 3v5h5" },
@@ -544,7 +546,7 @@ export const ACTION_ICONS: readonly ActionIcon[] = [
   {
     id: "list",
     name: "List",
-    keywords: "todo items",
+    keywords: "todo items issue backlog",
     parts: [
       { type: "path", d: "M3 5h.01" },
       { type: "path", d: "M3 12h.01" },
@@ -557,12 +559,464 @@ export const ACTION_ICONS: readonly ActionIcon[] = [
   {
     id: "hash",
     name: "Hash",
-    keywords: "number issue",
+    keywords: "number issue gitlab ticket",
     parts: [
       { type: "line", x1: 4, y1: 9, x2: 20, y2: 9 },
       { type: "line", x1: 4, y1: 15, x2: 20, y2: 15 },
       { type: "line", x1: 10, y1: 3, x2: 8, y2: 21 },
       { type: "line", x1: 16, y1: 3, x2: 14, y2: 21 },
+    ],
+  },
+  {
+    id: "bug",
+    name: "Bug",
+    keywords: "defect error issue insect",
+    parts: [
+      { type: "path", d: "m8 2 1.88 1.88" },
+      { type: "path", d: "M14.12 3.88 16 2" },
+      { type: "path", d: "M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" },
+      {
+        type: "path",
+        d: "M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6",
+      },
+      { type: "path", d: "M12 20v-9" },
+      { type: "path", d: "M6.53 9C4.6 8.8 3 7.1 3 5" },
+      { type: "path", d: "M6 13H2" },
+      { type: "path", d: "M3 21c0-2.1 1.7-3.9 3.8-4" },
+      { type: "path", d: "M20.97 5c0 2.1-1.6 3.8-3.5 4" },
+      { type: "path", d: "M22 13h-4" },
+      { type: "path", d: "M17.2 17c2.1.1 3.8 1.9 3.8 4" },
+    ],
+  },
+  {
+    id: "workflow",
+    name: "Pipeline",
+    keywords: "workflow ci cd job stages gitlab github actions",
+    parts: [
+      { type: "rect", x: 3, y: 3, width: 8, height: 8, rx: 2 },
+      { type: "path", d: "M7 11v4a2 2 0 0 0 2 2h4" },
+      { type: "rect", x: 13, y: 13, width: 8, height: 8, rx: 2 },
+    ],
+  },
+  {
+    id: "git-branch",
+    name: "Branch",
+    keywords: "git branch pipeline",
+    parts: [
+      { type: "line", x1: 6, y1: 3, x2: 6, y2: 15 },
+      { type: "circle", cx: 18, cy: 6, r: 3 },
+      { type: "circle", cx: 6, cy: 18, r: 3 },
+      { type: "path", d: "M18 9a9 9 0 0 1-9 9" },
+    ],
+  },
+  {
+    id: "git-merge",
+    name: "Merge",
+    keywords: "git merge request mr",
+    parts: [
+      { type: "circle", cx: 18, cy: 18, r: 3 },
+      { type: "circle", cx: 6, cy: 6, r: 3 },
+      { type: "path", d: "M6 21V9a9 9 0 0 0 9 9" },
+    ],
+  },
+  {
+    id: "git-pull-request",
+    name: "Pull request",
+    keywords: "git pr mr merge request review",
+    parts: [
+      { type: "circle", cx: 18, cy: 18, r: 3 },
+      { type: "circle", cx: 6, cy: 6, r: 3 },
+      { type: "path", d: "M13 6h3a2 2 0 0 1 2 2v7" },
+      { type: "line", x1: 6, y1: 9, x2: 6, y2: 21 },
+    ],
+  },
+  {
+    id: "git-commit",
+    name: "Commit",
+    keywords: "git sha change",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 3 },
+      { type: "line", x1: 3, y1: 12, x2: 9, y2: 12 },
+      { type: "line", x1: 15, y1: 12, x2: 21, y2: 12 },
+    ],
+  },
+  {
+    id: "git-fork",
+    name: "Fork",
+    keywords: "git fork copy",
+    parts: [
+      { type: "circle", cx: 12, cy: 18, r: 3 },
+      { type: "circle", cx: 6, cy: 6, r: 3 },
+      { type: "circle", cx: 18, cy: 6, r: 3 },
+      { type: "path", d: "M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" },
+      { type: "path", d: "M12 12v3" },
+    ],
+  },
+  {
+    id: "git-compare",
+    name: "Compare",
+    keywords: "git diff review",
+    parts: [
+      { type: "circle", cx: 18, cy: 18, r: 3 },
+      { type: "circle", cx: 6, cy: 6, r: 3 },
+      { type: "path", d: "M13 6h3a2 2 0 0 1 2 2v7" },
+      { type: "path", d: "M11 18H8a2 2 0 0 1-2-2V9" },
+    ],
+  },
+  {
+    id: "kanban",
+    name: "Kanban",
+    keywords: "board issue columns backlog",
+    parts: [
+      { type: "path", d: "M6 5v11" },
+      { type: "path", d: "M12 5v6" },
+      { type: "path", d: "M18 5v14" },
+    ],
+  },
+  {
+    id: "ticket",
+    name: "Ticket",
+    keywords: "issue stub freshbooks work",
+    parts: [
+      {
+        type: "path",
+        d: "M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z",
+      },
+      { type: "path", d: "M13 5v2" },
+      { type: "path", d: "M13 17v2" },
+      { type: "path", d: "M13 11v2" },
+    ],
+  },
+  {
+    id: "circle-alert",
+    name: "Alert",
+    keywords: "warning issue incident",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "line", x1: 12, y1: 8, x2: 12, y2: 12 },
+      { type: "line", x1: 12, y1: 16, x2: 12.01, y2: 16 },
+    ],
+  },
+  {
+    id: "triangle-alert",
+    name: "Warning",
+    keywords: "alert danger failed pipeline",
+    parts: [
+      {
+        type: "path",
+        d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+      },
+      { type: "path", d: "M12 9v4" },
+      { type: "path", d: "M12 17h.01" },
+    ],
+  },
+  {
+    id: "circle-check",
+    name: "Done",
+    keywords: "success passed pipeline complete",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "path", d: "m9 12 2 2 4-4" },
+    ],
+  },
+  {
+    id: "circle-x",
+    name: "Failed",
+    keywords: "error closed issue failed pipeline",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "path", d: "m15 9-6 6" },
+      { type: "path", d: "m9 9 6 6" },
+    ],
+  },
+  {
+    id: "circle-help",
+    name: "Help",
+    keywords: "question unknown",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "path", d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" },
+      { type: "path", d: "M12 17h.01" },
+    ],
+  },
+  {
+    id: "circle-play",
+    name: "Run",
+    keywords: "play pipeline job start",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "path", d: "m10 8 6 4-6 4z" },
+    ],
+  },
+  {
+    id: "circle-pause",
+    name: "Hold",
+    keywords: "pause pipeline wait",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "line", x1: 10, y1: 15, x2: 10, y2: 9 },
+      { type: "line", x1: 14, y1: 15, x2: 14, y2: 9 },
+    ],
+  },
+  {
+    id: "wrench",
+    name: "Wrench",
+    keywords: "fix repair maintenance",
+    parts: [
+      {
+        type: "path",
+        d: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
+      },
+    ],
+  },
+  {
+    id: "rocket",
+    name: "Rocket",
+    keywords: "ship deploy release launch",
+    parts: [
+      {
+        type: "path",
+        d: "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z",
+      },
+      {
+        type: "path",
+        d: "m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z",
+      },
+      { type: "path", d: "M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" },
+      { type: "path", d: "M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" },
+    ],
+  },
+  {
+    id: "package",
+    name: "Package",
+    keywords: "release artifact version",
+    parts: [
+      {
+        type: "path",
+        d: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z",
+      },
+      { type: "path", d: "M12 22V12" },
+      { type: "polyline", points: "3.29 7 12 12 20.71 7" },
+      { type: "path", d: "m7.5 4.27 9 5.15" },
+    ],
+  },
+  {
+    id: "layers",
+    name: "Layers",
+    keywords: "stack stages pipeline",
+    parts: [
+      {
+        type: "path",
+        d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+      },
+      {
+        type: "path",
+        d: "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+      },
+      {
+        type: "path",
+        d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
+      },
+    ],
+  },
+  {
+    id: "terminal",
+    name: "Terminal",
+    keywords: "cli shell job log",
+    parts: [
+      { type: "polyline", points: "4 17 10 11 4 5" },
+      { type: "line", x1: 12, y1: 19, x2: 20, y2: 19 },
+    ],
+  },
+  {
+    id: "code",
+    name: "Code",
+    keywords: "source develop",
+    parts: [
+      { type: "polyline", points: "16 18 22 12 16 6" },
+      { type: "polyline", points: "8 6 2 12 8 18" },
+    ],
+  },
+  {
+    id: "file-code",
+    name: "File code",
+    keywords: "source snippet",
+    parts: [
+      { type: "path", d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v14a2 2 0 0 1-2 2z" },
+      { type: "path", d: "M14 2v6h6" },
+      { type: "path", d: "m10 13-2 2 2 2" },
+      { type: "path", d: "m14 17 2-2-2-2" },
+    ],
+  },
+  {
+    id: "lightbulb",
+    name: "Idea",
+    keywords: "idea proposal feature",
+    parts: [
+      {
+        type: "path",
+        d: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5",
+      },
+      { type: "path", d: "M9 18h6" },
+      { type: "path", d: "M10 22h4" },
+    ],
+  },
+  {
+    id: "milestone",
+    name: "Milestone",
+    keywords: "release goal issue",
+    parts: [
+      { type: "path", d: "M18 6H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h13l4-3.5L18 6Z" },
+      { type: "path", d: "M12 13v8" },
+      { type: "path", d: "M12 3v3" },
+    ],
+  },
+  {
+    id: "bot",
+    name: "Bot",
+    keywords: "ci robot automation",
+    parts: [
+      { type: "path", d: "M12 8V4H8" },
+      { type: "rect", x: 4, y: 8, width: 16, height: 12, rx: 2 },
+      { type: "path", d: "M2 14h2" },
+      { type: "path", d: "M20 14h2" },
+      { type: "path", d: "M15 13v2" },
+      { type: "path", d: "M9 13v2" },
+    ],
+  },
+  {
+    id: "database",
+    name: "Database",
+    keywords: "data store",
+    parts: [
+      { type: "ellipse", cx: 12, cy: 5, rx: 9, ry: 3 },
+      { type: "path", d: "M3 5V19A9 3 0 0 0 21 19V5" },
+      { type: "path", d: "M3 12A9 3 0 0 0 21 12" },
+    ],
+  },
+  {
+    id: "cloud",
+    name: "Cloud",
+    keywords: "host deploy",
+    parts: [{ type: "path", d: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" }],
+  },
+  {
+    id: "activity",
+    name: "Activity",
+    keywords: "status pulse pipeline health",
+    parts: [
+      {
+        type: "path",
+        d: "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
+      },
+    ],
+  },
+  {
+    id: "siren",
+    name: "Siren",
+    keywords: "incident alert oncall",
+    parts: [
+      { type: "path", d: "M7 18v-6a5 5 0 1 1 10 0v6" },
+      { type: "path", d: "M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" },
+      { type: "path", d: "M21 12h1" },
+      { type: "path", d: "M18.5 4.5 18 5" },
+      { type: "path", d: "M2 12h1" },
+      { type: "path", d: "M12 2v1" },
+      { type: "path", d: "m4.929 4.929.707.707" },
+      { type: "path", d: "M12 12v6" },
+    ],
+  },
+  {
+    id: "list-checks",
+    name: "Checklist",
+    keywords: "todo review qa",
+    parts: [
+      { type: "path", d: "m3 17 2 2 4-4" },
+      { type: "path", d: "m3 7 2 2 4-4" },
+      { type: "path", d: "M13 6h8" },
+      { type: "path", d: "M13 12h8" },
+      { type: "path", d: "M13 18h8" },
+    ],
+  },
+  {
+    id: "list-todo",
+    name: "Task list",
+    keywords: "todo issue tasks",
+    parts: [
+      { type: "rect", x: 3, y: 5, width: 6, height: 6, rx: 1 },
+      { type: "path", d: "m3 17 2 2 4-4" },
+      { type: "path", d: "M13 6h8" },
+      { type: "path", d: "M13 12h8" },
+      { type: "path", d: "M13 18h8" },
+    ],
+  },
+  {
+    id: "filter",
+    name: "Filter",
+    keywords: "narrow search label",
+    parts: [{ type: "polygon", points: "22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" }],
+  },
+  {
+    id: "sticky-note",
+    name: "Note",
+    keywords: "memo comment issue",
+    parts: [
+      { type: "path", d: "M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" },
+      { type: "path", d: "M15 3v4a2 2 0 0 0 2 2h4" },
+    ],
+  },
+  {
+    id: "repeat",
+    name: "Repeat",
+    keywords: "retry pipeline rerun loop",
+    parts: [
+      { type: "path", d: "m17 2 4 4-4 4" },
+      { type: "path", d: "M3 11V9a4 4 0 0 1 4-4h14" },
+      { type: "path", d: "m7 22-4-4 4-4" },
+      { type: "path", d: "M21 13v2a4 4 0 0 1-4 4H3" },
+    ],
+  },
+  {
+    id: "ban",
+    name: "Block",
+    keywords: "blocked wontfix skip",
+    parts: [
+      { type: "circle", cx: 12, cy: 12, r: 10 },
+      { type: "path", d: "m4.9 4.9 14.2 14.2" },
+    ],
+  },
+  {
+    id: "plug",
+    name: "Plug",
+    keywords: "hook integration",
+    parts: [
+      { type: "path", d: "M12 22v-5" },
+      { type: "path", d: "M9 8V2" },
+      { type: "path", d: "M15 8V2" },
+      { type: "path", d: "M18 8v5a6 6 0 0 1-12 0V8Z" },
+    ],
+  },
+  {
+    id: "wifi",
+    name: "Wifi",
+    keywords: "network host",
+    parts: [
+      { type: "path", d: "M12 20h.01" },
+      { type: "path", d: "M2 8.82a15 15 0 0 1 20 0" },
+      { type: "path", d: "M5 12.859a10 10 0 0 1 14 0" },
+      { type: "path", d: "M8.5 16.429a5 5 0 0 1 7 0" },
+    ],
+  },
+  {
+    id: "calendar-check",
+    name: "Calendar check",
+    keywords: "due date done tomorrow",
+    parts: [
+      { type: "path", d: "M8 2v4" },
+      { type: "path", d: "M16 2v4" },
+      { type: "rect", x: 3, y: 4, width: 18, height: 18, rx: 2 },
+      { type: "path", d: "M3 10h18" },
+      { type: "path", d: "m9 16 2 2 4-4" },
     ],
   },
 ];

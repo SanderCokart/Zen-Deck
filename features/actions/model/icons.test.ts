@@ -26,6 +26,9 @@ describe("action icons", () => {
     expect(searchActionIcons("clock").map((icon) => icon.id)).toContain("clock");
     expect(searchActionIcons("clock").map((icon) => icon.id)).toContain("alarm-clock");
     expect(searchActionIcons("wake morning").map((icon) => icon.id)).toEqual(["alarm-clock"]);
+    expect(searchActionIcons("bug").map((icon) => icon.id)).toContain("bug");
+    expect(searchActionIcons("pipeline").map((icon) => icon.id)).toContain("workflow");
+    expect(searchActionIcons("merge request").map((icon) => icon.id)).toContain("git-pull-request");
     expect(searchActionIcons("nope")).toEqual([]);
   });
 });

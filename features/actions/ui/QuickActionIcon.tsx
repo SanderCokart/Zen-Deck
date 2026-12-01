@@ -13,6 +13,10 @@ function IconPartEl({ part }: { part: IconPart }) {
       return <rect x={part.x} y={part.y} width={part.width} height={part.height} rx={part.rx} />;
     case "polyline":
       return <polyline points={part.points} />;
+    case "polygon":
+      return <polygon points={part.points} />;
+    case "ellipse":
+      return <ellipse cx={part.cx} cy={part.cy} rx={part.rx} ry={part.ry} />;
   }
 }
 
