@@ -75,7 +75,7 @@ export function QuickActionsSettings() {
       </div>
       <FieldText
         label="Custom"
-        hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am". Tag presets toggle one of your tags.'
+        hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am". Tag presets only show on issue and request rows.'
       />
       <ul class="m-0 flex list-none flex-col gap-[var(--zen-space-4)] p-0">
         {config.custom.map((action) => (

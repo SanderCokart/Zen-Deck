@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { QuickActionContext } from "@/features/actions/ui/QuickActionContext";
 import { DEFAULT_QUICK_ACTIONS } from "@/features/actions/model/quick-actions";
 import { TabActions } from "@/features/search/ui/components/TabActions";
+import { TagContext } from "@/features/tags/ui/TagContext";
+import type { TagDefinition } from "@/features/tags/model/tags";
 import type { TabInfo } from "@/shared/types";
 
 const tab: TabInfo = {
@@ -82,6 +84,78 @@ describe("TabActions custom keys", () => {
 
     expect(root.querySelector("[data-testid='zen-copy-link-button']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-timer-button']")).toBeTruthy();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("shows a tag preset only on issue and request rows", () => {
+    const run = vi.fn();
+    const bug: TagDefinition = { id: "bug", name: "Bug", color: "red" };
+    const action = {
+      id: "bug-key",
+      title: "Bug",
+      tooltip: "",
+      iconId: "bug",
+      command: { type: "toggleTag" as const, tagId: "bug" },
+    };
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const tree = (
+      <TagContext.Provider
+        value={{
+          tags: [bug],
+          tabTags: new Map(),
+          menuTabId: null,
+          toggleMenu: vi.fn(),
+          removeFromTab: vi.fn(),
+        }}
+      >
+        <QuickActionContext.Provider
+          value={{ config: { ...DEFAULT_QUICK_ACTIONS, custom: [action] }, run }}
+        >
+          <TabActions
+            tab={tab}
+            timerOpen={false}
+            isTodo={false}
+            statusMenuOpen={false}
+            always
+            {...noop}
+          />
+        </QuickActionContext.Provider>
+      </TagContext.Provider>
+    );
+    render(tree, root);
+    expect(root.querySelector("[data-testid='zen-custom-action-bug-key']")).toBeNull();
+
+    render(null, root);
+    render(
+      <TagContext.Provider
+        value={{
+          tags: [bug],
+          tabTags: new Map(),
+          menuTabId: null,
+          toggleMenu: vi.fn(),
+          removeFromTab: vi.fn(),
+        }}
+      >
+        <QuickActionContext.Provider
+          value={{ config: { ...DEFAULT_QUICK_ACTIONS, custom: [action] }, run }}
+        >
+          <TabActions
+            tags
+            tab={tab}
+            timerOpen={false}
+            isTodo={false}
+            statusMenuOpen={false}
+            always
+            {...noop}
+          />
+        </QuickActionContext.Provider>
+      </TagContext.Provider>,
+      root,
+    );
+    expect(root.querySelector("[data-testid='zen-custom-action-bug-key']")).toBeTruthy();
 
     render(null, root);
     root.remove();

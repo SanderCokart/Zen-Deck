@@ -79,7 +79,7 @@ export function TabActions({
   }
   const flags = {
     ...actions,
-    tags: tagContext !== null,
+    tags: showTagsFeature,
   };
   const showTodos = quick
     ? builtinActionVisible(quick.config, "todo", flags)
