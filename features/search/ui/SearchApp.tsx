@@ -35,6 +35,7 @@ import { RenameTabDialog } from "@/features/search/ui/components/RenameTabDialog
 import { SearchInput } from "@/features/search/ui/components/SearchInput";
 import { SearchResultsList } from "@/features/search/ui/components/SearchResultsList";
 import { SearchShell } from "@/features/search/ui/components/SearchShell";
+import { handleEmptySpaceMouseDown } from "@/features/search/ui/lib/empty-space-focus";
 import {
   TabContextMenu,
   type TabContextMenuTags,
@@ -575,6 +576,13 @@ export function SearchApp({
     navigation.inputRef.current?.focus();
   }, [navigation.inputRef]);
 
+  const onEmptySpaceMouseDown = useCallback(
+    (event: MouseEvent) => {
+      handleEmptySpaceMouseDown(event, navigation.inputRef.current);
+    },
+    [navigation.inputRef],
+  );
+
   const tagMenuOpen = tagState.menu !== null;
 
   // Tags show on issue and request rows only, so only their context menu offers them.
@@ -685,6 +693,7 @@ export function SearchApp({
           shownGeneration={reveal}
           closeRequest={closeRequest + hideRequest}
           sound={sound}
+          onEmptySpaceMouseDown={onEmptySpaceMouseDown}
         >
           {setupInProgress ? (
             <ComplexitySetupCard

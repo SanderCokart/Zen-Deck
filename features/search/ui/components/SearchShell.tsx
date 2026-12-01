@@ -44,6 +44,8 @@ export function SearchShell({
   shownGeneration,
   /** Increments when the overlay should animate out before calling `onClose`. */
   closeRequest = 0,
+  /** Empty chrome (column leftover, chassis gutter) can reclaim search focus. */
+  onEmptySpaceMouseDown,
   children,
 }: {
   layout: SearchLayout;
@@ -58,6 +60,7 @@ export function SearchShell({
   sound?: SoundApi;
   shownGeneration?: number;
   closeRequest?: number;
+  onEmptySpaceMouseDown?: (event: MouseEvent) => void;
   children: ComponentChildren;
 }) {
   const theme = useResolvedTheme(displaySettings.theme);
@@ -152,6 +155,10 @@ export function SearchShell({
     const voice = keyPressVoice(event.target, true);
     if (voice) sound?.play(voice);
   };
+  const onMouseDown = (event: MouseEvent) => {
+    if (exiting.current) return;
+    onEmptySpaceMouseDown?.(event);
+  };
 
   const frame = (content: ComponentChildren) =>
     sound ? <SoundProvider sound={sound}>{content}</SoundProvider> : <>{content}</>;
@@ -163,6 +170,7 @@ export function SearchShell({
         data-zen-ui="popup"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
+        onMouseDown={onMouseDown}
         onContextMenu={(event) => event.preventDefault()}
         data-theme={theme}
         style={{ colorScheme: theme, ...colors }}
@@ -205,6 +213,7 @@ export function SearchShell({
         onClick={(event) => event.stopPropagation()}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
+        onMouseDown={onMouseDown}
         data-omnibar
         data-omnibar-layout={chassis ?? (displaySettings.fullscreen ? "fullscreen" : "spotlight")}
         data-omnibar-aspect={aspect}

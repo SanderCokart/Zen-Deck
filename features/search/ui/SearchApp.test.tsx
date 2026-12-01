@@ -481,6 +481,97 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("focuses search when empty chrome is clicked", async () => {
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      [
+        { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
+        tabs[1]!,
+      ],
+      "overlay",
+      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      [],
+      [{ tabId: 2, status: "todo" }],
+    );
+    const other = document.createElement("input");
+    document.body.append(other);
+    const press = (element: Element) =>
+      element.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, button: 0, cancelable: true }),
+      );
+    try {
+      await vi.waitFor(() =>
+        expect(root.querySelector("[data-testid='zen-todo-list']")).toBeTruthy(),
+      );
+      await vi.waitFor(() =>
+        expect(root.querySelector("[data-testid='zen-issue-entry']")).toBeTruthy(),
+      );
+      const search = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+      other.focus();
+      expect(document.activeElement).toBe(other);
+
+      press(root.querySelector("[data-testid='zen-todo-list']")!);
+      expect(document.activeElement).toBe(search);
+
+      other.focus();
+      press(root.querySelector("[data-testid='zen-issue-entry']")!.closest(".zen-scroll")!);
+      expect(document.activeElement).toBe(search);
+
+      other.focus();
+      press(root.querySelector("[data-testid='zen-tab-pane'] ul[role='listbox']")!);
+      expect(document.activeElement).toBe(search);
+
+      other.focus();
+      press(root.querySelector("[data-omnibar]")!);
+      expect(document.activeElement).toBe(search);
+
+      other.focus();
+      press(root.querySelector("[data-testid='zen-search-item']")!);
+      expect(document.activeElement).toBe(other);
+      root
+        .querySelector("[data-testid='zen-search-item']")!
+        .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "switchTab",
+          tabId: 1,
+          domId: undefined,
+        }),
+      );
+
+      other.focus();
+      press(root.querySelector("[data-testid='zen-current-tab']")!);
+      expect(document.activeElement).toBe(other);
+    } finally {
+      other.remove();
+      render(null, root);
+      root.remove();
+    }
+  });
+
+  it("does not steal focus from the timer form when empty chrome is clicked", async () => {
+    const { root } = mountSearchApp(vi.fn(), tabs, "overlay", undefined, [], [], [], {
+      kind: "timer",
+      tabId: 1,
+    });
+    try {
+      const search = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+      await vi.waitFor(() =>
+        expect(document.activeElement?.closest("form")?.textContent).toContain("When"),
+      );
+      const when = document.activeElement as HTMLElement;
+
+      root
+        .querySelector("[data-omnibar]")!
+        .dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0, cancelable: true }));
+      expect(document.activeElement).toBe(when);
+      expect(search.hasAttribute("inert")).toBe(true);
+    } finally {
+      render(null, root);
+      root.remove();
+    }
+  });
+
   it("puts the host overrides button between the timer and settings buttons", async () => {
     const { root, sendMessage } = mountSearchApp();
     await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
