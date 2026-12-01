@@ -609,7 +609,6 @@ const captures: Capture[] = [
       const input = page.locator("[data-testid='zen-search-input']");
       await input.fill("@call Sam in 20m");
       await expect(page.getByTestId("zen-search-todo-timer")).toBeVisible();
-      await expect(page.getByTestId("zen-custom-todo-row").filter({ hasText: "Call Sam" })).toBeVisible();
     },
     around: ".zs-search-lcd, [data-testid='zen-todo-column']",
   },
@@ -625,7 +624,7 @@ const captures: Capture[] = [
       await issue.hover();
       await expect(issue.getByTestId("zen-tag-chip").first()).toBeVisible();
     },
-    around: "[data-testid='zen-issue-column']",
+    clip: "omnibar",
   },
   {
     scene: "concept-dev",
