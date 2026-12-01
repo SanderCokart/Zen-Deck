@@ -43,6 +43,8 @@ export interface ZenTabsApi {
   switchSpace(spaceId: string, anchorTabId?: number): Promise<boolean>;
   activateTab(tabId: number, anchorTabId?: number): Promise<boolean>;
   activateTabByDomId(domId: string, anchorTabId?: number): Promise<boolean>;
+  /** Select Zen's hidden empty tab so Firefox can discard the previously selected tab. */
+  selectEmptyTab?(anchorTabId?: number): Promise<boolean>;
   changeLabel(anchorTabId?: number, selection?: RenameSelection): Promise<boolean>;
   setLabel(label: string, anchorTabId?: number, silent?: boolean): Promise<boolean>;
   consumeExternalTab?(tabId: number): Promise<string>;

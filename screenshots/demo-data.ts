@@ -1,3 +1,5 @@
+import { CUSTOM_TODOS_STORAGE_KEY } from "@/features/todos/model/custom-todo";
+import { TABLESS_TIMERS_STORAGE_KEY } from "@/features/timers/model/tabless-timer";
 import { TAG_DEFINITIONS_STORAGE_KEY } from "@/features/tags/model/tags";
 import { DEFAULT_DISPLAY_SETTINGS } from "@/features/settings/model/display-settings";
 import type { DisplaySettings } from "@/features/settings/model/display-settings";
@@ -342,10 +344,28 @@ export const DEMO_ESSENTIAL_NAMES: Record<string, string> = {
 };
 
 export function demoStorage(displaySettings: DisplaySettings = DEFAULT_DISPLAY_SETTINGS) {
+  const now = Date.now();
   return {
     [DISPLAY_SETTINGS_STORAGE_KEY]: displaySettings,
     [ESSENTIAL_TAB_NAMES_KEY]: DEMO_ESSENTIAL_NAMES,
     [COMPLEXITY_SETUP_DONE_KEY]: true,
     [TAG_DEFINITIONS_STORAGE_KEY]: DEMO_TAGS,
+    [CUSTOM_TODOS_STORAGE_KEY]: [
+      {
+        id: "demo-custom-1",
+        title: "Call Sam",
+        createdAt: now,
+        endAt: now + TIMER_LEAD_MS,
+      },
+      { id: "demo-custom-2", title: "Ship the notes", createdAt: now },
+    ],
+    [TABLESS_TIMERS_STORAGE_KEY]: [
+      {
+        id: "demo-alarm-1",
+        title: "Stretch",
+        createdAt: now,
+        endAt: now + 30 * MINUTE,
+      },
+    ],
   };
 }

@@ -60,6 +60,10 @@ function handlers(overrides: Partial<MessageRouterHandlers> = {}): MessageRouter
     openUpdate: vi.fn(async () => undefined),
     installUpdate: vi.fn(async () => undefined),
     closeTab: vi.fn(async () => undefined),
+    reloadTabs: vi.fn(async () => undefined),
+    sleepTabs: vi.fn(async () => undefined),
+    groupTabs: vi.fn(async () => undefined),
+    moveTabsToNamedSpace: vi.fn(async () => undefined),
     getFolders: vi.fn(async () => []),
     moveTabToFolder: vi.fn(async () => undefined),
     removeTabFromFolder: vi.fn(async () => undefined),
@@ -336,6 +340,39 @@ describe("dispatchExtensionMessage", () => {
     expect(api.moveTabToFolder).toHaveBeenCalledWith(4, "docs");
     expect(api.organizeForgeIssueTabs).toHaveBeenCalledWith("tree", undefined, undefined);
     expect(api.replacePinnedUrlWithCurrent).toHaveBeenCalledWith(4);
+  });
+
+  it("dispatches reload, sleep, group and named-space moves", async () => {
+    const api = handlers();
+    const reload = dispatchExtensionMessage(api, { type: "reloadTabs", tabIds: [4, 5] });
+    const sleep = dispatchExtensionMessage(api, { type: "sleepTabs", tabIds: [4] });
+    const group = dispatchExtensionMessage(api, {
+      type: "groupTabs",
+      tabIds: [4],
+      name: "  Work  ",
+    });
+    const move = dispatchExtensionMessage(api, {
+      type: "moveTabsToNamedSpace",
+      tabIds: [4, 5],
+      name: "Personal",
+    });
+    if (
+      !reload.handled ||
+      !reload.async ||
+      !sleep.handled ||
+      !sleep.async ||
+      !group.handled ||
+      !group.async ||
+      !move.handled ||
+      !move.async
+    ) {
+      throw new Error("expected async dispatch");
+    }
+    await Promise.all([reload.promise, sleep.promise, group.promise, move.promise]);
+    expect(api.reloadTabs).toHaveBeenCalledWith([4, 5]);
+    expect(api.sleepTabs).toHaveBeenCalledWith([4]);
+    expect(api.groupTabs).toHaveBeenCalledWith([4], "Work", undefined);
+    expect(api.moveTabsToNamedSpace).toHaveBeenCalledWith([4, 5], "Personal", undefined);
   });
 
   it("dispatches tag changes", async () => {

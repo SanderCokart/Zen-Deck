@@ -840,14 +840,25 @@ this.zenTabs = class extends ExtensionAPI {
 
     // Bridge helpers. Writes address tabs and folders by extension tab ID or
     // folder DOM id, so they work regardless of which window is "current".
-    function nativeTabsFor(tabIds) {
-      return tabIds.map((tabId) => {
+    function nativeTabsFor(tabIds, required = true) {
+      const tabs = [];
+      for (const tabId of tabIds) {
         const tab = getNativeTabByExtId(tabId);
         if (!tab) {
-          throw new Error(`Tab not found: ${tabId}`);
+          if (required) {
+            throw new Error(`Tab not found: ${tabId}`);
+          }
+          continue;
         }
-        return tab;
-      });
+        tabs.push(tab);
+      }
+      return tabs;
+    }
+
+    function movableTabsFor(tabIds, required = true) {
+      return nativeTabsFor(tabIds, required).filter(
+        (tab) => tab.getAttribute("zen-essential") !== "true",
+      );
     }
 
     function windowForTabs(tabs) {
@@ -1668,6 +1679,42 @@ this.zenTabs = class extends ExtensionAPI {
           }
         },
 
+        async selectEmptyTab(anchorTabId = -1) {
+          try {
+            const win = getWin(anchorTabId);
+            if (!win?.gBrowser || !win.document) {
+              return false;
+            }
+
+            const native =
+              Number.isInteger(anchorTabId) && anchorTabId >= 0
+                ? getNativeTabByExtId(anchorTabId)
+                : win.gBrowser.selectedTab;
+            const workspaceId =
+              native?.getAttribute?.("zen-workspace-id") ||
+              win.gZenWorkspaces?.activeWorkspace ||
+              "";
+            const empties = [...win.document.querySelectorAll(".tabbrowser-tab[zen-empty-tab]")];
+            const empty =
+              empties.find(
+                (tab) => !workspaceId || tab.getAttribute("zen-workspace-id") === workspaceId,
+              ) || empties[0];
+            if (!empty) {
+              return false;
+            }
+
+            try {
+              win.focus();
+            } catch {
+              // The tab's window should come to the front when it is not focused.
+            }
+            win.gBrowser.selectedTab = empty;
+            return true;
+          } catch (error) {
+            throw new Error(`selectEmptyTab failed: ${formatError(error)}`);
+          }
+        },
+
         async activateTabByDomId(domId, anchorTabId = -1) {
           try {
             const nativeTab = getNativeTabByDomId(domId, anchorTabId);
@@ -1723,8 +1770,7 @@ this.zenTabs = class extends ExtensionAPI {
               throw new Error("Cannot nest a folder any deeper.");
             }
 
-            const tabs = nativeTabsFor(tabIds);
-            ensureMovable(tabs);
+            const tabs = movableTabsFor(tabIds, false);
             if (tabs.length) {
               zenWorkspaces.moveTabsToWorkspace(tabs, targetSpace);
             }
@@ -1768,8 +1814,10 @@ this.zenTabs = class extends ExtensionAPI {
         async moveTabsToFolder(tabIds, folderId) {
           try {
             const { win: folderWindow, folder } = findFolder(folderId);
-            const tabs = nativeTabsFor(tabIds);
-            ensureMovable(tabs);
+            const tabs = movableTabsFor(tabIds, false);
+            if (tabs.length === 0) {
+              return 0;
+            }
             if (windowForTabs(tabs) !== folderWindow) {
               throw new Error("Tabs must be in the same Zen window as the folder.");
             }
@@ -1783,14 +1831,23 @@ this.zenTabs = class extends ExtensionAPI {
               zenWorkspaces.moveTabsToWorkspace(otherSpaceTabs, folderSpace);
             }
 
+            const incoming = tabs.filter((tab) => tab.group !== folder);
+            for (const tab of incoming) {
+              if (tab.group?.isZenFolder) {
+                chromeWindowForNativeTab(tab).gBrowser.ungroupTab(tab);
+              }
+            }
+
             // Folders hold pinned tabs, so pin anything that is not yet pinned.
-            for (const tab of tabs) {
+            for (const tab of incoming) {
               if (!tab.pinned) {
                 folderWindow.gBrowser.pinTab(tab);
                 healPinnedUrlAfterLoad(folderWindow, tab);
               }
             }
-            folder.addTabs(tabs);
+            if (incoming.length) {
+              folder.addTabs(incoming);
+            }
             return tabs.length;
           } catch (error) {
             throw new Error(`moveTabsToFolder failed: ${formatError(error)}`);

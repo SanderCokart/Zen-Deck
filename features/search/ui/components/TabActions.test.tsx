@@ -84,6 +84,7 @@ describe("TabActions custom keys", () => {
 
     expect(root.querySelector("[data-testid='zen-copy-link-button']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-timer-button']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-reload-button']")).toBeNull();
 
     render(null, root);
     root.remove();
@@ -156,6 +157,42 @@ describe("TabActions custom keys", () => {
       root,
     );
     expect(root.querySelector("[data-testid='zen-custom-action-bug-key']")).toBeTruthy();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("shows reload when that built-in is on", () => {
+    const sendMessage = vi.fn(async () => undefined);
+    Object.assign(globalThis, {
+      browser: { runtime: { sendMessage } },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <QuickActionContext.Provider
+        value={{
+          config: {
+            ...DEFAULT_QUICK_ACTIONS,
+            builtins: { ...DEFAULT_QUICK_ACTIONS.builtins, reload: true },
+          },
+          run: vi.fn(),
+        }}
+      >
+        <TabActions
+          tab={tab}
+          timerOpen={false}
+          isTodo={false}
+          statusMenuOpen={false}
+          always
+          {...noop}
+        />
+      </QuickActionContext.Provider>,
+      root,
+    );
+
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-reload-button']")!.click();
+    expect(sendMessage).toHaveBeenCalledWith({ type: "reloadTabs", tabIds: [1] });
 
     render(null, root);
     root.remove();

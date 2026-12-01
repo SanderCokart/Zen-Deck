@@ -9,6 +9,8 @@ import { TagButton } from "@/features/tags/ui/TagButton";
 import { useTagContext } from "@/features/tags/ui/TagContext";
 import { TodoIcon } from "@/features/todos/ui/TodoIcon";
 import { copyText } from "@/shared/ui/lib/copy-text";
+import { debugError } from "@/shared/debug";
+import { sendExtensionMessage } from "@/shared/messaging/client";
 import { miniKeyClass } from "@/features/search/ui/lib/styles";
 import {
   isEssentialTab,
@@ -63,6 +65,7 @@ export function TabActions({
     timers?: boolean;
     statusColors?: boolean;
     tags?: boolean;
+    reload?: boolean;
   };
   /**
    * Adds the tag key after the status key. Only issue and request rows ask for
@@ -94,6 +97,9 @@ export function TabActions({
     ? builtinActionVisible(quick.config, "status", flags)
     : flags.statusColors !== false;
   const showTags = showTagsFeature && (!quick || builtinActionVisible(quick.config, "tags", flags));
+  const showReload = quick
+    ? builtinActionVisible(quick.config, "reload", flags)
+    : flags.reload === true;
   const customActions = quick
     ? visibleCustomActions(
         quick.config,
@@ -113,6 +119,7 @@ export function TabActions({
     Number(showTimers) +
     Number(showStatus) +
     Number(showTags) +
+    Number(showReload) +
     customActions.length;
 
   return (
@@ -201,6 +208,26 @@ export function TabActions({
       )}
       {showTags && (
         <TagButton tab={tab} class={miniKeyClass} iconClass="size-[var(--zen-icon-sm)]" />
+      )}
+      {showReload && (
+        <TooltipButton
+          label="Reload"
+          data-testid="zen-reload-button"
+          class={miniKeyClass}
+          onClick={(event) => {
+            event.stopPropagation();
+            void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch((error) =>
+              debugError("Could not reload tab:", error),
+            );
+          }}
+        >
+          <svg class="zen-icon size-[var(--zen-icon-sm)]" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </TooltipButton>
       )}
       {quick &&
         customActions.map((action) => {

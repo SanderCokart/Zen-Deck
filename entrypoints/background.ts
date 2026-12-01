@@ -54,6 +54,12 @@ import {
 import { BRIDGE_TOKEN_STORAGE_KEY } from "@/shared/messaging/bridge-protocol";
 import { createTodoService } from "@/features/todos/background/todo-service";
 import { createCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
+import { createTablessTimers } from "@/features/timers/background/tabless-timers";
+import {
+  TABLESS_TIMERS_STORAGE_KEY,
+  parseTablessTimers,
+  tablessTimerIdFromAlarm,
+} from "@/features/timers/model/tabless-timer";
 import {
   CUSTOM_TODOS_STORAGE_KEY,
   customTodoIdFromAlarm,
@@ -99,6 +105,13 @@ export default defineBackground(() => {
         (await browser.storage.local.get(CUSTOM_TODOS_STORAGE_KEY))[CUSTOM_TODOS_STORAGE_KEY],
       ),
     writeTodos: (todos) => browser.storage.local.set({ [CUSTOM_TODOS_STORAGE_KEY]: todos }),
+  });
+  const tablessTimers = createTablessTimers({
+    readTimers: async () =>
+      parseTablessTimers(
+        (await browser.storage.local.get(TABLESS_TIMERS_STORAGE_KEY))[TABLESS_TIMERS_STORAGE_KEY],
+      ),
+    writeTimers: (timers) => browser.storage.local.set({ [TABLESS_TIMERS_STORAGE_KEY]: timers }),
   });
   const statusService = createStatusService();
   const tagService = createTagService();
@@ -219,9 +232,17 @@ export default defineBackground(() => {
         debugWarn(`${LOG_PREFIX} Could not finish custom todo timer:`, formatError(error));
       });
     }
+    if (tablessTimerIdFromAlarm(alarm.name) !== null) {
+      void tablessTimers.finish(alarm.name).catch((error) => {
+        debugWarn(`${LOG_PREFIX} Could not finish timer:`, formatError(error));
+      });
+    }
   });
   void customTodoTimers.hydrate().catch((error) => {
     debugWarn(`${LOG_PREFIX} Could not restore custom todo timers:`, formatError(error));
+  });
+  void tablessTimers.hydrate().catch((error) => {
+    debugWarn(`${LOG_PREFIX} Could not restore timers:`, formatError(error));
   });
 
   browser.tabs.onCreated.addListener((tab) => {
@@ -352,6 +373,21 @@ export default defineBackground(() => {
       await workspace.closeTab(tabId);
       notify();
     },
+    reloadTabs: async (tabIds) => {
+      await workspace.reloadTabs(tabIds);
+    },
+    sleepTabs: async (tabIds) => {
+      await workspace.sleepTabs(tabIds);
+      notify();
+    },
+    groupTabs: async (tabIds, name, anchorTabId) => {
+      await workspace.groupTabs(tabIds, name, anchorTabId);
+      notify();
+    },
+    moveTabsToNamedSpace: async (tabIds, name, anchorTabId) => {
+      await workspace.moveTabsToNamedSpace(tabIds, name, anchorTabId);
+      notify();
+    },
     getFolders: async (anchorTabId) => {
       try {
         return await workspace.listFolders(anchorTabId);
@@ -460,6 +496,17 @@ export default defineBackground(() => {
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && BRIDGE_TOKEN_STORAGE_KEY in changes) {
       bridge.reconnect();
+    }
+    const tablessChange = changes[TABLESS_TIMERS_STORAGE_KEY];
+    if (area === "local" && tablessChange) {
+      void tablessTimers
+        .sync(
+          parseTablessTimers(tablessChange.oldValue),
+          parseTablessTimers(tablessChange.newValue),
+        )
+        .catch((error) => {
+          debugWarn(`${LOG_PREFIX} Could not update timers:`, formatError(error));
+        });
     }
     const customTodoChange = changes[CUSTOM_TODOS_STORAGE_KEY];
     if (area === "local" && customTodoChange) {

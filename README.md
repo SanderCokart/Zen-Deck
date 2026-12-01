@@ -93,7 +93,7 @@ Every option in this guide lives in **Display options**. Open it by clicking Zen
 - **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project, with each request's target branch shown.
 - **Todos** sit in a third column as tinted blocks, each with a **Mark as done** button and a **Clear…** dropdown for the whole column.
 - **Keyboard:** `Up` and `Down` move one result, `Left` and `Right` jump several, `Enter` activates, `Escape` closes, and `Tab` moves between the tab list and the issue navigator.
-- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo. `status:red`, `is:todo`, `space:`, `in:` and `timer:` narrow the tab list. `>` at the start of the query is a command (`>close status:green`, `>dedupe`, `>timer 20m`, `>fold`); `Shift+Enter` runs it.
+- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo. `status:red`, `is:todo`, `space:`, `in:` and `timer:` narrow the tab list. `>` at the start of the query is a command (`>delete status:green`, `>close`, `>dedupe`, `>timer 20m`, `>fold`); `Shift+Enter` runs it. `>delete` removes tabs; `>close` unloads them. Open, close and delete skip essentials.
 - **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@` or `>`. See [Web search](#web-search).
 
 > **Note:** the browser chrome is the browser's own interface around the page, such as the toolbars, sidebar and tab strip. It is not Google Chrome. Zen is built on Firefox, so this is the Firefox-style chrome you already know.

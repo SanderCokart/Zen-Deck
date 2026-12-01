@@ -19,15 +19,19 @@ import {
   parseTodoNavigatorQuery,
   type ForgeIssueSortMode,
 } from "@/features/search/model/ranking";
-import { planSearchCommand } from "@/features/search/model/plan-search-command";
+import {
+  planSearchCommand,
+  type SearchCommandPlan,
+} from "@/features/search/model/plan-search-command";
 import { parseQueryOperators } from "@/features/search/model/query-operators";
-import { parseSearchCommand } from "@/features/search/model/search-command";
+import { commandPaneTitle, parseSearchCommand } from "@/features/search/model/search-command";
 import { parseTagQuery } from "@/features/tags/model/tag-query";
 import { pluralize } from "@/shared/text";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import { TodoNavigator } from "@/features/todos/ui/TodoNavigator";
 import { useTodoOrder } from "@/features/todos/ui/useTodoOrder";
 import { TimersDock } from "@/features/timers/ui/TimersDock";
+import { useTablessTimers } from "@/features/timers/ui/useTablessTimers";
 import {
   TRAFFIC_LIGHT_MENU_SELECTOR,
   TRAFFIC_LIGHT_TRIGGER_SELECTOR,
@@ -259,6 +263,7 @@ export function SearchApp({
   const todoActions = useTodoActions({ setTodos, setStatuses });
   const statusActions = useStatusActions({ setStatuses });
   const customTodos = useCustomTodos(cache);
+  const tablessTimers = useTablessTimers(cache);
   const closeTagMenu = tagState.closeMenu;
   // Read through a ref so the tag context does not change on every keystroke.
   const latestQuery = useRef(query);
@@ -446,8 +451,10 @@ export function SearchApp({
       const effect = resolveQuickAction(action.command);
       switch (effect.type) {
         case "setTimer":
+          // A timer from a quick action is not tied to a tab, so it does not
+          // depend on which row is selected.
           sound.play("mark");
-          timerActions.setTimer(tabId, effect.endAt);
+          tablessTimers.add(action.title, effect.endAt);
           return;
         case "invalidTimer":
           sound.play("error");
@@ -472,7 +479,16 @@ export function SearchApp({
         }
       }
     },
-    [onToggleTimerForm, openTimer, sound, statusActions, tabTags, tagState, timerActions],
+    [
+      onToggleTimerForm,
+      openTimer,
+      sound,
+      statusActions,
+      tabTags,
+      tablessTimers,
+      tagState,
+      timerActions,
+    ],
   );
 
   const quickActionContext = useMemo(
@@ -495,7 +511,10 @@ export function SearchApp({
   // Fullscreen has room for the soonest LCD and the next two. Spotlight keeps
   // timers behind the header key so the card does not grow a third pane.
   const showTimersDock =
-    layout === "overlay" && displaySettings.fullscreen && displaySettings.timers && timers.size > 0;
+    layout === "overlay" &&
+    displaySettings.fullscreen &&
+    displaySettings.timers &&
+    (timers.size > 0 || tablessTimers.timers.length > 0);
   const showRightColumn = showTodoColumn || showTimersDock;
   const overlayColumns = 1 + (showForgeColumn ? 1 : 0) + (showRightColumn ? 1 : 0);
   const overlayAspect = overlayColumns === 3 ? "2/1" : overlayColumns === 2 ? "3/2" : "1/1";
@@ -595,6 +614,7 @@ export function SearchApp({
       .catch((error) => debugError("Could not open web search:", error));
   };
 
+  const executePlanRef = useRef<(plan: SearchCommandPlan) => void>(() => undefined);
   const runCommandRef = useRef(() => undefined as void);
   runCommandRef.current = () => {
     const typed = navigation.inputRef.current?.value ?? query;
@@ -614,15 +634,27 @@ export function SearchApp({
       operators: operatorQuery.operators,
       tagNames: tagQuery.names,
     });
-    const clearField = () => {
-      setQuery("");
-      setQueryRequest((current) => ({ value: "", id: (current?.id ?? 0) + 1 }));
-    };
     if (plan.type === "error") {
       sound.play("error");
       return;
     }
     if (plan.type === "noop") return;
+    executePlanRef.current(plan);
+  };
+
+  executePlanRef.current = (plan) => {
+    const clearField = () => {
+      setQuery("");
+      setQueryRequest((current) => ({ value: "", id: (current?.id ?? 0) + 1 }));
+    };
+    const finish = (tone: "success" | "mark" | "tick") => {
+      sound.play(tone);
+      clearField();
+    };
+    const fail = (label: string, error: unknown) => {
+      sound.play("error");
+      debugError(label, error);
+    };
     if (plan.type === "clear-todos") {
       const count = results.allTodoTabs.length + customTodos.todos.length;
       if (count === 0) return;
@@ -634,44 +666,93 @@ export function SearchApp({
         false,
       );
       for (const todo of customTodos.todos) customTodos.remove(todo.id);
-      sound.play("success");
-      clearField();
+      finish("success");
       return;
     }
     if (plan.type === "fold") {
       tabFolderCollapse.setKeys(collectTabFolderKeys(results.itemGroups));
       forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups));
-      sound.play("tick");
-      clearField();
+      finish("tick");
       return;
     }
     if (plan.type === "unfold") {
       tabFolderCollapse.setKeys([]);
       forgeCollapse.setKeys([]);
-      sound.play("tick");
-      clearField();
+      finish("tick");
       return;
     }
-    if (plan.type === "close" || plan.type === "dedupe") {
+    if (plan.type === "delete" || plan.type === "dedupe") {
       for (const tabId of plan.tabIds) {
         void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
-          debugError("Could not close tab:", error),
+          fail("Could not delete tab:", error),
         );
       }
-      sound.play("success");
-      clearField();
+      finish("success");
+      return;
+    }
+    if (plan.type === "close") {
+      void sendExtensionMessage({ type: "sleepTabs", tabIds: plan.tabIds })
+        .then(() => finish("success"))
+        .catch((error) => fail("Could not close tabs:", error));
+      return;
+    }
+    if (plan.type === "reload") {
+      void sendExtensionMessage({ type: "reloadTabs", tabIds: plan.tabIds })
+        .then(() => finish("tick"))
+        .catch((error) => fail("Could not reload tabs:", error));
+      return;
+    }
+    if (plan.type === "open") {
+      const last = plan.tabIds.at(-1);
+      void (async () => {
+        for (const tabId of plan.tabIds) {
+          const tab = tabs.find((item) => tabBrowserId(item) === tabId);
+          await sendExtensionMessage({
+            type: "switchTab",
+            tabId,
+            domId: tab?.domId || undefined,
+          });
+        }
+      })()
+        .then(() => {
+          if (last !== undefined) requestClose();
+          finish("success");
+        })
+        .catch((error) => fail("Could not open tabs:", error));
+      return;
+    }
+    if (plan.type === "group") {
+      void sendExtensionMessage({ type: "groupTabs", tabIds: plan.tabIds, name: plan.name })
+        .then(() => finish("success"))
+        .catch((error) => fail("Could not group tabs:", error));
+      return;
+    }
+    if (plan.type === "space") {
+      void sendExtensionMessage({
+        type: "moveTabsToNamedSpace",
+        tabIds: plan.tabIds,
+        name: plan.name,
+      })
+        .then(() => finish("success"))
+        .catch((error) => fail("Could not move tabs:", error));
       return;
     }
     if (plan.type === "todo") {
       for (const tabId of plan.tabIds) todoActions.setTodo(tabId, plan.status);
-      sound.play(plan.status === "todo" ? "mark" : "success");
-      clearField();
+      finish(plan.status === "todo" ? "mark" : "success");
+      return;
+    }
+    if (plan.type === "alarm") {
+      if (!tablessTimers.add(plan.title, plan.endAt, plan.repeat)) {
+        sound.play("error");
+        return;
+      }
+      finish("mark");
       return;
     }
     if (plan.type === "timer") {
       for (const tabId of plan.tabIds) timerActions.setTimer(tabId, plan.endAt, plan.repeat);
-      sound.play("mark");
-      clearField();
+      finish("mark");
     }
   };
 
@@ -766,8 +847,10 @@ export function SearchApp({
     results.forgeNavigatorQuery.active || results.todoNavigatorQuery.active
       ? results.forgeNavigatorQuery.filterQuery
       : query;
+  const paneTitle = results.command ? commandPaneTitle(results.command) : null;
   const showTabCollapse =
     layout === "overlay" &&
+    paneTitle === null &&
     displaySettings.groupFolders &&
     tabFilter.trim() === "" &&
     tabFolderKeys.length > 0;
@@ -923,7 +1006,6 @@ export function SearchApp({
                   </span>
                 </TooltipButton>
               </div>
-
               {showCurrentTabStrip && results.currentTab && (
                 <div
                   class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
@@ -997,9 +1079,14 @@ export function SearchApp({
                     )}
                     data-testid="zen-tab-pane"
                   >
-                    {layout === "overlay" && (
+                    {(layout === "overlay" || paneTitle !== null) && (
                       <div class="zs-head">
-                        <strong class="min-w-0 truncate font-[inherit] font-medium">Tabs</strong>
+                        <strong
+                          class="min-w-0 truncate font-[inherit] font-medium"
+                          data-testid="zen-tab-pane-title"
+                        >
+                          {paneTitle ?? "Tabs"}
+                        </strong>
                         {showTabCollapse ? (
                           <span class="zs-head-split">
                             <span class="zs-head-rule" aria-hidden="true" />
@@ -1203,6 +1290,8 @@ export function SearchApp({
                     {showTimersDock && (
                       <TimersDock
                         timers={timers}
+                        tablessTimers={tablessTimers.timers}
+                        onClearTablessTimer={tablessTimers.remove}
                         onClearAll={timerActions.clearAllTimers}
                         onClearTimer={timerActions.clearTimer}
                         onActivateTimer={(tabId) => {
@@ -1285,6 +1374,7 @@ export function SearchApp({
                     timers: displaySettings.timers,
                     statusColors: displaySettings.statusColors,
                     hosts: displaySettings.hosts,
+                    reload: quickActions.value.builtins.reload,
                   }}
                   onRename={() => {
                     rename.open(contextMenu.tab, stripTimerPrefixFromTab(contextMenu.tab));
@@ -1323,6 +1413,12 @@ export function SearchApp({
                     setContextMenu(null);
                     void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
                       debugError("Could not close tab:", error),
+                    );
+                  }}
+                  onReloadTab={(tabId) => {
+                    setContextMenu(null);
+                    void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(
+                      (error) => debugError("Could not reload tab:", error),
                     );
                   }}
                   onEditPinnedUrl={(tabId) => {

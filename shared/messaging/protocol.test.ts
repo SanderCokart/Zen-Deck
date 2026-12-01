@@ -33,6 +33,19 @@ describe("parseExtensionRequest", () => {
     expect(() => parseExtensionRequest({ type: "openUrl", url: "javascript:alert(1)" })).toThrow();
   });
 
+  it("accepts tab command batches", () => {
+    expect(parseExtensionRequest({ type: "reloadTabs", tabIds: [1, 2] })).toEqual({
+      type: "reloadTabs",
+      tabIds: [1, 2],
+    });
+    expect(parseExtensionRequest({ type: "groupTabs", tabIds: [1], name: "  Work  " })).toEqual({
+      type: "groupTabs",
+      tabIds: [1],
+      name: "Work",
+    });
+    expect(() => parseExtensionRequest({ type: "sleepTabs", tabIds: [] })).toThrow();
+  });
+
   it("accepts organizeForgeIssueTabs modes", () => {
     expect(parseExtensionRequest({ type: "organizeForgeIssueTabs", mode: "tree" })).toEqual({
       type: "organizeForgeIssueTabs",

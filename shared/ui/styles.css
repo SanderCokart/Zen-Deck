@@ -365,7 +365,36 @@
    * lowercase glyphs such as "g" in Firefox. The slight lift keeps the
    * mixed-case ink optically aligned with GOOGLE / SEARCH.
    */
+  .zs-search-ghost-host {
+    display: grid;
+    align-items: center;
+  }
+
+  .zs-search-ghost-host > * {
+    grid-area: 1 / 1;
+  }
+
+  .zs-search-ghost {
+    pointer-events: none;
+    min-width: 0;
+    overflow: hidden;
+    white-space: pre;
+    font: inherit;
+    font-size: var(--zen-text-lg);
+    line-height: 1.2;
+    translate: 0 -0.04em;
+  }
+
+  .zs-search-ghost-typed {
+    color: transparent;
+  }
+
+  .zs-search-ghost-hint {
+    color: var(--zs-lcd-dim);
+  }
+
   .zs-search-query {
+    position: relative;
     height: 1.2em;
     line-height: 1.2;
     margin: 0;
@@ -842,6 +871,15 @@
     margin: 0;
     padding: var(--zen-space-1);
     list-style: none;
+  }
+
+  .zs-command-summary {
+    max-width: calc(var(--zen-font-size) * 36);
+    padding: var(--zen-space-3);
+    color: var(--zs-ink-1);
+    font: 400 var(--zen-text-sm) / 1.45 var(--font-mono);
+    letter-spacing: 0.02em;
+    text-transform: none;
   }
 
   /* The context menu's find-or-create field, drawn as the tag menu's field. */

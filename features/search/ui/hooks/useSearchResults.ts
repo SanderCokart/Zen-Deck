@@ -46,8 +46,14 @@ import {
   operatorsActive,
   parseQueryOperators,
 } from "@/features/search/model/query-operators";
-import { parseSearchCommand, type SearchCommand } from "@/features/search/model/search-command";
 import {
+  commandIgnoresEssentials,
+  commandReskinsTabPane,
+  parseSearchCommand,
+  type SearchCommand,
+} from "@/features/search/model/search-command";
+import {
+  isEssentialTab,
   tabBrowserId,
   type SpaceInfo,
   type TabInfo,
@@ -112,10 +118,7 @@ export function useSearchResults({
   statuses = NO_STATUSES,
 }: UseSearchResultsOptions) {
   const commandQuery = useMemo(() => parseSearchCommand(rawQuery), [rawQuery]);
-  const operatorQuery = useMemo(
-    () => parseQueryOperators(commandQuery.rest),
-    [commandQuery.rest],
-  );
+  const operatorQuery = useMemo(() => parseQueryOperators(commandQuery.rest), [commandQuery.rest]);
   const command: SearchCommand | null = commandQuery.command;
   const operators = operatorQuery.operators;
   const queryForTags = operatorQuery.rest;
@@ -304,12 +307,21 @@ export function useSearchResults({
       forgeNavigatorQuery.active && !displaySettings.forgeTree
         ? visibleTabs.filter((tab) => listedForgeTabs.has(tab))
         : visibleTabs;
-    return excludePinnedSearchSources(forgeTabs, spaces, {
+    const searchable = excludePinnedSearchSources(forgeTabs, spaces, {
       excludeSpaces: displaySettings.hideSpacesInOverlay,
       excludeEssentials: displaySettings.hideEssentialsInOverlay,
       query: effectiveQuery,
     });
+    const tabs =
+      command && commandIgnoresEssentials(command.name)
+        ? searchable.tabs.filter((tab) => !isEssentialTab(tab))
+        : searchable.tabs;
+    if (command && commandReskinsTabPane(command.name)) {
+      return { tabs, spaces: [] };
+    }
+    return { ...searchable, tabs };
   }, [
+    command,
     displaySettings,
     effectiveQuery,
     forgeNavigatorQuery.active,
@@ -369,10 +381,13 @@ export function useSearchResults({
   const itemGroups = useMemo(
     () =>
       groupSearchItems(matchedItems, {
-        groupFolders: displaySettings.groupFolders,
+        groupFolders:
+          command !== null && commandReskinsTabPane(command.name)
+            ? false
+            : displaySettings.groupFolders,
         groupSubfolders: displaySettings.groupSubfolders,
       }),
-    [displaySettings.groupFolders, displaySettings.groupSubfolders, matchedItems],
+    [command, displaySettings.groupFolders, displaySettings.groupSubfolders, matchedItems],
   );
 
   return {

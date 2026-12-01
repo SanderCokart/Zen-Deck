@@ -54,6 +54,10 @@ export interface MessageRouterHandlers {
   openUpdate(page: "download" | "releaseNotes"): Promise<void>;
   installUpdate(): Promise<void>;
   closeTab(tabId: number): Promise<void>;
+  reloadTabs(tabIds: number[]): Promise<void>;
+  sleepTabs(tabIds: number[]): Promise<void>;
+  groupTabs(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
+  moveTabsToNamedSpace(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
   getFolders(anchorTabId?: number): Promise<OverlayFolderInfo[]>;
   moveTabToFolder(tabId: number, folderId: string): Promise<void>;
   removeTabFromFolder(tabId: number): Promise<void>;
@@ -210,6 +214,14 @@ function handleParsedRequest(
       return handlers.installUpdate();
     case "closeTab":
       return handlers.closeTab(message.tabId);
+    case "reloadTabs":
+      return handlers.reloadTabs(message.tabIds);
+    case "sleepTabs":
+      return handlers.sleepTabs(message.tabIds);
+    case "groupTabs":
+      return handlers.groupTabs(message.tabIds, message.name, anchorTabId);
+    case "moveTabsToNamedSpace":
+      return handlers.moveTabsToNamedSpace(message.tabIds, message.name, anchorTabId);
     case "getFolders":
       return handlers.getFolders(anchorTabId);
     case "moveTabToFolder":

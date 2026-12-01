@@ -1,5 +1,7 @@
 import { selectDockTimers } from "@/features/timers/model/dock";
 import { ActiveTimersList, SoonestTimerLcd } from "@/features/timers/ui/ActiveTimersList";
+import { TablessTimerRows } from "@/features/timers/ui/TablessTimerRows";
+import type { TablessTimer } from "@/features/timers/model/tabless-timer";
 import type { TabTimer } from "@/shared/types";
 import { clearButtonClass } from "@/shared/ui/button-styles";
 import { cn } from "@/shared/ui/cn";
@@ -10,6 +12,9 @@ export interface TimersDockProps {
   onClearTimer: (tabId: number) => void;
   onActivateTimer: (tabId: number) => void;
   onEditTimer?: (tabId: number) => void;
+  /** Timers that are not on a tab, listed under the tab timers. */
+  tablessTimers?: readonly TablessTimer[];
+  onClearTablessTimer?: (id: string) => void;
 }
 
 /**
@@ -24,6 +29,8 @@ export function TimersDock({
   onClearTimer,
   onActivateTimer,
   onEditTimer,
+  tablessTimers = [],
+  onClearTablessTimer,
 }: TimersDockProps) {
   const { soonest, upcoming } = selectDockTimers(timers.values());
 
@@ -66,6 +73,9 @@ export function TimersDock({
           onActivateTimer={onActivateTimer}
           onEditTimer={onEditTimer}
         />
+        {onClearTablessTimer && (
+          <TablessTimerRows timers={tablessTimers} onClear={onClearTablessTimer} />
+        )}
       </div>
     </aside>
   );

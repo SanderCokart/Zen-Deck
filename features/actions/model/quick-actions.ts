@@ -10,7 +10,14 @@ export const QUICK_ACTION_TITLE_MAX_LENGTH = 40;
 export const QUICK_ACTION_TOOLTIP_MAX_LENGTH = 80;
 export const QUICK_ACTION_WHEN_MAX_LENGTH = 80;
 
-export const BUILTIN_QUICK_ACTION_IDS = ["todo", "copyLink", "timer", "status", "tags"] as const;
+export const BUILTIN_QUICK_ACTION_IDS = [
+  "todo",
+  "copyLink",
+  "timer",
+  "status",
+  "tags",
+  "reload",
+] as const;
 
 export type BuiltinQuickActionId = (typeof BUILTIN_QUICK_ACTION_IDS)[number];
 
@@ -24,6 +31,7 @@ export const BUILTIN_QUICK_ACTIONS: readonly {
   { id: "timer", label: "Timer", hint: "Opens the timer form on the row." },
   { id: "status", label: "Status", hint: "Opens the traffic-light menu." },
   { id: "tags", label: "Tags", hint: "Opens the tag menu on issue and request rows." },
+  { id: "reload", label: "Reload", hint: "Reloads the tab. Off until you turn it on." },
 ];
 
 export const QUICK_ACTION_COMMAND_TYPES = [
@@ -88,6 +96,7 @@ const builtinsSchema = v.object({
   timer: v.fallback(v.boolean(), true),
   status: v.fallback(v.boolean(), true),
   tags: v.fallback(v.boolean(), true),
+  reload: v.fallback(v.boolean(), false),
 });
 
 export type BuiltinQuickActionToggles = v.InferOutput<typeof builtinsSchema>;
@@ -99,6 +108,7 @@ const quickActionsConfigSchema = v.object({
     timer: true,
     status: true,
     tags: true,
+    reload: false,
   }),
   custom: v.fallback(v.array(v.unknown()), []),
 });
@@ -109,7 +119,7 @@ export type QuickActionsConfig = {
 };
 
 export const DEFAULT_QUICK_ACTIONS: QuickActionsConfig = {
-  builtins: { todo: true, copyLink: true, timer: true, status: true, tags: true },
+  builtins: { todo: true, copyLink: true, timer: true, status: true, tags: true, reload: false },
   custom: [],
 };
 
@@ -119,6 +129,7 @@ export type TabActionCapabilityFlags = {
   timers?: boolean;
   statusColors?: boolean;
   tags?: boolean;
+  reload?: boolean;
 };
 
 /** Missing keys stay on, matching TabActions. */
@@ -169,6 +180,8 @@ export function builtinActionVisible(
       return flags.statusColors !== false;
     case "tags":
       return flags.tags !== false;
+    case "reload":
+      return flags.reload !== false;
   }
 }
 

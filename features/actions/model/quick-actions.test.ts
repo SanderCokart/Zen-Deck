@@ -94,6 +94,7 @@ describe("parseQuickActions", () => {
 describe("builtin and custom visibility", () => {
   it("hides a builtin when its own switch or the feature flag is off", () => {
     const flags = { todos: true, copyLink: true, timers: true, statusColors: true, tags: true };
+    expect(builtinActionVisible(DEFAULT_QUICK_ACTIONS, "reload", flags)).toBe(false);
     expect(builtinActionVisible(DEFAULT_QUICK_ACTIONS, "todo", flags)).toBe(true);
     expect(
       builtinActionVisible(setBuiltinEnabled(DEFAULT_QUICK_ACTIONS, "todo", false), "todo", flags),

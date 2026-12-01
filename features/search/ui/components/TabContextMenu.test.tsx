@@ -93,6 +93,7 @@ describe("TabContextMenu", () => {
     });
 
     expect(labels).toEqual(["Close tab", "Rename", "Move to folder"]);
+    expect(menu.querySelector("[data-testid='zen-reload-menu']")).toBeNull();
     expect(menu.querySelector("[aria-label='Status']")).toBeNull();
     expect(menu.textContent).not.toContain("Mark as todo");
     expect(menu.textContent).not.toContain("Timer");
@@ -112,6 +113,47 @@ describe("TabContextMenu", () => {
     expect(menu.querySelector("[aria-label='Status']")).toBeTruthy();
 
     unmount();
+  });
+
+  it("shows reload when that action is on", () => {
+    const onReloadTab = vi.fn();
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={tab}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ reload: true }}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onReloadTab={onReloadTab}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-reload-menu']")!.click();
+    expect(onReloadTab).toHaveBeenCalledWith(1);
+    render(null, root);
+    root.remove();
   });
 
   it("has no tag section unless it is given one", () => {

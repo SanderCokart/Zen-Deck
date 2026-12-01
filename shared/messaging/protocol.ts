@@ -368,6 +368,24 @@ export const extensionRequestSchema = v.variant("type", [
     tabId: tabIdSchema,
   }),
   v.object({
+    type: v.literal("reloadTabs"),
+    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
+  }),
+  v.object({
+    type: v.literal("sleepTabs"),
+    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
+  }),
+  v.object({
+    type: v.literal("groupTabs"),
+    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)),
+  }),
+  v.object({
+    type: v.literal("moveTabsToNamedSpace"),
+    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(120)),
+  }),
+  v.object({
     type: v.literal("getFolders"),
     anchorTabId: optionalTabIdSchema,
   }),
@@ -516,6 +534,10 @@ export const EXTENSION_REQUEST_TYPES = [
   "openUpdate",
   "installUpdate",
   "closeTab",
+  "reloadTabs",
+  "sleepTabs",
+  "groupTabs",
+  "moveTabsToNamedSpace",
   "getFolders",
   "moveTabToFolder",
   "removeTabFromFolder",
@@ -602,6 +624,10 @@ export type ExtensionSuccessMap = {
   openUpdate: void;
   installUpdate: void;
   closeTab: void;
+  reloadTabs: void;
+  sleepTabs: void;
+  groupTabs: void;
+  moveTabsToNamedSpace: void;
   getFolders: OverlayFolderInfo[];
   moveTabToFolder: void;
   removeTabFromFolder: void;
@@ -750,6 +776,10 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "openUpdate":
     case "installUpdate":
     case "closeTab":
+    case "reloadTabs":
+    case "sleepTabs":
+    case "groupTabs":
+    case "moveTabsToNamedSpace":
     case "moveTabToFolder":
     case "removeTabFromFolder":
     case "setPinnedUrl":

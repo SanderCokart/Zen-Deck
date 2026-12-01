@@ -61,8 +61,8 @@ export function SearchQueryHelp({
     {
       key: ">",
       meaning: "Command",
-      example: ">close status:red",
-      result: "Shift+Enter runs",
+      example: ">close * gitlab, docs",
+      result: "[*] [query] [, query]",
     },
     {
       key: "-",

@@ -224,6 +224,20 @@
         ]
       },
       {
+        "name": "selectEmptyTab",
+        "type": "function",
+        "description": "Select Zen's hidden empty tab in the current space so the previously selected tab can be discarded",
+        "async": true,
+        "parameters": [
+          {
+            "name": "anchorTabId",
+            "type": "integer",
+            "optional": true,
+            "description": "Extension tab ID used to locate the Zen browser window and space"
+          }
+        ]
+      },
+      {
         "name": "activateTabByDomId",
         "type": "function",
         "description": "Activate a tab by DOM id, switching spaces if needed",

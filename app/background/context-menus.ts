@@ -14,6 +14,10 @@ import {
   registerHostOverrideMenuRefresh,
 } from "@/features/hosts/background/context-menu";
 import type { HostOverrideService } from "@/features/hosts/background/host-override-service";
+import {
+  createReloadContextMenuItems,
+  handleReloadContextMenuClick,
+} from "@/features/search/background/reload-context-menu";
 import { isUsableTabId } from "@/shared/types";
 
 export interface ContextMenuServices {
@@ -34,6 +38,7 @@ export function registerContextMenus({
   void browser.contextMenus.removeAll().then(() => {
     createTodoContextMenuItems();
     createTimerContextMenuItems();
+    createReloadContextMenuItems();
     createHostOverrideContextMenuItems();
   });
   registerHostOverrideMenuRefresh(hosts);
@@ -47,6 +52,13 @@ export function registerContextMenus({
       return;
     }
     if (handleTimerContextMenuClick(info.menuItemId, tabId, timers)) {
+      return;
+    }
+    if (
+      handleReloadContextMenuClick(info.menuItemId, tabId, async (id) => {
+        await browser.tabs.reload(id);
+      })
+    ) {
       return;
     }
     handleHostOverrideContextMenuClick(info.menuItemId, info.checked, tabId, hosts, onChanged);

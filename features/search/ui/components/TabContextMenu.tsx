@@ -37,6 +37,7 @@ export interface TabContextMenuActions {
   timers?: boolean;
   statusColors?: boolean;
   hosts?: boolean;
+  reload?: boolean;
 }
 
 /** The quick-tag section, given only for tabs that can carry tags. */
@@ -73,6 +74,7 @@ export interface TabContextMenuProps {
   /** Sets the tab's status color; "none" clears it. */
   onSetLight: (light: TrafficLight | "none") => void;
   onCloseTab: (tabId: number) => void;
+  onReloadTab?: (tabId: number) => void;
   onEditPinnedUrl: (tabId: number) => void;
   onReplacePinnedUrl: (tabId: number) => void;
   onMoveToFolder: (tabId: number, folderId: string) => void;
@@ -113,6 +115,7 @@ export function TabContextMenu({
   onSetTodo,
   onSetLight,
   onCloseTab,
+  onReloadTab,
   onEditPinnedUrl,
   onReplacePinnedUrl,
   onMoveToFolder,
@@ -125,6 +128,7 @@ export function TabContextMenu({
   const showTimers = actions.timers !== false;
   const showStatus = actions.statusColors !== false;
   const showHosts = actions.hosts !== false;
+  const showReload = actions.reload === true;
   const canTodo = showTodos && tabId !== undefined && !isEssentialTab(tab);
   const canMove = tabId !== undefined && !isEssentialTab(tab);
   const pinned = isPinnedTab(tab);
@@ -169,6 +173,23 @@ export function TabContextMenu({
             <path d="M6 6l12 12M18 6 6 18" />
           </MenuIcon>
           Close tab
+        </button>
+      )}
+      {showReload && tabId !== undefined && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-reload-menu"
+          onClick={() => onReloadTab?.(tabId)}
+        >
+          <MenuIcon>
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </MenuIcon>
+          Reload
         </button>
       )}
       {canRenameTab(tab) && (

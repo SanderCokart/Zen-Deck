@@ -104,6 +104,77 @@ const FLOWS = {
     await page.locator("[role='tooltip']").waitFor();
     await pause(page, 2200);
   },
+  "command-close": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 700);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    for (const ch of ">close") {
+      await page.keyboard.type(ch);
+      await pause(page, 150);
+    }
+    await page.locator("[data-testid='zen-command-summary']").waitFor();
+    await pause(page, 900);
+    await page.keyboard.type(" *", { delay: 180 });
+    await pause(page, 800);
+    await page.keyboard.type(" search", { delay: 160 });
+    await page.locator("[data-testid='zen-command-summary']").waitFor();
+    await pause(page, 1800);
+  },
+  "command-menu": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 700);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    await page.keyboard.type(">");
+    await page.locator("[data-testid='zen-tag-suggestions']").waitFor();
+    await pause(page, 900);
+    await page.keyboard.press("ArrowDown");
+    await pause(page, 500);
+    await page.keyboard.press("ArrowDown");
+    await pause(page, 1600);
+  },
+  "query-operator": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 700);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    for (const ch of "status:g") {
+      await page.keyboard.type(ch);
+      await pause(page, 140);
+    }
+    await pause(page, 400);
+    await page.keyboard.press("Tab");
+    await pause(page, 1800);
+  },
+  "tag-query": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 700);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    for (const ch of "tag:") {
+      await page.keyboard.type(ch);
+      await pause(page, 140);
+    }
+    await page.locator("[data-testid='zen-tag-suggestions']").waitFor();
+    await pause(page, 700);
+    await page.keyboard.press("ArrowDown");
+    await pause(page, 400);
+    await page.keyboard.press("Enter");
+    await pause(page, 1600);
+  },
+  "custom-todo": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 700);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    for (const ch of "@call Sam in 20m") {
+      await page.keyboard.type(ch);
+      await pause(page, 120);
+    }
+    await page.locator("[data-testid='zen-search-todo-timer']").waitFor();
+    await pause(page, 1800);
+  },
   "transition-fade": (page) => playOpenClose(page, "fade"),
   "transition-zoom": (page) => playOpenClose(page, "zoom"),
   "transition-bottom": (page) => playOpenClose(page, "slide-up"),

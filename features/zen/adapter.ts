@@ -1,5 +1,11 @@
 import { debugLog, debugWarn } from "@/shared/debug";
-import { isUsableTabId, type SpaceInfo, type TabInfo } from "@/shared/types";
+import {
+  isEssentialTab,
+  isUsableTabId,
+  tabBrowserId,
+  type SpaceInfo,
+  type TabInfo,
+} from "@/shared/types";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import {
   isUsableWindowId,
@@ -40,6 +46,9 @@ export interface WorkspaceBrowserHost {
     pinned: boolean;
   }): Promise<BrowserTabSnapshot>;
   removeTab(tabId: number | number[]): Promise<void>;
+  reloadTab(tabId: number): Promise<void>;
+  /** Unload tabs from memory without closing them. Throws when the browser cannot. */
+  discardTabs(tabIds: number[]): Promise<void>;
 }
 
 export interface WorkspaceAdapter {
@@ -76,6 +85,12 @@ export interface WorkspaceAdapter {
   openTab(url: string, options: { pinned: boolean }): Promise<number>;
   closeTab(tabId: number): Promise<void>;
   closeTabs(tabIds: number[]): Promise<void>;
+  reloadTabs(tabIds: number[]): Promise<void>;
+  sleepTabs(tabIds: number[]): Promise<void>;
+  /** Puts the tabs in a folder named `name`, creating it when none exists in their space. */
+  groupTabs(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
+  /** Moves the tabs into a space named `name`, creating that space when none exists. */
+  moveTabsToNamedSpace(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
   createSpace(name: string, anchorTabId?: number): Promise<string>;
   renameSpace(spaceId: string, name: string): Promise<void>;
   moveFolder(
@@ -122,6 +137,17 @@ function defaultBrowserHost(): WorkspaceBrowserHost {
         return;
       }
       await browser.tabs.remove(tabId);
+    },
+    reloadTab: async (tabId) => {
+      await browser.tabs.reload(tabId);
+    },
+    discardTabs: async (tabIds) => {
+      const discard = (browser.tabs as { discard?: (ids: number | number[]) => Promise<unknown> })
+        .discard;
+      if (typeof discard !== "function") {
+        throw new Error("Sleep is not available in this browser");
+      }
+      await discard(tabIds);
     },
   };
 }
@@ -602,6 +628,131 @@ export function createZenWorkspaceAdapter(
 
     async closeTabs(tabIds) {
       await host.removeTab(tabIds);
+    },
+
+    async reloadTabs(tabIds) {
+      for (const tabId of tabIds) {
+        await host.reloadTab(tabId);
+      }
+    },
+
+    async sleepTabs(tabIds) {
+      // Firefox will not discard a window's selected tab. Our snapshot `active`
+      // flag can lag (the omnibar is open), so ask the browser which tab is
+      // selected and switch away before discard — to a leftover non-essential,
+      // else Zen's hidden empty tab. Never create a parking tab.
+      const sleeping = new Set(tabIds);
+      let selected: BrowserTabSnapshot[] = [];
+      try {
+        selected = (await host.queryTabs({})).filter(
+          (tab) => tab.active === true && isUsableTabId(tab.id) && sleeping.has(tab.id),
+        );
+      } catch (error) {
+        debugWarn(
+          `${LOG_PREFIX} Could not read the selected tab before sleep:`,
+          formatError(error),
+        );
+      }
+      const selectedIds = new Set(
+        selected.flatMap((tab) => (isUsableTabId(tab.id) ? [tab.id] : [])),
+      );
+      const rest = tabIds.filter((id) => !selectedIds.has(id));
+      if (rest.length > 0) {
+        await host.discardTabs(rest);
+      }
+      if (selectedIds.size > 0) {
+        try {
+          const browserTabs = await host.queryTabs({});
+          const essentialIds = new Set(
+            (await this.listTabs().catch(() => [])).flatMap((tab) => {
+              const id = tabBrowserId(tab);
+              return id !== undefined && isEssentialTab(tab) ? [id] : [];
+            }),
+          );
+          for (const active of selected) {
+            const leftover = browserTabs.find(
+              (tab) =>
+                tab.windowId === active.windowId &&
+                isUsableTabId(tab.id) &&
+                !sleeping.has(tab.id) &&
+                !essentialIds.has(tab.id),
+            );
+            if (leftover?.id !== undefined) {
+              await host.activateTab(leftover.id);
+              continue;
+            }
+            const zenTabs = getApi();
+            if (typeof zenTabs?.selectEmptyTab === "function") {
+              const parked = await zenTabs.selectEmptyTab(active.id);
+              if (parked) {
+                continue;
+              }
+            }
+          }
+        } catch (error) {
+          debugWarn(
+            `${LOG_PREFIX} Could not leave the selected tab before sleep:`,
+            formatError(error),
+          );
+        }
+        await host.discardTabs([...selectedIds]);
+      }
+    },
+
+    async groupTabs(tabIds, name, anchorTabId) {
+      const cleaned = name.trim();
+      if (cleaned === "" || tabIds.length === 0) {
+        return;
+      }
+      const wanted = new Set(tabIds);
+      const movable = (await this.listTabs(anchorTabId)).filter((tab) => {
+        const id = tabBrowserId(tab);
+        return id !== undefined && wanted.has(id) && !isEssentialTab(tab);
+      });
+      if (movable.length === 0) {
+        return;
+      }
+      const folders = await this.listFolders(anchorTabId).catch(() => []);
+      const bySpace = new Map<string, number[]>();
+      for (const tab of movable) {
+        const id = tabBrowserId(tab);
+        if (id === undefined) continue;
+        const spaceId = tab.workspaceId ?? "";
+        const group = bySpace.get(spaceId);
+        if (group) group.push(id);
+        else bySpace.set(spaceId, [id]);
+      }
+      for (const [spaceId, ids] of bySpace) {
+        if (ids.length === 0) continue;
+        const existing = folders.find(
+          (folder) => folder.name === cleaned && (spaceId === "" || folder.spaceId === spaceId),
+        );
+        if (existing) {
+          await this.moveTabsToFolder(ids, existing.id);
+          continue;
+        }
+        // Empty folder first: creating with tabs already in another folder
+        // (or mixed with an essential) is what Zen rejects.
+        const folderId = await this.createFolder(
+          cleaned,
+          spaceId === "" ? undefined : spaceId,
+          [],
+          undefined,
+          anchorTabId,
+        );
+        await this.moveTabsToFolder(ids, folderId);
+      }
+    },
+
+    async moveTabsToNamedSpace(tabIds, name, anchorTabId) {
+      const cleaned = name.trim();
+      if (cleaned === "" || tabIds.length === 0) {
+        return;
+      }
+      const spaces = await this.listSpaces(anchorTabId);
+      const match = spaces.find((space) => space.name.toLowerCase() === cleaned.toLowerCase());
+      const spaceId = match?.id ?? (await this.createSpace(cleaned, anchorTabId));
+      await this.moveTabsToSpace(tabIds, spaceId);
     },
 
     async moveTab(tabId, placement) {

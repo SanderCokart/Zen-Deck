@@ -9,6 +9,9 @@ import {
   applyCommandCompletion,
   commandCompletion,
   parseSearchCommand,
+  commandActionSummary,
+  remainingCommandHint,
+  type SearchCommandName,
 } from "@/features/search/model/search-command";
 import type { SearchEngineId } from "@/features/search/model/web-search";
 import { SearchEnginePicker } from "@/features/search/ui/components/SearchEnginePicker";
@@ -130,22 +133,36 @@ export function SearchInput({
       : tagQueryCompletion(value, tags);
   const tagSuggestions = completion?.suggestions.slice(0, MAX_TAG_SUGGESTIONS) ?? [];
   const rawCommand = inert || parsedCommand !== null ? null : commandCompletion(value);
-  const commandComp =
-    rawCommand !== null && rawCommand.suggestions.length > 0 ? rawCommand : null;
+  const commandComp = rawCommand !== null && rawCommand.suggestions.length > 0 ? rawCommand : null;
   const rawOperator =
     inert || parsedCommand !== null || commandComp !== null ? null : operatorCompletion(value);
   const operatorComp =
     rawOperator !== null && rawOperator.suggestions.length > 0 ? rawOperator : null;
-  const extraSuggestions: { id: string; label: string; tag?: TagDefinition }[] =
+  const extraSuggestions: {
+    id: string;
+    label: string;
+    tag?: TagDefinition;
+  }[] =
     commandComp !== null
-      ? commandComp.suggestions.map((name) => ({ id: name, label: `>${name}` }))
+      ? commandComp.suggestions.map((name) => ({
+          id: name,
+          label: `>${name}`,
+        }))
       : (operatorComp?.suggestions.map((name) => ({ id: name, label: name })) ?? []);
-  const suggestions: { id: string; label: string; tag?: TagDefinition }[] =
+  const suggestions: {
+    id: string;
+    label: string;
+    tag?: TagDefinition;
+  }[] =
     tagSuggestions.length > 0
       ? tagSuggestions.map((tag) => ({ id: tag.id, label: tag.name, tag }))
       : extraSuggestions;
   const tagListOpen = suggestions.length > 0;
   const activeIndex = Math.min(activeTag, Math.max(0, suggestions.length - 1));
+  const activeCommandName: SearchCommandName | undefined =
+    commandComp !== null ? commandComp.suggestions[activeIndex] : undefined;
+  const commandHint = inert ? "" : remainingCommandHint(value, activeCommandName);
+  const actionSummary = inert ? null : commandActionSummary(value);
   const todoQuery = todos ? parseTodoNavigatorQuery(value) : null;
   const todoDraft = todoQuery?.active ? parseTodoPhrase(todoQuery.filterQuery) : null;
   const placeholder = compact
@@ -164,7 +181,11 @@ export function SearchInput({
       next = applyTagCompletion(value, completion, picked.tag);
       setTagsDismissed(true);
     } else if (commandComp !== null) {
-      next = applyCommandCompletion(value, commandComp, picked.id as (typeof commandComp.suggestions)[number]);
+      next = applyCommandCompletion(
+        value,
+        commandComp,
+        picked.id as (typeof commandComp.suggestions)[number],
+      );
     } else if (operatorComp !== null) {
       next = applyOperatorCompletion(value, operatorComp, picked.id);
     }
@@ -194,17 +215,23 @@ export function SearchInput({
           Search
         </span>
       )}
-      <input
-        ref={inputRef}
-        data-testid="zen-search-input"
-        type="text"
-        placeholder={placeholder}
-        inert={inert}
-        class={cn(
-          "zs-search-query min-w-0 flex-1 border-0 bg-transparent text-inherit caret-[var(--zs-red)] outline-none placeholder:text-[var(--zs-lcd-dim)]",
-          "p-0 font-[inherit] text-[length:var(--zen-text-lg)] leading-none",
-          compact && "w-full",
+      <span class={cn("zs-search-ghost-host min-w-0 flex-1", compact && "w-full")}>
+        {commandHint !== "" && (
+          <span class="zs-search-ghost" data-testid="zen-search-command-hint" aria-hidden="true">
+            <span class="zs-search-ghost-typed">{value}</span>
+            <span class="zs-search-ghost-hint">{commandHint}</span>
+          </span>
         )}
+        <input
+          ref={inputRef}
+          data-testid="zen-search-input"
+          type="text"
+          placeholder={placeholder}
+          inert={inert}
+          class={cn(
+            "zs-search-query min-w-0 w-full border-0 bg-transparent text-inherit caret-[var(--zs-red)] outline-none placeholder:text-[var(--zs-lcd-dim)]",
+            "p-0 font-[inherit] text-[length:var(--zen-text-lg)] leading-none",
+          )}
         value={value}
         role={tags === undefined ? undefined : "combobox"}
         aria-expanded={tags === undefined ? undefined : tagListOpen}
@@ -253,15 +280,25 @@ export function SearchInput({
         }}
         onKeyUp={typing.onKeyUp}
       />
+      </span>
       {todoDraft?.endAt !== undefined && (
         <span
-          class="zs-label shrink-0 whitespace-nowrap text-[length:var(--zen-text-sm)] text-[var(--zs-lcd-dim)]"
+          class="zs-label shrink-0 text-[length:var(--zen-text-sm)] whitespace-nowrap text-[var(--zs-lcd-dim)]"
           data-testid="zen-search-todo-timer"
         >
           ⏱ {timerHint(todoDraft.endAt)}
         </span>
       )}
       <SearchQueryHelp todos={todos} forge={forge} tags={tags !== undefined} />
+      {actionSummary !== null && (
+        <div
+          class="zs-menu zs-hardware-menu zs-tag-suggestions zs-command-summary"
+          data-testid="zen-command-summary"
+          role="status"
+        >
+          {actionSummary}
+        </div>
+      )}
       {tagListOpen && (
         <ul
           id="zen-tag-suggestions"

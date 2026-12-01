@@ -539,6 +539,105 @@ const captures: Capture[] = [
     },
     clip: "card",
   },
+  {
+    scene: "concept-dev",
+    file: "command-menu.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill(">");
+      await expect(page.getByTestId("zen-tag-suggestions")).toBeVisible();
+      await expect(page.getByTestId("zen-tag-suggestion").first()).toContainText(">close");
+    },
+    around: ".zs-search-lcd, [data-testid='zen-tag-suggestions']",
+  },
+  {
+    scene: "concept-dev",
+    file: "command-close-selected.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill(">close search");
+      await expect(page.getByTestId("zen-command-summary")).toContainText(
+        "selected tab matching search",
+      );
+      await expect(page.getByTestId("zen-tab-pane-title")).toHaveText("To close");
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev",
+    file: "command-close-all.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill(">close * search");
+      await expect(page.getByTestId("zen-command-summary")).toContainText(
+        "every tab that contains search",
+      );
+      await expect(page.getByTestId("zen-tab-pane-title")).toHaveText("To close");
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev",
+    file: "query-operator-status.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill("status:green");
+      await expect(page.getByText("Improve tab search").first()).toBeVisible();
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev",
+    file: "query-tag.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill("tag:Bug");
+      await expect(page.getByTestId("zen-issue-entry").filter({ hasText: "Fix the search results" })).toBeVisible();
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev",
+    file: "custom-todo-compose.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill("@call Sam in 20m");
+      await expect(page.getByTestId("zen-search-todo-timer")).toBeVisible();
+      await expect(page.getByTestId("zen-custom-todo-row").filter({ hasText: "Call Sam" })).toBeVisible();
+    },
+    around: ".zs-search-lcd, [data-testid='zen-todo-column']",
+  },
+  {
+    scene: "concept-dev",
+    file: "issue-tags.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const issue = page
+        .getByTestId("zen-issue-entry")
+        .filter({ hasText: "Fix the search results" })
+        .first();
+      await issue.hover();
+      await expect(issue.getByTestId("zen-tag-chip").first()).toBeVisible();
+    },
+    around: "[data-testid='zen-issue-column']",
+  },
+  {
+    scene: "concept-dev",
+    file: "quick-actions.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const row = page.getByRole("option", { name: /Architecture guide/ });
+      await row.hover();
+      await expect(row.getByTestId("zen-tab-actions")).toBeVisible();
+    },
+    around: "[data-testid='zen-tab-list']",
+  },
 ];
 
 for (const theme of THEMES) {

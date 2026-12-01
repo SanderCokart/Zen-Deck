@@ -128,7 +128,7 @@ function mountSearchApp(
   updateAvailable = false,
   reveal?: number,
 ) {
-  const sendMessage = vi.fn(async (message: { type: string; tabId?: number }) => {
+  const sendMessage = vi.fn(async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
     if (message.type === "getSnapshot") {
       return {
         tabs: snapshotTabs,
@@ -1635,7 +1635,7 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("closes matching tabs from a leading >close with operators", async () => {
+  it("deletes matching tabs from a leading >delete with operators", async () => {
     const { root, sendMessage } = mountSearchApp(
       vi.fn(),
       tabs,
@@ -1648,7 +1648,7 @@ describe("SearchApp", () => {
     await vi.waitFor(() => expect(root.textContent).toContain("Second tab"));
 
     const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
-    input.value = ">close status:green";
+    input.value = ">delete status:green";
     input.dispatchEvent(new InputEvent("input", { bubbles: true }));
     await vi.waitFor(() => {
       const items = [...root.querySelectorAll("[data-testid='zen-search-item']")].map(
@@ -1672,12 +1672,12 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("does not close tabs on Enter in a >close query", async () => {
+  it("does not delete tabs on Enter in a >delete query", async () => {
     const { root, sendMessage } = mountSearchApp();
     await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
 
     const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
-    input.value = ">close";
+    input.value = ">delete";
     input.dispatchEvent(new InputEvent("input", { bubbles: true }));
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 
@@ -1690,7 +1690,7 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("closes the selected tab with Shift+Enter on a bare >close", async () => {
+  it("sleeps the selected tab with Shift+Enter on a bare >close", async () => {
     const { root, sendMessage } = mountSearchApp();
     await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
 
@@ -1702,9 +1702,249 @@ describe("SearchApp", () => {
     );
 
     await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "sleepTabs", tabIds: [1] }),
+    );
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "closeTab" }));
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("deletes every match with >delete * without a confirm well", async () => {
+    const { root, sendMessage } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">delete *";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tab-pane-title']")?.textContent).toBe(
+        "To delete",
+      ),
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 1 }),
+    );
+    expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 2 });
+    expect(root.querySelector("[data-testid='zen-command-confirm']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-command-preview']")).toBeNull();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("reloads the selected tab with >reload", async () => {
+    const { root, sendMessage } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">reload";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "reloadTabs", tabIds: [1] }),
+    );
+    expect(sendMessage).not.toHaveBeenCalledWith({ type: "reloadTabs", tabIds: [1, 2] });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("groups the selected tab with >group -- Work without filtering", async () => {
+    const { root, sendMessage } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">group -- Work";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "groupTabs",
+        tabIds: [1],
+        name: "Work",
+      }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("flattens folders and keeps essentials out of >close *", async () => {
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      [
+        {
+          id: 1,
+          title: "Google Docs",
+          url: "https://docs.google.com",
+          windowId: 1,
+          active: true,
+          folderId: "google",
+          folderName: "GOOGLE",
+        },
+        {
+          id: 2,
+          title: "Google Gemini",
+          url: "https://gemini.google.com",
+          windowId: 1,
+          essential: true,
+        },
+        {
+          id: 3,
+          title: "Google Sheets",
+          url: "https://sheets.google.com",
+          windowId: 1,
+          folderId: "google",
+          folderName: "GOOGLE",
+        },
+      ],
+      "overlay",
+      { groupFolders: true, hideEssentialsInOverlay: true },
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Google Docs"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">close * Google";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-testid='zen-tab-pane-title']")?.textContent).toBe("To close");
+      expect(root.querySelector("[data-testid='zen-tab-count']")?.textContent).toBe("2");
+      expect(root.querySelector("[data-testid='zen-essential-section']")).toBeNull();
+      expect(root.querySelector("[data-testid='zen-folder-section']")).toBeNull();
+      expect(root.textContent).toContain("Google Docs");
+      expect(root.textContent).toContain("Google Sheets");
+      expect(root.textContent).not.toContain("Google Gemini");
+    });
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+    await vi.waitFor(() => {
+      const sent = sendMessage.mock.calls.find((call) => call[0]?.type === "sleepTabs");
+      expect(sent?.[0]?.tabIds?.slice().sort()).toEqual([1, 3]);
+    });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("keeps essential tabs out of a >delete list and wildcard", async () => {
+    const { root, sendMessage } = mountSearchApp(vi.fn(), [
+      {
+        id: 1,
+        title: "Google Docs",
+        url: "https://docs.google.com",
+        windowId: 1,
+        active: true,
+      },
+      {
+        id: 2,
+        title: "Pinned mail",
+        url: "https://mail.google.com",
+        windowId: 1,
+        essential: true,
+      },
+    ]);
+    await vi.waitFor(() => expect(root.textContent).toContain("Google Docs"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">delete * Google";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      expect(root.textContent).toContain("Google Docs");
+      expect(root.textContent).not.toContain("Pinned mail");
+    });
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
       expect(sendMessage).toHaveBeenCalledWith({ type: "closeTab", tabId: 1 }),
     );
     expect(sendMessage).not.toHaveBeenCalledWith({ type: "closeTab", tabId: 2 });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("keeps essential tabs out of a >group list and wildcard", async () => {
+    const { root, sendMessage } = mountSearchApp(vi.fn(), [
+      {
+        id: 1,
+        title: "Google Docs",
+        url: "https://docs.google.com",
+        windowId: 1,
+        active: true,
+      },
+      {
+        id: 2,
+        title: "Pinned mail",
+        url: "https://mail.google.com",
+        windowId: 1,
+        essential: true,
+      },
+    ]);
+    await vi.waitFor(() => expect(root.textContent).toContain("Google Docs"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">group * Google -- Google 2";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      expect(root.textContent).toContain("Google Docs");
+      expect(root.textContent).not.toContain("Pinned mail");
+      expect(root.querySelector("[data-testid='zen-essential-section']")).toBeNull();
+    });
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "groupTabs",
+        tabIds: [1],
+        name: "Google 2",
+      }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("filters the list when >group uses the dest as the query", async () => {
+    const { root, sendMessage } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("Second tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">group Second";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      const items = [...root.querySelectorAll("[data-testid='zen-search-item']")].map(
+        (node) => node.textContent ?? "",
+      );
+      expect(items.some((text) => text.includes("Second tab"))).toBe(true);
+      expect(items.every((text) => !text.includes("First tab"))).toBe(true);
+    });
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "groupTabs",
+        tabIds: [2],
+        name: "Second",
+      }),
+    );
 
     render(null, root);
     root.remove();

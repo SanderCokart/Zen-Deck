@@ -387,3 +387,283 @@ describe("current tab after a switch made in the browser", () => {
     ]);
   });
 });
+
+describe("reload, sleep, group and named space", () => {
+  it("reloads each tab through the host", async () => {
+    const reloadTab = vi.fn(async () => undefined);
+    const workspace = createZenWorkspaceAdapter({
+      browser: {
+        queryTabs: async () => [],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab,
+        discardTabs: async () => undefined,
+      },
+    });
+    await workspace.reloadTabs([3, 4]);
+    expect(reloadTab).toHaveBeenCalledWith(3);
+    expect(reloadTab).toHaveBeenCalledWith(4);
+  });
+
+  it("sleeps tabs through discard, and reports when that is missing", async () => {
+    const discardTabs = vi.fn(async () => undefined);
+    const workspace = createZenWorkspaceAdapter({
+      getZenTabsApi: () => undefined,
+      browser: {
+        queryTabs: async () => [],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs,
+      },
+    });
+    await workspace.sleepTabs([8, 9]);
+    expect(discardTabs).toHaveBeenCalledWith([8, 9]);
+
+    const activateTab = vi.fn(async () => undefined);
+    const discardAfterSwitch = vi.fn(async () => undefined);
+    const switching = createZenWorkspaceAdapter({
+      getZenTabsApi: () => undefined,
+      browser: {
+        queryTabs: async () => [
+          { id: 1, windowId: 1, active: true },
+          { id: 2, windowId: 1 },
+          { id: 3, windowId: 1 },
+        ],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: discardAfterSwitch,
+      },
+    });
+    await switching.sleepTabs([1, 2]);
+    expect(discardAfterSwitch).toHaveBeenNthCalledWith(1, [2]);
+    expect(activateTab).toHaveBeenCalledWith(3);
+    expect(discardAfterSwitch).toHaveBeenNthCalledWith(2, [1]);
+
+    const activatePastEssential = vi.fn(async () => undefined);
+    const createTabPastEssential = vi.fn(async () => ({ id: 9, windowId: 1 }));
+    const selectEmptyPastEssential = vi.fn(async () => true);
+    const discardPastEssential = vi.fn(async () => undefined);
+    const skipEssential = createZenWorkspaceAdapter({
+      resolveAnchorTabId: async () => 1,
+      getZenTabsApi: () => ({
+        getAllTabs: async () => [
+          tab({ id: 1, title: "Current", active: true, windowId: 1 }),
+          tab({ id: 2, title: "Gemini", essential: true, windowId: 1 }),
+        ],
+        getCustomLabels: async () => ({}),
+        activateTab: async () => true,
+        selectEmptyTab: selectEmptyPastEssential,
+        switchSpace: async () => true,
+        setLabel: async () => true,
+        changeLabel: async () => true,
+        getDebugInfo: async () => ({ ok: true }),
+      }),
+      browser: {
+        queryTabs: async () => [
+          { id: 1, windowId: 1, active: true },
+          { id: 2, windowId: 1 },
+        ],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: activatePastEssential,
+        createTab: createTabPastEssential,
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: discardPastEssential,
+      },
+    });
+    await skipEssential.sleepTabs([1]);
+    expect(activatePastEssential).not.toHaveBeenCalled();
+    expect(createTabPastEssential).not.toHaveBeenCalled();
+    expect(selectEmptyPastEssential).toHaveBeenCalledWith(1);
+    expect(discardPastEssential).toHaveBeenCalledWith([1]);
+
+    const createTab = vi.fn(async () => ({ id: 9, windowId: 1 }));
+    const selectEmpty = vi.fn(async () => true);
+    const discardAll = vi.fn(async () => undefined);
+    const onlySleeping = createZenWorkspaceAdapter({
+      getZenTabsApi: () => ({
+        selectEmptyTab: selectEmpty,
+      }),
+      browser: {
+        queryTabs: async () => [
+          { id: 1, windowId: 1, active: true },
+          { id: 2, windowId: 1 },
+        ],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab,
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: discardAll,
+      },
+    });
+    await onlySleeping.sleepTabs([1, 2]);
+    expect(discardAll).toHaveBeenNthCalledWith(1, [2]);
+    expect(createTab).not.toHaveBeenCalled();
+    expect(selectEmpty).toHaveBeenCalledWith(1);
+    expect(discardAll).toHaveBeenNthCalledWith(2, [1]);
+
+    const unavailable = createZenWorkspaceAdapter({
+      getZenTabsApi: () => undefined,
+      browser: {
+        queryTabs: async () => [],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: async () => {
+          throw new Error("Sleep is not available in this browser");
+        },
+      },
+    });
+    await expect(unavailable.sleepTabs([1])).rejects.toThrow("Sleep is not available");
+  });
+
+  it("moves tabs into an existing folder of that name, else creates one", async () => {
+    const moveTabsToFolder = vi.fn(async () => 1);
+    const createFolder = vi.fn(async () => "new-folder");
+    const listed = [tab({ id: 1, title: "One", workspaceId: "s1" })];
+    const workspace = createZenWorkspaceAdapter({
+      resolveAnchorTabId: async () => 1,
+      getZenTabsApi: () => ({
+        getAllTabs: async () => listed,
+        getSpaces: async () => [{ id: "s1", name: "Work", isActive: true }],
+        getCustomLabels: async () => ({}),
+        listFolders: async () => [
+          {
+            id: "docs",
+            name: "Docs",
+            spaceId: "s1",
+            spaceName: "Work",
+            collapsed: false,
+          },
+        ],
+        moveTabsToFolder,
+        createFolder,
+        activateTab: async () => true,
+        switchSpace: async () => true,
+        setLabel: async () => true,
+        changeLabel: async () => true,
+        getDebugInfo: async () => ({ ok: true }),
+      }),
+      browser: {
+        queryTabs: async () => [{ id: 1, windowId: 1 }],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: async () => undefined,
+      },
+    });
+    await workspace.groupTabs([1], "Docs");
+    expect(moveTabsToFolder).toHaveBeenCalledWith([1], "docs");
+    expect(createFolder).not.toHaveBeenCalled();
+    await workspace.groupTabs([1], "New");
+    expect(createFolder).toHaveBeenCalledWith("New", "s1", [], "", 1);
+    expect(moveTabsToFolder).toHaveBeenCalledWith([1], "new-folder");
+  });
+
+  it("skips essentials and groups the rest by space", async () => {
+    const moveTabsToFolder = vi.fn(async () => 1);
+    const createFolder = vi.fn(async (name: string, spaceId: string) => `${spaceId}:${name}`);
+    const workspace = createZenWorkspaceAdapter({
+      resolveAnchorTabId: async () => 1,
+      getZenTabsApi: () => ({
+        getAllTabs: async () => [
+          tab({ id: 1, title: "Docs", workspaceId: "s1" }),
+          tab({ id: 2, title: "Google", essential: true, workspaceId: "s1" }),
+          tab({ id: 3, title: "Mail", workspaceId: "s2" }),
+        ],
+        getSpaces: async () => [
+          { id: "s1", name: "Work", isActive: true },
+          { id: "s2", name: "Home", isActive: false },
+        ],
+        getCustomLabels: async () => ({}),
+        listFolders: async () => [],
+        moveTabsToFolder,
+        createFolder,
+        activateTab: async () => true,
+        switchSpace: async () => true,
+        setLabel: async () => true,
+        changeLabel: async () => true,
+        getDebugInfo: async () => ({ ok: true }),
+      }),
+      browser: {
+        queryTabs: async () => [
+          { id: 1, windowId: 1 },
+          { id: 2, windowId: 1 },
+          { id: 3, windowId: 1 },
+        ],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: async () => undefined,
+      },
+    });
+    await workspace.groupTabs([1, 2, 3], "Google 2");
+    expect(createFolder).toHaveBeenCalledWith("Google 2", "s1", [], "", 1);
+    expect(createFolder).toHaveBeenCalledWith("Google 2", "s2", [], "", 1);
+    expect(moveTabsToFolder).toHaveBeenCalledWith([1], "s1:Google 2");
+    expect(moveTabsToFolder).toHaveBeenCalledWith([3], "s2:Google 2");
+    expect(moveTabsToFolder).not.toHaveBeenCalledWith(
+      expect.arrayContaining([2]),
+      expect.anything(),
+    );
+  });
+
+  it("moves tabs into a named space, creating it when needed", async () => {
+    const createSpace = vi.fn(async () => "space-new");
+    const moveTabsToSpace = vi.fn(async () => 1);
+    const workspace = createZenWorkspaceAdapter({
+      resolveAnchorTabId: async () => 1,
+      getZenTabsApi: () => ({
+        getAllTabs: async () => [tab({ id: 1, title: "One" })],
+        getSpaces: async () => [{ id: "s1", name: "Work", isActive: true }],
+        getCustomLabels: async () => ({}),
+        createSpace,
+        moveTabsToSpace,
+        activateTab: async () => true,
+        switchSpace: async () => true,
+        setLabel: async () => true,
+        changeLabel: async () => true,
+        getDebugInfo: async () => ({ ok: true }),
+      }),
+      browser: {
+        queryTabs: async () => [{ id: 1, windowId: 1 }],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: async () => undefined,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: async () => undefined,
+      },
+    });
+    await workspace.moveTabsToNamedSpace([1], "Work");
+    expect(moveTabsToSpace).toHaveBeenCalledWith([1], "s1");
+    expect(createSpace).not.toHaveBeenCalled();
+    await workspace.moveTabsToNamedSpace([1], "Personal");
+    expect(createSpace).toHaveBeenCalled();
+    expect(moveTabsToSpace).toHaveBeenCalledWith([1], "space-new");
+  });
+});

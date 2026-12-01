@@ -130,6 +130,10 @@ export function installBrowserMock(
       case "clearTodos":
       case "getDebugInfo":
       case "closeTab":
+      case "reloadTabs":
+      case "sleepTabs":
+      case "groupTabs":
+      case "moveTabsToNamedSpace":
       case "moveTabToFolder":
       case "removeTabFromFolder":
       case "setPinnedUrl":
