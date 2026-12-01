@@ -882,6 +882,19 @@
     text-transform: none;
   }
 
+  .zs-command-suggestions {
+    right: auto;
+    width: max-content;
+    max-width: min(100%, calc(var(--zen-font-size) * 28));
+  }
+
+  .zs-command-blurb {
+    margin-left: var(--zen-space-6);
+    color: var(--zs-ink-3);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
   /* The context menu's find-or-create field, drawn as the tag menu's field. */
   .zs-context-tag-input {
     display: block;

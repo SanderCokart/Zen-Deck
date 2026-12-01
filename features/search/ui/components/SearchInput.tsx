@@ -7,6 +7,7 @@ import {
 import { parseTodoNavigatorQuery } from "@/features/search/model/ranking";
 import {
   applyCommandCompletion,
+  commandBlurb,
   commandCompletion,
   parseSearchCommand,
   commandActionSummary,
@@ -141,17 +142,20 @@ export function SearchInput({
   const extraSuggestions: {
     id: string;
     label: string;
+    hint?: string;
     tag?: TagDefinition;
   }[] =
     commandComp !== null
       ? commandComp.suggestions.map((name) => ({
           id: name,
           label: `>${name}`,
+          hint: commandBlurb(name),
         }))
       : (operatorComp?.suggestions.map((name) => ({ id: name, label: name })) ?? []);
   const suggestions: {
     id: string;
     label: string;
+    hint?: string;
     tag?: TagDefinition;
   }[] =
     tagSuggestions.length > 0
@@ -304,7 +308,10 @@ export function SearchInput({
           id="zen-tag-suggestions"
           role="listbox"
           aria-label={completion !== null ? "Tags" : "Suggestions"}
-          class="zs-menu zs-hardware-menu zs-tag-suggestions"
+          class={cn(
+            "zs-menu zs-hardware-menu zs-tag-suggestions",
+            commandComp !== null && "zs-command-suggestions",
+          )}
           data-testid="zen-tag-suggestions"
         >
           {suggestions.map((item, index) => (
@@ -329,6 +336,9 @@ export function SearchInput({
                 />
               )}
               <span class="min-w-0 flex-1 truncate normal-case">{item.label}</span>
+              {item.hint !== undefined && (
+                <span class="zs-command-blurb shrink-0 normal-case">{item.hint}</span>
+              )}
             </li>
           ))}
         </ul>

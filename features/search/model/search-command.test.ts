@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommandCompletion,
+  commandBlurb,
   commandCompletion,
   commandIgnoresEssentials,
   commandPaneTitle,
@@ -9,6 +10,7 @@ import {
   remainingCommandHint,
   parseCommandScope,
   parseSearchCommand,
+  SEARCH_COMMAND_NAMES,
   splitCommandDest,
 } from "@/features/search/model/search-command";
 
@@ -163,6 +165,15 @@ describe("commandCompletion", () => {
     const completion = commandCompletion("foo >cl");
     expect(completion?.suggestions).toEqual(["close", "clear-todos"]);
     expect(applyCommandCompletion("foo >cl", completion!, "close")).toBe("foo >close");
+  });
+
+  it("gives every command a one-line description", () => {
+    for (const name of SEARCH_COMMAND_NAMES) {
+      expect(commandBlurb(name).length).toBeGreaterThan(0);
+    }
+    expect(commandBlurb("close")).toBe("Unload the tab");
+    expect(commandBlurb("delete")).toBe("Remove the tab");
+    expect(commandBlurb("alarm")).toBe("Timer with no tab");
   });
 
   it("ghosts remaining placeholders as the command is typed", () => {

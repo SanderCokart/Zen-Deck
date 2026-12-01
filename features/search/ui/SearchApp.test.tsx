@@ -1672,6 +1672,27 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("lists each > command with a short description", async () => {
+    const { root } = mountSearchApp();
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+
+    const close = await vi.waitFor(() => {
+      const option = [...root.querySelectorAll("[data-testid='zen-tag-suggestion']")].find((node) =>
+        (node.textContent ?? "").includes(">close"),
+      );
+      expect(option?.textContent).toContain("Unload the tab");
+      return option!;
+    });
+    expect(close.textContent).toContain("Unload the tab");
+
+    render(null, root);
+    root.remove();
+  });
+
   it("does not delete tabs on Enter in a >delete query", async () => {
     const { root, sendMessage } = mountSearchApp();
     await vi.waitFor(() => expect(root.textContent).toContain("First tab"));

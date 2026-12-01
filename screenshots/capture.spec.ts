@@ -548,6 +548,7 @@ const captures: Capture[] = [
       await input.fill(">");
       await expect(page.getByTestId("zen-tag-suggestions")).toBeVisible();
       await expect(page.getByTestId("zen-tag-suggestion").first()).toContainText(">close");
+      await expect(page.getByTestId("zen-tag-suggestion").first()).toContainText("Unload the tab");
     },
     around: ".zs-search-lcd, [data-testid='zen-tag-suggestions']",
   },

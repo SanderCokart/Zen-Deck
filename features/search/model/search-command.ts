@@ -21,6 +21,28 @@ export const SEARCH_COMMAND_NAMES = [
 
 export type SearchCommandName = (typeof SEARCH_COMMAND_NAMES)[number];
 
+/** One line on the right of the `>` list: what the command does. */
+export const COMMAND_BLURB: Record<SearchCommandName, string> = {
+  close: "Unload the tab",
+  delete: "Remove the tab",
+  todo: "Mark as todo",
+  done: "Clear the todo",
+  timer: "Set a timer",
+  alarm: "Timer with no tab",
+  open: "Switch to the tab",
+  group: "Put in a folder",
+  space: "Move to a space",
+  reload: "Reload the tab",
+  fold: "Collapse folders",
+  unfold: "Expand folders",
+  "clear-todos": "Clear every todo",
+  dedupe: "Delete extra copies",
+};
+
+export function commandBlurb(name: SearchCommandName): string {
+  return COMMAND_BLURB[name];
+}
+
 /** Placeholders shown after the caret, like a shell's remaining usage. */
 export const COMMAND_TOKEN_HINT = {
   star: "[*]",
