@@ -39,7 +39,7 @@ each violation so far has been a genuine misplacement.
 | `shared/`      | Wire protocol, domain types, logging, debug, `cn`, global styles                  |
 | `mcp/`         | Node MCP server (outside the extension bundle); may import `shared/` only         |
 
-Features: `search`, `timers`, `todos`, `status`, `tags`, `forge`, `settings`, `zen`,
+Features: `search`, `timers`, `todos`, `status`, `tags`, `actions`, `forge`, `settings`, `zen`,
 `bridge`, `hosts`, `intercept`, `updates`.
 
 Inside a feature:
@@ -91,6 +91,7 @@ are stored in two places and must stay in step, because nothing checks them.
 | How a typed todo is read ("call Sam in 20m")       | `parseTodoPhrase` in `features/todos/model/todo-phrase.ts`; the field is `features/todos/ui/components/NewTodoField.tsx` |
 | The `tag:` search term and its completions         | `features/tags/model/tag-query.ts`; applied in `features/search/ui/hooks/useSearchResults.ts`, dropdown in `SearchInput.tsx` |
 | Quick tags in the tab context menu                 | `quickTags` in `features/tags/model/tags.ts`; the section in `features/search/ui/components/TabContextMenu.tsx`, built in `SearchApp.tsx` (`contextMenuTags`) |
+| Tab row quick actions (built-in toggles and custom keys) | `features/actions/model/quick-actions.ts`; icon picker in `features/actions/model/icons.ts`; settings in `features/actions/ui/QuickActionsSettings.tsx`; row keys in `features/search/ui/components/TabActions.tsx`; `quickActions` in `BACKED_UP_STORAGE_KEYS` |
 | A context-menu entry                               | `features/<name>/background/context-menu.ts`, wired in `app/background/context-menus.ts`                                |
 | A background listener or service                   | `entrypoints/background.ts`                                                                                             |
 | A storage key                                      | A `*_STORAGE_KEY` constant beside the code that owns it (`grep -rn '_KEY = "' features shared`); user settings also go in `BACKED_UP_STORAGE_KEYS` (`features/settings/model/settings-backup.ts`) |

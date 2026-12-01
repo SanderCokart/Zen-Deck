@@ -71,6 +71,7 @@ import { sendExtensionMessage } from "@/shared/messaging/client";
 import type { OmnibarView } from "@/shared/messaging/protocol";
 import {
   isActivatableTab,
+  isEssentialTab,
   tabBrowserId,
   tabBrowserIds,
   type SearchItem,
@@ -93,6 +94,9 @@ import { TAG_MENU_SELECTOR, TagMenu } from "@/features/tags/ui/TagMenu";
 import { useTags } from "@/features/tags/ui/useTags";
 import { addTagToQuery } from "@/features/tags/model/tag-query";
 import { useCustomTodos } from "@/features/todos/ui/useCustomTodos";
+import { resolveQuickAction, type CustomQuickAction } from "@/features/actions/model/quick-actions";
+import { QuickActionContext } from "@/features/actions/ui/QuickActionContext";
+import { useQuickActions } from "@/features/actions/ui/useQuickActions";
 
 export type { SearchLayout };
 
@@ -204,6 +208,7 @@ export function SearchApp({
     volume: displaySettings.soundVolume,
   });
 
+  const quickActions = useQuickActions(cache);
   const tagState = useTags({
     cache,
     tabTags,
@@ -414,6 +419,51 @@ export function SearchApp({
     [sound, timerTabId],
   );
 
+  const runCustomQuickAction = useCallback(
+    (tab: TabInfo, action: CustomQuickAction) => {
+      const tabId = tabBrowserId(tab);
+      if (tabId === undefined) return;
+      const effect = resolveQuickAction(action.command);
+      switch (effect.type) {
+        case "setTimer":
+          sound.play("mark");
+          timerActions.setTimer(tabId, effect.endAt);
+          return;
+        case "invalidTimer":
+          sound.play("error");
+          return;
+        case "clearTimer":
+          sound.play("success");
+          timerActions.clearTimer(tabId);
+          return;
+        case "openTimer":
+          if (isEssentialTab(tab)) openTimer(tabId);
+          else onToggleTimerForm(tabId);
+          return;
+        case "toggleTodo":
+          onToggleTodo(tabId);
+          return;
+        case "copyLink":
+          if (tab.url !== "") void copyText(tab.url);
+          return;
+        case "closeTab":
+          void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
+            debugError("Could not close tab:", error),
+          );
+          return;
+        case "setStatus":
+          sound.play("tick");
+          statusActions.setStatus(tabId, effect.light);
+      }
+    },
+    [onToggleTimerForm, onToggleTodo, openTimer, sound, statusActions, timerActions],
+  );
+
+  const quickActionContext = useMemo(
+    () => ({ config: quickActions.value, run: runCustomQuickAction }),
+    [quickActions.value, runCustomQuickAction],
+  );
+
   // Size the overlay to the columns that are actually on screen. Using the
   // detection flag here reserved a second column before any issues existed,
   // so the panel jumped the moment the snapshot arrived.
@@ -444,6 +494,7 @@ export function SearchApp({
       tabFolderCollapse.loaded &&
       todoOrder.loaded &&
       tagState.loaded &&
+      quickActions.loaded &&
       (setupDone ? snapshotLoaded : true),
   );
 
@@ -626,593 +677,603 @@ export function SearchApp({
 
   return (
     <TagContext.Provider value={displaySettings.tags ? tagContext : null}>
-      <SearchShell
-        layout={layout}
-        onClose={onClose}
-        onRequestClose={requestClose}
-        displaySettings={displaySettings}
-        aspect={layout === "overlay" ? overlayAspect : "1/1"}
-        chassis={setupInProgress ? "setup" : undefined}
-        open={layout === "overlay" ? overlayOpen : true}
-        shownGeneration={reveal}
-        closeRequest={closeRequest + hideRequest}
-        sound={sound}
-      >
-        {setupInProgress ? (
-          <ComplexitySetupCard
-            settings={{ ...displaySettings, ...setupDraft }}
-            onChange={setSetupDraft}
-            onOpenTransitionChange={(openTransition) => {
-              const next = { ...displaySettings, openTransition };
-              setDisplaySettings(next);
-              void saveDisplaySettings(next).catch((error) =>
-                debugError("Could not save open transition:", error),
-              );
-            }}
-            onContinue={() => {
-              const next = { ...displaySettings, ...setupDraft };
-              setDisplaySettings(next);
-              void saveDisplaySettings(next).catch((error) =>
-                debugError("Could not save complexity:", error),
-              );
-              completeSetup();
-            }}
-          />
-        ) : (
-          <>
-            <div class="mb-[var(--zen-space-5)] flex items-center gap-[var(--zen-space-3)]">
-              <SearchInput
-                inputRef={navigation.inputRef}
-                compact={compact}
-                initialValue={revealing ? revealedQuery : query}
-                resetToken={reveal}
-                inert={view?.kind === "timer" || view?.kind === "hosts"}
-                searchEngine={displaySettings.searchEngine}
-                onSearchEngineChange={onSearchEngineChange}
-                todos={displaySettings.todos}
-                forge={displaySettings.detectForgeIssues}
-                onQueryChange={(next) => {
-                  setQuery(next);
-                  // Typing goes back to the search the input is for.
-                  if (view) setView(undefined);
-                }}
-                onKeyDown={navigation.onKeyDown}
-                valueRequest={queryRequest}
-                tags={displaySettings.tags ? tagState.tags : undefined}
-              />
-              {displaySettings.timers && (
-                <TooltipButton
-                  label={timersOpen ? "Close active timers" : "Show active timers"}
-                  tooltip={timersOpen ? "Close timers" : "Timers"}
-                  class={cn(iconButtonClass, "relative")}
-                  aria-pressed={timersOpen}
-                  onClick={toggleTimers}
-                >
-                  <TimerIcon class="size-[var(--zen-icon-md)]" />
-                  <Led on={timersOpen} />
-                  {!timersOpen && timers.size > 0 && (
-                    <span
-                      class={cn(
-                        "bg-zen-badge absolute -top-1 -right-1 rounded-full text-center text-white",
-                        "min-w-[var(--zen-icon-md)] px-[var(--zen-space-1)]",
-                        "text-[length:var(--zen-text-xs)] leading-[var(--zen-icon-md)]",
-                      )}
-                    >
-                      {timers.size}
-                    </span>
-                  )}
-                </TooltipButton>
-              )}
-              {displaySettings.hosts && (
-                <TooltipButton
-                  label="Host overrides for this tab"
-                  tooltip="Hosts"
-                  class={cn(iconButtonClass, "relative")}
-                  aria-pressed={swapsViews ? hostsOpen : undefined}
-                  disabled={currentTabId === undefined}
-                  onClick={() => {
-                    if (currentTabId === undefined) return;
-                    if (hostsOpen) closeView();
-                    else openHostOverrides(currentTabId);
+      <QuickActionContext.Provider value={quickActionContext}>
+        <SearchShell
+          layout={layout}
+          onClose={onClose}
+          onRequestClose={requestClose}
+          displaySettings={displaySettings}
+          aspect={layout === "overlay" ? overlayAspect : "1/1"}
+          chassis={setupInProgress ? "setup" : undefined}
+          open={layout === "overlay" ? overlayOpen : true}
+          shownGeneration={reveal}
+          closeRequest={closeRequest + hideRequest}
+          sound={sound}
+        >
+          {setupInProgress ? (
+            <ComplexitySetupCard
+              settings={{ ...displaySettings, ...setupDraft }}
+              onChange={setSetupDraft}
+              onOpenTransitionChange={(openTransition) => {
+                const next = { ...displaySettings, openTransition };
+                setDisplaySettings(next);
+                void saveDisplaySettings(next).catch((error) =>
+                  debugError("Could not save open transition:", error),
+                );
+              }}
+              onContinue={() => {
+                const next = { ...displaySettings, ...setupDraft };
+                setDisplaySettings(next);
+                void saveDisplaySettings(next).catch((error) =>
+                  debugError("Could not save complexity:", error),
+                );
+                completeSetup();
+              }}
+            />
+          ) : (
+            <>
+              <div class="mb-[var(--zen-space-5)] flex items-center gap-[var(--zen-space-3)]">
+                <SearchInput
+                  inputRef={navigation.inputRef}
+                  compact={compact}
+                  initialValue={revealing ? revealedQuery : query}
+                  resetToken={reveal}
+                  inert={view?.kind === "timer" || view?.kind === "hosts"}
+                  searchEngine={displaySettings.searchEngine}
+                  onSearchEngineChange={onSearchEngineChange}
+                  todos={displaySettings.todos}
+                  forge={displaySettings.detectForgeIssues}
+                  onQueryChange={(next) => {
+                    setQuery(next);
+                    // Typing goes back to the search the input is for.
+                    if (view) setView(undefined);
                   }}
+                  onKeyDown={navigation.onKeyDown}
+                  valueRequest={queryRequest}
+                  tags={displaySettings.tags ? tagState.tags : undefined}
+                />
+                {displaySettings.timers && (
+                  <TooltipButton
+                    label={timersOpen ? "Close active timers" : "Show active timers"}
+                    tooltip={timersOpen ? "Close timers" : "Timers"}
+                    class={cn(iconButtonClass, "relative")}
+                    aria-pressed={timersOpen}
+                    onClick={toggleTimers}
+                  >
+                    <TimerIcon class="size-[var(--zen-icon-md)]" />
+                    <Led on={timersOpen} />
+                    {!timersOpen && timers.size > 0 && (
+                      <span
+                        class={cn(
+                          "bg-zen-badge absolute -top-1 -right-1 rounded-full text-center text-white",
+                          "min-w-[var(--zen-icon-md)] px-[var(--zen-space-1)]",
+                          "text-[length:var(--zen-text-xs)] leading-[var(--zen-icon-md)]",
+                        )}
+                      >
+                        {timers.size}
+                      </span>
+                    )}
+                  </TooltipButton>
+                )}
+                {displaySettings.hosts && (
+                  <TooltipButton
+                    label="Host overrides for this tab"
+                    tooltip="Hosts"
+                    class={cn(iconButtonClass, "relative")}
+                    aria-pressed={swapsViews ? hostsOpen : undefined}
+                    disabled={currentTabId === undefined}
+                    onClick={() => {
+                      if (currentTabId === undefined) return;
+                      if (hostsOpen) closeView();
+                      else openHostOverrides(currentTabId);
+                    }}
+                  >
+                    <span aria-hidden="true" class="text-[length:var(--zen-text-base)]">
+                      ⇄
+                    </span>
+                    {swapsViews && <Led on={hostsOpen} />}
+                  </TooltipButton>
+                )}
+                <TooltipButton
+                  label="Open display settings"
+                  tooltip="Settings"
+                  class={iconButtonClass}
+                  onClick={() =>
+                    void sendExtensionMessage({ type: "openSettings" }).catch((error) =>
+                      debugError("Could not open settings:", error),
+                    )
+                  }
                 >
                   <span aria-hidden="true" class="text-[length:var(--zen-text-base)]">
-                    ⇄
+                    ⚙
                   </span>
-                  {swapsViews && <Led on={hostsOpen} />}
                 </TooltipButton>
-              )}
-              <TooltipButton
-                label="Open display settings"
-                tooltip="Settings"
-                class={iconButtonClass}
-                onClick={() =>
-                  void sendExtensionMessage({ type: "openSettings" }).catch((error) =>
-                    debugError("Could not open settings:", error),
-                  )
-                }
-              >
-                <span aria-hidden="true" class="text-[length:var(--zen-text-base)]">
-                  ⚙
-                </span>
-              </TooltipButton>
-            </div>
+              </div>
 
-            {(showCurrentTabStrip || showNewTodoField) && (
-              // NOW on the left, the todo field on the right; both size to their content.
+              {(showCurrentTabStrip || showNewTodoField) && (
+                // NOW on the left, the todo field on the right; both size to their content.
+                <div
+                  class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
+                  data-testid="zen-header-row"
+                >
+                  {showCurrentTabStrip && results.currentTab && (
+                    <CurrentTabStrip
+                      tab={results.currentTab}
+                      forgeEntry={results.currentTabForgeEntry}
+                      timer={timers.get(currentTabId ?? -1)}
+                      isTodo={todos.has(currentTabId ?? -1)}
+                      light={currentTabId === undefined ? undefined : statuses.get(currentTabId)}
+                      statusMenuOpen={
+                        currentTabId !== undefined && statusMenu?.tabId === currentTabId
+                      }
+                      truncate={
+                        results.currentTabForgeEntry
+                          ? displaySettings.truncateIssueTitles
+                          : displaySettings.truncateTabTitles
+                      }
+                      compact={compact}
+                      onContextMenu={openContextMenu}
+                      onToggleTodo={onToggleTodo}
+                      onOpenTimer={openTimer}
+                      onOpenStatusMenu={toggleStatusMenu}
+                      onClose={requestClose}
+                      displaySettings={displaySettings}
+                    />
+                  )}
+                  {showNewTodoField && (
+                    <NewTodoField
+                      class="ml-auto max-w-[50%]"
+                      onAdd={(todo) => {
+                        sound.play("mark");
+                        customTodos.add(todo);
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+
+              {view && (
+                <OmnibarViewPanel
+                  view={view}
+                  timers={timers}
+                  onBack={closeView}
+                  onClearAll={timerActions.clearAllTimers}
+                  onClearTimer={timerActions.clearTimer}
+                  onOpenTimer={openTimer}
+                  onActivateTimer={(tabId) => {
+                    void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
+                  }}
+                />
+              )}
+
+              {!swapsViews && showTimers && (
+                <ActiveTimersPanel
+                  timers={timers}
+                  onClearAll={timerActions.clearAllTimers}
+                  onClearTimer={timerActions.clearTimer}
+                  onActivateTimer={(tabId) => {
+                    void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
+                  }}
+                />
+              )}
+
               <div
-                class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
-                data-testid="zen-header-row"
-              >
-                {showCurrentTabStrip && results.currentTab && (
-                  <CurrentTabStrip
-                    tab={results.currentTab}
-                    forgeEntry={results.currentTabForgeEntry}
-                    timer={timers.get(currentTabId ?? -1)}
-                    isTodo={todos.has(currentTabId ?? -1)}
-                    light={currentTabId === undefined ? undefined : statuses.get(currentTabId)}
-                    statusMenuOpen={
-                      currentTabId !== undefined && statusMenu?.tabId === currentTabId
-                    }
-                    truncate={
-                      results.currentTabForgeEntry
-                        ? displaySettings.truncateIssueTitles
-                        : displaySettings.truncateTabTitles
-                    }
-                    compact={compact}
-                    onContextMenu={openContextMenu}
-                    onToggleTodo={onToggleTodo}
-                    onOpenTimer={openTimer}
-                    onOpenStatusMenu={toggleStatusMenu}
-                    onClose={requestClose}
-                    displaySettings={displaySettings}
-                  />
+                class={cn(
+                  "flex min-h-0 min-w-0 flex-1",
+                  layout === "overlay" ? "gap-[var(--zen-space-6)]" : "flex-col",
                 )}
-                {showNewTodoField && (
-                  <NewTodoField
-                    class="ml-auto max-w-[50%]"
-                    onAdd={(todo) => {
-                      sound.play("mark");
-                      customTodos.add(todo);
+                data-omnibar-columns
+                // Kept mounted under a view so the lists keep their scroll and selection.
+                style={view ? { display: "none" } : undefined}
+              >
+                {/* Scrolls inside the frame, so the status bar stays in view under it. */}
+                <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                  <div
+                    class={cn(
+                      "flex min-h-0 min-w-0 flex-1 flex-col",
+                      nestedPanes && "zs-card p-[var(--zen-space-5)]",
+                    )}
+                    data-testid="zen-tab-pane"
+                  >
+                    {layout === "overlay" && (
+                      <div class="zs-head">
+                        <strong class="min-w-0 truncate font-[inherit] font-medium">Tabs</strong>
+                        {showTabCollapse ? (
+                          <span class="zs-head-split">
+                            <span class="zs-head-rule" aria-hidden="true" />
+                            <CollapseAllButton
+                              collapsed={tabsAllCollapsed}
+                              onToggle={onToggleAllTabs}
+                              testId="zen-collapse-tabs"
+                            />
+                            <span class="zs-head-rule" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <span class="zs-head-rule" aria-hidden="true" />
+                        )}
+                        <TipText
+                          label={pluralize(tabCount, "tab")}
+                          class="text-zen-danger shrink-0"
+                        >
+                          <span data-testid="zen-tab-count">{tabCount}</span>
+                        </TipText>
+                      </div>
+                    )}
+                    <ul
+                      class={cn(
+                        "zen-scroll zs-counter m-0 flex min-h-0 list-none flex-col overflow-y-auto",
+                        "gap-[var(--zen-section-gap)]",
+                        // Each section takes its share of the section gap as padding.
+                        "[&>li]:py-[var(--zen-section-pad)] [&>section>li]:py-[var(--zen-section-pad)]",
+                        "flex-1",
+                        layout !== "overlay" && "zs-card p-[var(--zen-space-5)]",
+                        compact && "min-h-[60px]",
+                      )}
+                      role="listbox"
+                    >
+                      <SearchResultsList
+                        groups={results.itemGroups}
+                        itemIndices={results.itemIndices}
+                        selectedIndex={navigation.selectedIndex}
+                        navigateForge={navigation.activePane !== "tabs"}
+                        displaySettings={displaySettings}
+                        collapsedFolders={results.collapsedFolders}
+                        onToggleFolder={tabFolderCollapse.toggle}
+                        timers={timers}
+                        todos={todos}
+                        statuses={statuses}
+                        timerTabId={timerTabId}
+                        statusMenuTabId={statusMenu?.tabId ?? null}
+                        registerOption={navigation.registerOption}
+                        onActivate={activateItem}
+                        onContextMenu={openContextMenu}
+                        onToggleTodo={onToggleTodo}
+                        onToggleTimerForm={onToggleTimerForm}
+                        onOpenTimerPopup={openTimer}
+                        onSetTimer={timerActions.setTimer}
+                        onClearTimer={timerActions.clearTimer}
+                        onOpenStatusMenu={toggleStatusMenu}
+                      />
+                    </ul>
+                  </div>
+                  {(loadError ||
+                    (results.matchedItems.length === 0 &&
+                      results.visibleTabs.length + spaces.length > 0)) && (
+                    <div class="text-zen-muted px-1 py-3 text-center text-xs">
+                      {loadError || "No tabs or spaces found."}
+                    </div>
+                  )}
+                  {!loadError && tabs.length + spaces.length === 0 && (
+                    <div class="text-zen-muted px-1 py-3 text-center text-xs">
+                      Loading tabs and spaces…
+                    </div>
+                  )}
+                </div>
+
+                {layout === "overlay" && showForgeColumn && (
+                  <ForgeIssueNavigator
+                    entries={results.listedForgeIssueEntries}
+                    truncate={displaySettings.truncateIssueTitles}
+                    sortMode={forgeSortMode}
+                    keyboardEntries={results.navigatorEntries}
+                    kindFilter={results.effectiveKindFilter}
+                    kindCounts={results.forgeKindCounts}
+                    requestsLabel={results.requestsLabel}
+                    onKindFilterChange={(filter) => {
+                      setForgeKindFilter(filter);
+                      navigation.setSelectedForgeIndex(0);
+                    }}
+                    collapsed={results.forgeTreeCollapsed}
+                    onToggleGroup={forgeCollapse.toggle}
+                    allCollapsed={forgeAllCollapsed}
+                    onToggleAll={showForgeCollapse ? onToggleAllForge : undefined}
+                    selectedIndex={
+                      navigation.activePane === "forge" ? navigation.selectedForgeIndex : -1
+                    }
+                    onActivate={activateForgeEntry}
+                    onOpenProject={(url) => {
+                      const tab = tabs.find((item) => tabMatchesForgeProjectHome(item.url, url));
+                      if (tab && isActivatableTab(tab)) {
+                        activateTab(tabBrowserId(tab), tab.domId, "project tab");
+                        return;
+                      }
+                      void sendExtensionMessage({ type: "openUrl", url })
+                        .then(requestClose)
+                        .catch((error) => debugError("Could not open project:", error));
+                    }}
+                    onSelect={navigation.setSelectedForgeIndex}
+                    onSortChange={(mode) => {
+                      sound.play("tick");
+                      setForgeSortMode(mode);
+                      navigation.setSelectedForgeIndex(0);
+                    }}
+                    onContextMenu={openContextMenu}
+                    timers={timers}
+                    todos={todos}
+                    timerTabId={timerTabId}
+                    onToggleTodo={onToggleTodo}
+                    onToggleTimerForm={onToggleTimerForm}
+                    onOpenTimerPopup={openTimer}
+                    onSetTimer={timerActions.setTimer}
+                    onClearTimer={timerActions.clearTimer}
+                    statuses={statuses}
+                    statusMenuTabId={statusMenu?.tabId ?? null}
+                    onOpenStatusMenu={toggleStatusMenu}
+                    displaySettings={displaySettings}
+                    onOrganize={(mode: ForgeOrganizeMode) => {
+                      sound.play("tick");
+                      const tabIds = tabBrowserIds(
+                        results.listedForgeIssueEntries.map((entry) => entry.tab),
+                      );
+                      void sendExtensionMessage({
+                        type: "organizeForgeIssueTabs",
+                        mode,
+                        tabIds,
+                      }).catch((error) => debugError("Could not organize issue tabs:", error));
+                    }}
+                    onConfirmOrganizeChange={(confirm) => {
+                      const next = { ...displaySettings, confirmOrganizeForgeTabs: confirm };
+                      setDisplaySettings(next);
+                      void saveDisplaySettings(next).catch((error) =>
+                        debugError("Could not save organize confirmation:", error),
+                      );
                     }}
                   />
                 )}
-              </div>
-            )}
-
-            {view && (
-              <OmnibarViewPanel
-                view={view}
-                timers={timers}
-                onBack={closeView}
-                onClearAll={timerActions.clearAllTimers}
-                onClearTimer={timerActions.clearTimer}
-                onOpenTimer={openTimer}
-                onActivateTimer={(tabId) => {
-                  void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
-                }}
-              />
-            )}
-
-            {!swapsViews && showTimers && (
-              <ActiveTimersPanel
-                timers={timers}
-                onClearAll={timerActions.clearAllTimers}
-                onClearTimer={timerActions.clearTimer}
-                onActivateTimer={(tabId) => {
-                  void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
-                }}
-              />
-            )}
-
-            <div
-              class={cn(
-                "flex min-h-0 min-w-0 flex-1",
-                layout === "overlay" ? "gap-[var(--zen-space-6)]" : "flex-col",
-              )}
-              data-omnibar-columns
-              // Kept mounted under a view so the lists keep their scroll and selection.
-              style={view ? { display: "none" } : undefined}
-            >
-              {/* Scrolls inside the frame, so the status bar stays in view under it. */}
-              <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-                <div
-                  class={cn(
-                    "flex min-h-0 min-w-0 flex-1 flex-col",
-                    nestedPanes && "zs-card p-[var(--zen-space-5)]",
-                  )}
-                  data-testid="zen-tab-pane"
-                >
-                  {layout === "overlay" && (
-                    <div class="zs-head">
-                      <strong class="min-w-0 truncate font-[inherit] font-medium">Tabs</strong>
-                      {showTabCollapse ? (
-                        <span class="zs-head-split">
-                          <span class="zs-head-rule" aria-hidden="true" />
-                          <CollapseAllButton
-                            collapsed={tabsAllCollapsed}
-                            onToggle={onToggleAllTabs}
-                            testId="zen-collapse-tabs"
-                          />
-                          <span class="zs-head-rule" aria-hidden="true" />
-                        </span>
-                      ) : (
-                        <span class="zs-head-rule" aria-hidden="true" />
-                      )}
-                      <TipText label={pluralize(tabCount, "tab")} class="text-zen-danger shrink-0">
-                        <span data-testid="zen-tab-count">{tabCount}</span>
-                      </TipText>
-                    </div>
-                  )}
-                  <ul
-                    class={cn(
-                      "zen-scroll zs-counter m-0 flex min-h-0 list-none flex-col overflow-y-auto",
-                      "gap-[var(--zen-section-gap)]",
-                      // Each section takes its share of the section gap as padding.
-                      "[&>li]:py-[var(--zen-section-pad)] [&>section>li]:py-[var(--zen-section-pad)]",
-                      "flex-1",
-                      layout !== "overlay" && "zs-card p-[var(--zen-space-5)]",
-                      compact && "min-h-[60px]",
+                {layout === "overlay" && showRightColumn && (
+                  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-space-6)]">
+                    {showTodoColumn && (
+                      <TodoNavigator
+                        tabs={todoTabs}
+                        allTabs={results.allTodoTabs}
+                        statuses={statuses}
+                        statusMenuTabId={statusMenu?.tabId ?? null}
+                        truncate={displaySettings.truncateIssueTitles}
+                        selectedIndex={
+                          navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1
+                        }
+                        onActivate={activateTodoTab}
+                        onSelect={navigation.setSelectedTodoIndex}
+                        onDone={(tab) => {
+                          const tabId = tabBrowserId(tab);
+                          if (tabId !== undefined) {
+                            sound.play("success");
+                            todoActions.setTodo(tabId, "none");
+                          }
+                        }}
+                        onClear={(tabIds, close) => {
+                          sound.play("success");
+                          todoActions.clearTodos(tabIds, close);
+                        }}
+                        onOpenStatusMenu={toggleStatusMenu}
+                        onContextMenu={openContextMenu}
+                        customTodos={customTodos.todos}
+                        onRenameCustomTodo={customTodos.rename}
+                        onSetCustomTodoTimer={customTodos.setTimer}
+                        onDeleteCustomTodo={(id) => {
+                          sound.play("success");
+                          customTodos.remove(id);
+                        }}
+                        onReorderCustomTodos={customTodos.reorder}
+                        customStatusMenuId={statusMenu?.customId ?? null}
+                        onOpenCustomStatusMenu={toggleCustomStatusMenu}
+                        onReorder={
+                          results.todoNavigatorQuery.active
+                            ? undefined
+                            : (ids) => {
+                                todoOrder.setOrder(ids);
+                                const selected = todoTabs[navigation.selectedTodoIndex];
+                                const selectedId = selected ? tabBrowserId(selected) : undefined;
+                                if (selectedId === undefined) return;
+                                const nextIndex = ids.indexOf(selectedId);
+                                if (nextIndex >= 0) {
+                                  navigation.setSelectedTodoIndex(nextIndex);
+                                }
+                              }
+                        }
+                      />
                     )}
-                    role="listbox"
-                  >
-                    <SearchResultsList
-                      groups={results.itemGroups}
-                      itemIndices={results.itemIndices}
-                      selectedIndex={navigation.selectedIndex}
-                      navigateForge={navigation.activePane !== "tabs"}
-                      displaySettings={displaySettings}
-                      collapsedFolders={results.collapsedFolders}
-                      onToggleFolder={tabFolderCollapse.toggle}
-                      timers={timers}
-                      todos={todos}
-                      statuses={statuses}
-                      timerTabId={timerTabId}
-                      statusMenuTabId={statusMenu?.tabId ?? null}
-                      registerOption={navigation.registerOption}
-                      onActivate={activateItem}
-                      onContextMenu={openContextMenu}
-                      onToggleTodo={onToggleTodo}
-                      onToggleTimerForm={onToggleTimerForm}
-                      onOpenTimerPopup={openTimer}
-                      onSetTimer={timerActions.setTimer}
-                      onClearTimer={timerActions.clearTimer}
-                      onOpenStatusMenu={toggleStatusMenu}
-                    />
-                  </ul>
-                </div>
-                {(loadError ||
-                  (results.matchedItems.length === 0 &&
-                    results.visibleTabs.length + spaces.length > 0)) && (
-                  <div class="text-zen-muted px-1 py-3 text-center text-xs">
-                    {loadError || "No tabs or spaces found."}
-                  </div>
-                )}
-                {!loadError && tabs.length + spaces.length === 0 && (
-                  <div class="text-zen-muted px-1 py-3 text-center text-xs">
-                    Loading tabs and spaces…
+                    {showTimersDock && (
+                      <TimersDock
+                        timers={timers}
+                        onClearAll={timerActions.clearAllTimers}
+                        onClearTimer={timerActions.clearTimer}
+                        onActivateTimer={(tabId) => {
+                          const tab = tabs.find((item) => tabBrowserId(item) === tabId);
+                          activateTab(tabId, tab?.domId, "timer tab");
+                        }}
+                        onEditTimer={openTimer}
+                      />
+                    )}
                   </div>
                 )}
               </div>
 
-              {layout === "overlay" && showForgeColumn && (
-                <ForgeIssueNavigator
-                  entries={results.listedForgeIssueEntries}
-                  truncate={displaySettings.truncateIssueTitles}
-                  sortMode={forgeSortMode}
-                  keyboardEntries={results.navigatorEntries}
-                  kindFilter={results.effectiveKindFilter}
-                  kindCounts={results.forgeKindCounts}
-                  requestsLabel={results.requestsLabel}
-                  onKindFilterChange={(filter) => {
-                    setForgeKindFilter(filter);
-                    navigation.setSelectedForgeIndex(0);
-                  }}
-                  collapsed={results.forgeTreeCollapsed}
-                  onToggleGroup={forgeCollapse.toggle}
-                  allCollapsed={forgeAllCollapsed}
-                  onToggleAll={showForgeCollapse ? onToggleAllForge : undefined}
-                  selectedIndex={
-                    navigation.activePane === "forge" ? navigation.selectedForgeIndex : -1
+              <StatusBar always={displaySettings.statusBar} />
+
+              {statusMenu && (
+                <TrafficLightMenu
+                  x={statusMenu.x}
+                  y={statusMenu.y}
+                  light={
+                    statusMenu.customId !== undefined
+                      ? customTodos.todos.find((todo) => todo.id === statusMenu.customId)?.status
+                      : statusMenu.tabId !== undefined
+                        ? statuses.get(statusMenu.tabId)
+                        : undefined
                   }
-                  onActivate={activateForgeEntry}
-                  onOpenProject={(url) => {
-                    const tab = tabs.find((item) => tabMatchesForgeProjectHome(item.url, url));
-                    if (tab && isActivatableTab(tab)) {
-                      activateTab(tabBrowserId(tab), tab.domId, "project tab");
+                  onSelect={(light) => {
+                    setStatusMenu(null);
+                    if (statusMenu.customId !== undefined) {
+                      customTodos.setStatus(statusMenu.customId, light);
+                    } else if (statusMenu.tabId !== undefined) {
+                      statusActions.setStatus(statusMenu.tabId, light);
+                    }
+                  }}
+                />
+              )}
+
+              {displaySettings.tags && tagState.menu && (
+                <TagMenu
+                  key={tagState.menu.tabId}
+                  x={tagState.menu.x}
+                  y={tagState.menu.y}
+                  tags={tagState.tags}
+                  assignedIds={tabTags.get(tagState.menu.tabId) ?? []}
+                  onToggle={(tagId) => {
+                    if (tagState.menu === null) return;
+                    sound.play("tick");
+                    tagState.toggleTag(tagState.menu.tabId, tagId);
+                  }}
+                  onCreate={(name) => {
+                    if (tagState.menu === null) return;
+                    sound.play("mark");
+                    tagState.createAndAssign(tagState.menu.tabId, name);
+                  }}
+                  onSetColor={(tagId, color) => {
+                    sound.play("tick");
+                    tagState.recolor(tagId, color);
+                  }}
+                  onDelete={(tagId) => {
+                    sound.play("success");
+                    tagState.remove(tagId);
+                  }}
+                  onToggleFavorite={(tagId) => {
+                    sound.play("tick");
+                    tagState.toggleFavorite(tagId);
+                  }}
+                />
+              )}
+
+              {contextMenu && (
+                <TabContextMenu
+                  tab={contextMenu.tab}
+                  x={contextMenu.x}
+                  y={contextMenu.y}
+                  isTodo={todos.has(tabBrowserId(contextMenu.tab) ?? -1)}
+                  light={statuses.get(tabBrowserId(contextMenu.tab) ?? -1)}
+                  actions={{
+                    todos: displaySettings.todos,
+                    copyLink: displaySettings.copyLink,
+                    timers: displaySettings.timers,
+                    statusColors: displaySettings.statusColors,
+                    hosts: displaySettings.hosts,
+                  }}
+                  onRename={() => {
+                    rename.open(contextMenu.tab, stripTimerPrefixFromTab(contextMenu.tab));
+                    setContextMenu(null);
+                  }}
+                  onCopyLink={() => {
+                    const url = contextMenu.tab.url;
+                    setContextMenu(null);
+                    if (url) {
+                      void copyText(url);
+                    }
+                  }}
+                  onOpenTimer={(tabId) => {
+                    setContextMenu(null);
+                    openTimer(tabId);
+                  }}
+                  onOpenHostOverrides={(tabId) => {
+                    setContextMenu(null);
+                    openHostOverrides(tabId);
+                  }}
+                  onSetTodo={(status) => {
+                    const tabId = tabBrowserId(contextMenu.tab);
+                    if (tabId !== undefined) {
+                      sound.play(status === "none" ? "success" : "mark");
+                      todoActions.setTodo(tabId, status);
+                    }
+                  }}
+                  onSetLight={(light) => {
+                    const tabId = tabBrowserId(contextMenu.tab);
+                    setContextMenu(null);
+                    if (tabId !== undefined) {
+                      statusActions.setStatus(tabId, light);
+                    }
+                  }}
+                  onCloseTab={(tabId) => {
+                    setContextMenu(null);
+                    void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
+                      debugError("Could not close tab:", error),
+                    );
+                  }}
+                  onEditPinnedUrl={(tabId) => {
+                    const tab = contextMenu.tab;
+                    setContextMenu(null);
+                    setPinnedUrlDialog({ tab, tabId, value: tab.url, error: null });
+                    void sendExtensionMessage({ type: "getPinnedUrl", tabId })
+                      .then((url) => {
+                        setPinnedUrlDialog((current) =>
+                          current?.tabId === tabId
+                            ? { ...current, value: url || current.value }
+                            : current,
+                        );
+                      })
+                      .catch((error) => debugError("Could not read pinned URL:", error));
+                  }}
+                  onReplacePinnedUrl={(tabId) => {
+                    setContextMenu(null);
+                    void sendExtensionMessage({ type: "replacePinnedUrlWithCurrent", tabId }).catch(
+                      (error) => debugError("Could not replace pinned URL:", error),
+                    );
+                  }}
+                  onMoveToFolder={(tabId, folderId) => {
+                    setContextMenu(null);
+                    void sendExtensionMessage({ type: "moveTabToFolder", tabId, folderId }).catch(
+                      (error) => debugError("Could not move tab to folder:", error),
+                    );
+                  }}
+                  onRemoveFromFolder={(tabId) => {
+                    setContextMenu(null);
+                    void sendExtensionMessage({ type: "removeTabFromFolder", tabId }).catch(
+                      (error) => debugError("Could not remove tab from folder:", error),
+                    );
+                  }}
+                  tags={contextMenuTags}
+                />
+              )}
+
+              {pinnedUrlDialog && (
+                <EditPinnedUrlDialog
+                  value={pinnedUrlDialog.value}
+                  error={pinnedUrlDialog.error}
+                  onChange={(value) =>
+                    setPinnedUrlDialog({ ...pinnedUrlDialog, value, error: null })
+                  }
+                  onCancel={() => setPinnedUrlDialog(null)}
+                  onSubmit={(value) => {
+                    const url = parsePinnedUrl(value);
+                    if (!url) {
+                      setPinnedUrlDialog({
+                        ...pinnedUrlDialog,
+                        error: "Enter a valid http(s) URL.",
+                      });
                       return;
                     }
-                    void sendExtensionMessage({ type: "openUrl", url })
-                      .then(requestClose)
-                      .catch((error) => debugError("Could not open project:", error));
-                  }}
-                  onSelect={navigation.setSelectedForgeIndex}
-                  onSortChange={(mode) => {
-                    sound.play("tick");
-                    setForgeSortMode(mode);
-                    navigation.setSelectedForgeIndex(0);
-                  }}
-                  onContextMenu={openContextMenu}
-                  timers={timers}
-                  todos={todos}
-                  timerTabId={timerTabId}
-                  onToggleTodo={onToggleTodo}
-                  onToggleTimerForm={onToggleTimerForm}
-                  onOpenTimerPopup={openTimer}
-                  onSetTimer={timerActions.setTimer}
-                  onClearTimer={timerActions.clearTimer}
-                  statuses={statuses}
-                  statusMenuTabId={statusMenu?.tabId ?? null}
-                  onOpenStatusMenu={toggleStatusMenu}
-                  displaySettings={displaySettings}
-                  onOrganize={(mode: ForgeOrganizeMode) => {
-                    sound.play("tick");
-                    const tabIds = tabBrowserIds(
-                      results.listedForgeIssueEntries.map((entry) => entry.tab),
-                    );
-                    void sendExtensionMessage({
-                      type: "organizeForgeIssueTabs",
-                      mode,
-                      tabIds,
-                    }).catch((error) => debugError("Could not organize issue tabs:", error));
-                  }}
-                  onConfirmOrganizeChange={(confirm) => {
-                    const next = { ...displaySettings, confirmOrganizeForgeTabs: confirm };
-                    setDisplaySettings(next);
-                    void saveDisplaySettings(next).catch((error) =>
-                      debugError("Could not save organize confirmation:", error),
+                    const tabId = pinnedUrlDialog.tabId;
+                    setPinnedUrlDialog(null);
+                    void sendExtensionMessage({ type: "setPinnedUrl", tabId, url }).catch((error) =>
+                      debugError("Could not set pinned URL:", error),
                     );
                   }}
                 />
               )}
-              {layout === "overlay" && showRightColumn && (
-                <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-space-6)]">
-                  {showTodoColumn && (
-                    <TodoNavigator
-                      tabs={todoTabs}
-                      allTabs={results.allTodoTabs}
-                      statuses={statuses}
-                      statusMenuTabId={statusMenu?.tabId ?? null}
-                      truncate={displaySettings.truncateIssueTitles}
-                      selectedIndex={
-                        navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1
-                      }
-                      onActivate={activateTodoTab}
-                      onSelect={navigation.setSelectedTodoIndex}
-                      onDone={(tab) => {
-                        const tabId = tabBrowserId(tab);
-                        if (tabId !== undefined) {
-                          sound.play("success");
-                          todoActions.setTodo(tabId, "none");
-                        }
-                      }}
-                      onClear={(tabIds, close) => {
-                        sound.play("success");
-                        todoActions.clearTodos(tabIds, close);
-                      }}
-                      onOpenStatusMenu={toggleStatusMenu}
-                      onContextMenu={openContextMenu}
-                      customTodos={customTodos.todos}
-                      onRenameCustomTodo={customTodos.rename}
-                      onSetCustomTodoTimer={customTodos.setTimer}
-                      onDeleteCustomTodo={(id) => {
-                        sound.play("success");
-                        customTodos.remove(id);
-                      }}
-                      onReorderCustomTodos={customTodos.reorder}
-                      customStatusMenuId={statusMenu?.customId ?? null}
-                      onOpenCustomStatusMenu={toggleCustomStatusMenu}
-                      onReorder={
-                        results.todoNavigatorQuery.active
-                          ? undefined
-                          : (ids) => {
-                              todoOrder.setOrder(ids);
-                              const selected = todoTabs[navigation.selectedTodoIndex];
-                              const selectedId = selected ? tabBrowserId(selected) : undefined;
-                              if (selectedId === undefined) return;
-                              const nextIndex = ids.indexOf(selectedId);
-                              if (nextIndex >= 0) {
-                                navigation.setSelectedTodoIndex(nextIndex);
-                              }
-                            }
-                      }
-                    />
-                  )}
-                  {showTimersDock && (
-                    <TimersDock
-                      timers={timers}
-                      onClearAll={timerActions.clearAllTimers}
-                      onClearTimer={timerActions.clearTimer}
-                      onActivateTimer={(tabId) => {
-                        const tab = tabs.find((item) => tabBrowserId(item) === tabId);
-                        activateTab(tabId, tab?.domId, "timer tab");
-                      }}
-                      onEditTimer={openTimer}
-                    />
-                  )}
-                </div>
+
+              {rename.dialog && (
+                <RenameTabDialog
+                  tab={rename.dialog.tab}
+                  value={rename.dialog.value}
+                  error={rename.error}
+                  onChange={rename.setValue}
+                  onSubmit={rename.submit}
+                  onCancel={rename.close}
+                />
               )}
-            </div>
-
-            <StatusBar always={displaySettings.statusBar} />
-
-            {statusMenu && (
-              <TrafficLightMenu
-                x={statusMenu.x}
-                y={statusMenu.y}
-                light={
-                  statusMenu.customId !== undefined
-                    ? customTodos.todos.find((todo) => todo.id === statusMenu.customId)?.status
-                    : statusMenu.tabId !== undefined
-                      ? statuses.get(statusMenu.tabId)
-                      : undefined
-                }
-                onSelect={(light) => {
-                  setStatusMenu(null);
-                  if (statusMenu.customId !== undefined) {
-                    customTodos.setStatus(statusMenu.customId, light);
-                  } else if (statusMenu.tabId !== undefined) {
-                    statusActions.setStatus(statusMenu.tabId, light);
-                  }
-                }}
-              />
-            )}
-
-            {displaySettings.tags && tagState.menu && (
-              <TagMenu
-                key={tagState.menu.tabId}
-                x={tagState.menu.x}
-                y={tagState.menu.y}
-                tags={tagState.tags}
-                assignedIds={tabTags.get(tagState.menu.tabId) ?? []}
-                onToggle={(tagId) => {
-                  if (tagState.menu === null) return;
-                  sound.play("tick");
-                  tagState.toggleTag(tagState.menu.tabId, tagId);
-                }}
-                onCreate={(name) => {
-                  if (tagState.menu === null) return;
-                  sound.play("mark");
-                  tagState.createAndAssign(tagState.menu.tabId, name);
-                }}
-                onSetColor={(tagId, color) => {
-                  sound.play("tick");
-                  tagState.recolor(tagId, color);
-                }}
-                onDelete={(tagId) => {
-                  sound.play("success");
-                  tagState.remove(tagId);
-                }}
-                onToggleFavorite={(tagId) => {
-                  sound.play("tick");
-                  tagState.toggleFavorite(tagId);
-                }}
-              />
-            )}
-
-            {contextMenu && (
-              <TabContextMenu
-                tab={contextMenu.tab}
-                x={contextMenu.x}
-                y={contextMenu.y}
-                isTodo={todos.has(tabBrowserId(contextMenu.tab) ?? -1)}
-                light={statuses.get(tabBrowserId(contextMenu.tab) ?? -1)}
-                actions={{
-                  todos: displaySettings.todos,
-                  copyLink: displaySettings.copyLink,
-                  timers: displaySettings.timers,
-                  statusColors: displaySettings.statusColors,
-                  hosts: displaySettings.hosts,
-                }}
-                onRename={() => {
-                  rename.open(contextMenu.tab, stripTimerPrefixFromTab(contextMenu.tab));
-                  setContextMenu(null);
-                }}
-                onCopyLink={() => {
-                  const url = contextMenu.tab.url;
-                  setContextMenu(null);
-                  if (url) {
-                    void copyText(url);
-                  }
-                }}
-                onOpenTimer={(tabId) => {
-                  setContextMenu(null);
-                  openTimer(tabId);
-                }}
-                onOpenHostOverrides={(tabId) => {
-                  setContextMenu(null);
-                  openHostOverrides(tabId);
-                }}
-                onSetTodo={(status) => {
-                  const tabId = tabBrowserId(contextMenu.tab);
-                  if (tabId !== undefined) {
-                    sound.play(status === "none" ? "success" : "mark");
-                    todoActions.setTodo(tabId, status);
-                  }
-                }}
-                onSetLight={(light) => {
-                  const tabId = tabBrowserId(contextMenu.tab);
-                  setContextMenu(null);
-                  if (tabId !== undefined) {
-                    statusActions.setStatus(tabId, light);
-                  }
-                }}
-                onCloseTab={(tabId) => {
-                  setContextMenu(null);
-                  void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
-                    debugError("Could not close tab:", error),
-                  );
-                }}
-                onEditPinnedUrl={(tabId) => {
-                  const tab = contextMenu.tab;
-                  setContextMenu(null);
-                  setPinnedUrlDialog({ tab, tabId, value: tab.url, error: null });
-                  void sendExtensionMessage({ type: "getPinnedUrl", tabId })
-                    .then((url) => {
-                      setPinnedUrlDialog((current) =>
-                        current?.tabId === tabId
-                          ? { ...current, value: url || current.value }
-                          : current,
-                      );
-                    })
-                    .catch((error) => debugError("Could not read pinned URL:", error));
-                }}
-                onReplacePinnedUrl={(tabId) => {
-                  setContextMenu(null);
-                  void sendExtensionMessage({ type: "replacePinnedUrlWithCurrent", tabId }).catch(
-                    (error) => debugError("Could not replace pinned URL:", error),
-                  );
-                }}
-                onMoveToFolder={(tabId, folderId) => {
-                  setContextMenu(null);
-                  void sendExtensionMessage({ type: "moveTabToFolder", tabId, folderId }).catch(
-                    (error) => debugError("Could not move tab to folder:", error),
-                  );
-                }}
-                onRemoveFromFolder={(tabId) => {
-                  setContextMenu(null);
-                  void sendExtensionMessage({ type: "removeTabFromFolder", tabId }).catch((error) =>
-                    debugError("Could not remove tab from folder:", error),
-                  );
-                }}
-                tags={contextMenuTags}
-              />
-            )}
-
-            {pinnedUrlDialog && (
-              <EditPinnedUrlDialog
-                value={pinnedUrlDialog.value}
-                error={pinnedUrlDialog.error}
-                onChange={(value) => setPinnedUrlDialog({ ...pinnedUrlDialog, value, error: null })}
-                onCancel={() => setPinnedUrlDialog(null)}
-                onSubmit={(value) => {
-                  const url = parsePinnedUrl(value);
-                  if (!url) {
-                    setPinnedUrlDialog({ ...pinnedUrlDialog, error: "Enter a valid http(s) URL." });
-                    return;
-                  }
-                  const tabId = pinnedUrlDialog.tabId;
-                  setPinnedUrlDialog(null);
-                  void sendExtensionMessage({ type: "setPinnedUrl", tabId, url }).catch((error) =>
-                    debugError("Could not set pinned URL:", error),
-                  );
-                }}
-              />
-            )}
-
-            {rename.dialog && (
-              <RenameTabDialog
-                tab={rename.dialog.tab}
-                value={rename.dialog.value}
-                error={rename.error}
-                onChange={rename.setValue}
-                onSubmit={rename.submit}
-                onCancel={rename.close}
-              />
-            )}
-          </>
-        )}
-      </SearchShell>
+            </>
+          )}
+        </SearchShell>
+      </QuickActionContext.Provider>
     </TagContext.Provider>
   );
 }

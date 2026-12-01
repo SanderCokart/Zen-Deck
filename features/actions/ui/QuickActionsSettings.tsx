@@ -1,0 +1,173 @@
+import "@/shared/ui/hardware/field.css";
+import {
+  addCustomQuickAction,
+  BUILTIN_QUICK_ACTIONS,
+  defaultCommand,
+  QUICK_ACTION_COMMAND_LABEL,
+  QUICK_ACTION_COMMAND_TYPES,
+  removeCustomQuickAction,
+  setBuiltinEnabled,
+  updateCustomQuickAction,
+  type CustomQuickAction,
+  type QuickActionCommand,
+  type QuickActionCommandType,
+  type QuickActionsConfig,
+} from "@/features/actions/model/quick-actions";
+import { IconPicker } from "@/features/actions/ui/IconPicker";
+import { useQuickActions } from "@/features/actions/ui/useQuickActions";
+import { settingsKeyClass } from "@/shared/ui/button-styles";
+import { FieldText, Module } from "@/shared/ui/primitives/Module";
+import { Select } from "@/shared/ui/primitives/Select";
+import { Switch } from "@/shared/ui/primitives/Switch";
+import { TextField } from "@/shared/ui/primitives/TextField";
+import { TRAFFIC_LIGHTS } from "@/shared/messaging/protocol";
+
+const COMMAND_OPTIONS = QUICK_ACTION_COMMAND_TYPES.map((value) => ({
+  value,
+  label: QUICK_ACTION_COMMAND_LABEL[value],
+}));
+
+const STATUS_OPTIONS = [
+  ...TRAFFIC_LIGHTS.map((value) => ({
+    value,
+    label: value.charAt(0).toUpperCase() + value.slice(1),
+  })),
+  { value: "none" as const, label: "Clear" },
+];
+
+export function QuickActionsSettings() {
+  const stored = useQuickActions();
+  const config = stored.value;
+
+  const write = (next: QuickActionsConfig) => stored.set(next);
+
+  return (
+    <Module title="Quick actions" wide>
+      <p class="m-0 text-[length:var(--zen-text-sm)] leading-snug text-[var(--zs-ink-3)]">
+        Keys on the selected tab. Complexity still has to have the matching feature on, or the key
+        stays hidden.
+      </p>
+      <FieldText label="Built-in" hint="The row keys that already exist." />
+      <div class="zs-mod-two">
+        {BUILTIN_QUICK_ACTIONS.map((item) => (
+          <Switch
+            key={item.id}
+            data-testid={`zen-quick-action-${item.id}`}
+            checked={config.builtins[item.id]}
+            onChange={(enabled) => write(setBuiltinEnabled(config, item.id, enabled))}
+          >
+            <span class="block font-[family-name:var(--font-title)] leading-tight font-medium">
+              {item.label}
+            </span>
+          </Switch>
+        ))}
+      </div>
+      <FieldText
+        label="Custom"
+        hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am".'
+      />
+      <ul class="m-0 flex list-none flex-col gap-[var(--zen-space-4)] p-0">
+        {config.custom.map((action) => (
+          <li key={action.id}>
+            <CustomActionFields
+              action={action}
+              onChange={(patch) => write(updateCustomQuickAction(config, action.id, patch))}
+              onRemove={() => write(removeCustomQuickAction(config, action.id))}
+            />
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        class={settingsKeyClass}
+        data-testid="zen-quick-action-add"
+        onClick={() => write(addCustomQuickAction(config))}
+      >
+        Add action
+      </button>
+    </Module>
+  );
+}
+
+function CustomActionFields({
+  action,
+  onChange,
+  onRemove,
+}: {
+  action: CustomQuickAction;
+  onChange: (
+    patch: Partial<Pick<CustomQuickAction, "title" | "tooltip" | "iconId">> & {
+      command?: QuickActionCommand;
+    },
+  ) => void;
+  onRemove: () => void;
+}) {
+  const commandType = action.command.type;
+  return (
+    <div
+      class="zs-tray flex flex-col gap-[var(--zen-space-3)] p-[var(--zen-space-3)]"
+      data-testid={`zen-quick-action-custom-${action.id}`}
+    >
+      <div class="flex flex-wrap items-end gap-[var(--zen-space-3)]">
+        <IconPicker value={action.iconId} onChange={(iconId) => onChange({ iconId })} />
+        <TextField
+          label="Title"
+          class="min-w-[calc(var(--zen-font-size)*12)] flex-1"
+          value={action.title}
+          onInput={(event) => onChange({ title: event.currentTarget.value })}
+        />
+        <TextField
+          label="Tooltip"
+          class="min-w-[calc(var(--zen-font-size)*12)] flex-1"
+          value={action.tooltip}
+          onInput={(event) => onChange({ tooltip: event.currentTarget.value })}
+        />
+      </div>
+      <div class="flex flex-wrap items-end gap-[var(--zen-space-3)]">
+        <Select
+          label="Command"
+          options={COMMAND_OPTIONS}
+          value={commandType}
+          onChange={(next) =>
+            onChange({
+              command: retargetCommand(action.command, next),
+            })
+          }
+        />
+        {action.command.type === "setTimer" && (
+          <TextField
+            label="When"
+            class="min-w-[calc(var(--zen-font-size)*16)] flex-1"
+            value={action.command.when}
+            placeholder="30 minutes"
+            onInput={(event) =>
+              onChange({
+                command: { type: "setTimer", when: event.currentTarget.value },
+              })
+            }
+          />
+        )}
+        {action.command.type === "setStatus" && (
+          <Select
+            label="Status"
+            options={STATUS_OPTIONS}
+            value={action.command.light}
+            onChange={(light) => onChange({ command: { type: "setStatus", light } })}
+          />
+        )}
+        <button type="button" class={settingsKeyClass} onClick={onRemove}>
+          Remove
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function retargetCommand(
+  current: QuickActionCommand,
+  next: QuickActionCommandType,
+): QuickActionCommand {
+  if (current.type === next) return current;
+  if (next === "setTimer" && current.type === "setTimer") return current;
+  return defaultCommand(next);
+}

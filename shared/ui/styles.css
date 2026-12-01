@@ -1057,9 +1057,42 @@
     --zen-row-actions: var(--zen-row-actions-essential);
   }
 
-  /* Issue and request rows add a fifth key for tags. */
-  .zs-row:has(> .zs-acts[data-tag-key]) {
+  /* The keys that are actually on the row, including custom ones. */
+  .zs-row:has(.zs-acts[data-keys="1"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 1);
+  }
+  .zs-row:has(.zs-acts[data-keys="2"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 2 + var(--zen-font-size) * 0.43 * 1);
+  }
+  .zs-row:has(.zs-acts[data-keys="3"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 3 + var(--zen-font-size) * 0.43 * 2);
+  }
+  .zs-row:has(.zs-acts[data-keys="4"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 4 + var(--zen-font-size) * 0.43 * 3);
+  }
+  .zs-row:has(.zs-acts[data-keys="5"]) {
     --zen-row-actions: calc(var(--zen-mini-key) * 5 + var(--zen-font-size) * 0.43 * 4);
+  }
+  .zs-row:has(.zs-acts[data-keys="6"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 6 + var(--zen-font-size) * 0.43 * 5);
+  }
+  .zs-row:has(.zs-acts[data-keys="7"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 7 + var(--zen-font-size) * 0.43 * 6);
+  }
+  .zs-row:has(.zs-acts[data-keys="8"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 8 + var(--zen-font-size) * 0.43 * 7);
+  }
+  .zs-row:has(.zs-acts[data-keys="9"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 9 + var(--zen-font-size) * 0.43 * 8);
+  }
+  .zs-row:has(.zs-acts[data-keys="10"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 10 + var(--zen-font-size) * 0.43 * 9);
+  }
+  .zs-row:has(.zs-acts[data-keys="11"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 11 + var(--zen-font-size) * 0.43 * 10);
+  }
+  .zs-row:has(.zs-acts[data-keys="12"]) {
+    --zen-row-actions: calc(var(--zen-mini-key) * 12 + var(--zen-font-size) * 0.43 * 11);
   }
 
   .zs-row[data-essential] .zs-row-title {

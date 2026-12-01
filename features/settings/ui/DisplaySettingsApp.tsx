@@ -44,6 +44,7 @@ import { SoundProvider, useSoundEngine } from "@/shared/ui/sound/SoundContext";
 import { useResolvedTheme, type ThemePreference } from "@/shared/ui/theme";
 import { ColorPickerField } from "@/features/settings/ui/ColorPickerField";
 import { ComplexitySettings } from "@/features/settings/ui/ComplexitySettings";
+import { QuickActionsSettings } from "@/features/actions/ui/QuickActionsSettings";
 import { BridgeSettings } from "@/features/bridge/ui/BridgeSettings";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { TipHint } from "@/shared/ui/primitives/Tooltip";
@@ -270,6 +271,7 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
           </header>
           <div class="zs-mod-grid">
             <ComplexitySettings settings={settings} onChange={(flags) => updateSettings(flags)} />
+            <QuickActionsSettings />
             <Module title="Theme" wide>
               <div class="flex flex-wrap items-end justify-between gap-[var(--zen-space-4)]">
                 <Segmented

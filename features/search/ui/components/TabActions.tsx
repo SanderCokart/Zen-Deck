@@ -1,3 +1,6 @@
+import { builtinActionVisible, visibleCustomActions } from "@/features/actions/model/quick-actions";
+import { QuickActionIcon } from "@/features/actions/ui/QuickActionIcon";
+import { useQuickActionContext } from "@/features/actions/ui/QuickActionContext";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
@@ -66,19 +69,40 @@ export function TabActions({
    */
   tags?: boolean;
 }) {
-  const showTags = useTagContext() !== null && tags;
+  const showTagsFeature = useTagContext() !== null && tags;
+  const quick = useQuickActionContext();
   const tabId = tabBrowserId(tab);
   if (tabId === undefined) {
     return null;
   }
-  const showTodos = actions.todos !== false;
-  const showCopy = actions.copyLink !== false;
-  const showTimers = actions.timers !== false;
-  const showStatus = actions.statusColors !== false;
+  const flags = actions;
+  const showTodos = quick
+    ? builtinActionVisible(quick.config, "todo", flags)
+    : flags.todos !== false;
+  const showCopy = quick
+    ? builtinActionVisible(quick.config, "copyLink", flags)
+    : flags.copyLink !== false;
+  const showTimers = quick
+    ? builtinActionVisible(quick.config, "timer", flags)
+    : flags.timers !== false;
+  const showStatus = quick
+    ? builtinActionVisible(quick.config, "status", flags)
+    : flags.statusColors !== false;
+  const showTags = showTagsFeature && (!quick || builtinActionVisible(quick.config, "tags", flags));
+  const customActions = quick ? visibleCustomActions(quick.config, flags) : [];
 
   const essential = isEssentialTab(tab);
   const todoLabel = isTodo ? "Mark as done" : "Mark as todo";
   const timerLabel = essential ? "Open timer popup" : "Open timer controls";
+  const copyShown = showCopy && tab.url !== "";
+  const todoShown = showTodos && !essential;
+  const keyCount =
+    Number(todoShown) +
+    Number(copyShown) +
+    Number(showTimers) +
+    Number(showStatus) +
+    Number(showTags) +
+    customActions.length;
 
   return (
     <span
@@ -86,10 +110,9 @@ export function TabActions({
       data-testid="zen-tab-actions"
       // An open timer form or status menu keeps its keys up after the pointer leaves.
       data-always={always || timerOpen || statusMenuOpen || undefined}
-      // Widens the room the row keeps for its keys by one (see `.zs-acts[data-tag-key]`).
-      data-tag-key={showTags || undefined}
+      data-keys={keyCount || undefined}
     >
-      {showTodos && !essential && (
+      {todoShown && (
         <TooltipButton
           label={todoLabel}
           aria-pressed={isTodo}
@@ -105,7 +128,7 @@ export function TabActions({
           <Led on={isTodo} />
         </TooltipButton>
       )}
-      {showCopy && tab.url !== "" && (
+      {copyShown && (
         <TooltipButton
           label="Copy link"
           data-testid="zen-copy-link-button"
@@ -168,6 +191,22 @@ export function TabActions({
       {showTags && (
         <TagButton tab={tab} class={miniKeyClass} iconClass="size-[var(--zen-icon-sm)]" />
       )}
+      {quick &&
+        customActions.map((action) => (
+          <TooltipButton
+            key={action.id}
+            label={action.title}
+            tooltip={action.tooltip || action.title}
+            data-testid={`zen-custom-action-${action.id}`}
+            class={miniKeyClass}
+            onClick={(event) => {
+              event.stopPropagation();
+              quick.run(tab, action);
+            }}
+          >
+            <QuickActionIcon id={action.iconId} class="size-[var(--zen-icon-sm)]" />
+          </TooltipButton>
+        ))}
     </span>
   );
 }

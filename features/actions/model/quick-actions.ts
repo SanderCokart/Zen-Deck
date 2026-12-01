@@ -284,7 +284,16 @@ export function updateCustomQuickAction(
       const iconId =
         patch.iconId !== undefined && isActionIconId(patch.iconId) ? patch.iconId : action.iconId;
       const command = patch.command ?? action.command;
-      return { ...action, title, tooltip, iconId, command };
+      const nextCommand =
+        command.type === "setTimer"
+          ? {
+              type: "setTimer" as const,
+              when:
+                cleanQuickActionWhen(command.when) ||
+                (action.command.type === "setTimer" ? action.command.when : "30 minutes"),
+            }
+          : command;
+      return { ...action, title, tooltip, iconId, command: nextCommand };
     }),
   };
 }

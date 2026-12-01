@@ -132,6 +132,14 @@ describe("custom list edits", () => {
     expect(removeCustomQuickAction(renamed, id).custom).toEqual([]);
   });
 
+  it("keeps the previous timer phrase when When is cleared", () => {
+    const action = createCustomQuickAction(() => "id");
+    const next = updateCustomQuickAction({ ...DEFAULT_QUICK_ACTIONS, custom: [action] }, "id", {
+      command: { type: "setTimer", when: "   " },
+    });
+    expect(next.custom[0]?.command).toEqual({ type: "setTimer", when: "30 minutes" });
+  });
+
   it("keeps a blank title as the previous one", () => {
     const action = createCustomQuickAction(() => "id");
     const next = updateCustomQuickAction({ ...DEFAULT_QUICK_ACTIONS, custom: [action] }, "id", {
