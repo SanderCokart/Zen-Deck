@@ -7,6 +7,7 @@ import {
   excludePinnedSearchSources,
   filterForgeIssueEntries,
   filterSearchItems,
+  filterCustomTodos,
   filterTodoTabs,
   flattenForgeNavigatorEntries,
   fuzzyMatchWithScore,
@@ -740,6 +741,21 @@ describe("filterTodoTabs", () => {
 
   it("keeps only the todos that match", () => {
     expect(filterTodoTabs(todos, "deploy").map((entry) => entry.id)).toEqual([2]);
+  });
+});
+
+describe("filterCustomTodos", () => {
+  const custom = [
+    { id: "a", title: "Call the bank", createdAt: 1 },
+    { id: "b", title: "Deploy staging", createdAt: 2 },
+  ];
+
+  it("keeps the column order for an empty query", () => {
+    expect(filterCustomTodos(custom, " ")).toBe(custom);
+  });
+
+  it("keeps only the custom todos that match", () => {
+    expect(filterCustomTodos(custom, "deploy").map((todo) => todo.id)).toEqual(["b"]);
   });
 });
 

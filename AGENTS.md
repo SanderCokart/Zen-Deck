@@ -88,7 +88,7 @@ are stored in two places and must stay in step, because nothing checks them.
 | Search ranking                                     | `features/search/model/ranking.ts`                                                                                      |
 | GitLab/GitHub URL recognition                      | `parseForgeUrl` in `features/forge/model/forge-label.ts`                                                                |
 | Custom (tabless) todos                             | `features/todos/model/custom-todo.ts` (model), `features/todos/background/custom-todo-timers.ts` (alarms), `features/todos/ui/useCustomTodos.ts` (storage hook), `customTodos` in `BACKED_UP_STORAGE_KEYS` |
-| How a typed todo is read ("call Sam in 20m")       | `parseTodoPhrase` in `features/todos/model/todo-phrase.ts`; the field is `features/todos/ui/components/NewTodoField.tsx` |
+| How a typed todo is read ("call Sam in 20m")       | `parseTodoPhrase` in `features/todos/model/todo-phrase.ts`; `@` in the search field, Shift+Enter adds it |
 | The `tag:` search term and its completions         | `features/tags/model/tag-query.ts`; applied in `features/search/ui/hooks/useSearchResults.ts`, dropdown in `SearchInput.tsx` |
 | Quick tags in the tab context menu                 | `quickTags` in `features/tags/model/tags.ts`; the section in `features/search/ui/components/TabContextMenu.tsx`, built in `SearchApp.tsx` (`contextMenuTags`) |
 | Tab row quick actions (built-in toggles and custom keys) | `features/actions/model/quick-actions.ts`; icon picker in `features/actions/model/icons.ts`; settings in `features/actions/ui/QuickActionsSettings.tsx`; row keys in `features/search/ui/components/TabActions.tsx`; `quickActions` in `BACKED_UP_STORAGE_KEYS` |
@@ -220,12 +220,15 @@ context menu and popup, and its own UI — all in one directory.
   array order), and the shared `TrafficLightMenu` targets them through
   `statusMenu.customId` in `SearchApp`. They sit in the todo column's scroll area
   under the tab todos, in a `Reorder.Group` of their own. They are added from the
-  field across from the NOW strip, which shows whenever todos are on, so an empty
-  todo column can stay hidden. A time in the typed sentence becomes the timer
-  (`parseTodoPhrase`, using timelang's `parse` then `scan`); a time that has
-  passed, is over 31 days off, or is a lone month name ("may") stays in the
-  title. Keyboard navigation does not reach custom todos yet, and the "@" query
-  does not filter them.
+  search field: type `@` then the phrase, Enter still filters, Shift+Enter
+  creates the todo. An empty todo column stays hidden until one exists. A time
+  in the typed sentence becomes the timer (`parseTodoPhrase`, using timelang's
+  `parse` then `scan`); a time that has passed, is over 31 days off, or is a
+  lone month name ("may") stays in the title. Arrow keys walk onto them after
+  the tab todos; Enter opens the title to rename. An "@" query filters their
+  titles the same way it filters tab todos. Escape in a custom-todo rename
+  returns to search instead of closing the omnibar. Clear… includes custom
+  todos in its counts and confirmation.
 - **Essential tabs have no writable Zen label**, so the extension stores its own
   names under the `essentialTabNames` storage key, keyed by DOM id.
 - **`noUncheckedIndexedAccess` is on.** Indexing an array gives `T | undefined`.

@@ -1,4 +1,5 @@
 import { parseForgeUrl, cleanForgeTitle } from "@/features/forge/model/forge-label";
+import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import {
   isEssentialTab,
   type FolderInfo,
@@ -528,6 +529,34 @@ export function filterTodoTabs(todoTabs: TabInfo[], query: string): TabInfo[] {
     todoTabs.map((tab) => ({ kind: "tab" as const, data: tab })),
     query,
   ).flatMap((item) => (item.kind === "tab" ? [item.data] : []));
+}
+
+/**
+ * Custom todos that match `query`, best match first. An empty query keeps the
+ * column's own order.
+ */
+export function filterCustomTodos(todos: CustomTodo[], query: string): CustomTodo[] {
+  if (!queryHasFilterTerms(query)) {
+    return todos;
+  }
+  const byUrl = new Map(todos.map((todo) => [`zen-custom-todo:${todo.id}`, todo]));
+  return filterSearchItems(
+    todos.map((todo) => ({
+      kind: "tab" as const,
+      data: {
+        id: 0,
+        title: todo.title,
+        url: `zen-custom-todo:${todo.id}`,
+        favIconUrl: "",
+        windowId: 1,
+      },
+    })),
+    query,
+  ).flatMap((item) => {
+    if (item.kind !== "tab") return [];
+    const todo = byUrl.get(item.data.url);
+    return todo ? [todo] : [];
+  });
 }
 
 export function forgeEntrySearchTexts(entry: ForgeIssueEntry): string[] {

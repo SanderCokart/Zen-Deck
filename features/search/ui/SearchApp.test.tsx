@@ -2681,29 +2681,26 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("adds a todo with its timer from the field beside the NOW strip, with no todo column yet", async () => {
-    const { root } = mountSearchApp(
+  it("adds a todo with its timer from an @ query with Shift+Enter, with no todo column yet", async () => {
+    const { root, onClose, sendMessage } = mountSearchApp(
       vi.fn(),
       [{ ...tabs[0], active: true }, { ...tabs[1] }],
       "overlay",
       { detectForgeIssues: false },
     );
     const column = () => root.querySelector("[data-testid='zen-todo-column']");
-    const header = () => root.querySelector("[data-testid='zen-header-row']");
+    const input = () => root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
 
-    await vi.waitFor(() =>
-      expect(header()?.querySelector("[data-testid='zen-current-tab']")).toBeTruthy(),
-    );
-    // NOW on the left, the todo field on the right, in one row.
-    const children = [...header()!.children].map((child) => child.getAttribute("data-testid"));
-    expect(children).toEqual(["zen-current-tab", "zen-new-todo"]);
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
     expect(column()).toBeNull();
+    expect(root.querySelector("[data-testid='zen-new-todo']")).toBeNull();
 
-    const field = header()!.querySelector<HTMLInputElement>("input[aria-label='New todo']")!;
     const before = Date.now();
-    field.value = "Call the bank in 25 minutes";
-    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    input().value = "@Call the bank in 25 minutes";
+    input().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
 
     await vi.waitFor(() =>
       expect(browser.storage.local.set).toHaveBeenCalledWith({
@@ -2726,28 +2723,43 @@ describe("SearchApp", () => {
         "Call the bank",
       ),
     );
+    await vi.waitFor(() => expect(input().value).toBe("@"));
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "openUrl" }));
+    expect(onClose).not.toHaveBeenCalled();
 
     render(null, root);
     root.remove();
   });
 
-  it("keeps the todo field without a NOW strip, and hides it while todos are off", async () => {
-    const on = mountSearchApp(vi.fn(), tabs, "overlay", { detectForgeIssues: false });
-    await vi.waitFor(() => expect(on.root.textContent).toContain("First tab"));
-    expect(
-      on.root.querySelector("[data-testid='zen-header-row'] [data-testid='zen-new-todo']"),
-    ).not.toBeNull();
-    render(null, on.root);
-    on.root.remove();
+  it("filters todos on Enter in an @ query and does not create one", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      tabs,
+      "overlay",
+      { detectForgeIssues: false },
+      [],
+      [{ tabId: 1, status: "todo" }],
+    );
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")).not.toBeNull(),
+    );
 
-    const off = mountSearchApp(vi.fn(), tabs, "overlay", {
-      detectForgeIssues: false,
-      todos: false,
-    });
-    await vi.waitFor(() => expect(off.root.textContent).toContain("First tab"));
-    expect(off.root.querySelector("[data-testid='zen-new-todo']")).toBeNull();
-    render(null, off.root);
-    off.root.remove();
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = "@First";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")?.textContent).toContain(
+        "First tab",
+      ),
+    );
+    expect(browser.storage.local.set).not.toHaveBeenCalledWith(
+      expect.objectContaining({ customTodos: expect.anything() }),
+    );
+
+    render(null, root);
+    root.remove();
   });
 
   it("filters issues by a right-clicked tag chip and completes tag: names", async () => {

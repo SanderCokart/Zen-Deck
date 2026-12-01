@@ -7,6 +7,7 @@ import {
 } from "@/features/search/model/ranking";
 import type { SearchLayout } from "@/features/search/ui/types";
 import type { SearchItem, TabInfo } from "@/shared/types";
+import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import type { ForgeIssueEntry } from "@/features/forge/model/forge-label";
 
 export type SearchPane = "tabs" | "forge" | "todos";
@@ -18,6 +19,8 @@ export interface UseSearchNavigationOptions {
   items: SearchItem[];
   navigatorEntries: ForgeIssueEntry[];
   todoTabs: TabInfo[];
+  /** Tabless todos in the same column, after the tab todos. */
+  customTodos?: CustomTodo[];
   forgeNavigatorQuery: NavigatorQuery;
   todoNavigatorQuery: NavigatorQuery;
   bestForgeIndex: number;
@@ -27,7 +30,9 @@ export interface UseSearchNavigationOptions {
   onActivateItem: (item: SearchItem) => void;
   onActivateForgeEntry: (entry: ForgeIssueEntry) => void;
   onActivateTodoTab: (tab: TabInfo) => void;
-  /** Shift+Enter: look the query up in the chosen search engine. */
+  /** Enter on a custom todo: start rename. Left out, Enter skips those rows. */
+  onActivateCustomTodo?: (todo: CustomTodo) => void;
+  /** Shift+Enter: add a todo from an `@` query, or look the rest up on the web. */
   onWebSearch?: () => void;
   /**
    * Focus the input on mount. The preloaded omnibar stays hidden with this off,
@@ -71,6 +76,7 @@ export function useSearchNavigation({
   items,
   navigatorEntries,
   todoTabs,
+  customTodos = [],
   forgeNavigatorQuery,
   todoNavigatorQuery,
   bestForgeIndex,
@@ -80,6 +86,7 @@ export function useSearchNavigation({
   onActivateItem,
   onActivateForgeEntry,
   onActivateTodoTab,
+  onActivateCustomTodo,
   onWebSearch,
   onForgeGroupKey,
   focusOnMount = true,
@@ -103,7 +110,8 @@ export function useSearchNavigation({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const canFocusForge = layout === "overlay" && navigatorEntries.length > 0;
-  const canFocusTodos = layout === "overlay" && todoTabs.length > 0;
+  const todoCount = todoTabs.length + customTodos.length;
+  const canFocusTodos = layout === "overlay" && todoCount > 0;
   const canFocusTabs = items.length > 0;
   const searchQuery = forgeNavigatorQuery.filterQuery.trim();
 
@@ -174,7 +182,7 @@ export function useSearchNavigation({
 
   const selectedTodoIndex =
     todoSelection.query === query && todoSelection.index >= 0
-      ? clampIndex(todoSelection.index, todoTabs.length)
+      ? clampIndex(todoSelection.index, todoCount)
       : shouldFocusCurrentTodo
         ? currentTodoIndex
         : 0;
@@ -200,7 +208,7 @@ export function useSearchNavigation({
     } else if (pane === "forge") {
       focusForgePane(clampIndex(selectedForgeIndex, navigatorEntries.length));
     } else {
-      focusTodosPane(clampIndex(selectedTodoIndex, todoTabs.length));
+      focusTodosPane(clampIndex(selectedTodoIndex, todoCount));
     }
   };
 
@@ -230,7 +238,7 @@ export function useSearchNavigation({
   const onKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
     const count = items.length;
     const forgeCount = navigatorEntries.length;
-    const todoCount = todoTabs.length;
+    const listedTodoCount = todoCount;
     const typesPrefix =
       (canFocusForge && isPrefixKey(FORGE_NAVIGATOR_PREFIXES, event.key)) ||
       (canFocusTodos && isPrefixKey(TODO_NAVIGATOR_PREFIXES, event.key));
@@ -268,9 +276,14 @@ export function useSearchNavigation({
           onActivateForgeEntry(selectedForge);
         }
       } else if (activePane === "todos") {
-        const selectedTodo = todoTabs[selectedTodoIndex];
-        if (selectedTodo) {
-          onActivateTodoTab(selectedTodo);
+        if (selectedTodoIndex < todoTabs.length) {
+          const selectedTodo = todoTabs[selectedTodoIndex];
+          if (selectedTodo) {
+            onActivateTodoTab(selectedTodo);
+          }
+        } else {
+          const custom = customTodos[selectedTodoIndex - todoTabs.length];
+          if (custom) onActivateCustomTodo?.(custom);
         }
       } else {
         const selected = items[selectedIndex];
@@ -291,10 +304,10 @@ export function useSearchNavigation({
           query,
           index: Math.max(0, Math.min(selectedForgeIndex + delta, forgeCount - 1)),
         });
-      } else if (activePane === "todos" && todoCount) {
+      } else if (activePane === "todos" && listedTodoCount) {
         setTodoSelection({
           query,
-          index: Math.max(0, Math.min(selectedTodoIndex + delta, todoCount - 1)),
+          index: Math.max(0, Math.min(selectedTodoIndex + delta, listedTodoCount - 1)),
         });
       } else if (count) {
         setTabSelection({
@@ -306,8 +319,8 @@ export function useSearchNavigation({
     } else if (event.key === "ArrowDown") {
       if (activePane === "forge") {
         setForgeSelection({ query, index: (selectedForgeIndex + 1) % forgeCount });
-      } else if (activePane === "todos") {
-        setTodoSelection({ query, index: (selectedTodoIndex + 1) % todoCount });
+      } else if (activePane === "todos" && listedTodoCount) {
+        setTodoSelection({ query, index: (selectedTodoIndex + 1) % listedTodoCount });
       } else if (count) {
         setTabSelection({ query, index: (selectedIndex + 1) % count });
       }
@@ -318,10 +331,10 @@ export function useSearchNavigation({
           query,
           index: selectedForgeIndex <= 0 ? forgeCount - 1 : selectedForgeIndex - 1,
         });
-      } else if (activePane === "todos") {
+      } else if (activePane === "todos" && listedTodoCount) {
         setTodoSelection({
           query,
-          index: selectedTodoIndex <= 0 ? todoCount - 1 : selectedTodoIndex - 1,
+          index: selectedTodoIndex <= 0 ? listedTodoCount - 1 : selectedTodoIndex - 1,
         });
       } else if (count) {
         setTabSelection({ query, index: selectedIndex <= 0 ? count - 1 : selectedIndex - 1 });

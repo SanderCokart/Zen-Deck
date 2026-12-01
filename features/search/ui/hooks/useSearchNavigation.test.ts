@@ -28,12 +28,18 @@ function Harness({
   onRender,
   onWebSearch,
   onActivateItem,
+  onActivateCustomTodo,
+  listedTodos = todoTabs,
+  customTodos = [],
 }: {
   query: string;
   list?: SearchItem[];
   onRender: (nav: Navigation) => void;
   onWebSearch?: () => void;
   onActivateItem?: () => void;
+  onActivateCustomTodo?: (todo: { id: string }) => void;
+  listedTodos?: TabInfo[];
+  customTodos?: { id: string; title: string; createdAt: number }[];
 }) {
   const navigation = useSearchNavigation({
     layout: "overlay",
@@ -41,7 +47,8 @@ function Harness({
     pageJump: 5,
     items: list,
     navigatorEntries: [],
-    todoTabs,
+    todoTabs: listedTodos,
+    customTodos,
     forgeNavigatorQuery: parseForgeNavigatorQuery(query),
     todoNavigatorQuery: parseTodoNavigatorQuery(query),
     bestForgeIndex: 0,
@@ -51,6 +58,7 @@ function Harness({
     onActivateItem: onActivateItem ?? (() => undefined),
     onActivateForgeEntry: () => undefined,
     onActivateTodoTab: () => undefined,
+    onActivateCustomTodo,
     onWebSearch,
   });
   onRender(navigation);
@@ -58,7 +66,14 @@ function Harness({
 }
 
 function mount(
-  options: { onWebSearch?: () => void; onActivateItem?: () => void; list?: SearchItem[] } = {},
+  options: {
+    onWebSearch?: () => void;
+    onActivateItem?: () => void;
+    onActivateCustomTodo?: (todo: { id: string }) => void;
+    list?: SearchItem[];
+    listedTodos?: TabInfo[];
+    customTodos?: { id: string; title: string; createdAt: number }[];
+  } = {},
 ) {
   let latest: Navigation | undefined;
   const root = document.createElement("div");
@@ -149,6 +164,26 @@ describe("useSearchNavigation", () => {
 
     press(nav(), "ArrowUp", { ctrlKey: true });
     expect(nav().selectedIndex).toBe(0);
+    unmount();
+  });
+
+  it("walks onto custom todos and Enter starts them", () => {
+    const onActivateCustomTodo = vi.fn();
+    const { show, nav, unmount } = mount({
+      listedTodos: [tab(2)],
+      customTodos: [{ id: "c1", title: "Call Sam", createdAt: 1 }],
+      onActivateCustomTodo,
+    });
+    show("@");
+    expect(nav().activePane).toBe("todos");
+    expect(nav().selectedTodoIndex).toBe(0);
+
+    press(nav(), "ArrowDown");
+    expect(nav().selectedTodoIndex).toBe(1);
+    press(nav(), "Enter");
+    expect(onActivateCustomTodo).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "c1", title: "Call Sam" }),
+    );
     unmount();
   });
 });

@@ -101,4 +101,29 @@ describe("QuickActionsSettings", () => {
     });
     shown.unmount();
   });
+
+  it("moves a custom key up the list", async () => {
+    const first = {
+      id: "a",
+      title: "A",
+      tooltip: "",
+      iconId: "clock",
+      command: { type: "closeTab" as const },
+    };
+    const second = {
+      id: "b",
+      title: "B",
+      tooltip: "",
+      iconId: "clock",
+      command: { type: "closeTab" as const },
+    };
+    const { root, set, unmount } = await mount({
+      [QUICK_ACTIONS_STORAGE_KEY]: { ...DEFAULT_QUICK_ACTIONS, custom: [first, second] },
+    });
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-quick-action-up-b']")!.click();
+    const written = set.mock.calls.at(-1)?.[0]?.[QUICK_ACTIONS_STORAGE_KEY] as
+      QuickActionsConfig | undefined;
+    expect(written?.custom.map((action) => action.id)).toEqual(["b", "a"]);
+    unmount();
+  });
 });

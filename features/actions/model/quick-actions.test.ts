@@ -7,6 +7,7 @@ import {
   DEFAULT_QUICK_ACTIONS,
   parseQuickActions,
   removeCustomQuickAction,
+  reorderCustomQuickActions,
   resolveQuickAction,
   setBuiltinEnabled,
   updateCustomQuickAction,
@@ -205,5 +206,16 @@ describe("custom list edits", () => {
       title: "   ",
     });
     expect(next.custom[0]?.title).toBe(action.title);
+  });
+
+  it("moves a custom key in the list", () => {
+    const first = createCustomQuickAction(() => "a");
+    const second = createCustomQuickAction(() => "b");
+    const config = { ...DEFAULT_QUICK_ACTIONS, custom: [first, second] };
+    expect(reorderCustomQuickActions(config, 1, 0).custom.map((action) => action.id)).toEqual([
+      "b",
+      "a",
+    ]);
+    expect(reorderCustomQuickActions(config, 0, 3)).toBe(config);
   });
 });

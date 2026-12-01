@@ -5,6 +5,7 @@ import { useSound } from "@/shared/ui/sound/SoundContext";
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
+  disabled?: boolean;
 }
 
 export interface SelectProps<T extends string> {
@@ -58,6 +59,7 @@ export function Select<T extends string>({
           <option
             key={option.value}
             value={option.value}
+            disabled={option.disabled}
             class="bg-[var(--zs-card)] text-[var(--zs-ink-1)]"
           >
             {option.label}

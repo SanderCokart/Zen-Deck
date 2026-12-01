@@ -93,8 +93,8 @@ Every option in this guide lives in **Display options**. Open it by clicking Zen
 - **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project, with each request's target branch shown.
 - **Todos** sit in a third column as tinted blocks, each with a **Mark as done** button and a **Clear…** dropdown for the whole column.
 - **Keyboard:** `Up` and `Down` move one result, `Left` and `Right` jump several, `Enter` activates, `Escape` closes, and `Tab` moves between the tab list and the issue navigator.
-- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos.
-- **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it. See [Web search](#web-search).
+- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo.
+- **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@`. See [Web search](#web-search).
 
 > **Note:** the browser chrome is the browser's own interface around the page, such as the toolbars, sidebar and tab strip. It is not Google Chrome. Zen is built on Firefox, so this is the Firefox-style chrome you already know.
 
@@ -146,7 +146,7 @@ In a tab's context menu, **Move to folder** lists every folder as `Space · Pare
 
 The engine sits at the left end of the search field. Click it to pick Google, DuckDuckGo, Bing, Brave, Kagi, Startpage, or Ecosia; the choice is remembered.
 
-`Shift+Enter` takes whatever is in the field to the web, in a new tab:
+`Shift+Enter` takes whatever is in the field to the web, in a new tab, except when the query starts with `@` (that adds a todo):
 
 - **A site** opens directly: `github.com/zen-browser`, `localhost:3000`, or an IP address.
 - **Anything else** is searched with your engine. Start the query with `?` to search for something that looks like a site.

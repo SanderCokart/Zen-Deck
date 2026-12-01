@@ -166,7 +166,7 @@ export function SearchShell({
   if (layout === "popup") {
     return frame(
       <div
-        class="zs-chassis flex h-full min-h-0 flex-col p-[var(--zen-space-2)]"
+        class="zs-chassis flex h-full min-h-0 cursor-text flex-col p-[var(--zen-space-2)]"
         data-zen-ui="popup"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -209,7 +209,7 @@ export function SearchShell({
       />
       <div
         ref={setChassisEl}
-        class="zs-chassis relative z-10 flex min-h-0 shrink-0 flex-col overflow-hidden p-[var(--zen-space-6)] shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
+        class="zs-chassis relative z-10 flex min-h-0 shrink-0 cursor-text flex-col overflow-hidden p-[var(--zen-space-6)] shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
         onClick={(event) => event.stopPropagation()}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}

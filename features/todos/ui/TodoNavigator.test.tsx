@@ -315,6 +315,22 @@ describe("TodoNavigator custom todos", () => {
     expect(customRows(root)).toHaveLength(1);
     expect(root.querySelectorAll("[data-testid='zen-todo-row']")).toHaveLength(0);
   });
+
+  it("counts custom todos in the Clear menu", async () => {
+    const root = mount({
+      customTodos: [customTodo("a"), customTodo("b", { status: "red" })],
+    });
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-todo-clear']")!.click();
+    const all = await vi.waitFor(() => {
+      const button = root.querySelector("[data-testid='zen-todo-clear-done-all']");
+      expect(button?.textContent).toContain("2");
+      return button;
+    });
+    expect(all).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-todo-clear-done-red']")?.textContent).toContain(
+      "1",
+    );
+  });
 });
 
 describe("TodoNavigator tags", () => {

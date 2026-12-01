@@ -310,6 +310,28 @@ export function removeCustomQuickAction(
   return { ...config, custom: config.custom.filter((action) => action.id !== id) };
 }
 
+/** Moves the custom key at `from` to `to`. Out-of-range indexes leave the list as it is. */
+export function reorderCustomQuickActions(
+  config: QuickActionsConfig,
+  from: number,
+  to: number,
+): QuickActionsConfig {
+  if (
+    from === to ||
+    from < 0 ||
+    to < 0 ||
+    from >= config.custom.length ||
+    to >= config.custom.length
+  ) {
+    return config;
+  }
+  const custom = [...config.custom];
+  const [item] = custom.splice(from, 1);
+  if (item === undefined) return config;
+  custom.splice(to, 0, item);
+  return { ...config, custom };
+}
+
 export function defaultCommand(type: QuickActionCommandType, tagId?: string): QuickActionCommand {
   switch (type) {
     case "setTimer":

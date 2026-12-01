@@ -1,5 +1,6 @@
 import type { JSX, Ref } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { parseTodoNavigatorQuery } from "@/features/search/model/ranking";
 import type { SearchEngineId } from "@/features/search/model/web-search";
 import { SearchEnginePicker } from "@/features/search/ui/components/SearchEnginePicker";
 import { SearchQueryHelp } from "@/features/search/ui/components/SearchQueryHelp";
@@ -9,9 +10,19 @@ import {
   type TagQueryCompletion,
 } from "@/features/tags/model/tag-query";
 import { TAG_COLOR_SWATCH, type TagDefinition } from "@/features/tags/model/tags";
+import { formatHumanDuration, formatTimerEndShort } from "@/features/timers/model/timer";
+import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import { cn } from "@/shared/ui/cn";
 import { Lcd } from "@/shared/ui/primitives/Lcd";
 import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
+
+const MINUTE = 60_000;
+
+/** "10 minutes · Mon 10:10 AM", rounded to the minute so it does not tick while typing. */
+function timerHint(endAt: number): string {
+  const remaining = Math.max(MINUTE, Math.round((endAt - Date.now()) / MINUTE) * MINUTE);
+  return `${formatHumanDuration(remaining)} · ${formatTimerEndShort(endAt)}`;
+}
 
 export interface SearchInputProps {
   inputRef: Ref<HTMLInputElement>;
@@ -108,6 +119,15 @@ export function SearchInput({
   const suggestions = completion?.suggestions.slice(0, MAX_TAG_SUGGESTIONS) ?? [];
   const tagListOpen = completion !== null && suggestions.length > 0;
   const activeIndex = Math.min(activeTag, Math.max(0, suggestions.length - 1));
+  const todoQuery = todos ? parseTodoNavigatorQuery(value) : null;
+  const todoDraft = todoQuery?.active ? parseTodoPhrase(todoQuery.filterQuery) : null;
+  const placeholder = compact
+    ? todoQuery?.active
+      ? "Todos… Shift+Enter to add"
+      : "Search…"
+    : todoQuery?.active
+      ? "Filter todos, Shift+Enter to add"
+      : "Search tabs and spaces...";
 
   const pickTag = (tag: TagDefinition) => {
     if (completion === null) return;
@@ -143,7 +163,7 @@ export function SearchInput({
         ref={inputRef}
         data-testid="zen-search-input"
         type="text"
-        placeholder={compact ? "Search…" : "Search tabs and spaces..."}
+        placeholder={placeholder}
         inert={inert}
         class={cn(
           "zs-search-query min-w-0 flex-1 border-0 bg-transparent text-inherit caret-[var(--zs-red)] outline-none placeholder:text-[var(--zs-lcd-dim)]",
@@ -178,7 +198,7 @@ export function SearchInput({
               setActiveTag((activeIndex + step + suggestions.length) % suggestions.length);
               return;
             }
-            if (event.key === "Enter" || event.key === "Tab") {
+            if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
               const tag = suggestions[activeIndex];
               if (tag !== undefined) {
                 event.preventDefault();
@@ -199,6 +219,14 @@ export function SearchInput({
         }}
         onKeyUp={typing.onKeyUp}
       />
+      {todoDraft?.endAt !== undefined && (
+        <span
+          class="zs-label shrink-0 whitespace-nowrap text-[length:var(--zen-text-sm)] text-[var(--zs-lcd-dim)]"
+          data-testid="zen-search-todo-timer"
+        >
+          ⏱ {timerHint(todoDraft.endAt)}
+        </span>
+      )}
       <SearchQueryHelp todos={todos} forge={forge} tags={tags !== undefined} />
       {tagListOpen && (
         <ul

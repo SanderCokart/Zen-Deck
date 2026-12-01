@@ -10,7 +10,7 @@ function fire(
   let defaultPrevented = false;
   target.addEventListener(
     "mousedown",
-    (event) => {
+    (event: MouseEvent) => {
       handled = handleEmptySpaceMouseDown(event, input);
       defaultPrevented = event.defaultPrevented;
     },

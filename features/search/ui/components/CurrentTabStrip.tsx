@@ -69,8 +69,7 @@ export function CurrentTabStrip({
   return (
     <div
       class={cn(
-        // Sized to its content, never wider than the header row it shares with
-        // the todo field; it shrinks (truncating its title) before that field does.
+        // Sized to its content, never wider than the header row.
         "zs-card flex max-w-full min-w-0 items-center overflow-hidden",
         compact ? "w-full gap-[var(--zen-space-3)]" : "w-fit gap-[var(--zen-space-4)]",
         "min-h-[var(--zen-row-height)] cursor-pointer rounded-[var(--zen-radius-lg)]",

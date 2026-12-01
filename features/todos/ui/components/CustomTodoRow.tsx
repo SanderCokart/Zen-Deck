@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Reorder } from "motion/react";
 import { entryTextClass } from "@/features/search/ui/lib/styles";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
@@ -10,6 +10,7 @@ import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import { isTodoRowAction, useRowDrag } from "@/features/todos/ui/hooks/useRowDrag";
 import { cn } from "@/shared/ui/cn";
+import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
 
 /** The quiet icon keys the status button uses on a tab todo. */
 const ICON_BUTTON_CLASS =
@@ -26,21 +27,28 @@ const INLINE_INPUT_CLASS =
 export function CustomTodoRow({
   todo,
   truncate,
+  selected = false,
+  startRename = false,
   statusMenuOpen,
   onRename,
   onSetTimer,
   onDelete,
   onOpenStatusMenu,
+  onSelect,
   onDraggingChange,
 }: {
   todo: CustomTodo;
   truncate: boolean;
+  selected?: boolean;
+  /** Enter from the search field: open the title for renaming. */
+  startRename?: boolean;
   /** Whether this todo's status menu is the one open. */
   statusMenuOpen: boolean;
   onRename: (id: string, title: string) => void;
   onSetTimer: (id: string, endAt: number | undefined) => void;
   onDelete: (id: string) => void;
   onOpenStatusMenu: (id: string, anchor: DOMRect) => void;
+  onSelect?: () => void;
   onDraggingChange: (dragging: boolean) => void;
 }) {
   const [editingTitle, setEditingTitle] = useState(false);
@@ -48,6 +56,12 @@ export function CustomTodoRow({
   const [settingTimer, setSettingTimer] = useState(false);
   const [timerDraft, setTimerDraft] = useState("");
   const drag = useRowDrag(onDraggingChange);
+
+  useEffect(() => {
+    if (!startRename) return;
+    setTitleDraft(todo.title);
+    setEditingTitle(true);
+  }, [startRename, todo.title]);
 
   // The keys read the field's own value: a key pressed right after typing must
   // not see a draft that has not re-rendered yet.
@@ -77,13 +91,16 @@ export function CustomTodoRow({
       className={cn(
         "zs-row relative flex w-full max-w-full min-w-0 shrink-0 cursor-grab items-center gap-[var(--zen-space-2)] rounded-[var(--zen-radius-lg)]",
         "px-[var(--zen-space-3)] py-[calc(var(--zen-space-3)+var(--zen-todo-pad))]",
-        statusRowClass(todo.status, false),
+        statusRowClass(todo.status, selected),
       )}
       data-testid="zen-custom-todo-row"
+      data-todo-selected={selected ? "true" : undefined}
       data-status-light={todo.status}
+      ref={scrollIntoViewWhen(selected)}
       onClick={(event: MouseEvent) => {
         if (isTodoRowAction(event.target)) return;
-        drag.consumeClick();
+        onSelect?.();
+        if (drag.consumeClick()) return;
       }}
     >
       {editingTitle ? (
@@ -96,6 +113,7 @@ export function CustomTodoRow({
           onKeyDown={(event) => {
             if (event.key === "Enter") commitTitle(event.currentTarget.value);
             if (event.key === "Escape") {
+              event.preventDefault();
               setTitleDraft(todo.title);
               setEditingTitle(false);
             }

@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import { isUsableTabId, type TabInfo, type TabTodo, type TrafficLight } from "@/shared/types";
 
 /** Which todos the column's "Clear" menu removes: every one, or those with one status color. */
@@ -83,4 +84,12 @@ export function todoTabIdsToClear(
     }
     return filter === "all" || statuses.get(tabId) === filter ? [tabId] : [];
   });
+}
+
+/** The custom todo IDs `filter` picks. Custom todos have no tab to close. */
+export function customTodoIdsToClear(
+  todos: readonly CustomTodo[],
+  filter: TodoClearFilter,
+): string[] {
+  return todos.flatMap((todo) => (filter === "all" || todo.status === filter ? [todo.id] : []));
 }

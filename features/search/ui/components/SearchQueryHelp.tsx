@@ -16,7 +16,14 @@ export function SearchQueryHelp({
 }) {
   const hints = [
     ...(todos
-      ? [{ key: "@", meaning: "Todos", example: "@chores", result: 'Todos containing "chores"' }]
+      ? [
+          {
+            key: "@",
+            meaning: "Todos",
+            example: "@chores",
+            result: "Filter; Shift+Enter adds",
+          },
+        ]
       : []),
     ...(forge
       ? [

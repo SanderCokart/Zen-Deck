@@ -4,6 +4,7 @@ import {
   collectTodoTabs,
   moveListItem,
   parseTodoOrder,
+  customTodoIdsToClear,
   todoTabIdsToClear,
   todosByTabId,
 } from "@/features/todos/model/todo";
@@ -87,5 +88,16 @@ describe("todo model", () => {
     expect(todoTabIdsToClear(tabs, statuses, "all")).toEqual([1, 2, 3]);
     expect(todoTabIdsToClear(tabs, statuses, "red")).toEqual([1, 3]);
     expect(todoTabIdsToClear(tabs, statuses, "orange")).toEqual([]);
+  });
+
+  it("picks custom todos to clear by status the same way", () => {
+    const custom = [
+      { id: "a", title: "A", createdAt: 1, status: "red" as const },
+      { id: "b", title: "B", createdAt: 2 },
+      { id: "c", title: "C", createdAt: 3, status: "green" as const },
+    ];
+    expect(customTodoIdsToClear(custom, "all")).toEqual(["a", "b", "c"]);
+    expect(customTodoIdsToClear(custom, "red")).toEqual(["a"]);
+    expect(customTodoIdsToClear(custom, "orange")).toEqual([]);
   });
 });

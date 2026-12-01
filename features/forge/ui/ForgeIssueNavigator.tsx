@@ -309,7 +309,7 @@ export function ForgeIssueNavigator({
             />
           )}
         </div>
-        <div class="zen-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div class="zen-scroll min-h-0 min-w-0 flex-1 cursor-text overflow-x-hidden overflow-y-auto">
           {providers.length === 0 ? (
             <p class="text-zen-muted m-0 py-[var(--zen-space-3)] text-center text-[length:var(--zen-text-sm)]">
               No matching issues or requests.

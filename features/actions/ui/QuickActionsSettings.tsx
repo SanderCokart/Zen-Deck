@@ -1,6 +1,7 @@
 import "@/shared/ui/hardware/field.css";
 import {
   addCustomQuickAction,
+  reorderCustomQuickActions,
   BUILTIN_QUICK_ACTIONS,
   defaultCommand,
   QUICK_ACTION_COMMAND_LABEL,
@@ -78,11 +79,14 @@ export function QuickActionsSettings() {
         hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am". Tag presets only show on issue and request rows.'
       />
       <ul class="m-0 flex list-none flex-col gap-[var(--zen-space-4)] p-0">
-        {config.custom.map((action) => (
+        {config.custom.map((action, index) => (
           <li key={action.id}>
             <CustomActionFields
               action={action}
               tags={tags.value}
+              index={index}
+              count={config.custom.length}
+              onMove={(to) => write(reorderCustomQuickActions(config, index, to))}
               onChange={(patch) => write(updateCustomQuickAction(config, action.id, patch))}
               onRemove={() => write(removeCustomQuickAction(config, action.id))}
             />
@@ -104,11 +108,17 @@ export function QuickActionsSettings() {
 function CustomActionFields({
   action,
   tags,
+  index,
+  count,
+  onMove,
   onChange,
   onRemove,
 }: {
   action: CustomQuickAction;
   tags: readonly TagDefinition[];
+  index: number;
+  count: number;
+  onMove: (to: number) => void;
   onChange: (
     patch: Partial<Pick<CustomQuickAction, "title" | "tooltip" | "iconId">> & {
       command?: QuickActionCommand;
@@ -117,6 +127,9 @@ function CustomActionFields({
   onRemove: () => void;
 }) {
   const commandType = action.command.type;
+  const commandOptions = COMMAND_OPTIONS.map((option) =>
+    option.value === "toggleTag" && tags.length === 0 ? { ...option, disabled: true } : option,
+  );
   const tagOptions = tags.map((tag) => ({ value: tag.id, label: tag.name }));
   const firstTagId = tags[0]?.id;
   let selectedTagId = firstTagId ?? "";
@@ -147,7 +160,7 @@ function CustomActionFields({
       <div class="flex flex-wrap items-end gap-[var(--zen-space-3)]">
         <Select
           label="Command"
-          options={COMMAND_OPTIONS}
+          options={commandOptions}
           value={commandType}
           onChange={(next) => {
             if (next === "toggleTag" && firstTagId === undefined) return;
@@ -190,6 +203,26 @@ function CustomActionFields({
             Create a tag first, then pick it here.
           </p>
         )}
+        <button
+          type="button"
+          class={settingsKeyClass}
+          aria-label="Move up"
+          data-testid={`zen-quick-action-up-${action.id}`}
+          disabled={index === 0}
+          onClick={() => onMove(index - 1)}
+        >
+          Up
+        </button>
+        <button
+          type="button"
+          class={settingsKeyClass}
+          aria-label="Move down"
+          data-testid={`zen-quick-action-down-${action.id}`}
+          disabled={index === count - 1}
+          onClick={() => onMove(index + 1)}
+        >
+          Down
+        </button>
         <button type="button" class={settingsKeyClass} onClick={onRemove}>
           Remove
         </button>
