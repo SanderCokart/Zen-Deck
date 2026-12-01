@@ -432,19 +432,9 @@ export function SearchApp({
         case "invalidTimer":
           sound.play("error");
           return;
-        case "clearTimer":
-          sound.play("success");
-          timerActions.clearTimer(tabId);
-          return;
         case "openTimer":
           if (isEssentialTab(tab)) openTimer(tabId);
           else onToggleTimerForm(tabId);
-          return;
-        case "toggleTodo":
-          onToggleTodo(tabId);
-          return;
-        case "copyLink":
-          if (tab.url !== "") void copyText(tab.url);
           return;
         case "closeTab":
           void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
@@ -454,9 +444,15 @@ export function SearchApp({
         case "setStatus":
           sound.play("tick");
           statusActions.setStatus(tabId, effect.light);
+          return;
+        case "toggleTag": {
+          const assigned = tabTags.get(tabId)?.includes(effect.tagId) === true;
+          sound.play(assigned ? "latch-up" : "latch-down");
+          tagState.toggleTag(tabId, effect.tagId);
+        }
       }
     },
-    [onToggleTimerForm, onToggleTodo, openTimer, sound, statusActions, timerActions],
+    [onToggleTimerForm, openTimer, sound, statusActions, tabTags, tagState, timerActions],
   );
 
   const quickActionContext = useMemo(

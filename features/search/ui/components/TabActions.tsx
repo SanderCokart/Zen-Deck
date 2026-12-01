@@ -62,6 +62,7 @@ export function TabActions({
     copyLink?: boolean;
     timers?: boolean;
     statusColors?: boolean;
+    tags?: boolean;
   };
   /**
    * Adds the tag key after the status key. Only issue and request rows ask for
@@ -69,13 +70,17 @@ export function TabActions({
    */
   tags?: boolean;
 }) {
-  const showTagsFeature = useTagContext() !== null && tags;
+  const tagContext = useTagContext();
+  const showTagsFeature = tagContext !== null && tags;
   const quick = useQuickActionContext();
   const tabId = tabBrowserId(tab);
   if (tabId === undefined) {
     return null;
   }
-  const flags = actions;
+  const flags = {
+    ...actions,
+    tags: tagContext !== null,
+  };
   const showTodos = quick
     ? builtinActionVisible(quick.config, "todo", flags)
     : flags.todos !== false;
@@ -89,7 +94,13 @@ export function TabActions({
     ? builtinActionVisible(quick.config, "status", flags)
     : flags.statusColors !== false;
   const showTags = showTagsFeature && (!quick || builtinActionVisible(quick.config, "tags", flags));
-  const customActions = quick ? visibleCustomActions(quick.config, flags) : [];
+  const customActions = quick
+    ? visibleCustomActions(
+        quick.config,
+        flags,
+        tagContext ? new Set(tagContext.tags.map((tag) => tag.id)) : new Set(),
+      )
+    : [];
 
   const essential = isEssentialTab(tab);
   const todoLabel = isTodo ? "Mark as done" : "Mark as todo";
@@ -192,21 +203,28 @@ export function TabActions({
         <TagButton tab={tab} class={miniKeyClass} iconClass="size-[var(--zen-icon-sm)]" />
       )}
       {quick &&
-        customActions.map((action) => (
-          <TooltipButton
-            key={action.id}
-            label={action.title}
-            tooltip={action.tooltip || action.title}
-            data-testid={`zen-custom-action-${action.id}`}
-            class={miniKeyClass}
-            onClick={(event) => {
-              event.stopPropagation();
-              quick.run(tab, action);
-            }}
-          >
-            <QuickActionIcon id={action.iconId} class="size-[var(--zen-icon-sm)]" />
-          </TooltipButton>
-        ))}
+        customActions.map((action) => {
+          const tagOn =
+            action.command.type === "toggleTag" &&
+            (tagContext?.tabTags.get(tabId)?.includes(action.command.tagId) ?? false);
+          return (
+            <TooltipButton
+              key={action.id}
+              label={action.title}
+              tooltip={action.tooltip || action.title}
+              data-testid={`zen-custom-action-${action.id}`}
+              class={miniKeyClass}
+              aria-pressed={action.command.type === "toggleTag" ? tagOn : undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                quick.run(tab, action);
+              }}
+            >
+              <QuickActionIcon id={action.iconId} class="size-[var(--zen-icon-sm)]" />
+              {action.command.type === "toggleTag" && <Led on={tagOn} />}
+            </TooltipButton>
+          );
+        })}
     </span>
   );
 }

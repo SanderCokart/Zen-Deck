@@ -15,11 +15,18 @@ import {
 } from "@/features/actions/model/quick-actions";
 import { IconPicker } from "@/features/actions/ui/IconPicker";
 import { useQuickActions } from "@/features/actions/ui/useQuickActions";
+import {
+  parseTagDefinitions,
+  sameTagDefinitions,
+  TAG_DEFINITIONS_STORAGE_KEY,
+  type TagDefinition,
+} from "@/features/tags/model/tags";
 import { settingsKeyClass } from "@/shared/ui/button-styles";
 import { FieldText, Module } from "@/shared/ui/primitives/Module";
 import { Select } from "@/shared/ui/primitives/Select";
 import { Switch } from "@/shared/ui/primitives/Switch";
 import { TextField } from "@/shared/ui/primitives/TextField";
+import { useStoredValue } from "@/shared/ui/hooks/useStoredValue";
 import { TRAFFIC_LIGHTS } from "@/shared/messaging/protocol";
 
 const COMMAND_OPTIONS = QUICK_ACTION_COMMAND_TYPES.map((value) => ({
@@ -37,6 +44,10 @@ const STATUS_OPTIONS = [
 
 export function QuickActionsSettings() {
   const stored = useQuickActions();
+  const tags = useStoredValue(TAG_DEFINITIONS_STORAGE_KEY, parseTagDefinitions, undefined, {
+    label: "tags",
+    isEqual: sameTagDefinitions,
+  });
   const config = stored.value;
 
   const write = (next: QuickActionsConfig) => stored.set(next);
@@ -64,13 +75,14 @@ export function QuickActionsSettings() {
       </div>
       <FieldText
         label="Custom"
-        hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am".'
+        hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am". Tag presets toggle one of your tags.'
       />
       <ul class="m-0 flex list-none flex-col gap-[var(--zen-space-4)] p-0">
         {config.custom.map((action) => (
           <li key={action.id}>
             <CustomActionFields
               action={action}
+              tags={tags.value}
               onChange={(patch) => write(updateCustomQuickAction(config, action.id, patch))}
               onRemove={() => write(removeCustomQuickAction(config, action.id))}
             />
@@ -91,10 +103,12 @@ export function QuickActionsSettings() {
 
 function CustomActionFields({
   action,
+  tags,
   onChange,
   onRemove,
 }: {
   action: CustomQuickAction;
+  tags: readonly TagDefinition[];
   onChange: (
     patch: Partial<Pick<CustomQuickAction, "title" | "tooltip" | "iconId">> & {
       command?: QuickActionCommand;
@@ -103,6 +117,13 @@ function CustomActionFields({
   onRemove: () => void;
 }) {
   const commandType = action.command.type;
+  const tagOptions = tags.map((tag) => ({ value: tag.id, label: tag.name }));
+  const firstTagId = tags[0]?.id;
+  let selectedTagId = firstTagId ?? "";
+  if (action.command.type === "toggleTag") {
+    const tagId = action.command.tagId;
+    if (tagOptions.some((option) => option.value === tagId)) selectedTagId = tagId;
+  }
   return (
     <div
       class="zs-tray flex flex-col gap-[var(--zen-space-3)] p-[var(--zen-space-3)]"
@@ -128,11 +149,12 @@ function CustomActionFields({
           label="Command"
           options={COMMAND_OPTIONS}
           value={commandType}
-          onChange={(next) =>
+          onChange={(next) => {
+            if (next === "toggleTag" && firstTagId === undefined) return;
             onChange({
-              command: retargetCommand(action.command, next),
-            })
-          }
+              command: retargetCommand(action.command, next, firstTagId),
+            });
+          }}
         />
         {action.command.type === "setTimer" && (
           <TextField
@@ -155,6 +177,19 @@ function CustomActionFields({
             onChange={(light) => onChange({ command: { type: "setStatus", light } })}
           />
         )}
+        {action.command.type === "toggleTag" && tagOptions.length > 0 && (
+          <Select
+            label="Tag"
+            options={tagOptions}
+            value={selectedTagId}
+            onChange={(tagId) => onChange({ command: { type: "toggleTag", tagId } })}
+          />
+        )}
+        {action.command.type === "toggleTag" && tagOptions.length === 0 && (
+          <p class="m-0 text-[length:var(--zen-text-sm)] leading-snug text-[var(--zs-ink-3)]">
+            Create a tag first, then pick it here.
+          </p>
+        )}
         <button type="button" class={settingsKeyClass} onClick={onRemove}>
           Remove
         </button>
@@ -166,8 +201,8 @@ function CustomActionFields({
 function retargetCommand(
   current: QuickActionCommand,
   next: QuickActionCommandType,
+  tagId?: string,
 ): QuickActionCommand {
   if (current.type === next) return current;
-  if (next === "setTimer" && current.type === "setTimer") return current;
-  return defaultCommand(next);
+  return defaultCommand(next, tagId);
 }

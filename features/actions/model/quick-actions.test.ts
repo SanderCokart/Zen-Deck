@@ -23,6 +23,42 @@ describe("parseQuickActions", () => {
     });
   });
 
+  it("drops leftover commands that now have a built-in key", () => {
+    const parsed = parseQuickActions({
+      custom: [
+        {
+          id: "keep",
+          title: "Soon",
+          tooltip: "",
+          iconId: "clock",
+          command: { type: "setTimer", when: "30 minutes" },
+        },
+        {
+          id: "todo",
+          title: "Todo",
+          tooltip: "",
+          iconId: "check",
+          command: { type: "toggleTodo" },
+        },
+        {
+          id: "copy",
+          title: "Copy",
+          tooltip: "",
+          iconId: "copy",
+          command: { type: "copyLink" },
+        },
+        {
+          id: "clear",
+          title: "Clear",
+          tooltip: "",
+          iconId: "timer",
+          command: { type: "clearTimer" },
+        },
+      ],
+    });
+    expect(parsed.custom.map((action) => action.id)).toEqual(["keep"]);
+  });
+
   it("drops duplicate ids and unknown icons", () => {
     const parsed = parseQuickActions({
       custom: [
@@ -91,6 +127,26 @@ describe("builtin and custom visibility", () => {
     ]);
     expect(commandAvailable({ type: "closeTab" }, { timers: false })).toBe(true);
   });
+
+  it("hides a tag preset whose tag is gone, or when tags are off", () => {
+    const config = {
+      ...DEFAULT_QUICK_ACTIONS,
+      custom: [
+        {
+          id: "bug",
+          title: "Bug",
+          tooltip: "",
+          iconId: "tag",
+          command: { type: "toggleTag" as const, tagId: "bug" },
+        },
+      ],
+    };
+    expect(visibleCustomActions(config, { tags: true }, new Set(["bug"])).map((a) => a.id)).toEqual(
+      ["bug"],
+    );
+    expect(visibleCustomActions(config, { tags: true }, new Set(["other"]))).toEqual([]);
+    expect(visibleCustomActions(config, { tags: false }, new Set(["bug"]))).toEqual([]);
+  });
 });
 
 describe("resolveQuickAction", () => {
@@ -114,7 +170,10 @@ describe("resolveQuickAction", () => {
   });
 
   it("passes through the other commands", () => {
-    expect(resolveQuickAction({ type: "toggleTodo" })).toEqual({ type: "toggleTodo" });
+    expect(resolveQuickAction({ type: "toggleTag", tagId: "bug" })).toEqual({
+      type: "toggleTag",
+      tagId: "bug",
+    });
     expect(resolveQuickAction({ type: "setStatus", light: "red" })).toEqual({
       type: "setStatus",
       light: "red",

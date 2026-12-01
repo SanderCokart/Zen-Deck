@@ -28,24 +28,20 @@ export const BUILTIN_QUICK_ACTIONS: readonly {
 
 export const QUICK_ACTION_COMMAND_TYPES = [
   "setTimer",
-  "clearTimer",
   "openTimer",
-  "toggleTodo",
-  "copyLink",
   "closeTab",
   "setStatus",
+  "toggleTag",
 ] as const;
 
 export type QuickActionCommandType = (typeof QUICK_ACTION_COMMAND_TYPES)[number];
 
 export const QUICK_ACTION_COMMAND_LABEL: Record<QuickActionCommandType, string> = {
   setTimer: "Set timer",
-  clearTimer: "Clear timer",
   openTimer: "Open timer",
-  toggleTodo: "Toggle to-do",
-  copyLink: "Copy link",
   closeTab: "Close tab",
   setStatus: "Set status",
+  toggleTag: "Toggle tag",
 };
 
 const setTimerCommandSchema = v.object({
@@ -58,14 +54,17 @@ const setStatusCommandSchema = v.object({
   light: v.picklist([...TRAFFIC_LIGHTS, "none"]),
 });
 
+const toggleTagCommandSchema = v.object({
+  type: v.literal("toggleTag"),
+  tagId: v.pipe(v.string(), v.minLength(1)),
+});
+
 const quickActionCommandSchema = v.variant("type", [
   setTimerCommandSchema,
-  v.object({ type: v.literal("clearTimer") }),
   v.object({ type: v.literal("openTimer") }),
-  v.object({ type: v.literal("toggleTodo") }),
-  v.object({ type: v.literal("copyLink") }),
   v.object({ type: v.literal("closeTab") }),
   setStatusCommandSchema,
+  toggleTagCommandSchema,
 ]);
 
 export type QuickActionCommand = v.InferOutput<typeof quickActionCommandSchema>;
@@ -101,10 +100,13 @@ const quickActionsConfigSchema = v.object({
     status: true,
     tags: true,
   }),
-  custom: v.fallback(v.array(customQuickActionSchema), []),
+  custom: v.fallback(v.array(v.unknown()), []),
 });
 
-export type QuickActionsConfig = v.InferOutput<typeof quickActionsConfigSchema>;
+export type QuickActionsConfig = {
+  builtins: BuiltinQuickActionToggles;
+  custom: CustomQuickAction[];
+};
 
 export const DEFAULT_QUICK_ACTIONS: QuickActionsConfig = {
   builtins: { todo: true, copyLink: true, timer: true, status: true, tags: true },
@@ -125,12 +127,14 @@ export function parseQuickActions(value: unknown): QuickActionsConfig {
   if (!parsed.success) return { ...DEFAULT_QUICK_ACTIONS, custom: [] };
   const ids = new Set<string>();
   const custom: CustomQuickAction[] = [];
-  for (const action of parsed.output.custom) {
-    if (ids.has(action.id)) continue;
-    ids.add(action.id);
+  for (const entry of parsed.output.custom) {
+    const action = v.safeParse(customQuickActionSchema, entry);
+    if (!action.success) continue;
+    if (ids.has(action.output.id)) continue;
+    ids.add(action.output.id);
     custom.push({
-      ...action,
-      iconId: isActionIconId(action.iconId) ? action.iconId : DEFAULT_ACTION_ICON_ID,
+      ...action.output,
+      iconId: isActionIconId(action.output.iconId) ? action.output.iconId : DEFAULT_ACTION_ICON_ID,
     });
   }
   return { builtins: parsed.output.builtins, custom };
@@ -173,15 +177,12 @@ export function commandCapability(
 ): keyof TabActionCapabilityFlags | undefined {
   switch (command.type) {
     case "setTimer":
-    case "clearTimer":
     case "openTimer":
       return "timers";
-    case "toggleTodo":
-      return "todos";
-    case "copyLink":
-      return "copyLink";
     case "setStatus":
       return "statusColors";
+    case "toggleTag":
+      return "tags";
     case "closeTab":
       return undefined;
   }
@@ -198,19 +199,24 @@ export function commandAvailable(
 export function visibleCustomActions(
   config: QuickActionsConfig,
   flags: TabActionCapabilityFlags,
+  tagIds?: ReadonlySet<string>,
 ): CustomQuickAction[] {
-  return config.custom.filter((action) => commandAvailable(action.command, flags));
+  return config.custom.filter((action) => {
+    if (!commandAvailable(action.command, flags)) return false;
+    if (action.command.type === "toggleTag") {
+      return tagIds === undefined || tagIds.has(action.command.tagId);
+    }
+    return true;
+  });
 }
 
 export type QuickActionEffect =
   | { type: "setTimer"; endAt: number }
   | { type: "invalidTimer" }
-  | { type: "clearTimer" }
   | { type: "openTimer" }
-  | { type: "toggleTodo" }
-  | { type: "copyLink" }
   | { type: "closeTab" }
-  | { type: "setStatus"; light: TrafficLight | "none" };
+  | { type: "setStatus"; light: TrafficLight | "none" }
+  | { type: "toggleTag"; tagId: string };
 
 /** Turns a stored command into the effect the tab row should run. */
 export function resolveQuickAction(
@@ -227,10 +233,9 @@ export function resolveQuickAction(
     }
     case "setStatus":
       return { type: "setStatus", light: command.light };
-    case "clearTimer":
+    case "toggleTag":
+      return { type: "toggleTag", tagId: command.tagId };
     case "openTimer":
-    case "toggleTodo":
-    case "copyLink":
     case "closeTab":
       return { type: command.type };
   }
@@ -305,12 +310,14 @@ export function removeCustomQuickAction(
   return { ...config, custom: config.custom.filter((action) => action.id !== id) };
 }
 
-export function defaultCommand(type: QuickActionCommandType): QuickActionCommand {
+export function defaultCommand(type: QuickActionCommandType, tagId?: string): QuickActionCommand {
   switch (type) {
     case "setTimer":
       return { type: "setTimer", when: "30 minutes" };
     case "setStatus":
       return { type: "setStatus", light: "green" };
+    case "toggleTag":
+      return { type: "toggleTag", tagId: tagId ?? "" };
     default:
       return { type };
   }
