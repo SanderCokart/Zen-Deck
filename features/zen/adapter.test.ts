@@ -489,6 +489,30 @@ describe("reload, sleep, group and named space", () => {
     expect(selectEmptyPastEssential).toHaveBeenCalledWith(1);
     expect(discardPastEssential).toHaveBeenCalledWith([1]);
 
+    // A leftover tab in another folder or space must not be woken when Zen's
+    // empty tab can take the selection.
+    const activateLeftover = vi.fn(async () => undefined);
+    const selectEmptyFirst = vi.fn(async () => true);
+    const preferEmpty = createZenWorkspaceAdapter({
+      getZenTabsApi: () => ({ selectEmptyTab: selectEmptyFirst }),
+      browser: {
+        queryTabs: async () => [
+          { id: 1, windowId: 1, active: true },
+          { id: 5, windowId: 1 },
+        ],
+        getTab: async (tabId) => ({ id: tabId, windowId: 1 }),
+        focusWindow: async () => undefined,
+        activateTab: activateLeftover,
+        createTab: async () => ({ id: 9, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab: async () => undefined,
+        discardTabs: async () => undefined,
+      },
+    });
+    await preferEmpty.sleepTabs([1]);
+    expect(selectEmptyFirst).toHaveBeenCalledWith(1);
+    expect(activateLeftover).not.toHaveBeenCalled();
+
     const createTab = vi.fn(async () => ({ id: 9, windowId: 1 }));
     const selectEmpty = vi.fn(async () => true);
     const discardAll = vi.fn(async () => undefined);

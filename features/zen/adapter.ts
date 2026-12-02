@@ -639,8 +639,8 @@ export function createZenWorkspaceAdapter(
     async sleepTabs(tabIds) {
       // Firefox will not discard a window's selected tab. Our snapshot `active`
       // flag can lag (the omnibar is open), so ask the browser which tab is
-      // selected and switch away before discard — to a leftover non-essential,
-      // else Zen's hidden empty tab. Never create a parking tab.
+      // selected and switch away before discard — to Zen's hidden empty tab,
+      // else a leftover non-essential. Never create a parking tab.
       const sleeping = new Set(tabIds);
       let selected: BrowserTabSnapshot[] = [];
       try {
@@ -670,6 +670,15 @@ export function createZenWorkspaceAdapter(
             }),
           );
           for (const active of selected) {
+            // Zen's empty tab first: it stays in this space and loads nothing.
+            // A leftover tab can sit in any space or folder and would be woken.
+            const zenTabs = getApi();
+            if (
+              typeof zenTabs?.selectEmptyTab === "function" &&
+              (await zenTabs.selectEmptyTab(active.id))
+            ) {
+              continue;
+            }
             const leftover = browserTabs.find(
               (tab) =>
                 tab.windowId === active.windowId &&
@@ -679,14 +688,6 @@ export function createZenWorkspaceAdapter(
             );
             if (leftover?.id !== undefined) {
               await host.activateTab(leftover.id);
-              continue;
-            }
-            const zenTabs = getApi();
-            if (typeof zenTabs?.selectEmptyTab === "function") {
-              const parked = await zenTabs.selectEmptyTab(active.id);
-              if (parked) {
-                continue;
-              }
             }
           }
         } catch (error) {
@@ -723,7 +724,6 @@ export function createZenWorkspaceAdapter(
         else bySpace.set(spaceId, [id]);
       }
       for (const [spaceId, ids] of bySpace) {
-        if (ids.length === 0) continue;
         const existing = folders.find(
           (folder) => folder.name === cleaned && (spaceId === "" || folder.spaceId === spaceId),
         );
