@@ -12,6 +12,11 @@ Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): searc
 - [Features](#features)
   - [Settings](#settings)
   - [Omnibar](#omnibar)
+  - [Commands](#commands)
+  - [Filters](#filters)
+  - [Tags](#tags)
+  - [Quick actions](#quick-actions)
+  - [Todos without a tab](#todos-without-a-tab)
   - [Folders](#folders)
   - [Web search](#web-search)
   - [Toolbar button](#toolbar-button)
@@ -88,12 +93,12 @@ Every option in this guide lives in **Display options**. Open it by clicking Zen
 - **Spaces and essential tabs** sit in grids above the list. Zen folders become their own sections.
 - **NOW strip** under the search field shows the tab you are on, with its status, timer, and todo controls. Click the strip to close the search: that tab is already on screen. The keys on the strip keep the search open.
 - **The current tab** is ringed and tagged **NOW** wherever it appears, in the tab list and in the issue navigator. When its folder or project is folded, it still peeks out.
-- **Tab keys** for close, rename, todo, copy link, timer, and host sit on the right of each row. They appear when you point at the row, and the timer and host readout steps aside for them.
+- **Tab keys** for close, rename, todo, copy link, timer, and host sit on the right of each row; you choose which ones, and add your own (see [Quick actions](#quick-actions)). They appear when you point at the row, and the timer and host readout steps aside for them.
 - **Tooltips** print each key's legend on a small LCD when the pointer rests on it. A cut-off title shows in full the same way.
 - **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project, with each request's target branch shown.
 - **Todos** sit in a third column as tinted blocks, each with a **Mark as done** button and a **Clear…** dropdown for the whole column.
 - **Keyboard:** `Up` and `Down` move one result, `Left` and `Right` jump several, `Enter` activates, `Escape` closes, and `Tab` moves between the tab list and the issue navigator.
-- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo. `status:red`, `is:todo`, `space:`, `in:` and `timer:` narrow the tab list. `>` at the start of the query is a command (`>delete status:green`, `>close`, `>dedupe`, `>timer 20m`, `>fold`); `Shift+Enter` runs it. `>delete` removes tabs; `>close` unloads them. Open, close and delete skip essentials.
+- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo (see [Todos without a tab](#todos-without-a-tab)). `status:`, `is:`, `space:`, `in:`, `timer:` and `tag:` narrow the list (see [Filters](#filters)). `>` starts a command (see [Commands](#commands)).
 - **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@` or `>`. See [Web search](#web-search).
 
 > **Note:** the browser chrome is the browser's own interface around the page, such as the toolbars, sidebar and tab strip. It is not Google Chrome. Zen is built on Firefox, so this is the Firefox-style chrome you already know.
@@ -110,6 +115,59 @@ The omnibar is hosted by the browser window rather than drawn on top of the page
 Type to filter. **Show issues only in the Issue Navigator** and **Show merge requests or pull requests only in the Issue Navigator** keep those tabs in the middle column and drop them out of the tab list, independently.
 
 ![Filtering the omnibar to GitLab issues and merge requests](docs/screenshots/search-query.png)
+
+### Commands
+
+Type `>` at the start of the query, or after a filter. The names appear under Search, each with a line saying what it does. `Shift+Enter` runs the command; `Enter` still opens the highlighted tab.
+
+What you typed is the filter, and the highlighted row is the target. `>close` unloads the selected tab. Add `*` for every tab still in the list: `>close * search`. A comma adds another word to match: `>close * gitlab, docs`. Once the command has a name, the line under Search says what will happen, such as *This will close every tab that contains search.*
+
+| Command | What it does |
+| :--- | :--- |
+| `>close` | Unload the tab. It stays in the list, parked. Zen's hidden empty tab takes the selection. |
+| `>delete` | Remove the tab. |
+| `>todo` / `>done` | Mark the tab as a todo, or clear that todo. |
+| `>timer` | Set a timer on the tab: `>timer 20m`, `>timer every 25 minutes`. |
+| `>alarm` | A timer with no tab: `>alarm stretch in 20m`. It sits in the timers dock. |
+| `>open` | Switch to the tab. |
+| `>group` | Put the tabs in a folder. `>group Google -- Work` keeps Google and names the folder Work. Without `--`, the name is also the filter. |
+| `>space` | Move the tabs to a space, with the same `--` destination as group. |
+| `>reload` | Reload the tab. |
+| `>fold` / `>unfold` | Collapse or expand folders in the list. |
+| `>clear-todos` | Clear every todo, including ones with no tab. |
+| `>dedupe` | Delete extra copies of the same page, keeping one. |
+
+Open, close, delete, group and space leave essential tabs alone. While you type close, delete, group, space or dedupe, the Tabs pane becomes **To close**, **To delete**, **To group · dest** or **To move · dest**, a flat list of what the command will touch. Issue and request tabs show there too, so `>close * 346323` reaches a merge request.
+
+![Closing every tab that contains search](docs/screenshots/dark/command-close-all.png)
+
+### Filters
+
+These terms narrow tabs, and issues when the navigator is on. They complete from a dropdown, stack with ordinary search words, and a comma adds another word to match.
+
+| Term | Example | Keeps |
+| :--- | :--- | :--- |
+| `status:` | `status:red` | Red, orange, green, or `none` for no light |
+| `is:` | `is:todo` | `essential`, `pinned`, `todo` or `timer`; repeat `is:` to require more than one |
+| `space:` | `space:Work` | Tabs in that space |
+| `in:` | `in:Search` | Tabs in that folder |
+| `timer:` | `timer:on` | `on` has a timer, `off` does not |
+| `tag:` | `tag:Bug,"my tag"` | Issues that have every named tag |
+| `-` | `-beta` | Hides titles that contain that word |
+
+### Tags
+
+Name tags and pick their colours in Settings (they are backed up with your settings). Issue and request rows show their tags as chips under the title. The tag key, the fifth key on those rows, adds or removes one. Right-click an issue for quick tags: your starred tags, or every tag when none are starred, plus a field that finds a tag or creates it. Right-click a chip to add its name to the query. Tags are on in the **Pro** and **Dev** presets.
+
+![An issue row with tag chips](docs/screenshots/dark/issue-tags.png)
+
+### Quick actions
+
+Settings → **Quick actions** decides which keys sit on a tab row. Turn off the built-in keys you do not use (To-do, Copy link, Timer, Status, Tags; Reload starts off). Add your own keys: a timer of a set length, such as 25 minutes, or a tag toggle, each with an icon, a name and a tooltip you choose.
+
+### Todos without a tab
+
+Besides marking a tab as todo, type `@` then a sentence and press `Shift+Enter`: `@call Sam in 20m`. The time in the sentence becomes a timer, which can repeat (`@stretch every 30m`). These todos sit under the tab todos in the todo column. Drag to reorder, `Enter` to rename. They survive restarts, are backed up with your settings, and their timers fire even when the omnibar is closed.
 
 ### Folders
 
@@ -203,7 +261,7 @@ A pinned tab and an essential tab each keep a stored address in Zen. Their conte
 
 ### Timers
 
-`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. The timers dock sits at the bottom of the omnibar. It shows the soonest running timer as a large LCD readout, with quiet **Edit** and **Clear** on that readout, and up to two upcoming timers listed beneath it, each with **Edit** and **Clear** buttons. Countdowns that run longer than an hour read as days, hours and minutes. The to-dos column above it takes the remaining height and scrolls when it runs long.
+`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. The timers dock sits at the bottom of the omnibar. It shows the soonest running timer as a large LCD readout, with quiet **Edit** and **Clear** on that readout, and up to two upcoming timers listed beneath it, each with **Edit** and **Clear** buttons. Countdowns that run longer than an hour read as days, hours and minutes. The to-dos column above it takes the remaining height and scrolls when it runs long.
 
 The ⏱ button beside the search field, with a badge counting the running timers, opens the **Active timers** list with all of them. From there you can jump to a tab, edit a timer, or clear them all. While the list is open the button becomes ✕.
 
@@ -327,7 +385,7 @@ When another app opens a link in Zen (a mail client, Slack, a terminal), or you 
 
 ### AI agents (MCP)
 
-Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs, close and delete, reorder tabs, set colors, timers and todos (including tabless custom todos), edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
+Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs (and set a tab's host overrides), close and delete, reorder tabs, set colors, timers and todos (including tabless custom todos), edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
 
 ![AI agents (MCP) setting](docs/screenshots/mcp-settings.png)
 
@@ -421,7 +479,7 @@ Pre-commit hooks run through Husky and lint-staged. They format staged JSON, Mar
 ```
 entrypoints/          WXT entry points (background, content script, options)
 app/                  Background wiring that spans features
-features/             search, timers, todos, status, forge, settings, zen, bridge, hosts, intercept, updates
+features/             search, timers, todos, status, tags, actions, forge, settings, zen, bridge, hosts, intercept, updates
 shared/               Wire protocol, types, logging, styles
 mcp/                  MCP server that lets AI agents drive Zen through the extension
 public/experiment/    Privileged Experiment API (zenTabs) — required for cross-space Zen support
