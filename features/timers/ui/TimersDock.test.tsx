@@ -8,6 +8,40 @@ function timer(partial: Pick<TabTimer, "tabId" | "title" | "endAt">): TabTimer {
 }
 
 describe("TimersDock", () => {
+  it("marks a recurring timer with the repeat icon, and only that one", () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TimersDock
+        timers={
+          new Map([
+            [1, timer({ tabId: 1, title: "Once", endAt: Date.now() + 60_000 })],
+            [
+              2,
+              {
+                ...timer({ tabId: 2, title: "Stretch", endAt: Date.now() + 120_000 }),
+                repeat: { kind: "interval", ms: 30 * 60_000 },
+              },
+            ],
+          ])
+        }
+        onClearAll={() => undefined}
+        onClearTimer={() => undefined}
+        onActivateTimer={() => undefined}
+      />,
+      root,
+    );
+
+    const icons = [...root.querySelectorAll("[data-testid='zen-repeat-timer-icon']")];
+    expect(icons.map((icon) => icon.getAttribute("aria-label"))).toEqual([
+      "Repeats every 30 minutes",
+    ]);
+    expect(icons[0]!.closest("li")?.textContent).toContain("Stretch");
+
+    render(null, root);
+    root.remove();
+  });
+
   it("puts quiet edit and clear on the soonest readout", () => {
     const onEdit = vi.fn();
     const onClear = vi.fn();

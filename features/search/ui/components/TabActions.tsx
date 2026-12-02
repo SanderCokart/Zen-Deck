@@ -2,6 +2,7 @@ import { builtinActionVisible, visibleCustomActions } from "@/features/actions/m
 import { QuickActionIcon } from "@/features/actions/ui/QuickActionIcon";
 import { useQuickActionContext } from "@/features/actions/ui/QuickActionContext";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
+import { ReloadPaths } from "@/features/search/ui/components/ReloadPaths";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { StatusButton } from "@/features/status/ui/StatusButton";
@@ -84,22 +85,15 @@ export function TabActions({
     ...actions,
     tags: showTagsFeature,
   };
-  const showTodos = quick
-    ? builtinActionVisible(quick.config, "todo", flags)
-    : flags.todos !== false;
-  const showCopy = quick
-    ? builtinActionVisible(quick.config, "copyLink", flags)
-    : flags.copyLink !== false;
-  const showTimers = quick
-    ? builtinActionVisible(quick.config, "timer", flags)
-    : flags.timers !== false;
-  const showStatus = quick
-    ? builtinActionVisible(quick.config, "status", flags)
-    : flags.statusColors !== false;
-  const showTags = showTagsFeature && (!quick || builtinActionVisible(quick.config, "tags", flags));
-  const showReload = quick
-    ? builtinActionVisible(quick.config, "reload", flags)
-    : flags.reload === true;
+  // With the quick-action config the user's choices decide; without it, the row's flags do.
+  const builtin = (id: Parameters<typeof builtinActionVisible>[1], fallback: boolean) =>
+    quick ? builtinActionVisible(quick.config, id, flags) : fallback;
+  const showTodos = builtin("todo", flags.todos !== false);
+  const showCopy = builtin("copyLink", flags.copyLink !== false);
+  const showTimers = builtin("timer", flags.timers !== false);
+  const showStatus = builtin("status", flags.statusColors !== false);
+  const showTags = showTagsFeature && builtin("tags", true);
+  const showReload = builtin("reload", flags.reload === true);
   const customActions = quick
     ? visibleCustomActions(
         quick.config,
@@ -222,10 +216,7 @@ export function TabActions({
           }}
         >
           <svg class="zen-icon size-[var(--zen-icon-sm)]" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-            <path d="M16 16h5v5" />
+            <ReloadPaths />
           </svg>
         </TooltipButton>
       )}

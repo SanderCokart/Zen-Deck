@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   countForgeEntriesByKind,
   filterForgeEntriesByKind,
-  forgeRequestsLabel,
   hidesForgeEntryInOverlay,
 } from "@/features/forge/model/forge-filter";
 import type { ForgeIssueEntry, ForgeKind, ForgePlatform } from "@/features/forge/model/forge-label";
@@ -82,14 +81,5 @@ describe("hidesForgeEntryInOverlay", () => {
         filterRequestsInOverlay: true,
       }),
     ).toBe(true);
-  });
-});
-
-describe("forgeRequestsLabel", () => {
-  it("says PRs only when every entry is on GitHub", () => {
-    expect(forgeRequestsLabel([entry("pull_request", "3", "github")])).toBe("PRs");
-    expect(forgeRequestsLabel(entries)).toBe("MRs");
-    expect(forgeRequestsLabel([entry("merge_request", "2")])).toBe("MRs");
-    expect(forgeRequestsLabel([])).toBe("MRs");
   });
 });

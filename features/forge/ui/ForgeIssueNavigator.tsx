@@ -53,6 +53,10 @@ import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
 import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
 import { OrganizeForgeMenu } from "@/features/forge/ui/components/OrganizeForgeMenu";
 
+/** What sets the sort select's width: its padding (room for the chevron) and type. */
+const SORT_TEXT_CLASS =
+  "pr-[calc(var(--zen-icon-sm)+var(--zen-space-4))] pl-[var(--zen-space-3)] text-[length:var(--zen-text-sm)] tracking-[0.04em] uppercase";
+
 /** The outlined ISSUE / MR / PR tag; `TAG_CLASS` adds its colour. */
 export const TAG_BASE_CLASS =
   "shrink-0 rounded-[calc(var(--zen-radius)*0.5)] border px-[calc(var(--zen-font-size)*0.43)] py-[calc(var(--zen-font-size)*0.1)] font-mono text-[length:var(--zen-text-xs)] leading-tight font-semibold tracking-[0.1em]";
@@ -71,7 +75,6 @@ export function ForgeIssueNavigator({
   keyboardEntries,
   kindFilter,
   kindCounts,
-  requestsLabel,
   onKindFilterChange,
   collapsed,
   onToggleGroup,
@@ -106,8 +109,6 @@ export function ForgeIssueNavigator({
   kindFilter: ForgeKindFilter;
   /** What the query left, per kind, before `kindFilter` narrows it. */
   kindCounts: ForgeKindCounts;
-  /** "PRs" when every entry is a GitHub one, otherwise "MRs". */
-  requestsLabel: string;
   onKindFilterChange: (filter: ForgeKindFilter) => void;
   /** Keys of the collapsed groups; see `forge-collapse.ts`. */
   collapsed: ReadonlySet<string>;
@@ -201,7 +202,7 @@ export function ForgeIssueNavigator({
                 <span class="zs-meta">
                   {timer && displaySettings?.timers !== false && (
                     <span class="zs-meta-timer zs-digits">
-                      <TimerCountdown endAt={timer.endAt} format="short" />
+                      <TimerCountdown endAt={timer.endAt} format="short" repeat={timer.repeat} />
                     </span>
                   )}
                   {entryDate && lastOpenedAt !== undefined && (
@@ -269,9 +270,25 @@ export function ForgeIssueNavigator({
             <span class="zs-head-rule" aria-hidden="true" />
           )}
           <span class="text-zen-danger flex shrink-0 items-center gap-[var(--zen-space-1)]">
-            <span class="relative inline-flex items-center">
+            {/* The hidden labels share the select's grid cell, so it is as wide as the longest. */}
+            <span class="relative inline-grid items-center">
+              {FORGE_ISSUE_SORT_OPTIONS.map((option) => (
+                <span
+                  key={option.value}
+                  aria-hidden="true"
+                  class={cn(
+                    SORT_TEXT_CLASS,
+                    "invisible col-start-1 row-start-1 h-0 overflow-hidden border-x border-transparent whitespace-nowrap",
+                  )}
+                >
+                  {option.label}
+                </span>
+              ))}
               <select
-                class="zs-key text-zen-danger hover:text-zen-text h-[var(--zen-mini-key)] appearance-none py-0 pr-[calc(var(--zen-icon-sm)+var(--zen-space-4))] pl-[var(--zen-space-3)] font-[inherit] text-[length:var(--zen-text-sm)] leading-none tracking-[0.04em] uppercase"
+                class={cn(
+                  SORT_TEXT_CLASS,
+                  "zs-key text-zen-danger hover:text-zen-text col-start-1 row-start-1 h-[var(--zen-mini-key)] w-full appearance-none py-0 font-[inherit] leading-none",
+                )}
                 aria-label="Change issue sorting"
                 data-testid="zen-forge-sort"
                 value={sortMode}
@@ -297,7 +314,7 @@ export function ForgeIssueNavigator({
             options={[
               { value: "all", label: "All", count: kindCounts.all },
               { value: "issues", label: "Issues", count: kindCounts.issues },
-              { value: "requests", label: requestsLabel, count: kindCounts.requests },
+              { value: "requests", label: "Requests", count: kindCounts.requests },
             ]}
           />
           {onOrganize && (

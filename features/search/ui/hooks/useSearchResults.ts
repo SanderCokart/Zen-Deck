@@ -2,7 +2,6 @@ import { useMemo } from "preact/hooks";
 import {
   countForgeEntriesByKind,
   filterForgeEntriesByKind,
-  forgeRequestsLabel,
   hidesForgeEntryInOverlay,
   type ForgeKindFilter,
 } from "@/features/forge/model/forge-filter";
@@ -183,7 +182,9 @@ export function useSearchResults({
 
   const visibleTabs = useMemo(() => {
     const taggedTabs = passesTagFilter ? labeledTabs.filter(passesTagFilter) : labeledTabs;
-    if (layout !== "overlay" || !displaySettings.forgeTree) {
+    // A `>` command acts on the Tabs pane, so issue and request tabs the tree
+    // normally takes out of it stay in, or `>close *` could never reach them.
+    if (layout !== "overlay" || !displaySettings.forgeTree || command !== null) {
       return taggedTabs;
     }
     const hiddenTabs = new Set(
@@ -192,7 +193,7 @@ export function useSearchResults({
         .map((entry) => entry.tab),
     );
     return hiddenTabs.size === 0 ? taggedTabs : taggedTabs.filter((tab) => !hiddenTabs.has(tab));
-  }, [allForgeEntries, displaySettings, labeledTabs, layout, passesTagFilter]);
+  }, [allForgeEntries, command, displaySettings, labeledTabs, layout, passesTagFilter]);
 
   // "@" sends the keyboard to the todo column; the rest of the query still
   // filters the tab list and the issue navigator, as "!" and "#" do.
@@ -206,7 +207,7 @@ export function useSearchResults({
     [query, todoNavigatorQuery],
   );
 
-  /** `#` and `!` pick a kind; otherwise the All / Issues / MRs control does. */
+  /** `#` and `!` pick a kind; otherwise the All / Issues / Requests control does. */
   const effectiveKindFilter: ForgeKindFilter = forgeNavigatorQuery.kind ?? forgeKindFilter;
 
   const forgeTreeCollapsed = useMemo(
@@ -251,8 +252,6 @@ export function useSearchResults({
 
   // The kind tabs count what the query left, before the kind filter narrows it.
   const forgeKindCounts = useMemo(() => countForgeEntriesByKind(restBeforeKind), [restBeforeKind]);
-
-  const requestsLabel = useMemo(() => forgeRequestsLabel(forgeIssueEntries), [forgeIssueEntries]);
 
   const listedForgeIssueEntries = useMemo(
     () => filterForgeEntriesByKind(restBeforeKind, effectiveKindFilter),
@@ -393,7 +392,6 @@ export function useSearchResults({
   return {
     command,
     operators,
-    commandRest: query,
     /** The `tag:` names in the query; empty when it has none. */
     tagNames: tagQuery.names,
     labeledTabs,
@@ -410,7 +408,6 @@ export function useSearchResults({
     currentTab,
     currentTabForgeEntry,
     forgeKindCounts,
-    requestsLabel,
     forgeProviderGroups,
     navigatorEntries,
     bestForgeIndex,

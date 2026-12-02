@@ -23,9 +23,7 @@ import {
   planSearchCommand,
   type SearchCommandPlan,
 } from "@/features/search/model/plan-search-command";
-import { parseQueryOperators } from "@/features/search/model/query-operators";
 import { commandPaneTitle, parseSearchCommand } from "@/features/search/model/search-command";
-import { parseTagQuery } from "@/features/tags/model/tag-query";
 import { pluralize } from "@/shared/text";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import { TodoNavigator } from "@/features/todos/ui/TodoNavigator";
@@ -174,7 +172,8 @@ export function SearchApp({
   const [forgeSortMode, setForgeSortMode] = useState<ForgeIssueSortMode>("asc");
   const todoOrder = useTodoOrder(cache);
   const [forgeKindFilter, setForgeKindFilter] = useState<ForgeKindFilter>("all");
-  const forgeCollapse = useForgeCollapse(cache);
+  // All, Issues and Requests each remember their own collapsed groups.
+  const forgeCollapse = useForgeCollapse(forgeKindFilter, cache);
   const tabFolderCollapse = useStoredCollapse(TAB_FOLDER_COLLAPSED_STORAGE_KEY, cache);
   const [timerTabId, setTimerTabId] = useState<number | null>(null);
   const [showTimers, setShowTimers] = useState(false);
@@ -487,7 +486,6 @@ export function SearchApp({
       tabTags,
       tablessTimers,
       tagState,
-      timerActions,
     ],
   );
 
@@ -621,18 +619,11 @@ export function SearchApp({
     const parsed = parseSearchCommand(typed);
     const command = parsed.command ?? results.command;
     if (!command) return;
-    const operatorQuery = parseQueryOperators(parsed.rest);
-    const tagQuery = displaySettings.tags
-      ? parseTagQuery(operatorQuery.rest)
-      : { rest: operatorQuery.rest, names: [] as string[] };
     const plan = planSearchCommand({
       command,
       items: results.items,
       selected: results.items[navigation.selectedIndex],
       current: results.currentTab,
-      rest: tagQuery.rest,
-      operators: operatorQuery.operators,
-      tagNames: tagQuery.names,
     });
     if (plan.type === "error") {
       sound.play("error");
@@ -1167,7 +1158,6 @@ export function SearchApp({
                     keyboardEntries={results.navigatorEntries}
                     kindFilter={results.effectiveKindFilter}
                     kindCounts={results.forgeKindCounts}
-                    requestsLabel={results.requestsLabel}
                     onKindFilterChange={(filter) => {
                       setForgeKindFilter(filter);
                       navigation.setSelectedForgeIndex(0);

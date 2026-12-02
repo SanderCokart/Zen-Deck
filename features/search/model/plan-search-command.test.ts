@@ -32,7 +32,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: tab(9, { active: true }),
-        rest: "",
       }),
     ).toEqual({ type: "close", tabIds: [1] });
   });
@@ -44,7 +43,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "example",
       }),
     ).toEqual({ type: "delete", tabIds: [1, 2] });
   });
@@ -56,7 +54,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "example",
       }),
     ).toEqual({ type: "delete", tabIds: [1] });
   });
@@ -68,7 +65,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }).type,
     ).toBe("error");
   });
@@ -79,7 +75,6 @@ describe("planSearchCommand", () => {
       items: [],
       selected: undefined,
       current: undefined,
-      rest: "",
     });
     expect(plan).toMatchObject({ type: "alarm", title: "call Sam" });
     expect(plan.type === "alarm" && plan.endAt > Date.now()).toBe(true);
@@ -92,7 +87,6 @@ describe("planSearchCommand", () => {
         items: [],
         selected: undefined,
         current: undefined,
-        rest: "",
       }).type,
     ).toBe("error");
   });
@@ -104,7 +98,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }).type,
     ).toBe("error");
   });
@@ -116,7 +109,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "open", tabIds: [1, 2] });
   });
@@ -128,7 +120,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "close", tabIds: [1, 2] });
   });
@@ -145,7 +136,6 @@ describe("planSearchCommand", () => {
         items: mixed,
         selected: mixed[0],
         current: undefined,
-        rest: "Google",
       }),
     ).toEqual({ type: "group", tabIds: [1, 3], name: "Google 2" });
     expect(
@@ -154,7 +144,6 @@ describe("planSearchCommand", () => {
         items: mixed,
         selected: mixed[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "delete", tabIds: [1, 3] });
     expect(
@@ -163,7 +152,6 @@ describe("planSearchCommand", () => {
         items: mixed,
         selected: mixed[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "close", tabIds: [1, 3] });
     expect(
@@ -172,7 +160,6 @@ describe("planSearchCommand", () => {
         items: mixed,
         selected: mixed[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "open", tabIds: [1, 3] });
   });
@@ -184,7 +171,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "group", tabIds: [1], name: "Work" });
     expect(
@@ -193,7 +179,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "#123",
       }),
     ).toEqual({ type: "group", tabIds: [1, 2], name: "Work" });
   });
@@ -205,7 +190,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }).type,
     ).toBe("error");
   });
@@ -217,7 +201,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "space", tabIds: [1, 2], name: "Personal" });
   });
@@ -229,7 +212,6 @@ describe("planSearchCommand", () => {
         items,
         selected: items[0],
         current: undefined,
-        rest: "",
       }),
     ).toEqual({ type: "reload", tabIds: [1] });
   });
@@ -246,7 +228,6 @@ describe("planSearchCommand", () => {
         items: copies,
         selected: copies[0],
         current: copies[0]?.data,
-        rest: "",
       }),
     ).toEqual({ type: "dedupe", tabIds: [2] });
   });

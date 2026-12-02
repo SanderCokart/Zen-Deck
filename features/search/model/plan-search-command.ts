@@ -68,9 +68,6 @@ export function planSearchCommand(options: {
   items: readonly SearchItem[];
   selected: SearchItem | undefined;
   current: TabInfo | undefined;
-  rest: string;
-  operators?: unknown;
-  tagNames?: readonly string[];
 }): SearchCommandPlan {
   const { command } = options;
   if (command.invalid) return { type: "error" };
@@ -92,14 +89,14 @@ export function planSearchCommand(options: {
   const tabIds = idsOf(tabs);
   if (tabIds.length === 0) return { type: "noop" };
 
-  if (command.name === "close") {
-    return { type: "close", tabIds };
+  if (
+    command.name === "close" ||
+    command.name === "delete" ||
+    command.name === "open" ||
+    command.name === "reload"
+  ) {
+    return { type: command.name, tabIds };
   }
-  if (command.name === "delete") {
-    return { type: "delete", tabIds };
-  }
-  if (command.name === "open") return { type: "open", tabIds };
-  if (command.name === "reload") return { type: "reload", tabIds };
   if (command.name === "todo") return { type: "todo", tabIds, status: "todo" };
   if (command.name === "done") return { type: "todo", tabIds, status: "none" };
   if (command.name === "group" || command.name === "space") {

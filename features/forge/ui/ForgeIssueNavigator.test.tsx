@@ -42,7 +42,6 @@ function mount(entries: ForgeIssueEntry[], tags: TagContextValue | null) {
     keyboardEntries: entries,
     kindFilter: "all",
     kindCounts: { all: entries.length, issues: entries.length, requests: 0 },
-    requestsLabel: "MRs",
     onKindFilterChange: vi.fn(),
     collapsed: new Set(),
     onToggleGroup: vi.fn(),

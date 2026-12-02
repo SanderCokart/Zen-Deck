@@ -44,6 +44,15 @@ export function createCustomTodoTimers({
     }
   }
 
+  /** The next end of a repeating todo after `from`, or null when it does not repeat. */
+  function nextEnd(todo: CustomTodo, from: number): number | null {
+    return todo.repeat ? nextRepeatEndAt(todo.repeat, new Date(from)) : null;
+  }
+
+  function withEnd(todos: CustomTodo[], id: string, endAt: number): CustomTodo[] {
+    return todos.map((candidate) => (candidate.id === id ? { ...candidate, endAt } : candidate));
+  }
+
   return {
     /** Brings the alarms in line with a change from `previous` to `next`. */
     async sync(previous: CustomTodo[], next: CustomTodo[]): Promise<void> {
@@ -67,19 +76,10 @@ export function createCustomTodoTimers({
       if (!todo) {
         return;
       }
-      if (todo.repeat) {
-        const nextEnd = nextRepeatEndAt(todo.repeat, new Date(now()));
-        if (nextEnd !== null) {
-          await writeTodos(
-            todos.map((candidate) =>
-              candidate.id === id ? { ...candidate, endAt: nextEnd } : candidate,
-            ),
-          );
-          await notifyFinished(todo);
-          return;
-        }
-      }
-      await writeTodos(finishCustomTodoTimer(todos, id));
+      const repeatAt = nextEnd(todo, now());
+      await writeTodos(
+        repeatAt === null ? finishCustomTodoTimer(todos, id) : withEnd(todos, id, repeatAt),
+      );
       await notifyFinished(todo);
     },
 
@@ -96,19 +96,15 @@ export function createCustomTodoTimers({
           continue;
         }
         if (todo.endAt <= current) {
-          if (todo.repeat) {
-            const nextEnd = nextRepeatEndAt(todo.repeat, new Date(current));
-            if (nextEnd !== null) {
-              next = next.map((candidate) =>
-                candidate.id === todo.id ? { ...candidate, endAt: nextEnd } : candidate,
-              );
-              await notifyFinished(todo);
-              await arm(todo.id, nextEnd);
-              continue;
-            }
+          const repeatAt = nextEnd(todo, current);
+          if (repeatAt === null) {
+            next = finishCustomTodoTimer(next, todo.id);
+            await notifyFinished(todo);
+          } else {
+            next = withEnd(next, todo.id, repeatAt);
+            await notifyFinished(todo);
+            await arm(todo.id, repeatAt);
           }
-          next = finishCustomTodoTimer(next, todo.id);
-          await notifyFinished(todo);
         } else {
           await arm(todo.id, todo.endAt);
         }

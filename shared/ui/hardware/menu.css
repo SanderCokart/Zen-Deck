@@ -37,7 +37,9 @@
     transform 60ms ease-out;
 }
 
-.zs-hardware-menu-item:hover {
+/* `data-active` is the keyboard-highlighted option of a listbox (tag completions). */
+.zs-hardware-menu-item:hover,
+.zs-hardware-menu-item[data-active] {
   background: var(--zs-card-hi);
   color: var(--zs-ink-1);
 }

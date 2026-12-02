@@ -238,7 +238,6 @@ export function useSearchNavigation({
   const onKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
     const count = items.length;
     const forgeCount = navigatorEntries.length;
-    const listedTodoCount = todoCount;
     const typesPrefix =
       (canFocusForge && isPrefixKey(FORGE_NAVIGATOR_PREFIXES, event.key)) ||
       (canFocusTodos && isPrefixKey(TODO_NAVIGATOR_PREFIXES, event.key));
@@ -304,10 +303,10 @@ export function useSearchNavigation({
           query,
           index: Math.max(0, Math.min(selectedForgeIndex + delta, forgeCount - 1)),
         });
-      } else if (activePane === "todos" && listedTodoCount) {
+      } else if (activePane === "todos" && todoCount) {
         setTodoSelection({
           query,
-          index: Math.max(0, Math.min(selectedTodoIndex + delta, listedTodoCount - 1)),
+          index: Math.max(0, Math.min(selectedTodoIndex + delta, todoCount - 1)),
         });
       } else if (count) {
         setTabSelection({
@@ -319,8 +318,8 @@ export function useSearchNavigation({
     } else if (event.key === "ArrowDown") {
       if (activePane === "forge") {
         setForgeSelection({ query, index: (selectedForgeIndex + 1) % forgeCount });
-      } else if (activePane === "todos" && listedTodoCount) {
-        setTodoSelection({ query, index: (selectedTodoIndex + 1) % listedTodoCount });
+      } else if (activePane === "todos" && todoCount) {
+        setTodoSelection({ query, index: (selectedTodoIndex + 1) % todoCount });
       } else if (count) {
         setTabSelection({ query, index: (selectedIndex + 1) % count });
       }
@@ -331,10 +330,10 @@ export function useSearchNavigation({
           query,
           index: selectedForgeIndex <= 0 ? forgeCount - 1 : selectedForgeIndex - 1,
         });
-      } else if (activePane === "todos" && listedTodoCount) {
+      } else if (activePane === "todos" && todoCount) {
         setTodoSelection({
           query,
-          index: selectedTodoIndex <= 0 ? listedTodoCount - 1 : selectedTodoIndex - 1,
+          index: selectedTodoIndex <= 0 ? todoCount - 1 : selectedTodoIndex - 1,
         });
       } else if (count) {
         setTabSelection({ query, index: selectedIndex <= 0 ? count - 1 : selectedIndex - 1 });

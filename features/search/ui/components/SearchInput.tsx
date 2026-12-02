@@ -7,6 +7,7 @@ import {
 import { parseTodoNavigatorQuery } from "@/features/search/model/ranking";
 import {
   applyCommandCompletion,
+  commandAcceptsFilterTerm,
   commandBlurb,
   commandCompletion,
   parseSearchCommand,
@@ -57,6 +58,13 @@ export interface SearchInputProps {
   valueRequest?: { value: string; id: number };
   /** The tags `tag:` completes from. Without them there is no tag dropdown. */
   tags?: readonly TagDefinition[];
+}
+
+interface Suggestion {
+  id: string;
+  label: string;
+  hint?: string;
+  tag?: TagDefinition;
 }
 
 /** At most this many tags in the `tag:` dropdown. */
@@ -128,8 +136,12 @@ export function SearchInput({
   };
 
   const parsedCommand = parseSearchCommand(value).command;
+  // `>close tag:wo` completes too: the command's filter terms honour `tag:`.
   const completion: TagQueryCompletion | null =
-    tags === undefined || tagsDismissed || inert || parsedCommand !== null
+    tags === undefined ||
+    tagsDismissed ||
+    inert ||
+    (parsedCommand !== null && !commandAcceptsFilterTerm(value, parsedCommand))
       ? null
       : tagQueryCompletion(value, tags);
   const tagSuggestions = completion?.suggestions.slice(0, MAX_TAG_SUGGESTIONS) ?? [];
@@ -139,12 +151,7 @@ export function SearchInput({
     inert || parsedCommand !== null || commandComp !== null ? null : operatorCompletion(value);
   const operatorComp =
     rawOperator !== null && rawOperator.suggestions.length > 0 ? rawOperator : null;
-  const extraSuggestions: {
-    id: string;
-    label: string;
-    hint?: string;
-    tag?: TagDefinition;
-  }[] =
+  const extraSuggestions: Suggestion[] =
     commandComp !== null
       ? commandComp.suggestions.map((name) => ({
           id: name,
@@ -152,12 +159,7 @@ export function SearchInput({
           hint: commandBlurb(name),
         }))
       : (operatorComp?.suggestions.map((name) => ({ id: name, label: name })) ?? []);
-  const suggestions: {
-    id: string;
-    label: string;
-    hint?: string;
-    tag?: TagDefinition;
-  }[] =
+  const suggestions: Suggestion[] =
     tagSuggestions.length > 0
       ? tagSuggestions.map((tag) => ({ id: tag.id, label: tag.name, tag }))
       : extraSuggestions;
@@ -233,57 +235,57 @@ export function SearchInput({
           placeholder={placeholder}
           inert={inert}
           class={cn(
-            "zs-search-query min-w-0 w-full border-0 bg-transparent text-inherit caret-[var(--zs-red)] outline-none placeholder:text-[var(--zs-lcd-dim)]",
+            "zs-search-query w-full min-w-0 border-0 bg-transparent text-inherit caret-[var(--zs-red)] outline-none placeholder:text-[var(--zs-lcd-dim)]",
             "p-0 font-[inherit] text-[length:var(--zen-text-lg)] leading-none",
           )}
-        value={value}
-        role={tags === undefined ? undefined : "combobox"}
-        aria-expanded={tags === undefined ? undefined : tagListOpen}
-        aria-controls={tagListOpen ? "zen-tag-suggestions" : undefined}
-        aria-activedescendant={tagListOpen ? `zen-tag-suggestion-${activeIndex}` : undefined}
-        onInput={(event) => {
-          const next = event.currentTarget.value;
-          setValue(next);
-          setTagsDismissed(false);
-          setActiveTag(0);
-          if (frameRef.current !== undefined) {
-            cancelAnimationFrame(frameRef.current);
-          }
-          frameRef.current = requestAnimationFrame(() => {
-            frameRef.current = undefined;
-            flushQuery(next);
-          });
-        }}
-        onKeyDown={(event) => {
-          typing.onKeyDown(event);
-          // While the tag list is open its keys stay with it, not the result list.
-          if (tagListOpen) {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              const step = event.key === "ArrowDown" ? 1 : -1;
-              setActiveTag((activeIndex + step + suggestions.length) % suggestions.length);
-              return;
+          value={value}
+          role={tags === undefined ? undefined : "combobox"}
+          aria-expanded={tags === undefined ? undefined : tagListOpen}
+          aria-controls={tagListOpen ? "zen-tag-suggestions" : undefined}
+          aria-activedescendant={tagListOpen ? `zen-tag-suggestion-${activeIndex}` : undefined}
+          onInput={(event) => {
+            const next = event.currentTarget.value;
+            setValue(next);
+            setTagsDismissed(false);
+            setActiveTag(0);
+            if (frameRef.current !== undefined) {
+              cancelAnimationFrame(frameRef.current);
             }
-            if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
-              if (suggestions[activeIndex] !== undefined) {
+            frameRef.current = requestAnimationFrame(() => {
+              frameRef.current = undefined;
+              flushQuery(next);
+            });
+          }}
+          onKeyDown={(event) => {
+            typing.onKeyDown(event);
+            // While the tag list is open its keys stay with it, not the result list.
+            if (tagListOpen) {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
-                pickIndex(activeIndex);
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                setActiveTag((activeIndex + step + suggestions.length) % suggestions.length);
                 return;
               }
+              if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
+                if (suggestions[activeIndex] !== undefined) {
+                  event.preventDefault();
+                  pickIndex(activeIndex);
+                  return;
+                }
+              }
             }
-          }
-          if (
-            event.key === "Enter" ||
-            event.key === "Tab" ||
-            event.key === "Escape" ||
-            event.key.startsWith("Arrow")
-          ) {
-            flushQuery(event.currentTarget.value);
-          }
-          onKeyDown(event);
-        }}
-        onKeyUp={typing.onKeyUp}
-      />
+            if (
+              event.key === "Enter" ||
+              event.key === "Tab" ||
+              event.key === "Escape" ||
+              event.key.startsWith("Arrow")
+            ) {
+              flushQuery(event.currentTarget.value);
+            }
+            onKeyDown(event);
+          }}
+          onKeyUp={typing.onKeyUp}
+        />
       </span>
       {todoDraft?.endAt !== undefined && (
         <span
@@ -294,7 +296,8 @@ export function SearchInput({
         </span>
       )}
       <SearchQueryHelp todos={todos} forge={forge} tags={tags !== undefined} />
-      {actionSummary !== null && (
+      {/* Both drop from under the field; the tag list wins while it is open. */}
+      {actionSummary !== null && !tagListOpen && (
         <div
           class="zs-menu zs-hardware-menu zs-tag-suggestions zs-command-summary"
           data-testid="zen-command-summary"

@@ -880,6 +880,8 @@
     font: 400 var(--zen-text-sm) / 1.45 var(--font-mono);
     letter-spacing: 0.02em;
     text-transform: none;
+    /* Usage lines (examples under the sentence) are separated by \n. */
+    white-space: pre-line;
   }
 
   .zs-command-suggestions {

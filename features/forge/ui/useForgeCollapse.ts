@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "preact/hooks";
+import type { ForgeKindFilter } from "@/features/forge/model/forge-filter";
 import {
-  FORGE_COLLAPSED_STORAGE_KEY,
+  FORGE_COLLAPSED_STORAGE_KEYS,
   MAX_COLLAPSED_GROUPS,
   parseCollapsedGroups,
   toggleCollapsedKey,
@@ -23,12 +24,21 @@ export interface CollapseState {
 export type ForgeCollapseState = CollapseState;
 
 /**
- * Which navigator groups are collapsed, kept in `storage.local` so a collapsed
- * project stays collapsed between visits. It is not a setting and is not part
- * of the settings backup.
+ * Which navigator groups are collapsed in the All / Issues / Requests view
+ * shown, kept in `storage.local` so a collapsed project stays collapsed between
+ * visits. Each view has its own list (`FORGE_COLLAPSED_STORAGE_KEYS`). It is not
+ * a setting and is not part of the settings backup.
  */
-export function useForgeCollapse(cache?: StoredStateCache): ForgeCollapseState {
-  return useStoredCollapse(FORGE_COLLAPSED_STORAGE_KEY, cache);
+export function useForgeCollapse(
+  kindFilter: ForgeKindFilter = "all",
+  cache?: StoredStateCache,
+): ForgeCollapseState {
+  const all = useStoredCollapse(FORGE_COLLAPSED_STORAGE_KEYS.all, cache);
+  const issues = useStoredCollapse(FORGE_COLLAPSED_STORAGE_KEYS.issues, cache);
+  const requests = useStoredCollapse(FORGE_COLLAPSED_STORAGE_KEYS.requests, cache);
+  const views = { all, issues, requests };
+  const loaded = all.loaded && issues.loaded && requests.loaded;
+  return { ...views[kindFilter], loaded };
 }
 
 function sameKeys(a: readonly string[], b: readonly string[]): boolean {

@@ -1,4 +1,8 @@
-import { isAllowedTimerEnd, parseTimerInput } from "@/features/timers/model/timer";
+import {
+  formatHumanDuration,
+  isAllowedTimerEnd,
+  parseTimerInput,
+} from "@/features/timers/model/timer";
 import type { TimerRepeat as SchemaRepeat } from "@/shared/messaging/protocol";
 
 export type TimerRepeat = SchemaRepeat;
@@ -37,6 +41,26 @@ export function nextRepeatEndAt(repeat: TimerRepeat, from = new Date()): number 
       ? from.getTime() + repeat.ms
       : nextWeekly(from, repeat.days, repeat.minuteOfDay);
   return isAllowedTimerEnd(endAt, from.getTime()) ? endAt : null;
+}
+
+const CLOCK_OPTIONS: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+let defaultClockFormat: Intl.DateTimeFormat | undefined;
+
+/** Rows re-render every second, so the default-locale formatter is built once. */
+function clockFormat(locales: Intl.LocalesArgument): Intl.DateTimeFormat {
+  if (locales !== undefined) return new Intl.DateTimeFormat(locales, CLOCK_OPTIONS);
+  return (defaultClockFormat ??= new Intl.DateTimeFormat(undefined, CLOCK_OPTIONS));
+}
+
+/** "every 30 minutes", "every weekday at 9:00 AM". */
+export function formatTimerRepeat(
+  repeat: TimerRepeat,
+  locales: Intl.LocalesArgument = undefined,
+): string {
+  if (repeat.kind === "interval") return `every ${formatHumanDuration(repeat.ms)}`;
+  const clock = clockFormat(locales).format(atMinuteOfDay(new Date(), repeat.minuteOfDay));
+  const days = repeat.days.length === 5 && repeat.days.every((day) => day >= 1 && day <= 5);
+  return `every ${days ? "weekday" : "day"} at ${clock}`;
 }
 
 export interface TimerSchedule {

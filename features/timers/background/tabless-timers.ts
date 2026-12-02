@@ -45,8 +45,12 @@ export function createTablessTimers({
   }
 
   /** Moves a repeating timer to its next end, or returns null when it has none. */
-  function nextEnd(timer: TablessTimer): number | null {
-    return timer.repeat ? nextRepeatEndAt(timer.repeat, new Date(now())) : null;
+  function nextEnd(timer: TablessTimer, from: number): number | null {
+    return timer.repeat ? nextRepeatEndAt(timer.repeat, new Date(from)) : null;
+  }
+
+  function withEnd(timers: TablessTimer[], id: string, endAt: number): TablessTimer[] {
+    return timers.map((candidate) => (candidate.id === id ? { ...candidate, endAt } : candidate));
   }
 
   return {
@@ -72,16 +76,10 @@ export function createTablessTimers({
       if (!timer) {
         return;
       }
-      const repeatAt = nextEnd(timer);
-      if (repeatAt !== null) {
-        await writeTimers(
-          timers.map((candidate) =>
-            candidate.id === id ? { ...candidate, endAt: repeatAt } : candidate,
-          ),
-        );
-      } else {
-        await writeTimers(removeTablessTimer(timers, id));
-      }
+      const repeatAt = nextEnd(timer, now());
+      await writeTimers(
+        repeatAt === null ? removeTablessTimer(timers, id) : withEnd(timers, id, repeatAt),
+      );
       await notifyFinished(timer);
     },
 
@@ -95,11 +93,9 @@ export function createTablessTimers({
           await arm(timer.id, timer.endAt);
           continue;
         }
-        const repeatAt = timer.repeat ? nextRepeatEndAt(timer.repeat, new Date(current)) : null;
+        const repeatAt = nextEnd(timer, current);
         if (repeatAt !== null) {
-          next = next.map((candidate) =>
-            candidate.id === timer.id ? { ...candidate, endAt: repeatAt } : candidate,
-          );
+          next = withEnd(next, timer.id, repeatAt);
           await arm(timer.id, repeatAt);
         } else {
           next = removeTablessTimer(next, timer.id);

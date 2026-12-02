@@ -9,7 +9,18 @@ import type {
 /** The groups that were collapsed, by key; disposable UI state. */
 export type ForgeCollapsedSet = ReadonlySet<string>;
 
-export const FORGE_COLLAPSED_STORAGE_KEY = "forgeCollapsedGroups";
+const FORGE_COLLAPSED_STORAGE_KEY = "forgeCollapsedGroups";
+
+/**
+ * Where each All / Issues / Requests view keeps its collapsed groups. They are
+ * independent, so collapsing everything under All leaves Issues and Requests
+ * open, and switching back to All finds it as it was.
+ */
+export const FORGE_COLLAPSED_STORAGE_KEYS: Record<ForgeKindFilter, string> = {
+  all: FORGE_COLLAPSED_STORAGE_KEY,
+  issues: `${FORGE_COLLAPSED_STORAGE_KEY}:issues`,
+  requests: `${FORGE_COLLAPSED_STORAGE_KEY}:requests`,
+};
 
 /** Enough for any real workspace; older keys fall off the front. */
 export const MAX_COLLAPSED_GROUPS = 200;

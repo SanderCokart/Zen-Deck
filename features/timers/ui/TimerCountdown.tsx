@@ -4,6 +4,8 @@ import {
   formatShortCountdown,
   formatTimerCountdown,
 } from "@/features/timers/model/timer";
+import type { TimerRepeat } from "@/features/timers/model/repeat";
+import { RepeatTimerIcon } from "@/features/timers/ui/RepeatTimerIcon";
 
 const listeners = new Set<() => void>();
 let intervalId: number | undefined;
@@ -44,16 +46,25 @@ export function TimerCountdown({
   endAt,
   prefix = "⏱ ",
   format = "full",
+  repeat,
 }: {
   endAt: number;
   prefix?: string;
   format?: TimerCountdownFormat;
+  /** A recurring timer leads with the repeat icon in place of `prefix`. */
+  repeat?: TimerRepeat;
 }) {
   const [, setTick] = useState(0);
   useEffect(() => subscribeTimerTick(() => setTick((tick) => tick + 1)), []);
   return (
     <>
-      {prefix}
+      {repeat === undefined ? (
+        prefix
+      ) : (
+        <>
+          <RepeatTimerIcon repeat={repeat} />{" "}
+        </>
+      )}
       {formatCountdown(endAt, format)}
     </>
   );

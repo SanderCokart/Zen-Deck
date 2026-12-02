@@ -67,9 +67,7 @@ function renderGroups(
       const essentialTabs = group.items.filter(
         (item) => item.kind === "tab" && isEssentialTab(item.data),
       );
-      const tabs = group.items.filter(
-        (item) => item.kind === "tab" && !isEssentialTab(item.data),
-      );
+      const tabs = group.items.filter((item) => item.kind === "tab" && !isEssentialTab(item.data));
 
       return (
         <section key={`ungrouped-${level}-${groupIndex}`} class="contents">

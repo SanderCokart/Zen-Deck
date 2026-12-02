@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommandCompletion,
+  commandAcceptsFilterTerm,
   commandBlurb,
   commandCompletion,
   commandIgnoresEssentials,
@@ -160,6 +161,27 @@ describe("parseCommandScope and splitCommandDest", () => {
   });
 });
 
+describe("commandAcceptsFilterTerm", () => {
+  const accepts = (query: string) => {
+    const { command } = parseSearchCommand(query);
+    return command !== null && commandAcceptsFilterTerm(query, command);
+  };
+
+  it("takes filter terms after close, a star, and group before its --", () => {
+    expect(accepts(">close tag:")).toBe(true);
+    expect(accepts(">delete * tag:wo")).toBe(true);
+    expect(accepts(">group tag:wo")).toBe(true);
+    expect(accepts("gitlab >close tag:wo")).toBe(true);
+  });
+
+  it("refuses a destination, a time, or a phrase", () => {
+    expect(accepts(">group * -- tag:wo")).toBe(false);
+    expect(accepts(">timer tag:wo")).toBe(false);
+    expect(accepts(">alarm tag:wo")).toBe(false);
+    expect(accepts(">fold tag:wo")).toBe(false);
+  });
+});
+
 describe("commandCompletion", () => {
   it("suggests command names after >", () => {
     const completion = commandCompletion("foo >cl");
@@ -206,6 +228,37 @@ describe("commandCompletion", () => {
     expect(commandActionSummary(">group * Google -- Work")).toBe(
       "This will group every tab that contains Google into Work.",
     );
+  });
+
+  const now = new Date(2026, 11, 2, 10, 0);
+
+  it("teaches >alarm until it has a what and a when", () => {
+    expect(commandActionSummary(">alarm", now)).toContain("stretch every 30m");
+    expect(commandActionSummary(">alarm call Sam", now)).toBe(
+      "Add when, e.g. “call Sam in 20m” or “call Sam every 30m”.",
+    );
+    expect(commandActionSummary(">alarm call Sam in 20m", now)).toMatch(
+      /^This will create a tabless timer “call Sam”, in 20 minutes · /,
+    );
+  });
+
+  it("names the repeat of a recurring alarm or timer", () => {
+    expect(commandActionSummary(">alarm stretch every 30m", now)).toMatch(
+      /^This will create a tabless timer “stretch”, every 30 minutes, first /,
+    );
+    expect(commandActionSummary(">timer every weekday at 9am", now)).toMatch(
+      /^This will set a timer on the selected tab, every weekday at 9:00\sAM, first /,
+    );
+  });
+
+  it("lists the ways to say when for >timer", () => {
+    expect(commandActionSummary(">timer", now)).toContain("every weekday at 9am");
+    expect(commandActionSummary(">timer soonish", now)).toMatch(/^“soonish” is not a time yet/);
+  });
+
+  it("shows what and when as the alarm placeholder", () => {
+    expect(remainingCommandHint(">alarm ")).toBe("[what] [when]");
+    expect(remainingCommandHint(">timer ")).toBe("[*] [when]");
   });
 });
 

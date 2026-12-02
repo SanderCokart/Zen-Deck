@@ -163,7 +163,7 @@ export function CustomTodoRow({
               class="text-zen-timer zs-digits shrink-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] whitespace-nowrap hover:line-through"
               onClick={() => onSetTimer(todo.id, undefined)}
             >
-              <TimerCountdown endAt={todo.endAt} prefix="" format="short" />
+              <TimerCountdown endAt={todo.endAt} prefix="" format="short" repeat={todo.repeat} />
             </TooltipButton>
           )
         )}

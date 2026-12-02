@@ -90,26 +90,28 @@ const customQuickActionSchema = v.object({
 
 export type CustomQuickAction = v.InferOutput<typeof customQuickActionSchema>;
 
+const DEFAULT_BUILTIN_TOGGLES = {
+  todo: true,
+  copyLink: true,
+  timer: true,
+  status: true,
+  tags: true,
+  reload: false,
+};
+
 const builtinsSchema = v.object({
-  todo: v.fallback(v.boolean(), true),
-  copyLink: v.fallback(v.boolean(), true),
-  timer: v.fallback(v.boolean(), true),
-  status: v.fallback(v.boolean(), true),
-  tags: v.fallback(v.boolean(), true),
-  reload: v.fallback(v.boolean(), false),
+  todo: v.fallback(v.boolean(), DEFAULT_BUILTIN_TOGGLES.todo),
+  copyLink: v.fallback(v.boolean(), DEFAULT_BUILTIN_TOGGLES.copyLink),
+  timer: v.fallback(v.boolean(), DEFAULT_BUILTIN_TOGGLES.timer),
+  status: v.fallback(v.boolean(), DEFAULT_BUILTIN_TOGGLES.status),
+  tags: v.fallback(v.boolean(), DEFAULT_BUILTIN_TOGGLES.tags),
+  reload: v.fallback(v.boolean(), DEFAULT_BUILTIN_TOGGLES.reload),
 });
 
 export type BuiltinQuickActionToggles = v.InferOutput<typeof builtinsSchema>;
 
 const quickActionsConfigSchema = v.object({
-  builtins: v.fallback(builtinsSchema, {
-    todo: true,
-    copyLink: true,
-    timer: true,
-    status: true,
-    tags: true,
-    reload: false,
-  }),
+  builtins: v.fallback(builtinsSchema, DEFAULT_BUILTIN_TOGGLES),
   custom: v.fallback(v.array(v.unknown()), []),
 });
 
@@ -119,7 +121,7 @@ export type QuickActionsConfig = {
 };
 
 export const DEFAULT_QUICK_ACTIONS: QuickActionsConfig = {
-  builtins: { todo: true, copyLink: true, timer: true, status: true, tags: true, reload: false },
+  builtins: DEFAULT_BUILTIN_TOGGLES,
   custom: [],
 };
 
@@ -254,16 +256,20 @@ export function resolveQuickAction(
   }
 }
 
+function collapseWhitespace(text: string, maxLength: number): string {
+  return text.trim().replace(/\s+/g, " ").slice(0, maxLength);
+}
+
 export function cleanQuickActionTitle(title: string): string {
-  return title.trim().replace(/\s+/g, " ").slice(0, QUICK_ACTION_TITLE_MAX_LENGTH).trim();
+  return collapseWhitespace(title, QUICK_ACTION_TITLE_MAX_LENGTH).trim();
 }
 
 export function cleanQuickActionTooltip(tooltip: string): string {
-  return tooltip.trim().replace(/\s+/g, " ").slice(0, QUICK_ACTION_TOOLTIP_MAX_LENGTH);
+  return collapseWhitespace(tooltip, QUICK_ACTION_TOOLTIP_MAX_LENGTH);
 }
 
 export function cleanQuickActionWhen(when: string): string {
-  return when.trim().replace(/\s+/g, " ").slice(0, QUICK_ACTION_WHEN_MAX_LENGTH);
+  return collapseWhitespace(when, QUICK_ACTION_WHEN_MAX_LENGTH);
 }
 
 export function createCustomQuickAction(

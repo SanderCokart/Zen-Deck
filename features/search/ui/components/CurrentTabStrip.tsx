@@ -102,7 +102,7 @@ export function CurrentTabStrip({
       </span>
       {!compact && timer && displaySettings?.timers !== false && !isEssentialTab(tab) && (
         <span class="text-zen-timer zs-digits shrink-0 font-mono text-[length:var(--zen-text-xs)]">
-          <TimerCountdown endAt={timer.endAt} format="short" />
+          <TimerCountdown endAt={timer.endAt} format="short" repeat={timer.repeat} />
         </span>
       )}
       {!compact && (

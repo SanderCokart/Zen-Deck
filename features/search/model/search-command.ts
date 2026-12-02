@@ -1,4 +1,9 @@
-import { parseTimerSchedule } from "@/features/timers/model/repeat";
+import {
+  formatTimerRepeat,
+  parseTimerSchedule,
+  type TimerSchedule,
+} from "@/features/timers/model/repeat";
+import { formatHumanDuration, formatTimerEndShort } from "@/features/timers/model/timer";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 
 /** A `>` term in the search field: run this on the current matches. */
@@ -50,8 +55,8 @@ export const COMMAND_TOKEN_HINT = {
   more: "[, query]",
   dest: "[-- dest]",
   destName: "[dest]",
-  time: "[time]",
-  phrase: "[phrase]",
+  time: "[when]",
+  phrase: "[what] [when]",
 } as const;
 
 export type CommandSyntaxToken = keyof typeof COMMAND_TOKEN_HINT;
@@ -296,26 +301,40 @@ export function applyCommandCompletion(
   return `${query.slice(0, completion.start)}${name}${spacer}`;
 }
 
+/**
+ * Whether the end of `query` is a filter term of `command`, so a `tag:` there
+ * narrows the targets and may be completed. A timer's time, an alarm's phrase
+ * and a group/space destination after `--` are not filter terms.
+ */
+export function commandAcceptsFilterTerm(query: string, command: SearchCommand): boolean {
+  if (!commandSyntax(command.name).includes("query")) return false;
+  return !DEST_SEPARATOR_RE.test(textAfterCommandName(query, command.name));
+}
+
+const IGNORES_ESSENTIALS: ReadonlySet<SearchCommandName> = new Set([
+  "open",
+  "close",
+  "delete",
+  "group",
+  "space",
+]);
+
+const RESKINS_TAB_PANE: ReadonlySet<SearchCommandName> = new Set([
+  "close",
+  "delete",
+  "group",
+  "space",
+  "dedupe",
+]);
+
 /** Essentials stay out of open, close, delete, group, and space. */
 export function commandIgnoresEssentials(name: SearchCommandName): boolean {
-  return (
-    name === "open" ||
-    name === "close" ||
-    name === "delete" ||
-    name === "group" ||
-    name === "space"
-  );
+  return IGNORES_ESSENTIALS.has(name);
 }
 
 /** Flatten folders, hide spaces, and retitle the Tabs pane. */
 export function commandReskinsTabPane(name: SearchCommandName): boolean {
-  return (
-    name === "close" ||
-    name === "delete" ||
-    name === "group" ||
-    name === "space" ||
-    name === "dedupe"
-  );
+  return RESKINS_TAB_PANE.has(name);
 }
 
 function tabTarget(all: boolean, rest: string): string {
@@ -325,8 +344,61 @@ function tabTarget(all: boolean, rest: string): string {
   return rest === "" ? "the selected tab" : `the selected tab matching ${rest}`;
 }
 
+const MINUTE = 60_000;
+
+/** Ways to say when, shared by the timer and alarm usage lines. */
+const WHEN_EXAMPLES = "20m · 3pm · tomorrow at 9am · every 30m · every weekday at 9am";
+
+/** "in 20 minutes · Mon 10:10 AM", or "every 30 minutes, first Mon 10:10 AM". */
+function describeSchedule(schedule: TimerSchedule, now: Date): string {
+  const end = formatTimerEndShort(schedule.endAt);
+  if (schedule.repeat !== undefined) {
+    return `${formatTimerRepeat(schedule.repeat)}, first ${end}`;
+  }
+  // Rounded to the minute so the line does not tick while typing.
+  const remaining = Math.max(
+    MINUTE,
+    Math.round((schedule.endAt - now.getTime()) / MINUTE) * MINUTE,
+  );
+  return `in ${formatHumanDuration(remaining)} · ${end}`;
+}
+
+function timerSummary(arg: string, target: string, now: Date): string {
+  if (arg === "") return `Set a timer on ${target}. Type when, e.g.\n${WHEN_EXAMPLES}`;
+  const schedule = parseTimerSchedule(arg, now);
+  if (schedule === null) return `“${arg}” is not a time yet. Try\n${WHEN_EXAMPLES}`;
+  return `This will set a timer on ${target}, ${describeSchedule(schedule, now)}.`;
+}
+
+function alarmSummary(arg: string, now: Date): string {
+  if (arg === "") {
+    return [
+      "A timer with no tab. Type what it is for and when, in plain words:",
+      "call Sam in 20m · standup tomorrow at 9am",
+      "stretch every 30m · review every weekday at 9am",
+    ].join("\n");
+  }
+  const phrase = parseTodoPhrase(arg, now);
+  if (phrase === null) return "Add what it is for, e.g. “tea in 20m”.";
+  if (phrase.endAt === undefined) {
+    return `Add when, e.g. “${phrase.title} in 20m” or “${phrase.title} every 30m”.`;
+  }
+  const when = describeSchedule({ endAt: phrase.endAt, repeat: phrase.repeat }, now);
+  return `This will create a tabless timer “${phrase.title}”, ${when}.`;
+}
+
+function intoDest(arg: string): string {
+  const dest = splitCommandDest(arg);
+  return dest === null ? "" : ` into ${dest.name}`;
+}
+
+function withDest(title: string, arg: string): string {
+  const dest = splitCommandDest(arg);
+  return dest === null ? title : `${title} · ${dest.name}`;
+}
+
 /** Plain-language summary of what Shift+Enter will do with the typed command. */
-export function commandActionSummary(query: string): string | null {
+export function commandActionSummary(query: string, now = new Date()): string | null {
   const { rest, command } = parseSearchCommand(query);
   if (command === null) return null;
   if (command.invalid) return "A second * is not allowed.";
@@ -346,23 +418,13 @@ export function commandActionSummary(query: string): string | null {
     case "done":
       return `This will clear the todo on ${target}.`;
     case "timer":
-      return `This will set a timer on ${target}.`;
+      return timerSummary(command.arg, target, now);
     case "alarm":
-      return command.arg === ""
-        ? "This will create a tabless timer."
-        : `This will create a tabless timer: ${command.arg}.`;
-    case "group": {
-      const dest = splitCommandDest(command.arg);
-      return dest?.name === undefined
-        ? `This will group ${target}.`
-        : `This will group ${target} into ${dest.name}.`;
-    }
-    case "space": {
-      const dest = splitCommandDest(command.arg);
-      return dest?.name === undefined
-        ? `This will move ${target}.`
-        : `This will move ${target} into ${dest.name}.`;
-    }
+      return alarmSummary(command.arg, now);
+    case "group":
+      return `This will group ${target}${intoDest(command.arg)}.`;
+    case "space":
+      return `This will move ${target}${intoDest(command.arg)}.`;
     case "dedupe":
       return rest === ""
         ? "This will delete extra copies of the same page."
@@ -384,14 +446,10 @@ export function commandPaneTitle(command: SearchCommand): string | null {
     case "delete":
     case "dedupe":
       return "To delete";
-    case "group": {
-      const dest = splitCommandDest(command.arg);
-      return dest?.name ? `To group · ${dest.name}` : "To group";
-    }
-    case "space": {
-      const dest = splitCommandDest(command.arg);
-      return dest?.name ? `To move · ${dest.name}` : "To move";
-    }
+    case "group":
+      return withDest("To group", command.arg);
+    case "space":
+      return withDest("To move", command.arg);
     default:
       return null;
   }

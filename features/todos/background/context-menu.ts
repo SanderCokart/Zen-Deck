@@ -4,6 +4,7 @@ import {
   CUSTOM_TODOS_STORAGE_KEY,
   createCustomTodo,
   parseCustomTodos,
+  setCustomTodoTimer,
 } from "@/features/todos/model/custom-todo";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import type { TodoService } from "@/features/todos/background/todo-service";
@@ -28,7 +29,7 @@ async function appendCustomTodo(title: string): Promise<boolean> {
   const added =
     phrase.endAt === undefined
       ? [...todos, todo]
-      : [...todos, { ...todo, endAt: phrase.endAt, ...(phrase.repeat ? { repeat: phrase.repeat } : {}) }];
+      : setCustomTodoTimer([...todos, todo], todo.id, phrase.endAt, Date.now(), phrase.repeat);
   await browser.storage.local.set({ [CUSTOM_TODOS_STORAGE_KEY]: added });
   return true;
 }
@@ -37,6 +38,16 @@ async function appendCustomTodo(title: string): Promise<boolean> {
  * Adds the todo submenu to the tab context menu. Called from inside the shared
  * `removeAll` reset in `app/background/context-menus.ts`, so menus cannot wipe each other out.
  */
+function addCustomTodo(text: string, source: string, onChanged: () => void): void {
+  void appendCustomTodo(text)
+    .then((added) => {
+      if (added) onChanged();
+    })
+    .catch((error) => {
+      console.error(`${LOG_PREFIX} Could not add todo from ${source}:`, formatError(error));
+    });
+}
+
 export function createTodoContextMenuItems(): void {
   browser.contextMenus.create({
     id: "tab-todo",
@@ -72,26 +83,14 @@ export function handleTodoContextMenuClick(
   const menuItemId = String(info.menuItemId);
   if (menuItemId === ADD_FROM_SELECTION) {
     const text = info.selectionText?.trim() ?? "";
-    void appendCustomTodo(text)
-      .then((added) => {
-        if (added) onChanged();
-      })
-      .catch((error) => {
-        console.error(`${LOG_PREFIX} Could not add todo from selection:`, formatError(error));
-      });
+    addCustomTodo(text, "selection", onChanged);
     return true;
   }
   if (menuItemId === TODO_THIS_PAGE) {
     const title = (tab?.title || "Untitled").trim();
     const url = (tab?.url || "").trim();
     const phrase = url === "" ? title : `${title} ${url}`;
-    void appendCustomTodo(phrase)
-      .then((added) => {
-        if (added) onChanged();
-      })
-      .catch((error) => {
-        console.error(`${LOG_PREFIX} Could not add todo from this page:`, formatError(error));
-      });
+    addCustomTodo(phrase, "this page", onChanged);
     return true;
   }
 

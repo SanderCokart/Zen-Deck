@@ -72,7 +72,7 @@ export const TabSearchRow = memo(function TabSearchRow({
           <span class="zs-meta">
             {timer && displaySettings?.timers !== false && (
               <span class="zs-meta-timer zs-digits">
-                <TimerCountdown endAt={timer.endAt} format="short" />
+                <TimerCountdown endAt={timer.endAt} format="short" repeat={timer.repeat} />
               </span>
             )}
             <span class="max-w-[calc(var(--zen-font-size)*9)] truncate">

@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { nextRepeatEndAt, parseTimerSchedule } from "@/features/timers/model/repeat";
+import {
+  formatTimerRepeat,
+  nextRepeatEndAt,
+  parseTimerSchedule,
+} from "@/features/timers/model/repeat";
+
+describe("formatTimerRepeat", () => {
+  it("says how often an interval or weekly timer comes back", () => {
+    expect(formatTimerRepeat({ kind: "interval", ms: 30 * 60_000 })).toBe("every 30 minutes");
+    expect(
+      formatTimerRepeat({ kind: "weekly", days: [1, 2, 3, 4, 5], minuteOfDay: 9 * 60 }, "en-US"),
+    ).toMatch(/^every weekday at 9:00\sAM$/);
+    expect(
+      formatTimerRepeat({ kind: "weekly", days: [0, 1, 2, 3, 4, 5, 6], minuteOfDay: 0 }, "en-US"),
+    ).toMatch(/^every day at 12:00\sAM$/);
+  });
+});
 
 describe("parseTimerSchedule", () => {
   it("reads a one-shot duration", () => {

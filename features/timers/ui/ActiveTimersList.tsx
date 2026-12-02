@@ -1,4 +1,5 @@
 import { formatTimerEndTime } from "@/features/timers/model/timer";
+import { RepeatTimerIcon } from "@/features/timers/ui/RepeatTimerIcon";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import type { TabTimer } from "@/shared/types";
 import { clearButtonClass } from "@/shared/ui/button-styles";
@@ -32,7 +33,15 @@ const lcdActionClass =
 
 const GO_TO_TAB = "Go to this tab";
 
-function GoToTabButton({ name, onActivate }: { name: string; onActivate: () => void }) {
+function GoToTabButton({
+  name,
+  repeat,
+  onActivate,
+}: {
+  name: string;
+  repeat?: TabTimer["repeat"];
+  onActivate: () => void;
+}) {
   const tooltip = useTooltip();
   return (
     <>
@@ -46,6 +55,7 @@ function GoToTabButton({ name, onActivate }: { name: string; onActivate: () => v
         }}
         {...tooltipTriggerProps(tooltip)}
       >
+        <RepeatTimerIcon repeat={repeat} class="mr-[var(--zen-space-1)]" />
         {name}
       </button>
       <TooltipFor tooltip={tooltip} content={GO_TO_TAB} />
@@ -101,6 +111,7 @@ export function SoonestTimerLcd({
       <TooltipFor tooltip={tooltip} content={GO_TO_TAB} />
       <Lcd class="flex min-w-0 flex-col gap-[var(--zen-space-2)] px-[var(--zen-space-4)] py-[var(--zen-space-4)]">
         <span class="truncate text-[length:var(--zen-text-xs)] tracking-[0.06em] text-[var(--zs-lcd-dim)] uppercase">
+          <RepeatTimerIcon repeat={timer.repeat} class="mr-[var(--zen-space-1)]" />
           Next · {name}
         </span>
         <span class="zs-digits text-[length:var(--zen-text-display)] leading-none font-medium whitespace-nowrap">
@@ -166,6 +177,7 @@ export function ActiveTimersList({
           >
             <GoToTabButton
               name={timerName(timer)}
+              repeat={timer.repeat}
               onActivate={() => onActivateTimer(timer.tabId)}
             />
             <Lcd class="zs-digits shrink-0 rounded-[var(--zen-radius)] px-[var(--zen-space-3)] py-[var(--zen-space-1)] text-[length:var(--zen-text-sm)] font-medium whitespace-nowrap shadow-none">

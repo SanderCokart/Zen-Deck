@@ -128,51 +128,53 @@ function mountSearchApp(
   updateAvailable = false,
   reveal?: number,
 ) {
-  const sendMessage = vi.fn(async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
-    if (message.type === "getSnapshot") {
-      return {
-        tabs: snapshotTabs,
-        spaces: snapshotSpaces,
-        timers: snapshotTimers,
-        statuses: snapshotStatuses,
-      };
-    }
-    if (message.type === "getTodos") {
-      return snapshotTodos;
-    }
-    if (message.type === "getTab") {
-      return snapshotTabs[0];
-    }
-    if (message.type === "getFolders") {
-      return [{ id: "docs", name: "Docs", spaceId: "s", spaceName: "Work", collapsed: false }];
-    }
-    if (message.type === "organizeForgeIssueTabs") {
-      return { foldersCreated: 1, tabsMoved: 1, skipped: 0 };
-    }
-    if (message.type === "getPinnedUrl") {
-      return snapshotTabs.find((tab) => tab.id === message.tabId)?.url ?? "https://example.com/";
-    }
-    if (message.type === "getUpdateStatus") {
-      return {
-        currentVersion: "4.0.0",
-        latest: updateAvailable
-          ? {
-              version: "4.1.0",
-              zipUrl: "https://example.com/zen-deck-firefox.zip",
-              releaseUrl: "https://example.com/releases/tag/v4.1.0",
-            }
-          : null,
-        updateAvailable,
-        demo: false,
-        canInstall: true,
-        checkedAt: null,
-      };
-    }
-    if (message.type === "getBridgeStatus") {
-      return { connected: false };
-    }
-    return undefined;
-  });
+  const sendMessage = vi.fn(
+    async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
+      if (message.type === "getSnapshot") {
+        return {
+          tabs: snapshotTabs,
+          spaces: snapshotSpaces,
+          timers: snapshotTimers,
+          statuses: snapshotStatuses,
+        };
+      }
+      if (message.type === "getTodos") {
+        return snapshotTodos;
+      }
+      if (message.type === "getTab") {
+        return snapshotTabs[0];
+      }
+      if (message.type === "getFolders") {
+        return [{ id: "docs", name: "Docs", spaceId: "s", spaceName: "Work", collapsed: false }];
+      }
+      if (message.type === "organizeForgeIssueTabs") {
+        return { foldersCreated: 1, tabsMoved: 1, skipped: 0 };
+      }
+      if (message.type === "getPinnedUrl") {
+        return snapshotTabs.find((tab) => tab.id === message.tabId)?.url ?? "https://example.com/";
+      }
+      if (message.type === "getUpdateStatus") {
+        return {
+          currentVersion: "4.0.0",
+          latest: updateAvailable
+            ? {
+                version: "4.1.0",
+                zipUrl: "https://example.com/zen-deck-firefox.zip",
+                releaseUrl: "https://example.com/releases/tag/v4.1.0",
+              }
+            : null,
+          updateAvailable,
+          demo: false,
+          canInstall: true,
+          checkedAt: null,
+        };
+      }
+      if (message.type === "getBridgeStatus") {
+        return { connected: false };
+      }
+      return undefined;
+    },
+  );
   const writeText = vi.fn(async () => undefined);
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
@@ -1801,6 +1803,46 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it.each([{}, { forgeTree: true }])(
+    "closes a merge request tab with >close * and its number (%o)",
+    async (settings) => {
+      const { root, sendMessage } = mountSearchApp(
+        vi.fn(),
+        [
+          { id: 1, title: "First tab", url: "https://example.com", windowId: 1, active: true },
+          {
+            id: 2,
+            title: "MR: #346323 - !20114 - [#346323]: taallink zonder alias",
+            url: "https://gitlab.com/group/project/-/merge_requests/20114",
+            windowId: 1,
+          },
+        ],
+        "overlay",
+        settings,
+      );
+      await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+      const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+      input.value = ">close * 346323";
+      input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      await vi.waitFor(() =>
+        expect(root.querySelector("[data-testid='zen-tab-pane-title']")?.textContent).toBe(
+          "To close",
+        ),
+      );
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+      );
+      await vi.waitFor(() => {
+        const sent = sendMessage.mock.calls.find((call) => call[0]?.type === "sleepTabs");
+        expect(sent?.[0]?.tabIds).toEqual([2]);
+      });
+
+      render(null, root);
+      root.remove();
+    },
+  );
+
   it("flattens folders and keeps essentials out of >close *", async () => {
     const { root, sendMessage } = mountSearchApp(
       vi.fn(),
@@ -1839,7 +1881,9 @@ describe("SearchApp", () => {
     input.value = ">close * Google";
     input.dispatchEvent(new InputEvent("input", { bubbles: true }));
     await vi.waitFor(() => {
-      expect(root.querySelector("[data-testid='zen-tab-pane-title']")?.textContent).toBe("To close");
+      expect(root.querySelector("[data-testid='zen-tab-pane-title']")?.textContent).toBe(
+        "To close",
+      );
       expect(root.querySelector("[data-testid='zen-tab-count']")?.textContent).toBe("2");
       expect(root.querySelector("[data-testid='zen-essential-section']")).toBeNull();
       expect(root.querySelector("[data-testid='zen-folder-section']")).toBeNull();
@@ -3014,7 +3058,9 @@ describe("SearchApp", () => {
         "Improve filters",
       ),
     );
-    expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toContain("MRs");
+    expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toContain(
+      "Requests",
+    );
 
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
     await vi.waitFor(() =>
@@ -3232,6 +3278,20 @@ describe("SearchApp", () => {
     );
     await vi.waitFor(() => expect(searchInput().value).toBe("tag:Later"));
     expect(root.querySelector("[data-testid='zen-tag-suggestions']")).toBeNull();
+
+    // A > command's filter completes tag names too, the keyboard pick marked active.
+    searchInput().value = ">close tag:la";
+    searchInput().dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      const option = root.querySelector("[data-testid='zen-tag-suggestion']");
+      expect(option?.textContent).toContain("Later");
+      expect(option?.hasAttribute("data-active")).toBe(true);
+    });
+    expect(root.querySelector("[data-testid='zen-command-summary']")).toBeNull();
+    searchInput().dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(searchInput().value).toBe(">close tag:Later"));
 
     render(null, root);
     root.remove();
@@ -3832,7 +3892,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     const { root, unmount } = mountOverlay({ snapshotTabs: forgeSnapshotTabs() });
     await vi.waitFor(() => expect(entryUrls(root)).toHaveLength(5));
 
-    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All5", "Issues2", "MRs3"]);
+    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All5", "Issues2", "Requests3"]);
     expect(radios(root)[0]?.getAttribute("aria-checked")).toBe("true");
 
     radios(root)[1]!.click();
@@ -3840,7 +3900,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     expect(entryUrls(root).every((url) => url.includes("/issues/"))).toBe(true);
     expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Issues2");
     // The counts still describe everything the query left.
-    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All5", "Issues2", "MRs3"]);
+    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All5", "Issues2", "Requests3"]);
 
     radios(root)[2]!.click();
     await vi.waitFor(() => expect(entryUrls(root)).toHaveLength(3));
@@ -3848,7 +3908,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     unmount();
   });
 
-  it("calls the third tab PRs when every entry is a GitHub one", async () => {
+  it("calls the third tab Requests on GitHub too", async () => {
     const { root, unmount } = mountOverlay({
       snapshotTabs: [
         {
@@ -3861,7 +3921,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
         },
       ],
     });
-    await vi.waitFor(() => expect(radios(root)[2]?.textContent).toBe("PRs1"));
+    await vi.waitFor(() => expect(radios(root)[2]?.textContent).toBe("Requests1"));
     unmount();
   });
 
@@ -3913,6 +3973,34 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
         (trigger) => trigger.getAttribute("aria-expanded") === "true",
       ),
     ).toBe(true);
+    unmount();
+  });
+
+  it("opens Issues and Requests expanded and keeps All's collapse for coming back", async () => {
+    const { root, unmount } = mountOverlay({ snapshotTabs: forgeSnapshotTabs() });
+    const button = () =>
+      root.querySelector<HTMLButtonElement>("[data-testid='zen-collapse-issues']")!;
+    const pick = (label: string) =>
+      [...root.querySelectorAll<HTMLElement>("[role='radio']")]
+        .find((radio) => radio.textContent?.includes(label))!
+        .click();
+
+    await vi.waitFor(() => expect(button().textContent).toBe("Collapse all"));
+    button().click();
+    await vi.waitFor(() => expect(button().textContent).toBe("Expand all"));
+
+    pick("Requests");
+    await vi.waitFor(() => expect(button().textContent).toBe("Collapse all"));
+    pick("Issues");
+    await vi.waitFor(() => expect(button().textContent).toBe("Collapse all"));
+    // Collapsing Issues is its own state; All is untouched and Requests stays open.
+    button().click();
+    await vi.waitFor(() => expect(button().textContent).toBe("Expand all"));
+    pick("Requests");
+    await vi.waitFor(() => expect(button().textContent).toBe("Collapse all"));
+
+    pick("All");
+    await vi.waitFor(() => expect(button().textContent).toBe("Expand all"));
     unmount();
   });
 

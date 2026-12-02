@@ -1,3 +1,4 @@
+import { RepeatTimerIcon } from "@/features/timers/ui/RepeatTimerIcon";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import type { TablessTimer } from "@/features/timers/model/tabless-timer";
 import { clearButtonClass } from "@/shared/ui/button-styles";
@@ -23,7 +24,10 @@ export function TablessTimerRows({
           class="flex min-w-0 items-center gap-[var(--zen-space-3)]"
           data-testid="zen-tabless-timer"
         >
-          <span class="zs-row-title min-w-0 flex-1 truncate">{timer.title}</span>
+          <span class="zs-row-title min-w-0 flex-1 truncate">
+            <RepeatTimerIcon repeat={timer.repeat} class="mr-[var(--zen-space-1)]" />
+            {timer.title}
+          </span>
           <span class="zs-digits shrink-0 font-mono text-[length:var(--zen-text-xs)]">
             <TimerCountdown endAt={timer.endAt} prefix="" format="short" />
           </span>
