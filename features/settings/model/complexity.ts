@@ -74,14 +74,21 @@ const PRO_FLAGS: ComplexityFlags = {
   hideEssentialsInOverlay: false,
   todos: true,
   statusColors: true,
-  tags: true,
 };
 
 export const PRESETS: Record<ComplexityPresetId, ComplexityFlags> = {
   simple: SIMPLE_FLAGS,
   enhanced: ENHANCED_FLAGS,
   pro: PRO_FLAGS,
-  dev: { ...PRO_FLAGS, mcp: true, forgeTree: true, hosts: true, statusBar: true },
+  dev: {
+    ...PRO_FLAGS,
+    mcp: true,
+    forgeTree: true,
+    // Tags only show on issue and request rows, which need the issue navigator.
+    tags: true,
+    hosts: true,
+    statusBar: true,
+  },
 };
 
 /** Row actions that follow complexity flags. */

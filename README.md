@@ -157,7 +157,7 @@ These terms narrow tabs, and issues when the navigator is on. They complete from
 
 ### Tags
 
-Name tags and pick their colours in Settings (they are backed up with your settings). Issue and request rows show their tags as chips under the title. The tag key, the fifth key on those rows, adds or removes one. Right-click an issue for quick tags: your starred tags, or every tag when none are starred, plus a field that finds a tag or creates it. Right-click a chip to add its name to the query. Tags are on in the **Pro** and **Dev** presets.
+Name tags and pick their colours in Settings (they are backed up with your settings). Issue and request rows show their tags as chips under the title. The tag key, the fifth key on those rows, adds or removes one. Right-click an issue for quick tags: your starred tags, or every tag when none are starred, plus a field that finds a tag or creates it. Right-click a chip to add its name to the query. Tags are on in the **Dev** preset, the one that has the issue navigator; without it there are no rows to tag.
 
 ![An issue row with tag chips](docs/screenshots/dark/issue-tags.png)
 

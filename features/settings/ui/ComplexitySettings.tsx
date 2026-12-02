@@ -65,7 +65,7 @@ const SAFE_TOGGLES: readonly {
   {
     key: "tags",
     label: "Tags",
-    hint: "Coloured tags on todos, added from the tag key beside a todo's status light.",
+    hint: "Coloured tags on issue and request rows, so they need the issue navigator.",
   },
   {
     key: "mcp",

@@ -90,7 +90,7 @@ const DEFAULTS = {
   todos: false,
   /** Traffic-light status colours on rows. */
   statusColors: false,
-  /** Coloured tags on todos, set from the tag key beside a todo's status light. */
+  /** Coloured tags on issue and request rows, from the tag key on those rows. */
   tags: false,
   /** MCP / Bridge module on the settings page. */
   mcp: false,

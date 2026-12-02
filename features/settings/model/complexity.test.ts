@@ -48,7 +48,6 @@ describe("complexity presets", () => {
       hideEssentialsInOverlay: false,
       todos: true,
       statusColors: true,
-      tags: true,
     };
     expect(PRESETS.simple).toEqual(simple);
     expect(PRESETS.enhanced).toEqual(enhanced);
@@ -57,6 +56,7 @@ describe("complexity presets", () => {
       ...pro,
       mcp: true,
       forgeTree: true,
+      tags: true,
       hosts: true,
       statusBar: true,
     });
