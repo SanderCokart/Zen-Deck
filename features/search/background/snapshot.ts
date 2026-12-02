@@ -160,9 +160,18 @@ export function registerSnapshotChangeNotifications(
       pinned?: boolean;
       favIconUrl?: string;
       status?: string;
+      discarded?: boolean;
     },
   ) => {
-    if (changeInfo.url || changeInfo.title !== undefined || changeInfo.pinned !== undefined) {
+    // Closing a pinned tab in Zen only unloads it and selects Zen's hidden
+    // empty tab, which fires no onActivated: the discard is the only signal
+    // that the cached snapshot's current tab is no longer current.
+    if (
+      changeInfo.url ||
+      changeInfo.title !== undefined ||
+      changeInfo.pinned !== undefined ||
+      changeInfo.discarded !== undefined
+    ) {
       notify();
     }
   };

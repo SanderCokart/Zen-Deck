@@ -179,6 +179,26 @@ describe("registerSnapshotChangeNotifications", () => {
     stop();
   });
 
+  // Closing a pinned tab in Zen only unloads it. Zen then selects its hidden
+  // empty tab, which fires no onActivated, so the discard is the only event
+  // left to drop a snapshot that still marks the pinned tab as current.
+  it("notifies when a tab is unloaded or loaded again", () => {
+    vi.useFakeTimers();
+    const { sendMessage, listeners } = installBrowser();
+    const invalidate = vi.fn();
+    const stop = registerSnapshotChangeNotifications(150, invalidate);
+
+    listeners.onUpdated?.(118, { discarded: true });
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(150);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+
+    listeners.onUpdated?.(118, { discarded: false });
+    expect(invalidate).toHaveBeenCalledTimes(2);
+
+    stop();
+  });
+
   it("invalidates on each event, before the debounced broadcast", () => {
     vi.useFakeTimers();
     const { sendMessage, listeners } = installBrowser();
