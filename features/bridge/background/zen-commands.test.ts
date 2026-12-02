@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createBridgeCommandHandler,
+  type BridgeServices,
   type BridgeWorkspace,
 } from "@/features/bridge/background/zen-commands";
-import type { TabInfo } from "@/shared/types";
+import type { HostOverrideGroup, TabInfo } from "@/shared/types";
 
 function tab(partial: Partial<TabInfo> & Pick<TabInfo, "id">): TabInfo {
   return {
@@ -357,6 +358,45 @@ describe("createBridgeCommandHandler", () => {
     });
   });
 
+  describe("host overrides", () => {
+    it("replaces a tab's groups through the host service", async () => {
+      const setHostOverrides = vi.fn(async (_tabId: number, groups: HostOverrideGroup[]) => groups);
+      const services: BridgeServices = {
+        timers: {
+          setTabTimer: async () => {
+            throw new Error("unused");
+          },
+          clearTabTimer: async () => false,
+          getActiveTimers: async () => [],
+        },
+        todos: { setTodo: async () => undefined, getTodos: async () => [] },
+        statuses: { setStatus: async () => undefined, getStatuses: async () => [] },
+        essentialNames: { getNames: async () => ({}), setNames: async () => undefined },
+        hosts: { setHostOverrides },
+        detectForgeLabels: async () => [],
+      };
+      const handle = createBridgeCommandHandler(workspace({ listTabs: async () => [] }), services);
+      const groups: HostOverrideGroup[] = [
+        {
+          id: "g1",
+          ip: "10.0.0.5",
+          description: "Staging",
+          hostnames: ["app.test"],
+          enabled: true,
+        },
+      ];
+      await expect(handle({ type: "setHostOverrides", tabId: 8, groups })).resolves.toEqual({
+        tabId: 8,
+        groups,
+      });
+      expect(setHostOverrides).toHaveBeenCalledWith(8, groups);
+      await expect(handle({ type: "setHostOverrides", tabId: 8, groups: [] })).resolves.toEqual({
+        tabId: 8,
+        groups: [],
+      });
+    });
+  });
+
   describe("essential names", () => {
     const essential = tab({ id: 3, essential: true, domId: "ess-1", title: "Mail" });
 
@@ -389,6 +429,7 @@ describe("createBridgeCommandHandler", () => {
             },
           },
           customTodos: { list: async () => [], write: async () => undefined },
+          hosts: { setHostOverrides: async (_tabId, groups) => groups },
           detectForgeLabels: async () => [],
         },
       );

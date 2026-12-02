@@ -86,6 +86,7 @@ function services(
       getNames: vi.fn(async () => ({})),
       setNames: vi.fn(async () => undefined),
     },
+    hosts: { setHostOverrides: vi.fn(async (_tabId, groups) => groups) },
     detectForgeLabels: vi.fn(async () => []),
   };
 }
@@ -138,11 +139,10 @@ describe("bridge timer commands", () => {
 
     await handle({ type: "setTimer", tabIds: [9], when: "every 25 minutes" });
 
-    expect(svc.timers.setTabTimer).toHaveBeenCalledWith(
-      9,
-      expect.any(Number),
-      { kind: "interval", ms: 25 * 60_000 },
-    );
+    expect(svc.timers.setTabTimer).toHaveBeenCalledWith(9, expect.any(Number), {
+      kind: "interval",
+      ms: 25 * 60_000,
+    });
   });
 
   it("lists active timers and reports whether a clear removed one", async () => {

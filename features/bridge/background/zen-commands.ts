@@ -10,6 +10,7 @@ import {
 } from "@/features/todos/model/custom-todo";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import type { BridgeCommand, TabSummary } from "@/shared/messaging/bridge-protocol";
+import type { HostOverrideGroup } from "@/shared/types";
 import {
   isEssentialTab,
   isPinnedTab,
@@ -84,6 +85,11 @@ export interface BridgeCustomTodos {
   write(todos: CustomTodo[]): Promise<void>;
 }
 
+/** Per-tab host overrides, backed by the same service the host override popup uses. */
+export interface BridgeHosts {
+  setHostOverrides(tabId: number, groups: HostOverrideGroup[]): Promise<HostOverrideGroup[]>;
+}
+
 /** Everything beyond the Zen workspace that a bridge command may need. */
 export interface BridgeServices {
   timers: BridgeTimers;
@@ -91,9 +97,15 @@ export interface BridgeServices {
   statuses: BridgeStatuses;
   essentialNames: BridgeEssentialNames;
   customTodos?: BridgeCustomTodos;
+  hosts: BridgeHosts;
   /** Labels the given tabs (or only reports them when `dryRun`). */
   detectForgeLabels(tabs: TabInfo[], options: { dryRun: boolean }): Promise<ForgeDetection[]>;
 }
+
+const unavailableCustomTodos: BridgeCustomTodos = {
+  list: async () => [],
+  write: async () => unavailable("custom todos"),
+};
 
 const unavailableServices: BridgeServices = {
   timers: {
@@ -113,10 +125,8 @@ const unavailableServices: BridgeServices = {
     getNames: async () => ({}),
     setNames: async () => unavailable("essential tab names"),
   },
-  customTodos: {
-    list: async () => [],
-    write: async () => unavailable("custom todos"),
-  },
+  customTodos: unavailableCustomTodos,
+  hosts: { setHostOverrides: async () => unavailable("host overrides") },
   detectForgeLabels: async () => unavailable("forge detection"),
 };
 
@@ -289,10 +299,7 @@ export function createBridgeCommandHandler(
   services: BridgeServices = unavailableServices,
 ) {
   const pendingUrls = createPendingUrls();
-  const customTodos: BridgeCustomTodos = services.customTodos ?? {
-    list: async () => [],
-    write: async () => unavailable("custom todos"),
-  };
+  const customTodos = services.customTodos ?? unavailableCustomTodos;
   const summarize = (tab: TabInfo) => pendingUrls.apply(summarizeTab(tab));
 
   async function withColors(tabs: TabSummary[]): Promise<TabSummary[]> {
@@ -322,6 +329,7 @@ export function createBridgeCommandHandler(
       case "getPinnedUrl":
       case "setPinnedUrl":
       case "replacePinnedUrlWithCurrent":
+      case "setHostOverrides":
         return [command.tabId];
       case "moveTabBefore":
       case "moveTabAfter":
@@ -389,9 +397,7 @@ export function createBridgeCommandHandler(
         const timers: ReturnType<typeof timerView>[] = [];
         for (const tabId of command.tabIds) {
           timers.push(
-            timerView(
-              await services.timers.setTabTimer(tabId, schedule.endAt, schedule.repeat),
-            ),
+            timerView(await services.timers.setTabTimer(tabId, schedule.endAt, schedule.repeat)),
           );
         }
         return {
@@ -658,6 +664,11 @@ export function createBridgeCommandHandler(
         }
         await workspace.setPinnedUrl(command.tabId, command.url);
         return { tabId: command.tabId, url: command.url };
+      }
+
+      case "setHostOverrides": {
+        const groups = await services.hosts.setHostOverrides(command.tabId, command.groups);
+        return { tabId: command.tabId, groups };
       }
 
       case "replacePinnedUrlWithCurrent": {

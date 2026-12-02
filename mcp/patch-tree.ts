@@ -7,6 +7,13 @@ import {
 } from "@/shared/messaging/bridge-protocol";
 import type { SpaceInfo } from "@/shared/messaging/protocol";
 
+export type HostOverridePatch = {
+  ip: string;
+  hostnames: string[];
+  description?: string;
+  enabled?: boolean;
+};
+
 export type TabPatchNode = {
   type: "tab";
   id?: number;
@@ -16,6 +23,7 @@ export type TabPatchNode = {
   folderId?: string;
   essential?: boolean;
   pinned?: boolean;
+  hostOverrides?: HostOverridePatch[];
 };
 
 export type FolderPatchNode = {
@@ -66,6 +74,7 @@ type WorkNode = {
   url?: string;
   essential?: boolean;
   pinned?: boolean;
+  hostOverrides?: HostOverridePatch[];
   /** Desired space; set from nesting or an explicit detached location. */
   spaceId?: string;
   /** Desired parent folder. `null` is the space root; omitted means "do not move". */
@@ -150,6 +159,7 @@ function walk(
       url: node.url,
       essential: node.essential,
       pinned: node.pinned,
+      hostOverrides: node.hostOverrides,
       spaceId,
       folderId: inheritedParentFolder(inherited, node.folderId, spaceId),
       parent: inherited.parent,
@@ -196,6 +206,12 @@ function resolveFolderId(node: WorkNode): string | null | undefined {
     }
   }
   return undefined;
+}
+
+/** The space of the existing folder a node sits in, for trees that name no space. */
+function folderSpaceId(node: WorkNode, snapshot: PatchSnapshot): string | undefined {
+  const folderId = resolveFolderId(node);
+  return folderId ? snapshot.folders.find((folder) => folder.id === folderId)?.spaceId : undefined;
 }
 
 function ancestorIsNew(node: WorkNode): boolean {
@@ -422,7 +438,7 @@ export async function applyPatchTree(
       continue;
     }
     try {
-      const spaceId = resolveSpaceId(node);
+      const spaceId = resolveSpaceId(node) ?? folderSpaceId(node, snapshot);
       const parentId = resolveFolderId(node);
       if (node.inputId === undefined) {
         node.status = "created";
@@ -479,8 +495,8 @@ export async function applyPatchTree(
       continue;
     }
     try {
-      const spaceId = resolveSpaceId(node);
       const folderId = resolveFolderId(node);
+      const spaceId = resolveSpaceId(node) ?? folderSpaceId(node, snapshot);
       if (node.inputId === undefined) {
         node.status = "created";
         if (dryRun) {
@@ -527,7 +543,11 @@ export async function applyPatchTree(
           !(node.pinned && endsInFolder(node, current)) &&
           (moving || current?.essential === true || node.pinned !== (current?.pinned === true));
         if (wantsPinChange) {
-          await request({ type: "setPinned", tabIds: [Number(node.inputId)], pinned: node.pinned! });
+          await request({
+            type: "setPinned",
+            tabIds: [Number(node.inputId)],
+            pinned: node.pinned!,
+          });
         }
       }
     } catch (error) {
@@ -545,6 +565,33 @@ export async function applyPatchTree(
     }
     try {
       await request({ type: "setEssential", tabIds: [node.resolvedId] });
+    } catch (error) {
+      fail(node, error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  // 5b. Replace host overrides on tabs that ask for it; [] clears.
+  for (const node of live()) {
+    if (
+      node.type !== "tab" ||
+      node.hostOverrides === undefined ||
+      typeof node.resolvedId !== "number" ||
+      dryRun
+    ) {
+      continue;
+    }
+    try {
+      await request({
+        type: "setHostOverrides",
+        tabId: node.resolvedId,
+        groups: node.hostOverrides.map((group) => ({
+          id: crypto.randomUUID(),
+          ip: group.ip,
+          hostnames: group.hostnames,
+          description: group.description ?? "",
+          enabled: group.enabled ?? true,
+        })),
+      });
     } catch (error) {
       fail(node, error instanceof Error ? error.message : String(error));
     }

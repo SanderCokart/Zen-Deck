@@ -474,6 +474,13 @@ export default defineBackground(() => {
           notify();
         },
       },
+      hosts: {
+        setHostOverrides: async (tabId, groups) => {
+          const saved = await hostOverrideService.setOverrides(tabId, groups);
+          notify();
+          return saved;
+        },
+      },
       customTodos: {
         list: async () =>
           parseCustomTodos(

@@ -39,8 +39,20 @@ const tabPatch = z.object({
   pinned: z
     .boolean()
     .optional()
+    .describe("Pin or unpin the tab. Tabs in a folder are always pinned; essential overrides this"),
+  hostOverrides: z
+    .array(
+      z.object({
+        ip: z.string().trim().min(1).max(64).describe("IPv4 or IPv6 address"),
+        hostnames: z.array(z.string().trim().min(1).max(253)).min(1).max(100),
+        description: z.string().max(120).optional().describe("Label, e.g. Staging"),
+        enabled: z.boolean().optional().describe("Default true"),
+      }),
+    )
+    .max(50)
+    .optional()
     .describe(
-      "Pin or unpin the tab. Tabs in a folder are always pinned; essential overrides this",
+      "Replace the tab's host overrides: each routes hostnames to an IP like a hosts file; [] clears",
     ),
 });
 

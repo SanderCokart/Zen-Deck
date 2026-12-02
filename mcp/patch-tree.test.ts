@@ -226,3 +226,118 @@ describe("applyPatchTree", () => {
     expect(result.results[2]?.error).toMatch(/url/);
   });
 });
+
+describe("applyPatchTree host overrides", () => {
+  it("replaces the tab's host overrides with generated group ids", async () => {
+    const { commands, request } = recorder();
+    const result = await applyPatchTree(
+      [
+        {
+          type: "tab",
+          id: 1,
+          hostOverrides: [
+            { ip: "10.0.0.5", hostnames: ["app.test", "*.app.test"], description: "Staging" },
+            { ip: "10.0.0.6", hostnames: ["api.test"], enabled: false },
+          ],
+        },
+      ],
+      { snapshot, request },
+    );
+    expect(result.results[0]?.status).toBe("patched");
+    const sent = commands.find((command) => command.type === "setHostOverrides");
+    expect(sent).toMatchObject({
+      type: "setHostOverrides",
+      tabId: 1,
+      groups: [
+        {
+          ip: "10.0.0.5",
+          hostnames: ["app.test", "*.app.test"],
+          description: "Staging",
+          enabled: true,
+        },
+        { ip: "10.0.0.6", hostnames: ["api.test"], description: "", enabled: false },
+      ],
+    });
+    const ids = sent?.type === "setHostOverrides" ? sent.groups.map((group) => group.id) : [];
+    expect(new Set(ids).size).toBe(2);
+    expect(ids.every((id) => id.length > 0 && id.length <= 64)).toBe(true);
+  });
+
+  it("clears with an empty list and targets newly created tabs", async () => {
+    const { commands, request } = recorder();
+    await applyPatchTree(
+      [
+        { type: "tab", id: 1, hostOverrides: [] },
+        {
+          type: "tab",
+          name: "New",
+          url: "https://example.com/",
+          spaceId: "work",
+          hostOverrides: [],
+        },
+      ],
+      { snapshot, request },
+    );
+    const sent = commands.filter((command) => command.type === "setHostOverrides");
+    expect(sent).toEqual([
+      { type: "setHostOverrides", tabId: 1, groups: [] },
+      { type: "setHostOverrides", tabId: 200, groups: [] },
+    ]);
+  });
+
+  it("sends nothing on dryRun", async () => {
+    const { commands, request } = recorder();
+    await applyPatchTree(
+      [{ type: "tab", id: 1, hostOverrides: [{ ip: "10.0.0.5", hostnames: ["app.test"] }] }],
+      { dryRun: true, snapshot, request },
+    );
+    expect(commands).toEqual([]);
+  });
+
+  it("marks the node failed when the bridge rejects", async () => {
+    const result = await applyPatchTree(
+      [{ type: "tab", id: 1, hostOverrides: [{ ip: "nope", hostnames: ["a.test"] }] }],
+      {
+        snapshot,
+        request: async () => {
+          throw new Error("Enter a valid IPv4 or IPv6 address.");
+        },
+      },
+    );
+    expect(result.results[0]).toMatchObject({
+      status: "failed",
+      error: "Enter a valid IPv4 or IPv6 address.",
+    });
+  });
+});
+
+describe("applyPatchTree space fallback", () => {
+  it("creates a tab and a folder under an existing folder using the folder's space", async () => {
+    const { commands, request } = recorder();
+    const result = await applyPatchTree(
+      [
+        {
+          type: "folder",
+          id: "docs",
+          children: [
+            { type: "tab", name: "Drive", url: "https://example.com/" },
+            { type: "folder", name: "Sub" },
+          ],
+        },
+      ],
+      { snapshot, request },
+    );
+    expect(result.results.map((entry) => entry.status)).not.toContain("failed");
+    expect(commands).toContainEqual(
+      expect.objectContaining({ type: "openTab", spaceId: "work", folderId: "docs" }),
+    );
+    expect(commands).toContainEqual(
+      expect.objectContaining({
+        type: "createFolder",
+        name: "Sub",
+        spaceId: "work",
+        parentId: "docs",
+      }),
+    );
+  });
+});

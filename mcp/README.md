@@ -319,6 +319,10 @@ under `essentials`, marked `"global": true`, and in `full` mode have `"spaceId":
 with a traffic-light color includes `"color": "red"` (or `orange` / `green`). A pinned tab that
 is not an essential includes `"pinned": true`. Rename a tab with `zen_apply_patch` (`type: "tab"`, `id`, `name`).
 
+**Per-tab host overrides.** A tab node in `zen_apply_patch` accepts `hostOverrides`, which replaces
+the tab's list (`[]` clears): `{ "type": "tab", "id": 118, "hostOverrides": [{ "ip": "10.0.0.5",
+"hostnames": ["app.test", "*.app.test"], "description": "Staging", "enabled": true }] }`.
+
 **Edit a pinned tab's restore URL.** `zen_get_pinned_url` with `{ "tabId": 118 }` returns `url`
 (what the tab restores to) and `currentUrl` (the page open now). `zen_set_pinned_url` changes
 the stored URL without navigating.

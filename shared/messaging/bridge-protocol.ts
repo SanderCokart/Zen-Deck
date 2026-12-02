@@ -1,5 +1,10 @@
 import * as v from "valibot";
-import { folderInfoSchema, TODO_STATUSES, TRAFFIC_LIGHTS } from "@/shared/messaging/protocol";
+import {
+  folderInfoSchema,
+  hostOverrideListSchema,
+  TODO_STATUSES,
+  TRAFFIC_LIGHTS,
+} from "@/shared/messaging/protocol";
 
 /**
  * Wire protocol between the Zen extension and the local MCP server
@@ -12,7 +17,7 @@ export const BRIDGE_PORT = 47652;
 export const BRIDGE_URL = `ws://127.0.0.1:${BRIDGE_PORT}`;
 export const BRIDGE_TOKEN_STORAGE_KEY = "mcpBridgeToken";
 // Bump when a command is added or changed, so mismatched releases say so.
-export const BRIDGE_PROTOCOL_VERSION = 9;
+export const BRIDGE_PROTOCOL_VERSION = 10;
 
 const tabIdSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
 const tabIdsSchema = v.pipe(v.array(tabIdSchema), v.minLength(1), v.maxLength(200));
@@ -173,6 +178,12 @@ export const bridgeCommandSchema = v.variant("type", [
     url: webUrlSchema,
   }),
   v.object({ type: v.literal("replacePinnedUrlWithCurrent"), tabId: tabIdSchema }),
+  // Replaces the tab's host overrides; an empty list clears them.
+  v.object({
+    type: v.literal("setHostOverrides"),
+    tabId: tabIdSchema,
+    groups: hostOverrideListSchema,
+  }),
   v.object({ type: v.literal("listCustomTodos") }),
   v.object({
     type: v.literal("addCustomTodo"),
@@ -210,8 +221,7 @@ export type ZenFolderInfo = v.InferOutput<typeof zenFolderInfoSchema>;
 export type TabSummary = v.InferOutput<typeof tabSummarySchema>;
 
 export type BridgeResponse =
-  | { id: string; ok: true; result: unknown }
-  | { id: string; ok: false; error: string };
+  { id: string; ok: true; result: unknown } | { id: string; ok: false; error: string };
 
 export function parseBridgeRequest(value: unknown): BridgeRequest | undefined {
   const parsed = v.safeParse(bridgeRequestSchema, value);
