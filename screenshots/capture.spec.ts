@@ -636,7 +636,7 @@ const captures: Capture[] = [
       await row.hover();
       await expect(row.getByTestId("zen-tab-actions")).toBeVisible();
     },
-    around: "[data-testid='zen-tab-list']",
+    locator: "[role='option']:has-text('Architecture guide')",
   },
 ];
 
