@@ -3,9 +3,14 @@ import { formatError, LOG_PREFIX } from "@/shared/log";
 
 let settingsPopupWindowId: number | undefined;
 
-/** Narrow enough that Complexity stays one column; widen the window for two. */
-const SETTINGS_POPUP_WIDTH = 500;
-const SETTINGS_POPUP_HEIGHT = 620;
+/**
+ * Wide enough for the page at its full width, with both module columns: the
+ * content caps at 60 × the page's fixed 14px (`max-w` in DisplaySettingsApp),
+ * plus its padding, a scrollbar and the window frame. Not maximized, so the
+ * page still reads as a settings window over the browser it styles.
+ */
+const SETTINGS_POPUP_WIDTH = 940;
+const SETTINGS_POPUP_HEIGHT = 820;
 
 export function forgetSettingsPopupWindow(windowId: number): void {
   if (windowId === settingsPopupWindowId) {
