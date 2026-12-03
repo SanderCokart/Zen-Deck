@@ -25,17 +25,16 @@ function toggleOmnibarFromTab(
   });
 }
 
-export function registerCommands(
-  workspace: WorkspaceAdapter,
-  options: OmnibarOptions = {},
-): void {
+export function registerCommands(workspace: WorkspaceAdapter, options: OmnibarOptions = {}): void {
   // A leftover setPopup (or an old build's default_popup) swallows the click.
   void browser.browserAction.setPopup({ popup: "" });
   // The toolbar button has no popup, so a click fires onClicked: it opens settings.
-  // The omnibar has its own shortcut (Alt+F).
-  browser.browserAction.onClicked.addListener((tab) => {
-    debugLog(`${LOG_PREFIX} toolbar button clicked`, { tabId: tab.id, url: tab.url });
+  // The omnibar has its own shortcut (Alt+F). Settings never depend on a tab:
+  // with no tab open (an empty Zen space) the click comes without one, and
+  // reading `tab.id` then threw before the window opened.
+  browser.browserAction.onClicked.addListener((tab?: { id?: number; url?: string }) => {
     void openSettingsPopup();
+    debugLog(`${LOG_PREFIX} toolbar button clicked`, { tabId: tab?.id, url: tab?.url });
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
