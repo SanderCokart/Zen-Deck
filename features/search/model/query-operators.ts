@@ -1,4 +1,9 @@
 import {
+  forgeRefTabs,
+  parseForgeRefFilter,
+  type ForgeRefFilter,
+} from "@/features/forge/model/forge-ref-filter";
+import {
   isEssentialTab,
   isPinnedTab,
   tabBrowserId,
@@ -19,12 +24,14 @@ export interface QueryOperators {
   timer?: TimerOperatorValue;
   space?: string;
   folder?: string;
+  /** `ref:#12` / `ref:!7`: an issue or request and the ones that belong to it. */
+  ref?: ForgeRefFilter;
   is: readonly IsOperatorValue[];
 }
 
 const EMPTY_OPERATORS: QueryOperators = { is: [] };
 
-const OPERATOR_RE = /(^|\s)(status|timer|space|in|is):((?:"[^"]*"?|[^\s]*))/gi;
+const OPERATOR_RE = /(^|\s)(status|timer|space|in|is|ref):((?:"[^"]*"?|[^\s]*))/gi;
 
 function unquote(value: string): string {
   return value.replace(/^"|"$/g, "").trim();
@@ -42,7 +49,7 @@ function isTimer(value: string): value is TimerOperatorValue {
   return (TIMER_OPERATOR_VALUES as readonly string[]).includes(value);
 }
 
-/** The query without `status:` / `timer:` / `space:` / `in:` / `is:` terms. */
+/** The query without `status:` / `timer:` / `space:` / `in:` / `is:` / `ref:` terms. */
 export function parseQueryOperators(query: string): { rest: string; operators: QueryOperators } {
   const operators: QueryOperators = { is: [] };
   const flags = new Set<IsOperatorValue>();
@@ -55,6 +62,10 @@ export function parseQueryOperators(query: string): { rest: string; operators: Q
     } else if (kind === "space" && value) operators.space = value;
     else if (kind === "in" && value) operators.folder = value;
     else if (kind === "is" && isFlag(value)) flags.add(value);
+    else if (kind === "ref") {
+      const ref = parseForgeRefFilter(value);
+      if (ref) operators.ref = ref;
+    }
     return lead;
   });
   operators.is = [...flags];
@@ -67,6 +78,7 @@ export function operatorsActive(operators: QueryOperators): boolean {
     operators.timer !== undefined ||
     operators.space !== undefined ||
     operators.folder !== undefined ||
+    operators.ref !== undefined ||
     operators.is.length > 0
   );
 }
@@ -122,12 +134,17 @@ export function filterTabsByOperators(
   context: OperatorContext,
 ): TabInfo[] {
   if (!operatorsActive(operators)) return [...tabs];
-  return tabs.filter((tab) => tabMatchesOperators(tab, operators, context));
+  // `ref:` looks across tabs (a request names its issue), so it is decided here.
+  const refTabs = operators.ref ? forgeRefTabs(tabs, operators.ref) : undefined;
+  return tabs.filter(
+    (tab) =>
+      (refTabs === undefined || refTabs.has(tab)) && tabMatchesOperators(tab, operators, context),
+  );
 }
 
 export const EMPTY_QUERY_OPERATORS = EMPTY_OPERATORS;
 
-const TRAILING_OPERATOR_RE = /(?:^|\s)(status|timer|space|in|is):("?[^\s"]*|"[^"]*)$/i;
+const TRAILING_OPERATOR_RE = /(?:^|\s)(status|timer|space|in|is|ref):("?[^\s"]*|"[^"]*)$/i;
 
 export interface OperatorCompletion {
   key: string;
@@ -166,4 +183,13 @@ export function applyOperatorCompletion(
   value: string,
 ): string {
   return `${query.slice(0, completion.start)}${value}`;
+}
+
+/**
+ * The query a right-click on an issue or request number leaves: only that
+ * `ref:` term, so the lists show strictly that issue and its requests.
+ */
+export function refFilterQuery(ref: string): string {
+  const filter = parseForgeRefFilter(ref);
+  return filter ? `ref:${filter.sigil}${filter.id}` : "";
 }
