@@ -6,7 +6,9 @@ import {
   DEMO_FOLDERS,
   DEMO_GLOBAL_HOST_GROUPS,
   DEMO_HOST_GROUPS,
+  DEMO_OTHER_TAB_HOST_OVERRIDES,
   DEMO_PROXY_REPORT,
+  DEMO_SEEN_HOSTS,
   DEMO_TABS,
   demoSnapshot,
   demoStorage,
@@ -52,6 +54,10 @@ export function installBrowserMock(
   const snapshot: SearchSnapshot = demoSnapshot(Date.now(), { busy });
   const store: Record<string, unknown> = demoStorage(displaySettings);
   let tabGroups = DEMO_HOST_GROUPS.map((group) => ({ ...group }));
+  const otherTabOverrides = DEMO_OTHER_TAB_HOST_OVERRIDES.map((entry) => ({
+    tabId: entry.tabId,
+    groups: entry.groups.map((group) => ({ ...group })),
+  }));
   let globalGroups = DEMO_GLOBAL_HOST_GROUPS.map((group) => ({ ...group }));
   const storageListeners = new Set<StorageChangeListener>();
   const messageListeners = new Set<MessageListener>();
@@ -71,17 +77,30 @@ export function installBrowserMock(
       case "getTab":
         return snapshot.tabs.find((tab) => tab.id === message.tabId) ?? fallbackTab(message.tabId);
       case "getHostOverrides":
-        return tabGroups;
+        return otherTabOverrides.find((entry) => entry.tabId === message.tabId)?.groups ?? tabGroups;
       case "getGlobalHostOverrides":
         return globalGroups;
-      case "setHostOverrides":
+      case "setHostOverrides": {
+        const other = otherTabOverrides.find((entry) => entry.tabId === message.tabId);
+        if (other) {
+          other.groups = message.groups as HostOverrideGroup[];
+          return other.groups;
+        }
         tabGroups = message.groups as HostOverrideGroup[];
         return tabGroups;
+      }
       case "setGlobalHostOverrides":
         globalGroups = message.groups as HostOverrideGroup[];
         return globalGroups;
       case "getHostProxyStatus":
         return DEMO_PROXY_REPORT;
+      case "getAllTabHostOverrides":
+        return otherTabOverrides.map(({ tabId, groups }) => ({
+          tabId,
+          groups: groups.map((group) => ({ ...group })),
+        }));
+      case "getSeenHosts":
+        return DEMO_SEEN_HOSTS;
       case "setTimer":
         return {
           tabId: message.tabId,

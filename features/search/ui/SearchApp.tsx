@@ -327,13 +327,11 @@ export function SearchApp({
 
   // In the overlay the host overrides toggle like the timers; the toolbar
   // popup opens them in their own window and has no pressed state.
-  const hostsOpen =
-    swapsViews &&
-    view?.kind === "hosts" &&
-    currentTabId !== undefined &&
-    view.tabId === currentTabId;
+  // With no focused tab the view lists every tab's routes, and the button
+  // still toggles it.
+  const hostsOpen = swapsViews && view?.kind === "hosts" && view.tabId === currentTabId;
   const openHostOverrides = useCallback(
-    (tabId: number) => {
+    (tabId: number | undefined) => {
       if (swapsViews) {
         setView({ kind: "hosts", tabId });
         return;
@@ -819,6 +817,8 @@ export function SearchApp({
       }
       if (event.target instanceof Element) {
         if (event.target.closest("[data-testid='zen-custom-todo-row']")) return;
+        // The host override editors close themselves on Escape.
+        if (event.target.closest("[data-host-editor]")) return;
       }
       requestClose();
     };
@@ -978,9 +978,8 @@ export function SearchApp({
                     tooltip="Hosts"
                     class={cn(iconButtonClass, "relative")}
                     aria-pressed={swapsViews ? hostsOpen : undefined}
-                    disabled={currentTabId === undefined}
                     onClick={() => {
-                      if (currentTabId === undefined) return;
+                      // Without a focused tab it opens on every tab's routes.
                       if (hostsOpen) closeView();
                       else openHostOverrides(currentTabId);
                     }}
@@ -1047,6 +1046,7 @@ export function SearchApp({
                   onActivateTimer={(tabId) => {
                     void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
                   }}
+                  onSelectHostTab={(tabId) => setView({ kind: "hosts", tabId })}
                 />
               )}
 

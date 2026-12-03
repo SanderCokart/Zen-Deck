@@ -15,20 +15,27 @@ export const primaryButtonClass = cn(basePrimaryButtonClass, controlSize);
 
 export const secondaryButtonClass = cn(clearButtonClass, controlSize);
 
-/** The on/off switch of a group: a latching key, pressed in while the override is on. */
-export function toggleButtonClass(enabled: boolean): string {
-  return cn(
-    "zs-key font-[inherit] font-semibold uppercase tracking-wider",
-    "px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-[length:var(--zen-text-sm)]",
-    !enabled && "text-zen-subtle",
-  );
-}
+/** A quiet text link, such as "Route" or "Paste hosts file". */
+export const linkButtonClass =
+  "text-zen-subtle hover:text-zen-text focus-visible:text-zen-text cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[length:var(--zen-text-sm)] hover:underline focus-visible:underline";
 
-/** One half of the "This tab / All tabs" switch in the editor form. */
-export function scopeButtonClass(selected: boolean): string {
+/**
+ * The overview's columns: dot, name, IP, switch. The list is one grid and every
+ * row is a subgrid of it, so the columns line up on every row.
+ */
+export const overviewGridClass =
+  "grid grid-cols-[var(--zen-space-3)_minmax(0,1fr)_auto_auto] items-center gap-x-[var(--zen-space-3)]";
+
+/** A row of the overview that spans all four columns and inherits their widths. */
+export const overviewRowClass = "col-span-4 grid grid-cols-subgrid items-center";
+
+/** The small round dot at the start of a heading, seen-host and footer row. */
+export function dotClass(tone: "on" | "off" | "warn" | "danger"): string {
   return cn(
-    "zs-key flex-1 font-[inherit]",
-    "px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-[length:var(--zen-text-sm)]",
-    !selected && "text-zen-subtle",
+    "size-[var(--zen-space-2)] justify-self-center rounded-full",
+    tone === "on" && "bg-zen-ok",
+    tone === "off" && "bg-zen-muted",
+    tone === "warn" && "bg-amber-500",
+    tone === "danger" && "bg-zen-danger",
   );
 }

@@ -7,7 +7,14 @@ import { ESSENTIAL_TAB_NAMES_KEY } from "@/features/search/ui/hooks/useEssential
 import { DISPLAY_SETTINGS_STORAGE_KEY } from "@/features/settings/model/display-settings";
 import { COMPLEXITY_SETUP_DONE_KEY } from "@/features/settings/model/complexity";
 import type { SearchSnapshot, TabTodo } from "@/shared/messaging/protocol";
-import type { HostOverrideGroup, HostProxyReport, SpaceInfo, TabInfo } from "@/shared/types";
+import type {
+  HostOverrideGroup,
+  HostProxyReport,
+  SeenHost,
+  TabHostOverrides,
+  SpaceInfo,
+  TabInfo,
+} from "@/shared/types";
 
 const MINUTE = 60_000;
 /** Fixed countdown lengths so screenshots do not depend on wall-clock time. */
@@ -314,6 +321,34 @@ export const DEMO_HOST_GROUPS: HostOverrideGroup[] = [
   },
 ];
 
+/** Routes of two tabs other than the demo's current one (tab 1). */
+export const DEMO_OTHER_TAB_HOST_OVERRIDES: TabHostOverrides[] = [
+  {
+    tabId: 2,
+    groups: [
+      {
+        id: "shop-staging",
+        ip: "10.0.0.12",
+        description: "Staging",
+        hostnames: ["*.example.com"],
+        enabled: true,
+      },
+    ],
+  },
+  {
+    tabId: 3,
+    groups: [
+      {
+        id: "qa-box",
+        ip: "10.0.0.40",
+        description: "QA box",
+        hostnames: ["billing.example.com"],
+        enabled: false,
+      },
+    ],
+  },
+];
+
 export const DEMO_GLOBAL_HOST_GROUPS: HostOverrideGroup[] = [
   {
     id: "docs-cdn",
@@ -369,3 +404,9 @@ export function demoStorage(displaySettings: DisplaySettings = DEFAULT_DISPLAY_S
     ],
   };
 }
+
+export const DEMO_SEEN_HOSTS: SeenHost[] = [
+  { hostname: "cdn.staging.example.com", count: 14, lastSeen: Date.now() },
+  { hostname: "api.stripe.com", count: 3, lastSeen: Date.now() },
+  { hostname: "fonts.gstatic.com", count: 2, lastSeen: Date.now() },
+];

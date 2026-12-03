@@ -13,6 +13,8 @@ export interface OmnibarViewPanelProps {
   onClearTimer: (tabId: number) => void;
   onOpenTimer: (tabId: number) => void;
   onActivateTimer: (tabId: number) => void;
+  /** Switches the host overrides view to another tab. */
+  onSelectHostTab?: (tabId: number) => void;
 }
 
 /**
@@ -28,6 +30,7 @@ export function OmnibarViewPanel({
   onClearTimer,
   onOpenTimer,
   onActivateTimer,
+  onSelectHostTab,
 }: OmnibarViewPanelProps) {
   return (
     <div class="flex min-h-0 flex-1 flex-col gap-[var(--zen-space-2)]">
@@ -50,7 +53,12 @@ export function OmnibarViewPanel({
           )}
           {view.kind === "timer" && <TimerPopup tabId={view.tabId} onClose={onBack} embedded />}
           {view.kind === "hosts" && (
-            <HostOverridesPopup tabId={view.tabId} onClose={onBack} embedded />
+            <HostOverridesPopup
+              tabId={view.tabId}
+              onClose={onBack}
+              onSelectTab={onSelectHostTab}
+              embedded
+            />
           )}
         </div>
       </div>

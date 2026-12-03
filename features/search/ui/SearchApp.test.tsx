@@ -28,7 +28,20 @@ vi.mock("@/shared/ui/sound/engine", async (importOriginal) => ({
 
 vi.mock("motion/react", async () => {
   const { h } = await import("preact");
+  const motionDiv = ({
+    children,
+    className,
+    class: classProp,
+    layout: _layout,
+    layoutId: _layoutId,
+    initial: _initial,
+    animate: _animate,
+    ...rest
+  }: Record<string, unknown>) =>
+    h("div", { ...rest, class: classProp ?? className }, children as never);
   return {
+    MotionConfig: ({ children }: { children?: unknown }) => children as never,
+    motion: { div: motionDiv },
     useDragControls: () => ({
       start: (event: PointerEvent) => motionReorder.dragStart?.(event),
       cancel: () => undefined,
@@ -380,11 +393,28 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it.each([
-    { view: { kind: "timer", tabId: 1 }, label: "Timer for" },
-    { view: { kind: "hosts", tabId: 1 }, label: "Overrides for" },
-  ] as const)("names the tab the $view.kind view acts on", async ({ view, label }) => {
-    const { root } = mountSearchApp(vi.fn(), tabs, "overlay", undefined, [], [], [], view);
+  it("names the tab the hosts view acts on", async () => {
+    const { root } = mountSearchApp(vi.fn(), tabs, "overlay", undefined, [], [], [], {
+      kind: "hosts",
+      tabId: 1,
+    });
+
+    await vi.waitFor(() => {
+      const header = root.querySelector("[data-testid='zen-hosts-header']");
+      expect(header?.textContent).toContain("Host overrides");
+      expect(header?.textContent).toContain("example.com");
+    });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("names the tab the timer view acts on", async () => {
+    const label = "Timer for";
+    const { root } = mountSearchApp(vi.fn(), tabs, "overlay", undefined, [], [], [], {
+      kind: "timer",
+      tabId: 1,
+    });
 
     await vi.waitFor(() => {
       const summary = root.querySelector("[data-testid='zen-tab-summary']");
@@ -434,7 +464,7 @@ describe("SearchApp", () => {
       const { root } = mountSearchApp(onClose, tabs, "overlay", undefined, [], [], [], initialView);
       await vi.waitFor(() =>
         expect(
-          root.querySelector("[data-testid='zen-tab-summary']") ??
+          root.querySelector("[data-testid='zen-tab-summary'], [data-testid='zen-hosts-header']") ??
             (root.textContent?.includes("Click a timer to go to its tab") ? root : null),
         ).toBeTruthy(),
       );
@@ -4465,6 +4495,23 @@ describe("SearchApp current-tab strip and toolbar toggles", () => {
     await vi.waitFor(() => expect(root.querySelector("h1")).toBeNull());
     expect(toggle().getAttribute("aria-pressed")).toBe("false");
     expect(strip(root)).not.toBeNull();
+
+    finish(root);
+  });
+
+  it("opens the host overrides view on every tab's routes when no tab is focused", async () => {
+    const unfocused = tabs.map((tab) => ({ ...tab, active: false }));
+    const { root } = mountSearchApp(vi.fn(), unfocused, "overlay");
+    const toggle = () =>
+      root.querySelector<HTMLButtonElement>("button[aria-label='Host overrides for this tab']");
+    await vi.waitFor(() => expect(toggle()).not.toBeNull());
+    expect(toggle()!.disabled).toBe(false);
+
+    toggle()!.click();
+    await vi.waitFor(() => expect(root.querySelector("h1")?.textContent).toBe("Host overrides"));
+    expect(root.textContent).toContain("No tab in focus");
+    expect(root.querySelector("[data-testid='zen-tab-summary']")).toBeNull();
+    expect(toggle()!.getAttribute("aria-pressed")).toBe("true");
 
     finish(root);
   });
