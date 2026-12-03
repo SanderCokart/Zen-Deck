@@ -1,8 +1,10 @@
+import type { ComponentChildren } from "preact";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
-import { resolveTabTags, TAG_COLOR_SWATCH } from "@/features/tags/model/tags";
+import { resolveTabTags, TAG_COLOR_SWATCH, type TagDefinition } from "@/features/tags/model/tags";
 import { useTagContext } from "@/features/tags/ui/TagContext";
 import { tabBrowserId, type TabInfo } from "@/shared/types";
 import { cn } from "@/shared/ui/cn";
+import { TooltipFor, useTooltip } from "@/shared/ui/primitives/Tooltip";
 import { useSound } from "@/shared/ui/sound/SoundContext";
 
 /** Matches the tag keys, so clicking one again closes the menu instead of reopening it. */
@@ -50,11 +52,9 @@ export function TagButton({
   if (context === null || tabId === undefined) return null;
   const assigned = resolveTabTags(context.tags, context.tabTags.get(tabId));
   const open = context.menuTabId === tabId;
-  const summary =
-    assigned.length === 0 ? "Add tags" : `Tags: ${assigned.map((tag) => tag.name).join(", ")}`;
   return (
     <TooltipButton
-      label={summary}
+      label="Tags"
       aria-haspopup="listbox"
       aria-expanded={open}
       data-testid="zen-tag-button"
@@ -80,59 +80,102 @@ export function TagChips({
   tab,
   onRemove,
   class: className,
+  leading,
 }: {
   tab: TabInfo;
   /** Called after a chip's close key took its tag off, e.g. to play a sound. */
   onRemove?: () => void;
   class?: string;
+  /** Drawn before the chips, such as a request's target branch; shown even without tags. */
+  leading?: ComponentChildren;
 }) {
   const context = useTagContext();
   const { play } = useSound();
   const tabId = tabBrowserId(tab);
-  if (context === null || tabId === undefined) return null;
-  const assigned = resolveTabTags(context.tags, context.tabTags.get(tabId));
-  if (assigned.length === 0) return null;
+  const assigned =
+    context === null || tabId === undefined
+      ? []
+      : resolveTabTags(context.tags, context.tabTags.get(tabId));
+  if (assigned.length === 0 && !leading) return null;
   return (
     <span
       class={cn("flex min-w-0 flex-wrap items-center gap-[var(--zen-space-1)]", className)}
       data-testid="zen-tag-chips"
     >
-      {assigned.map((tag) => (
-        <span
-          key={tag.id}
-          class="zs-tag-chip"
-          style={{ "--zs-tag-color": TAG_COLOR_SWATCH[tag.color] }}
-          data-tag-color={tag.color}
-          data-testid="zen-tag-chip"
-          title={context.filterByTag ? `Right-click to search tag:${tag.name}` : undefined}
-          onContextMenu={(event) => {
-            if (!context.filterByTag) return;
-            // The chip's own menu replaces the row's tab menu.
-            event.preventDefault();
-            event.stopPropagation();
-            play("tick");
-            context.filterByTag(tag.name);
-          }}
-        >
-          <span class="min-w-0 truncate">{tag.name}</span>
-          <button
-            type="button"
-            class="zs-tag-chip-remove"
-            aria-label={`Remove tag ${tag.name}`}
-            data-testid="zen-tag-chip-remove"
-            onClick={(event) => {
-              event.stopPropagation();
+      {leading}
+      {context !== null &&
+        tabId !== undefined &&
+        assigned.map((tag) => (
+          <TagChip
+            key={tag.id}
+            tag={tag}
+            onSearch={
+              context.filterByTag
+                ? () => {
+                    play("tick");
+                    context.filterByTag?.(tag.name);
+                  }
+                : undefined
+            }
+            onRemove={() => {
               context.removeFromTab(tabId, tag.id);
               play("tick");
               onRemove?.();
             }}
-          >
-            <svg class="zen-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 7l10 10M17 7 7 17" />
-            </svg>
-          </button>
-        </span>
-      ))}
+          />
+        ))}
+    </span>
+  );
+}
+
+/** One chip: its name, a close key, and right-click to search by it (told by a tooltip). */
+function TagChip({
+  tag,
+  onSearch,
+  onRemove,
+}: {
+  tag: TagDefinition;
+  onSearch?: () => void;
+  onRemove: () => void;
+}) {
+  const tooltip = useTooltip();
+  return (
+    <span
+      class="zs-tag-chip"
+      style={{ "--zs-tag-color": TAG_COLOR_SWATCH[tag.color] }}
+      data-tag-color={tag.color}
+      data-testid="zen-tag-chip"
+      onMouseEnter={(event) => {
+        if (onSearch) tooltip.showAfterPause(event.currentTarget);
+      }}
+      onMouseLeave={tooltip.hide}
+      onContextMenu={(event) => {
+        if (!onSearch) return;
+        // The chip's own menu replaces the row's tab menu.
+        event.preventDefault();
+        event.stopPropagation();
+        tooltip.hide();
+        onSearch();
+      }}
+    >
+      <span class="min-w-0 truncate">{tag.name}</span>
+      <button
+        type="button"
+        class="zs-tag-chip-remove"
+        aria-label={`Remove tag ${tag.name}`}
+        data-testid="zen-tag-chip-remove"
+        onMouseEnter={tooltip.hide}
+        onClick={(event) => {
+          event.stopPropagation();
+          tooltip.hide();
+          onRemove();
+        }}
+      >
+        <svg class="zen-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 7l10 10M17 7 7 17" />
+        </svg>
+      </button>
+      <TooltipFor tooltip={tooltip} content={`Right-click to search tag:${tag.name}`} />
     </span>
   );
 }
