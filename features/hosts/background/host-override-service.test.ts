@@ -113,6 +113,47 @@ describe("host override service", () => {
     expect(ports.ensure).toHaveBeenCalledTimes(1);
   });
 
+  it("records the hosts a tab contacts, even with no route on", async () => {
+    const { service } = setup();
+    await service.load([3]);
+
+    service.resolveProxy({ tabId: 3, url: "https://a.test/x" });
+    service.resolveProxy({ tabId: 3, url: "https://a.test/y" });
+    service.resolveProxy({ tabId: 3, url: "https://b.test/" });
+    service.resolveProxy({ tabId: 3, url: "moz-extension://abc/page.html" });
+    service.resolveProxy({ tabId: -1, url: "https://ignored.test/" });
+
+    const seen = await service.getSeenHosts(3);
+    expect(seen.map(({ hostname, count }) => [hostname, count])).toEqual([
+      ["a.test", 2],
+      ["b.test", 1],
+    ]);
+    expect(await service.getSeenHosts(-1)).toEqual([]);
+
+    service.forget(3);
+    expect(await service.getSeenHosts(3)).toEqual([]);
+  });
+
+  it("caps seen hosts per tab and drops ones older than five minutes", async () => {
+    vi.useFakeTimers();
+    try {
+      const { service } = setup();
+      await service.load([4]);
+      service.resolveProxy({ tabId: 4, url: "https://old.test/" });
+      vi.advanceTimersByTime(6 * 60_000);
+      for (let index = 0; index < 205; index += 1) {
+        service.resolveProxy({ tabId: 4, url: `https://h${index}.test/` });
+      }
+      const seen = await service.getSeenHosts(4);
+      expect(seen).toHaveLength(200);
+      expect(seen.some((host) => host.hostname === "old.test")).toBe(false);
+      expect(seen.some((host) => host.hostname === "h0.test")).toBe(false);
+      expect(seen.some((host) => host.hostname === "h204.test")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reads a new tab's session once for a burst of its first requests", async () => {
     stubSessions({ 5: [staging] });
     const { service } = setup();

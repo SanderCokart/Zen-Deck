@@ -350,6 +350,13 @@ export default defineBackground(() => {
       return saved;
     },
     getHostProxyStatus: hostOverrideService.getStatus,
+    getAllTabHostOverrides: async () => {
+      // listAllTabs includes tabs in Zen spaces that have not been opened yet.
+      const ids = (await listAllTabs()).flatMap((tab) => (tab.id === undefined ? [] : [tab.id]));
+      await hostOverrideService.load(ids);
+      return hostOverrideService.listTabOverrides().filter(({ tabId }) => ids.includes(tabId));
+    },
+    getSeenHosts: hostOverrideService.getSeenHosts,
     openHostOverridesPopup,
     hideOmnibar,
     // `tabs.getZoom` needs no permission beyond what the manifest already asks for.

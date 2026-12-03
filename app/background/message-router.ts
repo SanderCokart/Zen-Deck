@@ -2,6 +2,8 @@ import {
   isUsableTabId,
   type HostOverrideGroup,
   type HostProxyReport,
+  type SeenHost,
+  type TabHostOverrides,
   type OverlayFolderInfo,
   type OrganizeForgeIssueTabsResult,
   type ForgeOrganizeMode,
@@ -44,7 +46,9 @@ export interface MessageRouterHandlers {
   getGlobalHostOverrides(): Promise<HostOverrideGroup[]>;
   setGlobalHostOverrides(groups: HostOverrideGroup[]): Promise<HostOverrideGroup[]>;
   getHostProxyStatus(): Promise<HostProxyReport>;
-  openHostOverridesPopup(tabId: number): Promise<void>;
+  getAllTabHostOverrides(): Promise<TabHostOverrides[]>;
+  getSeenHosts(tabId: number): Promise<SeenHost[]>;
+  openHostOverridesPopup(tabId?: number): Promise<void>;
   hideOmnibar(): Promise<void>;
   /** Zoom factor of a tab; 1 when there is no tab to ask. */
   getTabZoom(tabId?: number): Promise<number>;
@@ -194,6 +198,10 @@ function handleParsedRequest(
       return handlers.setGlobalHostOverrides(message.groups);
     case "getHostProxyStatus":
       return handlers.getHostProxyStatus();
+    case "getAllTabHostOverrides":
+      return handlers.getAllTabHostOverrides();
+    case "getSeenHosts":
+      return handlers.getSeenHosts(message.tabId);
     case "openHostOverridesPopup":
       return handlers.openHostOverridesPopup(message.tabId);
     case "hideOmnibar":

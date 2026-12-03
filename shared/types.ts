@@ -11,6 +11,8 @@ export type {
   HostOverrideGroup,
   HostProxyReport,
   HostProxyStatus,
+  SeenHost,
+  TabHostOverrides,
   LatestRelease,
   SpaceInfo,
   TabInfo,

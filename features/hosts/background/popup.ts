@@ -10,8 +10,11 @@ export function forgetHostOverridesPopupWindow(windowId: number): void {
   }
 }
 
-/** Opens the host override editor for a tab, replacing one already open. */
-export async function openHostOverridesPopup(tabId: number): Promise<void> {
+/**
+ * Opens the host override editor for a tab, replacing one already open.
+ * Without a tab it opens on every tab's routes.
+ */
+export async function openHostOverridesPopup(tabId?: number): Promise<void> {
   // The window-hosted omnibar shows these controls in place of its columns;
   // the popup window is only for when the experiment cannot host it.
   if (await openOmnibarView({ kind: "hosts", tabId }).catch(() => false)) {
@@ -29,7 +32,7 @@ export async function openHostOverridesPopup(tabId: number): Promise<void> {
 
   try {
     const popupWindow = await browser.windows.create({
-      url: `${browser.runtime.getURL("/host-overrides-popup.html")}?tabId=${tabId}`,
+      url: `${browser.runtime.getURL("/host-overrides-popup.html")}${tabId === undefined ? "" : `?tabId=${tabId}`}`,
       type: "popup",
       width: 560,
       height: 680,

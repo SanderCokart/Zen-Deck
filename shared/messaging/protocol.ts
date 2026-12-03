@@ -163,6 +163,19 @@ export const hostProxyReportSchema = v.object({
   proxies: v.array(hostProxyStatusSchema),
 });
 
+/** One tab's own host override groups, for the view of every tab's routes. */
+export const tabHostOverridesSchema = v.object({
+  tabId: tabIdSchema,
+  groups: hostOverrideListSchema,
+});
+
+/** A hostname a tab's requests went to recently, for suggesting routes. */
+export const seenHostSchema = v.object({
+  hostname: v.string(),
+  count: v.number(),
+  lastSeen: v.number(),
+});
+
 /** The newest published release: its version, its Firefox zip and its release page. */
 export const latestReleaseSchema = v.object({
   version: v.string(),
@@ -335,8 +348,16 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("getHostProxyStatus"),
   }),
   v.object({
-    type: v.literal("openHostOverridesPopup"),
+    type: v.literal("getAllTabHostOverrides"),
+  }),
+  v.object({
+    type: v.literal("getSeenHosts"),
     tabId: tabIdSchema,
+  }),
+  v.object({
+    type: v.literal("openHostOverridesPopup"),
+    /** Left out to see every tab's routes when no tab is focused. */
+    tabId: v.optional(tabIdSchema),
   }),
   v.object({
     type: v.literal("getTabZoom"),
@@ -472,7 +493,8 @@ export const OMNIBAR_SHOWN_TYPE = "omnibarShown" as const;
 export const omnibarViewSchema = v.variant("kind", [
   v.object({ kind: v.literal("timers") }),
   v.object({ kind: v.literal("timer"), tabId: tabIdSchema }),
-  v.object({ kind: v.literal("hosts"), tabId: tabIdSchema }),
+  /** Without a tab it lists the global routes and every tab's own routes. */
+  v.object({ kind: v.literal("hosts"), tabId: v.optional(tabIdSchema) }),
   /** The search itself, opened with a query already typed. */
   v.object({ kind: v.literal("search"), query: v.string() }),
 ]);
@@ -525,6 +547,8 @@ export const EXTENSION_REQUEST_TYPES = [
   "getGlobalHostOverrides",
   "setGlobalHostOverrides",
   "getHostProxyStatus",
+  "getAllTabHostOverrides",
+  "getSeenHosts",
   "openHostOverridesPopup",
   "hideOmnibar",
   "getTabZoom",
@@ -570,6 +594,8 @@ export type TrafficLight = (typeof TRAFFIC_LIGHTS)[number];
 export type HostOverrideGroup = v.InferOutput<typeof hostOverrideGroupSchema>;
 export type HostProxyStatus = v.InferOutput<typeof hostProxyStatusSchema>;
 export type HostProxyReport = v.InferOutput<typeof hostProxyReportSchema>;
+export type TabHostOverrides = v.InferOutput<typeof tabHostOverridesSchema>;
+export type SeenHost = v.InferOutput<typeof seenHostSchema>;
 export type LatestRelease = v.InferOutput<typeof latestReleaseSchema>;
 export type UpdateStatus = v.InferOutput<typeof updateStatusSchema>;
 export type BridgeStatus = v.InferOutput<typeof bridgeStatusSchema>;
@@ -614,6 +640,8 @@ export type ExtensionSuccessMap = {
   getGlobalHostOverrides: HostOverrideGroup[];
   setGlobalHostOverrides: HostOverrideGroup[];
   getHostProxyStatus: HostProxyReport;
+  getAllTabHostOverrides: TabHostOverrides[];
+  getSeenHosts: SeenHost[];
   openHostOverridesPopup: void;
   hideOmnibar: void;
   /** The zoom factor of the sender tab (1 is 100%); 1 for a sender that is not a tab. */
@@ -762,6 +790,10 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
       return v.parse(hostOverrideListSchema, value) as ExtensionSuccessMap[T];
     case "getHostProxyStatus":
       return v.parse(hostProxyReportSchema, value) as ExtensionSuccessMap[T];
+    case "getAllTabHostOverrides":
+      return v.parse(v.array(tabHostOverridesSchema), value) as ExtensionSuccessMap[T];
+    case "getSeenHosts":
+      return v.parse(v.array(seenHostSchema), value) as ExtensionSuccessMap[T];
     case "openHostOverridesPopup":
     case "hideOmnibar":
       return undefined as ExtensionSuccessMap[T];

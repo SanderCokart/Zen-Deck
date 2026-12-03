@@ -3,7 +3,7 @@ import { debugLog, debugWarn } from "@/shared/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { hostOverrideListSchema, type HostProxyReport } from "@/shared/messaging/protocol";
 import { createTabSessionValues } from "@/shared/tab-session-values";
-import { isUsableTabId, type HostOverrideGroup } from "@/shared/types";
+import { isUsableTabId, type HostOverrideGroup, type SeenHost } from "@/shared/types";
 import {
   findHostOverride,
   formatHostOverrideNotice,
@@ -28,6 +28,10 @@ interface ProxyRequestDetails {
   tabId: number;
   url: string;
 }
+
+/** How many hostnames are remembered per tab, and how long one counts as recently seen. */
+const SEEN_HOSTS_PER_TAB = 200;
+const SEEN_HOSTS_WINDOW_MS = 5 * 60_000;
 
 const NOTIFICATION_PREFIX = "host-override:";
 const GLOBAL_STORAGE_KEY = "globalHostOverrides";
@@ -132,6 +136,8 @@ export function createHostOverrideService({
   const announced = new Set<string>();
   /** Requests sent to each IP's proxy, for the editor's status line. */
   const routedByIp = new Map<string, number>();
+  /** Per tab, the hostnames its requests went to, oldest first. */
+  const seenByTab = new Map<number, Map<string, { count: number; lastSeen: number }>>();
 
   const globalReady = readGlobal()
     .then((saved) => {
@@ -233,7 +239,42 @@ export function createHostOverrideService({
     });
   }
 
+  /** Notes that a tab's request went to `url`'s host, for suggesting routes. */
+  function recordSeen(tabId: number, url: string): void {
+    if (!isUsableTabId(tabId) || !/^https?:/i.test(url)) {
+      return;
+    }
+    const hostname = hostnameOf(url);
+    if (!hostname) {
+      return;
+    }
+    let hosts = seenByTab.get(tabId);
+    if (!hosts) {
+      hosts = new Map();
+      seenByTab.set(tabId, hosts);
+    }
+    const count = (hosts.get(hostname)?.count ?? 0) + 1;
+    // Re-inserting keeps the map ordered by recency, so the first key is the oldest.
+    hosts.delete(hostname);
+    hosts.set(hostname, { count, lastSeen: Date.now() });
+    if (hosts.size > SEEN_HOSTS_PER_TAB) {
+      const oldest = hosts.keys().next();
+      if (!oldest.done) {
+        hosts.delete(oldest.value);
+      }
+    }
+  }
+
+  /** The hostnames a tab contacted in the last five minutes. */
+  async function getSeenHosts(tabId: number): Promise<SeenHost[]> {
+    const cutoff = Date.now() - SEEN_HOSTS_WINDOW_MS;
+    return [...(seenByTab.get(tabId) ?? [])]
+      .filter(([, seen]) => seen.lastSeen >= cutoff)
+      .map(([hostname, seen]) => ({ hostname, ...seen }));
+  }
+
   function route(tabId: number, url: string): ProxyResult | Promise<ProxyResult> {
+    recordSeen(tabId, url);
     if (enabledIps.size === 0) {
       return undefined;
     }
@@ -283,6 +324,13 @@ export function createHostOverrideService({
   async function getOverrides(tabId: number): Promise<HostOverrideGroup[]> {
     await load([tabId]);
     return groupsByTab.get(tabId) ?? [];
+  }
+
+  /** Every loaded tab that has routes of its own. Call `load` with the tab IDs first. */
+  function listTabOverrides(): { tabId: number; groups: HostOverrideGroup[] }[] {
+    return [...groupsByTab]
+      .filter(([, groups]) => groups.length > 0)
+      .map(([tabId, groups]) => ({ tabId, groups }));
   }
 
   async function getGlobalOverrides(): Promise<HostOverrideGroup[]> {
@@ -409,6 +457,7 @@ export function createHostOverrideService({
   function forget(tabId: number): void {
     values.forget(tabId);
     loading.delete(tabId);
+    seenByTab.delete(tabId);
     const hadGroups = groupsByTab.delete(tabId);
     for (const key of [...announced]) {
       if (key.startsWith(`${tabId}:`)) {
@@ -425,6 +474,7 @@ export function createHostOverrideService({
     resolveProxy,
     getOverrides,
     getGlobalOverrides,
+    listTabOverrides,
     setOverrides,
     setGlobalOverrides,
     setEnabled,
@@ -432,6 +482,7 @@ export function createHostOverrideService({
     reapplyIndicator,
     proxyFailed,
     getStatus,
+    getSeenHosts,
     forget,
   };
 }
