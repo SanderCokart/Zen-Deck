@@ -334,12 +334,26 @@ describe("TodoNavigator custom todos", () => {
 });
 
 describe("TodoNavigator tags", () => {
-  it("shows no tag key or chips on tab todo rows", () => {
+  it("shows the tag key and chips on tab todo rows", () => {
     const tabs = [tab(1)];
     const root = mount({ tabs, allTabs: tabs }, tagContext());
     const row = root.querySelector("[data-testid='zen-todo-row']");
-    expect(row).toBeTruthy();
-    expect(root.querySelector("[data-testid='zen-tag-button']")).toBeNull();
-    expect(root.querySelector("[data-testid='zen-tag-chips']")).toBeNull();
+    expect(row?.querySelector("[data-testid='zen-tag-button']")).toBeTruthy();
+    expect(row?.querySelector("[data-testid='zen-tag-chip']")?.textContent).toContain("Urgent");
+  });
+
+  it("draws a request todo like an issue row, its target branch before the tags", () => {
+    const request: TabInfo = {
+      ...tab(1, "MR: !7 - Fix checkout"),
+      url: "https://gitlab.com/acme/shop/-/merge_requests/7",
+      forgeTargetBranch: "master",
+    };
+    const root = mount({ tabs: [request], allTabs: [request] }, tagContext());
+    const row = root.querySelector("[data-testid='zen-todo-row']")!;
+    expect(row.querySelector(".zs-row-line")?.textContent).toContain("MR!7Fix checkout");
+    const chips = row.querySelector("[data-testid='zen-tag-chips']")!;
+    expect(chips.firstElementChild?.getAttribute("data-testid")).toBe("zen-todo-target");
+    expect(chips.firstElementChild?.textContent).toBe("→ master");
+    expect(chips.querySelector("[data-testid='zen-tag-chip']")).toBeTruthy();
   });
 });

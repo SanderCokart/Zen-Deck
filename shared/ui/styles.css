@@ -1244,6 +1244,7 @@
   .zs-row:focus-within .zs-acts,
   .zs-row[data-selected="true"]:not([data-current="true"]) .zs-acts,
   .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-acts,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-acts,
   .zs-row[data-keep] .zs-acts,
   .zs-row .zs-acts[data-always] {
     opacity: 1;
@@ -1283,6 +1284,7 @@
   .zs-row:focus-within .zs-meta,
   .zs-row[data-selected="true"]:not([data-current="true"]) .zs-meta,
   .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-meta,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-meta,
   .zs-row[data-keep] .zs-meta,
   .zs-row:has(.zs-acts[data-always]) .zs-meta {
     display: none;

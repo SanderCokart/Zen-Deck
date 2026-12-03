@@ -173,12 +173,18 @@ export function useSearchResults({
   // reuse it instead of re-parsing each tab's URL one array at a time.
   const allForgeEntries = useMemo(() => buildForgeIssueEntries(labeledTabs), [labeledTabs]);
 
-  const forgeIssueEntries = useMemo(() => {
+  const taggedForgeEntries = useMemo(() => {
     if (!displaySettings.detectForgeIssues) return [];
     return passesTagFilter
       ? allForgeEntries.filter((entry) => passesTagFilter(entry.tab))
       : allForgeEntries;
   }, [allForgeEntries, displaySettings.detectForgeIssues, passesTagFilter]);
+
+  // An issue or request marked as todo is listed in the todo column only.
+  const forgeIssueEntries = useMemo(() => {
+    if (!displaySettings.todos || todos.size === 0) return taggedForgeEntries;
+    return taggedForgeEntries.filter((entry) => !todos.has(tabBrowserId(entry.tab) ?? -1));
+  }, [displaySettings.todos, taggedForgeEntries, todos]);
 
   const visibleTabs = useMemo(() => {
     const taggedTabs = passesTagFilter ? labeledTabs.filter(passesTagFilter) : labeledTabs;
@@ -262,8 +268,8 @@ export function useSearchResults({
   const currentTab = useMemo(() => labeledTabs.find((tab) => tab.active === true), [labeledTabs]);
 
   const currentTabForgeEntry = useMemo(
-    () => (currentTab ? forgeIssueEntries.find((entry) => entry.tab === currentTab) : undefined),
-    [currentTab, forgeIssueEntries],
+    () => (currentTab ? taggedForgeEntries.find((entry) => entry.tab === currentTab) : undefined),
+    [currentTab, taggedForgeEntries],
   );
 
   /** The listed entries grouped into provider, project and branch, in the chosen sort. */

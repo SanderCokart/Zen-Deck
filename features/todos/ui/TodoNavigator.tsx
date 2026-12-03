@@ -1,11 +1,14 @@
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { Reorder } from "motion/react";
-import { entryTextClass } from "@/features/search/ui/lib/styles";
-import { hostname } from "@/features/search/ui/lib/format";
-import { NowTag } from "@/features/search/ui/components/NowTag";
+import type { ForgeIssueEntry } from "@/features/forge/model/forge-label";
+import { ForgeRowLine } from "@/features/forge/ui/components/ForgeRowLine";
 import { PrefixHint } from "@/features/search/ui/components/PrefixHint";
-import { TODO_NAVIGATOR_PREFIXES } from "@/features/search/model/ranking";
-import { StatusButton } from "@/features/status/ui/StatusButton";
+import { TabActions } from "@/features/search/ui/components/TabActions";
+import { buildForgeIssueEntries, TODO_NAVIGATOR_PREFIXES } from "@/features/search/model/ranking";
+import type { DisplaySettings } from "@/features/settings/model/display-settings";
+import { tabActionFlags } from "@/features/settings/model/complexity";
+import { TagChips } from "@/features/tags/ui/TagButton";
+import { TimerForm } from "@/features/timers/ui/TimerForm";
 import { TRAFFIC_LIGHT_OPTIONS } from "@/features/status/model/status";
 import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import { CustomTodoRow } from "@/features/todos/ui/components/CustomTodoRow";
@@ -17,10 +20,10 @@ import {
 } from "@/features/todos/model/todo";
 import { statusRowClass } from "@/features/status/ui/traffic-light";
 import {
-  formatTabDisplayTitle,
   tabBrowserId,
   tabBrowserIds,
   type TabInfo,
+  type TabTimer,
   type TrafficLight,
 } from "@/shared/types";
 import { cn } from "@/shared/ui/cn";
@@ -31,9 +34,11 @@ import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primiti
 import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
 
 /**
- * The third overlay column: tabs marked as todo. Clicking a row switches to its
- * tab, its "Mark as done" link removes the todo, the status button beside it
- * sets the tab's status color, and right-clicking opens the tab context menu.
+ * The third overlay column: tabs marked as todo. A row looks like an issue row
+ * (kind tag, ref, title, then the target branch and tags underneath) and has
+ * the same keys as a tab row; its todo key marks it done. Clicking a row
+ * switches to its tab and right-clicking opens the tab context menu. An issue
+ * or request marked as todo is listed here, not in the issue navigator.
  * The header's "Clear" menu marks every todo, or every todo of one status
  * color, done after a confirmation, and can close those tabs as well. Only
  * rendered while there is at least one todo.
@@ -42,6 +47,7 @@ type PendingClear = { filter: TodoClearFilter; close: boolean };
 
 /** Stands in for a custom todo handler when the column is given none. */
 const noop = () => {};
+const NO_TIMERS: Map<number, TabTimer> = new Map();
 
 /** The confirmation the "Clear" menu shows before marking `count` todos done. */
 function clearMessage(
@@ -75,117 +81,129 @@ function clearOptions(
   );
 }
 
+/** The same row as an issue in the issue navigator, so a todo looks like one. */
 function todoRowClass(light: TrafficLight | undefined, selected: boolean, grab = false): string {
   return cn(
-    "zs-row relative flex w-full max-w-full min-w-0 shrink-0 flex-col gap-[calc(var(--zen-font-size)*0.43)] rounded-[var(--zen-radius-lg)]",
-    "px-[var(--zen-space-3)] py-[calc(var(--zen-space-3)+var(--zen-todo-pad))]",
+    "zs-row flex w-full max-w-full min-w-0 shrink-0 flex-col rounded-[var(--zen-radius)]",
+    "[--zen-row-pad-y:var(--zen-issue-pad)]",
     statusRowClass(light, selected),
     grab && "cursor-grab",
   );
 }
 
-function TodoRowBody({
-  tab,
-  truncate,
-  onActivate,
-  onSelect,
-  onDone,
-  onOpenStatusMenu,
-  statusMenuTabId,
-  statuses,
-}: {
-  tab: TabInfo;
+/** What a todo row needs to draw its keys and timer form, shared by every row. */
+interface TodoRowContext {
   truncate: boolean;
-  onActivate: (tab: TabInfo) => void;
-  onSelect: () => void;
+  statuses: Map<number, TrafficLight>;
+  statusMenuTabId: number | null;
+  timers: Map<number, TabTimer>;
+  timerTabId: number | null;
+  displaySettings?: DisplaySettings;
   onDone: (tab: TabInfo) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
-  statusMenuTabId: number | null;
-  statuses: Map<number, TrafficLight>;
+  onToggleTimerForm: (tabId: number) => void;
+  onOpenTimerPopup: (tabId: number) => void;
+  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
+  onClearTimer: (tabId: number) => void;
+  onFilterRef?: (ref: string) => void;
+}
+
+function TodoRowBody({
+  tab,
+  entry,
+  context,
+  onActivate,
+  onSelect,
+}: {
+  tab: TabInfo;
+  /** Set when the tab is an issue, MR or PR: the row then gets its tag, ref and target. */
+  entry?: ForgeIssueEntry;
+  context: TodoRowContext;
+  onActivate: (tab: TabInfo) => void;
+  onSelect: () => void;
 }) {
   const tabId = tabBrowserId(tab);
-  const light = tabId === undefined ? undefined : statuses.get(tabId);
+  const light = tabId === undefined ? undefined : context.statuses.get(tabId);
+  const timer = tabId === undefined ? undefined : context.timers.get(tabId);
+  const timerOpen = tabId !== undefined && context.timerTabId === tabId;
+  const timersOn = context.displaySettings?.timers !== false;
   return (
     <>
-      <div class="relative z-10 flex min-w-0 items-center gap-[var(--zen-space-2)]">
-        <button
-          type="button"
-          class="zs-row-title relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-[var(--zen-space-2)] border-0 bg-transparent p-0 text-left text-inherit"
-          onClick={(event) => {
-            event.stopPropagation();
-            onActivate(tab);
-          }}
-          onFocus={onSelect}
-        >
-          <span class={cn("min-w-0 flex-1", entryTextClass(truncate))}>
-            {formatTabDisplayTitle(tab)}
-          </span>
-          {tab.active === true && <NowTag />}
-        </button>
-      </div>
-      <div class="zs-todo-meta text-zen-muted relative z-10 flex min-w-0 items-center justify-between gap-[var(--zen-space-2)] font-mono text-[length:var(--zen-text-xs)] tracking-[0.04em]">
-        <span class="flex min-w-0 flex-1 items-center gap-[var(--zen-space-2)]">
-          <span class={cn("max-w-[50%] min-w-[4ch] shrink-0", entryTextClass(truncate))}>
-            {tab.workspaceName || hostname(tab.url)}
-          </span>
-        </span>
-        <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
-          <button
-            type="button"
-            aria-label="Mark as done"
-            data-testid="zen-todo-done-button"
-            class="text-zen-muted hover:text-zen-text shrink-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] whitespace-nowrap uppercase hover:underline"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDone(tab);
-            }}
-          >
-            Mark as done
-          </button>
-          <StatusButton
-            tab={tab}
-            light={light}
-            open={tabId !== undefined && statusMenuTabId === tabId}
-            onOpenMenu={onOpenStatusMenu}
-            class="text-zen-subtle hover:text-zen-text border-0 bg-transparent p-[calc(var(--zen-space-1)*0.5)]"
-            iconClass="size-[var(--zen-icon-sm)]"
+      <ForgeRowLine
+        tab={tab}
+        entry={entry}
+        truncate={context.truncate}
+        current={tab.active === true}
+        timer={timer}
+        showTimer={timersOn}
+        onActivate={() => onActivate(tab)}
+        onFocus={onSelect}
+        onFilterRef={context.onFilterRef}
+      />
+      {/* The target branch leads the tags, on a line of their own as on an issue row. */}
+      <TagChips
+        tab={tab}
+        class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]"
+        leading={
+          entry?.targetBranch ? (
+            <span class="zs-tree-chip" data-testid="zen-todo-target">
+              → {entry.targetBranch}
+            </span>
+          ) : undefined
+        }
+      />
+      <TabActions
+        tags
+        tab={tab}
+        timer={timer}
+        timerOpen={timerOpen}
+        isTodo
+        light={light}
+        statusMenuOpen={tabId !== undefined && context.statusMenuTabId === tabId}
+        onOpenStatusMenu={context.onOpenStatusMenu}
+        onToggleTodo={() => context.onDone(tab)}
+        onToggleTimer={context.onToggleTimerForm}
+        onOpenTimerPopup={context.onOpenTimerPopup}
+        actions={context.displaySettings ? tabActionFlags(context.displaySettings) : undefined}
+      />
+      {timerOpen && timersOn && tabId !== undefined && (
+        <div class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]">
+          <TimerForm
+            compact
+            timer={timer}
+            onSet={(endAt, repeat) => context.onSetTimer(tabId, endAt, repeat)}
+            onClear={() => context.onClearTimer(tabId)}
           />
-        </span>
-      </div>
+        </div>
+      )}
     </>
   );
 }
 
 function ReorderTodoRow({
   tab,
+  entry,
   index,
   selected,
-  truncate,
+  context,
   onActivate,
   onSelect,
-  onDone,
-  onOpenStatusMenu,
   onContextMenu,
-  statusMenuTabId,
-  statuses,
   onDraggingChange,
 }: {
   tab: TabInfo;
+  entry?: ForgeIssueEntry;
   index: number;
   selected: boolean;
-  truncate: boolean;
+  context: TodoRowContext;
   onActivate: (tab: TabInfo) => void;
   onSelect: (index: number) => void;
-  onDone: (tab: TabInfo) => void;
-  onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
-  statusMenuTabId: number | null;
-  statuses: Map<number, TrafficLight>;
   onDraggingChange: (dragging: boolean) => void;
 }) {
   const drag = useRowDrag(onDraggingChange);
   const tabId = tabBrowserId(tab);
-  const light = tabId === undefined ? undefined : statuses.get(tabId);
+  const light = tabId === undefined ? undefined : context.statuses.get(tabId);
   return (
     <Reorder.Item
       as="div"
@@ -201,21 +219,19 @@ function ReorderTodoRow({
       data-status-light={light}
       data-todo-selected={selected ? "true" : undefined}
       data-current={tab.active === true ? "true" : undefined}
+      data-gap-pad=""
       onContextMenu={(event: MouseEvent) => onContextMenu(tab, event)}
       ref={scrollIntoViewWhen(selected)}
     >
       <TodoRowBody
         tab={tab}
-        truncate={truncate}
+        entry={entry}
+        context={context}
         onActivate={(next) => {
           if (drag.consumeClick()) return;
           onActivate(next);
         }}
         onSelect={() => onSelect(index)}
-        onDone={onDone}
-        onOpenStatusMenu={onOpenStatusMenu}
-        statusMenuTabId={statusMenuTabId}
-        statuses={statuses}
       />
     </Reorder.Item>
   );
@@ -244,6 +260,14 @@ export function TodoNavigator({
   onReorderCustomTodos = noop,
   customStatusMenuId = null,
   onOpenCustomStatusMenu = noop,
+  timers = NO_TIMERS,
+  timerTabId = null,
+  onToggleTimerForm = noop,
+  onOpenTimerPopup = noop,
+  onSetTimer = noop,
+  onClearTimer = noop,
+  displaySettings,
+  onFilterRef,
 }: {
   /** The rows to list: every todo, or the ones an "@" query matches. */
   tabs: TabInfo[];
@@ -283,6 +307,17 @@ export function TodoNavigator({
   onOpenCustomStatusMenu?: (id: string, anchor: DOMRect) => void;
   /** A custom todo is removed by "Mark as done". */
   onDeleteCustomTodo?: (id: string) => void;
+  timers?: Map<number, TabTimer>;
+  /** The tab whose timer form is open, if any. */
+  timerTabId?: number | null;
+  onToggleTimerForm?: (tabId: number) => void;
+  onOpenTimerPopup?: (tabId: number) => void;
+  onSetTimer?: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
+  onClearTimer?: (tabId: number) => void;
+  /** Which row keys show, and whether issue tabs get their tag and ref. */
+  displaySettings?: DisplaySettings;
+  /** Right-click on an issue or request number: filter strictly to it (`ref:`). */
+  onFilterRef?: (ref: string) => void;
 }) {
   // The omnibar is a <browser> in Zen's chrome, not a tab, so `window.confirm`
   // has nowhere to show and returns false: the confirmation lives in the column.
@@ -297,6 +332,29 @@ export function TodoNavigator({
     pendingClear === null ? [] : customTodoIdsToClear(clearCustom, pendingClear.filter);
   const pendingCount = pendingTabIds.length + pendingCustomIds.length;
   const reorderIds = tabBrowserIds(tabs);
+  const detectForge = displaySettings?.detectForgeIssues !== false;
+  const forgeEntries = useMemo(
+    () =>
+      detectForge
+        ? new Map(buildForgeIssueEntries(tabs).map((entry) => [entry.tab, entry]))
+        : new Map<TabInfo, ForgeIssueEntry>(),
+    [detectForge, tabs],
+  );
+  const rowContext: TodoRowContext = {
+    truncate,
+    statuses,
+    statusMenuTabId,
+    timers,
+    timerTabId,
+    displaySettings,
+    onDone,
+    onOpenStatusMenu,
+    onToggleTimerForm,
+    onOpenTimerPopup,
+    onSetTimer,
+    onClearTimer,
+    onFilterRef,
+  };
   const canReorder = onReorder !== undefined && reorderIds.length === tabs.length;
 
   const listClass =
@@ -307,21 +365,19 @@ export function TodoNavigator({
     const selected = selectedIndex === index;
     const tabId = tabBrowserId(tab);
     const light = tabId === undefined ? undefined : statuses.get(tabId);
+    const entry = forgeEntries.get(tab);
     if (canReorder && tabId !== undefined) {
       return (
         <ReorderTodoRow
           key={tabId}
           tab={tab}
+          entry={entry}
           index={index}
           selected={selected}
-          truncate={truncate}
+          context={rowContext}
           onActivate={onActivate}
           onSelect={onSelect}
-          onDone={onDone}
-          onOpenStatusMenu={onOpenStatusMenu}
           onContextMenu={onContextMenu}
-          statusMenuTabId={statusMenuTabId}
-          statuses={statuses}
           onDraggingChange={setDragging}
         />
       );
@@ -334,6 +390,7 @@ export function TodoNavigator({
         data-status-light={light}
         data-todo-selected={selected ? "true" : undefined}
         data-current={tab.active === true ? "true" : undefined}
+        data-gap-pad=""
         ref={scrollIntoViewWhen(selected)}
         onContextMenu={(event) => onContextMenu(tab, event)}
         onClick={(event) => {
@@ -343,13 +400,10 @@ export function TodoNavigator({
       >
         <TodoRowBody
           tab={tab}
-          truncate={truncate}
+          entry={entry}
+          context={rowContext}
           onActivate={onActivate}
           onSelect={() => onSelect(index)}
-          onDone={onDone}
-          onOpenStatusMenu={onOpenStatusMenu}
-          statusMenuTabId={statusMenuTabId}
-          statuses={statuses}
         />
       </div>
     );

@@ -6,7 +6,7 @@ import { pointerMovedPastDragThreshold } from "@/features/todos/model/todo-point
 export function isTodoRowAction(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest("button:not(.zs-row-title), select, a, input") !== null
+    target.closest("button:not(.zs-row-title, .zs-row-title-button), select, a, input") !== null
   );
 }
 

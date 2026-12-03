@@ -2015,25 +2015,6 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("does not tooltip the todo column's Mark as done label", async () => {
-    const { root } = mountSearchApp(
-      vi.fn(),
-      tabs,
-      "overlay",
-      undefined,
-      [],
-      [{ tabId: 2, status: "todo" }],
-    );
-    const done = () => root.querySelector("[data-testid='zen-todo-done-button']");
-    await vi.waitFor(() => expect(done()).not.toBeNull());
-    done()!.dispatchEvent(new MouseEvent("mouseenter"));
-    await new Promise((resolve) => setTimeout(resolve, 320));
-    expect(root.querySelector("[role='tooltip']")).toBeNull();
-
-    render(null, root);
-    root.remove();
-  });
-
   it("shows a tooltip on the todo and timer buttons", async () => {
     const { root } = mountSearchApp(vi.fn(), tabs, "overlay");
     await vi.waitFor(() =>
@@ -2078,8 +2059,12 @@ describe("SearchApp", () => {
 
     const issue = () => root.querySelector("[data-testid='zen-issue-entry']");
     await vi.waitFor(() => expect(issue()).toBeTruthy());
-    expect(issue()!.querySelector("[data-testid='zen-timer-button']")).not.toBeNull();
 
+    issue()!.querySelector<HTMLButtonElement>("[data-testid='zen-timer-button']")!.click();
+    await vi.waitFor(() => expect(issue()!.querySelector("form")).not.toBeNull());
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" }));
+
+    // Marked as todo, the issue moves to the todo column and leaves the navigator.
     issue()!.querySelector<HTMLButtonElement>("[data-testid='zen-todo-button']")!.click();
     await vi.waitFor(() =>
       expect(sendMessage).toHaveBeenCalledWith({ type: "setTodo", tabId: 1, status: "todo" }),
@@ -2089,17 +2074,9 @@ describe("SearchApp", () => {
         "Fix search",
       ),
     );
-    const issueLine = issue()!.querySelector(".zs-row-line")!;
-    const issueMeta = issueLine.querySelector(".zs-meta")!;
-    const issueLamp = issueLine.querySelector(".zs-todo-dot")!;
-    expect(issueLamp).not.toBeNull();
-    expect(
-      issueMeta.compareDocumentPosition(issueLamp) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    issue()!.querySelector<HTMLButtonElement>("[data-testid='zen-timer-button']")!.click();
-    await vi.waitFor(() => expect(issue()!.querySelector("form")).not.toBeNull());
-    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" }));
+    expect(issue()).toBeNull();
+    const todoLine = root.querySelector("[data-testid='zen-todo-row'] .zs-row-line")!;
+    expect(todoLine.textContent).toContain("ISSUE#42");
 
     render(null, root);
     root.remove();
@@ -2275,7 +2252,7 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("puts the tag key on issue rows only, and hides it while Tags is off", async () => {
+  it("puts the tag key on issue and todo rows only, and hides it while Tags is off", async () => {
     // Tab 1 is an issue; tab 2 is a plain tab marked as a todo.
     const issueTabs = [
       { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
@@ -2292,11 +2269,11 @@ describe("SearchApp", () => {
     await vi.waitFor(() =>
       expect(on.root.querySelector("[data-testid='zen-todo-row']")).not.toBeNull(),
     );
-    // Tab rows, todo rows and the current-tab strip have no tag key.
-    expect(on.root.querySelectorAll("[data-testid='zen-tag-button']")).toHaveLength(1);
+    // Tab rows and the current-tab strip have no tag key.
+    expect(on.root.querySelectorAll("[data-testid='zen-tag-button']")).toHaveLength(2);
     expect(
       on.root.querySelector("[data-testid='zen-todo-row'] [data-testid='zen-tag-button']"),
-    ).toBeNull();
+    ).not.toBeNull();
     render(null, on.root);
     on.root.remove();
 
@@ -2368,7 +2345,7 @@ describe("SearchApp", () => {
     );
 
     await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-todo-done-button']")).not.toBeNull(),
+      expect(root.querySelector("[data-testid='zen-todo-row']")).not.toBeNull(),
     );
     const todoRow = root.querySelector("[data-testid='zen-todo-column'] .zs-row")!;
     expect(todoRow.className).not.toContain("bg-red-500/");
@@ -2658,28 +2635,6 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("puts the status button to the right of Mark as done", async () => {
-    const { root } = mountSearchApp(
-      vi.fn(),
-      tabs,
-      "overlay",
-      undefined,
-      [],
-      [{ tabId: 2, status: "todo" }],
-    );
-    const column = () => root.querySelector("[data-testid='zen-todo-column']");
-    await vi.waitFor(() =>
-      expect(column()?.querySelector("[data-testid='zen-status-button']")).toBeTruthy(),
-    );
-
-    const done = column()!.querySelector("[data-testid='zen-todo-done-button']")!;
-    const status = column()!.querySelector("[data-testid='zen-status-button']")!;
-    expect(done.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    render(null, root);
-    root.remove();
-  });
-
   it("sets a status color from the context menu without making the tab a todo", async () => {
     const { root, sendMessage } = mountSearchApp(vi.fn(), tabs, "overlay");
     const menu = () => root.querySelector("[data-testid='zen-tab-context-menu']");
@@ -2779,7 +2734,7 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("marks a todo done from its Done button in the todo column", async () => {
+  it("marks a todo done from its todo key in the todo column", async () => {
     const { root, sendMessage, onClose } = mountSearchApp(
       vi.fn(),
       tabs,
@@ -2789,10 +2744,13 @@ describe("SearchApp", () => {
       [{ tabId: 2, status: "todo" }],
     );
 
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-todo-done-button']")).not.toBeNull(),
-    );
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-todo-done-button']")!.click();
+    const todoKey = () =>
+      root.querySelector<HTMLButtonElement>(
+        "[data-testid='zen-todo-row'] [data-testid='zen-todo-button']",
+      );
+    await vi.waitFor(() => expect(todoKey()).not.toBeNull());
+    expect(todoKey()!.getAttribute("aria-pressed")).toBe("true");
+    todoKey()!.click();
 
     await vi.waitFor(() =>
       expect(root.querySelector("[data-testid='zen-todo-column']")).toBeNull(),
@@ -2817,9 +2775,9 @@ describe("SearchApp", () => {
     );
 
     await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-todo-done-button']")).not.toBeNull(),
+      expect(root.querySelector("[data-testid='zen-todo-row']")).not.toBeNull(),
     );
-    root.querySelector("[data-testid='zen-todo-done-button']")!.parentElement!.dispatchEvent(
+    root.querySelector("[data-testid='zen-todo-row'] .zs-row-line")!.dispatchEvent(
       new MouseEvent("contextmenu", {
         bubbles: true,
         cancelable: true,

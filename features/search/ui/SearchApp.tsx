@@ -41,6 +41,7 @@ import { OmnibarViewPanel } from "@/features/search/ui/components/OmnibarViewPan
 import { StatusBar } from "@/features/search/ui/components/StatusBar";
 import { parsePinnedUrl } from "@/features/search/model/pinned-url";
 import { openFromQuery, type SearchEngineId } from "@/features/search/model/web-search";
+import { refFilterQuery } from "@/features/search/model/query-operators";
 import { EditPinnedUrlDialog } from "@/features/search/ui/components/EditPinnedUrlDialog";
 import { RenameTabDialog } from "@/features/search/ui/components/RenameTabDialog";
 import { SearchInput } from "@/features/search/ui/components/SearchInput";
@@ -280,6 +281,19 @@ export function SearchApp({
     // `navigation` is declared further down; its input ref is stable.
     [tagState.context],
   );
+  // Right-clicking an issue or request number replaces the query with its `ref:`.
+  const filterByRef = useCallback(
+    (ref: string) => {
+      const next = refFilterQuery(ref);
+      if (!next) return;
+      sound.play("tick");
+      setQuery(next);
+      setQueryRequest((current) => ({ value: next, id: (current?.id ?? 0) + 1 }));
+      navigation.inputRef.current?.focus();
+    },
+    // `navigation` is declared further down; its input ref is stable.
+    [sound],
+  );
   const todoTabs = results.todoTabs;
   const listedCustomTodos = useMemo(
     () =>
@@ -478,15 +492,7 @@ export function SearchApp({
         }
       }
     },
-    [
-      onToggleTimerForm,
-      openTimer,
-      sound,
-      statusActions,
-      tabTags,
-      tablessTimers,
-      tagState,
-    ],
+    [onToggleTimerForm, openTimer, sound, statusActions, tabTags, tablessTimers, tagState],
   );
 
   const quickActionContext = useMemo(
@@ -769,13 +775,16 @@ export function SearchApp({
 
   const tagMenuOpen = tagState.menu !== null;
 
-  // Tags show on issue and request rows only, so only their context menu offers them.
+  // Tags show on issue, request and todo rows only, so only their context menu offers them.
   const contextMenuTags = ((): TabContextMenuTags | undefined => {
     if (!contextMenu || !displaySettings.tags) return undefined;
     const tab = contextMenu.tab;
     const tabId = tabBrowserId(tab);
     if (tabId === undefined) return undefined;
-    if (!results.forgeIssueEntries.some((entry) => tabBrowserId(entry.tab) === tabId)) {
+    if (
+      !todos.has(tabId) &&
+      !results.forgeIssueEntries.some((entry) => tabBrowserId(entry.tab) === tabId)
+    ) {
       return undefined;
     }
     return {
@@ -1199,6 +1208,7 @@ export function SearchApp({
                     statusMenuTabId={statusMenu?.tabId ?? null}
                     onOpenStatusMenu={toggleStatusMenu}
                     displaySettings={displaySettings}
+                    onFilterRef={filterByRef}
                     onOrganize={(mode: ForgeOrganizeMode) => {
                       sound.play("tick");
                       const tabIds = tabBrowserIds(
@@ -1261,6 +1271,14 @@ export function SearchApp({
                         onReorderCustomTodos={customTodos.reorder}
                         customStatusMenuId={statusMenu?.customId ?? null}
                         onOpenCustomStatusMenu={toggleCustomStatusMenu}
+                        timers={timers}
+                        timerTabId={timerTabId}
+                        onToggleTimerForm={onToggleTimerForm}
+                        onOpenTimerPopup={openTimer}
+                        onSetTimer={timerActions.setTimer}
+                        onClearTimer={timerActions.clearTimer}
+                        displaySettings={displaySettings}
+                        onFilterRef={filterByRef}
                         onReorder={
                           results.todoNavigatorQuery.active
                             ? undefined

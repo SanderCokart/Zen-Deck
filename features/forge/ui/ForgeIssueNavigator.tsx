@@ -1,7 +1,6 @@
 import { useMemo } from "preact/hooks";
 import {
   FORGE_NAVIGATOR_PREFIXES,
-  forgeEntryDisplayTitle,
   FORGE_ISSUE_SORT_OPTIONS,
   groupForgeIssueEntries,
   type ForgeIssueSortMode,
@@ -13,14 +12,12 @@ import {
   isCurrentForgeEntry,
 } from "@/features/forge/model/forge-collapse";
 import type { ForgeKindCounts, ForgeKindFilter } from "@/features/forge/model/forge-filter";
-import { forgeRowParts, type ForgeRowTag } from "@/features/forge/model/forge-label";
+import { ForgeRowLine } from "@/features/forge/ui/components/ForgeRowLine";
 import { PrefixHint } from "@/features/search/ui/components/PrefixHint";
 import { TabActions } from "@/features/search/ui/components/TabActions";
 import { TagChips } from "@/features/tags/ui/TagButton";
 import type { DisplaySettings } from "@/features/settings/model/display-settings";
 import { tabActionFlags } from "@/features/settings/model/complexity";
-import { formatForgeEntryDate, formatShortAge } from "@/features/search/ui/lib/format";
-import { entryTextClass } from "@/features/search/ui/lib/styles";
 import type { ForgeIssueEntry } from "@/features/forge/model/forge-label";
 import {
   countMovableForgeTabs,
@@ -32,7 +29,6 @@ import {
   forgeRequestsFolderName,
   formatForgePlatform,
 } from "@/features/forge/model/forge-label";
-import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import { TimerForm } from "@/features/timers/ui/TimerForm";
 import { statusRowClass } from "@/features/status/ui/traffic-light";
 import {
@@ -43,12 +39,9 @@ import {
   type TrafficLight,
 } from "@/shared/types";
 import { cn } from "@/shared/ui/cn";
-import { Led } from "@/shared/ui/primitives/Led";
-import { NowTag } from "@/features/search/ui/components/NowTag";
 import { CollapseAllButton } from "@/shared/ui/primitives/CollapseAllButton";
 import { TreeNode } from "@/shared/ui/primitives/TreeNode";
 import { Segmented } from "@/shared/ui/primitives/Segmented";
-import { TipHint, TruncatedTip } from "@/shared/ui/primitives/Tooltip";
 import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
 import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
 import { OrganizeForgeMenu } from "@/features/forge/ui/components/OrganizeForgeMenu";
@@ -57,16 +50,7 @@ import { OrganizeForgeMenu } from "@/features/forge/ui/components/OrganizeForgeM
 const SORT_TEXT_CLASS =
   "pr-[calc(var(--zen-icon-sm)+var(--zen-space-4))] pl-[var(--zen-space-3)] text-[length:var(--zen-text-sm)] tracking-[0.04em] uppercase";
 
-/** The outlined ISSUE / MR / PR tag; `TAG_CLASS` adds its colour. */
-export const TAG_BASE_CLASS =
-  "shrink-0 rounded-[calc(var(--zen-radius)*0.5)] border px-[calc(var(--zen-font-size)*0.43)] py-[calc(var(--zen-font-size)*0.1)] font-mono text-[length:var(--zen-text-xs)] leading-tight font-semibold tracking-[0.1em]";
-
-export const TAG_CLASS: Record<ForgeRowTag, string> = {
-  ISSUE: "border-zen-line text-zen-subtle",
-  MR: "border-[color-mix(in_srgb,var(--zs-red)_40%,transparent)] text-zen-danger",
-  PR: "border-[color-mix(in_srgb,var(--zs-red)_40%,transparent)] text-zen-danger",
-  EPIC: "border-zen-text bg-zen-text text-zen-raised",
-};
+export { TAG_BASE_CLASS, TAG_CLASS } from "@/features/forge/ui/components/ForgeRowLine";
 
 export function ForgeIssueNavigator({
   entries,
@@ -100,6 +84,7 @@ export function ForgeIssueNavigator({
   displaySettings,
   onOrganize,
   onConfirmOrganizeChange,
+  onFilterRef,
 }: {
   entries: ForgeIssueEntry[];
   truncate: boolean;
@@ -141,6 +126,8 @@ export function ForgeIssueNavigator({
   displaySettings?: DisplaySettings;
   onOrganize?: (mode: ForgeOrganizeMode) => void;
   onConfirmOrganizeChange?: (confirm: boolean) => void;
+  /** Right-click on an entry's number: filter strictly to it (`ref:`). */
+  onFilterRef?: (ref: string) => void;
 }) {
   const providers = useMemo(() => groupForgeIssueEntries(entries, sortMode), [entries, sortMode]);
   // Index once instead of an indexOf scan per rendered row.
@@ -160,9 +147,6 @@ export function ForgeIssueNavigator({
         const timer = timers.get(tabId ?? -1);
         const timerOpen = tabId !== undefined && timerTabId === tabId;
         const light = tabId === undefined ? undefined : statuses.get(tabId);
-        const entryDate = formatForgeEntryDate(entry);
-        const parts = forgeRowParts(entry.ref, forgeEntryDisplayTitle(entry));
-        const lastOpenedAt = entry.tab.lastOpenedAt;
         const isTodo = todos.has(tabId ?? -1);
         return (
           <div
@@ -181,43 +165,18 @@ export function ForgeIssueNavigator({
             ref={scrollIntoViewWhen(selected)}
             onContextMenu={(event) => onContextMenu(entry.tab, event)}
           >
-            <div class="zs-row-line flex min-h-[var(--zen-row-height)] min-w-0 items-center pl-[var(--zen-row-pad)]">
-              <button
-                type="button"
-                data-testid="zen-issue-activate"
-                class="flex h-full min-h-[var(--zen-row-height)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--zen-space-3)] overflow-hidden border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
-                onClick={() => onActivate(entry)}
-                onFocus={() => onSelect(entryIndex)}
-              >
-                <span class={cn(TAG_BASE_CLASS, TAG_CLASS[parts.tag])}>{parts.tag}</span>
-                <span class="text-zen-muted shrink-0 font-mono text-[length:var(--zen-text-sm)]">
-                  {parts.ref}
-                </span>
-                <TruncatedTip
-                  class={cn("zs-row-title", entryTextClass(truncate))}
-                  truncate={truncate}
-                  text={parts.title}
-                />
-                {isCurrentForgeEntry(entry) && <NowTag />}
-                <span class="zs-meta">
-                  {timer && displaySettings?.timers !== false && (
-                    <span class="zs-meta-timer zs-digits">
-                      <TimerCountdown endAt={timer.endAt} format="short" repeat={timer.repeat} />
-                    </span>
-                  )}
-                  {entryDate && lastOpenedAt !== undefined && (
-                    <TipHint
-                      class="zs-digits"
-                      label={`${entryDate.label}: ${entryDate.absolute}`}
-                      text={`${entryDate.label}: ${entryDate.absolute}`}
-                    >
-                      {formatShortAge(Date.now() - lastOpenedAt)}
-                    </TipHint>
-                  )}
-                </span>
-                {isTodo && <Led on class="zs-todo-dot" />}
-              </button>
-            </div>
+            <ForgeRowLine
+              tab={entry.tab}
+              entry={entry}
+              truncate={truncate}
+              current={isCurrentForgeEntry(entry)}
+              timer={timer}
+              showTimer={displaySettings?.timers !== false}
+              todoDot={isTodo}
+              onActivate={() => onActivate(entry)}
+              onFocus={() => onSelect(entryIndex)}
+              onFilterRef={onFilterRef}
+            />
             {/* The tags get a line of their own under the whole row. */}
             <TagChips tab={entry.tab} class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]" />
             <TabActions
