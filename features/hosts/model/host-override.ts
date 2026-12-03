@@ -50,6 +50,18 @@ export function matchesHostPattern(pattern: string, hostname: string): boolean {
   return pattern === hostname;
 }
 
+/**
+ * The names with every one a `*.x` wildcard in the same list already matches
+ * dropped, and repeats removed. `*.acme.dev` covers `gitlab.acme.dev` and
+ * `a.b.acme.dev`, not `acme.dev`. A wildcard is never dropped by itself.
+ */
+export function collapseCoveredHostnames(hostnames: readonly string[]): string[] {
+  const unique = [...new Set(hostnames)];
+  return unique.filter(
+    (name) => !unique.some((other) => other !== name && matchesHostPattern(other, name)),
+  );
+}
+
 /** The enabled group that routes `hostname`. Exact names win over wildcards. */
 export function findHostOverride(
   groups: readonly HostOverrideGroup[],
@@ -142,7 +154,7 @@ export function parseHostOverrideDraft(
     id: draft.id || createHostOverrideId(),
     ip: draft.ip,
     description: draft.description,
-    hostnames: splitHostnames(draft.hostnames),
+    hostnames: collapseCoveredHostnames(splitHostnames(draft.hostnames)),
     enabled: draft.enabled,
   });
   if (!parsed.success) {
