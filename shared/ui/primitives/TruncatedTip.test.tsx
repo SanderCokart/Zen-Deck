@@ -27,7 +27,11 @@ describe("TruncatedTip", () => {
     span.dispatchEvent(new MouseEvent("mouseenter"));
     await vi.runAllTimersAsync();
 
-    expect(root.querySelector("[role='tooltip']")?.textContent).toBe("A very long tab title");
+    const card = root.querySelector("[role='tooltip']");
+    expect(card?.textContent).toBe("A very long tab title");
+    // A hover card: the whole text at once, not printed in character by character.
+    expect(card?.getAttribute("data-testid")).toBe("zen-hover-card");
+    expect(card?.querySelector(".zs-tip-ch")).toBeNull();
   });
 
   it("shows nothing when the title fits", async () => {

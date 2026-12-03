@@ -17,7 +17,7 @@ export type TooltipAnchor = { rect: DOMRect; container: Element };
 function tooltipStyle(
   { rect, container }: TooltipAnchor,
   nudge: { x: number; y: number },
-  capMeasure: boolean,
+  measure: number,
 ): JSX.CSSProperties {
   const below = rect.top < 48;
   const gap = 8;
@@ -26,11 +26,7 @@ function tooltipStyle(
   const fontSize = Number.parseFloat(getComputedStyle(container).fontSize) || 13;
   const maxWidth = Math.max(
     pad * 10,
-    Math.min(
-      capMeasure ? fontSize * 22 : Infinity,
-      bounds.width - pad * 2,
-      window.innerWidth - pad * 2,
-    ),
+    Math.min(fontSize * measure, bounds.width - pad * 2, window.innerWidth - pad * 2),
   );
   const shiftX = `calc(-50% + ${nudge.x}px)`;
   const shiftY = below ? `${nudge.y}px` : `calc(-100% + ${nudge.y}px)`;
@@ -141,9 +137,15 @@ export function TooltipFor({
 export function TooltipLegend({
   content,
   anchor,
+  card = false,
 }: {
   content: ComponentChildren;
   anchor: TooltipAnchor;
+  /**
+   * A hover card: the whole text at once, wrapped in a wider panel, instead of
+   * printing in one character at a time. For long titles the print is too slow.
+   */
+  card?: boolean;
 }) {
   const { play } = useSound();
   const tipRef = useRef<HTMLSpanElement>(null);
@@ -170,19 +172,24 @@ export function TooltipLegend({
     setNudge(next);
   }, [anchor, content]);
   useEffect(() => {
-    if (!open || typeof content !== "string") return;
+    if (!open || card || typeof content !== "string") return;
     return scheduleTooltipPrint(content, play);
-  }, [open, content, play]);
+  }, [open, card, content, play]);
 
   return createPortal(
     <span
       ref={tipRef}
       role="tooltip"
-      class="zs-tip"
+      class={card ? "zs-tip zs-hover-card" : "zs-tip"}
       data-open={open || undefined}
-      style={tooltipStyle(anchor, nudge, typeof content === "string")}
+      data-testid={card ? "zen-hover-card" : undefined}
+      style={tooltipStyle(
+        anchor,
+        nudge,
+        card ? 36 : typeof content === "string" ? 22 : Number.POSITIVE_INFINITY,
+      )}
     >
-      {typeof content === "string" ? printChars(content) : content}
+      {typeof content === "string" && !card ? printChars(content) : content}
     </span>,
     anchor.container,
   );
@@ -219,8 +226,10 @@ export function isTextTruncated(element: HTMLElement): boolean {
 }
 
 /**
- * A row's title that shows the full string on the LCD after a pause, but only
- * while it is cut off. With truncation off the text wraps, so there is no tip.
+ * A row's title that shows the full string in a hover card after a pause, but
+ * only while it is cut off. The card shows the text at once, since a long title
+ * printed in character by character takes too long to read. With truncation
+ * off the text wraps, so there is no card.
  */
 export function TruncatedTip({
   text,
@@ -245,7 +254,7 @@ export function TruncatedTip({
       >
         {text}
       </span>
-      {tooltip.anchor && <TooltipLegend content={text} anchor={tooltip.anchor} />}
+      {tooltip.anchor && <TooltipLegend card content={text} anchor={tooltip.anchor} />}
     </>
   );
 }
