@@ -36,20 +36,23 @@ export function OmnibarViewPanel({
       )}
       {/* Padded so focus outlines, drawn outside their field, are not clipped by the scroll box. */}
       <div class="zen-scroll zs-card flex min-h-0 flex-1 flex-col overflow-y-auto p-[var(--zen-space-5)]">
-        {view.kind === "timers" && (
-          <ActiveTimersPanel
-            bare
-            timers={timers}
-            onClearAll={onClearAll}
-            onClearTimer={onClearTimer}
-            onActivateTimer={onActivateTimer}
-            onEditTimer={onOpenTimer}
-          />
-        )}
-        {view.kind === "timer" && <TimerPopup tabId={view.tabId} onClose={onBack} embedded />}
-        {view.kind === "hosts" && (
-          <HostOverridesPopup tabId={view.tabId} onClose={onBack} embedded />
-        )}
+        {/* A wide omnibar would stretch every row across the screen; cap the views at 1280px, between a readable column and Full HD. */}
+        <div class="mx-auto flex w-full max-w-[1280px] flex-1 flex-col">
+          {view.kind === "timers" && (
+            <ActiveTimersPanel
+              bare
+              timers={timers}
+              onClearAll={onClearAll}
+              onClearTimer={onClearTimer}
+              onActivateTimer={onActivateTimer}
+              onEditTimer={onOpenTimer}
+            />
+          )}
+          {view.kind === "timer" && <TimerPopup tabId={view.tabId} onClose={onBack} embedded />}
+          {view.kind === "hosts" && (
+            <HostOverridesPopup tabId={view.tabId} onClose={onBack} embedded />
+          )}
+        </div>
       </div>
     </div>
   );
