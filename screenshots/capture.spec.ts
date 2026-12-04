@@ -560,7 +560,7 @@ const captures: Capture[] = [
       const input = page.locator("[data-testid='zen-search-input']");
       await input.fill(">close search");
       await expect(page.getByTestId("zen-command-summary")).toContainText(
-        "selected tab matching search",
+        "selected tab that contains search",
       );
       await expect(page.getByTestId("zen-tab-pane-title")).toHaveText("To close");
     },
@@ -598,7 +598,9 @@ const captures: Capture[] = [
     after: async (page) => {
       const input = page.locator("[data-testid='zen-search-input']");
       await input.fill("tag:Bug");
-      await expect(page.getByTestId("zen-issue-entry").filter({ hasText: "Fix the search results" })).toBeVisible();
+      await expect(
+        page.getByTestId("zen-issue-entry").filter({ hasText: "Fix the search results" }),
+      ).toBeVisible();
     },
     clip: "omnibar",
   },

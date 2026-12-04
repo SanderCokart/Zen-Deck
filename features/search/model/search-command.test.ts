@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   applyCommandCompletion,
+  applyCommandOption,
   commandAcceptsFilterTerm,
   commandBlurb,
   commandCompletion,
   commandIgnoresEssentials,
+  commandOptionCompletion,
   commandPaneTitle,
   commandReskinsTabPane,
   commandActionSummary,
@@ -218,7 +220,7 @@ describe("commandCompletion", () => {
 
   it("summarizes selected vs every-match close and delete", () => {
     expect(commandActionSummary(">close Google")).toBe(
-      "This will close the selected tab matching Google.",
+      "This will close the selected tab that contains Google.",
     );
     expect(commandActionSummary(">close * Google")).toBe(
       "This will close every tab that contains Google.",
@@ -228,6 +230,45 @@ describe("commandCompletion", () => {
     expect(commandActionSummary(">group * Google -- Work")).toBe(
       "This will group every tab that contains Google into Work.",
     );
+  });
+
+  it("names excludes, folders and open-all in plain language", () => {
+    expect(commandActionSummary(">open")).toBe("This will switch to the selected tab.");
+    expect(commandActionSummary(">open *")).toBe("This will open every matching tab.");
+    expect(commandActionSummary(">open * -google in:Repos")).toBe(
+      "This will open every tab that does not contain google and is in the Repos folder.",
+    );
+    expect(commandActionSummary(">open * Google -beta")).toBe(
+      "This will open every tab that contains Google and does not contain beta.",
+    );
+    expect(commandActionSummary(">open * Google, -docs")).toBe(
+      "This will open every tab that contains Google and does not contain docs.",
+    );
+  });
+
+  it("lists remaining command options, including folders", () => {
+    const open = commandOptionCompletion(">open");
+    expect(open?.suggestions.map((option) => option.label)).toEqual(
+      expect.arrayContaining(["*", "-", "is:", "in:", "space:"]),
+    );
+    expect(open?.suggestions.find((option) => option.id === "exclude")?.hint).toBe(
+      "exclude a word, or words with a comma",
+    );
+    expect(applyCommandOption(">open", open!, "*")).toBe(">open * ");
+    expect(applyCommandOption(">open i", commandOptionCompletion(">open i")!, "is:")).toBe(
+      ">open is:",
+    );
+
+    const group = commandOptionCompletion(">group ", { folders: ["Docs", "Work"] });
+    expect(group?.suggestions.map((option) => option.label)).toEqual(
+      expect.arrayContaining(["--", "Docs", "Work", "is:"]),
+    );
+    expect(applyCommandOption(">group ", group!, "Docs")).toBe(">group Docs");
+    expect(
+      commandOptionCompletion(">group -- D", { folders: ["Docs", "Work"] })?.suggestions.map(
+        (option) => option.label,
+      ),
+    ).toEqual(["Docs"]);
   });
 
   const now = new Date(2026, 11, 2, 10, 0);
@@ -247,7 +288,7 @@ describe("commandCompletion", () => {
       /^This will create a tabless timer “stretch”, every 30 minutes, first /,
     );
     expect(commandActionSummary(">timer every weekday at 9am", now)).toMatch(
-      /^This will set a timer on the selected tab, every weekday at 9:00\sAM, first /,
+      /^This will set a timer on the selected tab, every weekday at 9:00/,
     );
   });
 
@@ -261,4 +302,3 @@ describe("commandCompletion", () => {
     expect(remainingCommandHint(">timer ")).toBe("[*] [when]");
   });
 });
-

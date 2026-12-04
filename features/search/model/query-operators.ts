@@ -159,19 +159,39 @@ const SUGGESTIONS: Record<string, readonly string[]> = {
   is: IS_OPERATOR_VALUES,
 };
 
+export interface OperatorNameLists {
+  folders?: readonly string[];
+  spaces?: readonly string[];
+}
+
+function quoteOperatorValue(value: string): string {
+  return /[\s,"]/.test(value) ? `"${value.replaceAll('"', "")}"` : value;
+}
+
 /** Values to offer while the query ends inside an operator with a known list. */
-export function operatorCompletion(query: string): OperatorCompletion | null {
+export function operatorCompletion(
+  query: string,
+  names: OperatorNameLists = {},
+): OperatorCompletion | null {
   const match = TRAILING_OPERATOR_RE.exec(query);
   if (!match) return null;
   const key = (match[1] ?? "").toLowerCase();
   const typed = match[2] ?? "";
-  const options = SUGGESTIONS[key];
+  const named = key === "in" ? names.folders : key === "space" ? names.spaces : undefined;
+  const options = named ?? SUGGESTIONS[key];
   if (options === undefined) return null;
-  const partial = typed.replace(/^"/, "").toLowerCase();
-  const suggestions = options.filter((option) => option.startsWith(partial));
+  const partial = typed.replace(/^"/, "").replace(/"$/, "").toLowerCase();
+  const suggestions = options
+    .filter((option) => option.toLowerCase().startsWith(partial))
+    .slice(0, named === undefined ? options.length : 8);
   // A finished value ("status:green") must not keep the list open: Enter
   // would re-apply it instead of running a `>` command or activating a tab.
-  if (suggestions.length === 0 || (suggestions.length === 1 && suggestions[0] === partial)) {
+  if (suggestions.length === 0) return null;
+  if (
+    suggestions.length === 1 &&
+    suggestions[0] !== undefined &&
+    suggestions[0].toLowerCase() === partial
+  ) {
     return null;
   }
   return { key, start: query.length - typed.length, partial, suggestions };
@@ -182,7 +202,7 @@ export function applyOperatorCompletion(
   completion: OperatorCompletion,
   value: string,
 ): string {
-  return `${query.slice(0, completion.start)}${value}`;
+  return `${query.slice(0, completion.start)}${quoteOperatorValue(value)}`;
 }
 
 /**

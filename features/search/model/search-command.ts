@@ -1,3 +1,9 @@
+import { parseTagQuery } from "@/features/tags/model/tag-query";
+import {
+  parseQueryOperators,
+  type IsOperatorValue,
+  type QueryOperators,
+} from "@/features/search/model/query-operators";
 import {
   formatTimerRepeat,
   parseTimerSchedule,
@@ -143,10 +149,7 @@ function leftoverSyntax(command: SearchCommand, after: string): CommandSyntaxTok
  * Ghost text after the caret: the rest of a highlighted command name, then
  * unused placeholders. `[, query]` is another filter term, comma-separated.
  */
-export function remainingCommandHint(
-  query: string,
-  completingName?: SearchCommandName,
-): string {
+export function remainingCommandHint(query: string, completingName?: SearchCommandName): string {
   const completion = commandCompletion(query);
   if (completion !== null && completingName !== undefined) {
     const nameRest = completingName.startsWith(completion.partial)
@@ -158,10 +161,14 @@ export function remainingCommandHint(
 
   const { command } = parseSearchCommand(query);
   if (command === null) return "";
-  const tokens = leftoverSyntax(command, textAfterCommandName(query, command.name));
+  const tokens = leftoverTokens(query, command);
   if (tokens.length === 0) return "";
   const hint = formatTokens(tokens);
   return query.endsWith(" ") || query.endsWith(",") ? hint : ` ${hint}`;
+}
+
+function leftoverTokens(query: string, command: SearchCommand): CommandSyntaxToken[] {
+  return leftoverSyntax(command, textAfterCommandName(query, command.name));
 }
 
 export interface SearchCommand {
@@ -311,6 +318,183 @@ export function commandAcceptsFilterTerm(query: string, command: SearchCommand):
   return !DEST_SEPARATOR_RE.test(textAfterCommandName(query, command.name));
 }
 
+export interface CommandOption {
+  id: string;
+  insert: string;
+  label: string;
+  hint: string;
+}
+
+export interface CommandOptionCompletion {
+  start: number;
+  partial: string;
+  suggestions: CommandOption[];
+}
+
+export interface CommandNameLists {
+  folders?: readonly string[];
+  spaces?: readonly string[];
+}
+
+const MAX_DEST_SUGGESTIONS = 8;
+
+const COMMAND_FILTER_OPTIONS: CommandOption[] = [
+  { id: "star", insert: "*", label: "*", hint: "every matching tab" },
+  { id: "exclude", insert: "-", label: "-", hint: "exclude a word, or words with a comma" },
+  { id: "is", insert: "is:", label: "is:", hint: "essential · pinned · todo · timer" },
+  { id: "status", insert: "status:", label: "status:", hint: "red · orange · green · none" },
+  { id: "in", insert: "in:", label: "in:", hint: "folder" },
+  { id: "space-op", insert: "space:", label: "space:", hint: "space" },
+  { id: "timer", insert: "timer:", label: "timer:", hint: "on · off" },
+  { id: "tag", insert: "tag:", label: "tag:", hint: "tag name" },
+  { id: "ref", insert: "ref:", label: "ref:", hint: "issue or request" },
+];
+
+const OPERATOR_VALUE_RE = /^(is|status|in|space|timer|tag|ref):/i;
+
+export function uniqueCommandNames(values: readonly (string | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const value of values) {
+    if (!value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(value);
+  }
+  names.sort((left, right) => left.localeCompare(right));
+  return names;
+}
+
+export function quoteCommandToken(value: string): string {
+  return /[\s,"]/.test(value) ? `"${value.replaceAll('"', "")}"` : value;
+}
+
+function commandArgTail(
+  query: string,
+  command: SearchCommand,
+): { start: number; partial: string; dest: boolean } {
+  const match = new RegExp(`>${command.name}\\b`, "i").exec(query);
+  const afterIndex =
+    match === null || match.index === undefined ? query.length : match.index + match[0].length;
+  let cursor = afterIndex;
+  while (query[cursor] === " ") cursor += 1;
+  if (command.all && query[cursor] === "*") {
+    const next = query[cursor + 1];
+    if (next === undefined || next === " ") {
+      cursor += 1;
+      while (query[cursor] === " ") cursor += 1;
+    }
+  }
+
+  const destMatch = DEST_SEPARATOR_RE.exec(query.slice(cursor));
+  if (destMatch && destMatch.index !== undefined) {
+    let destStart = cursor + destMatch.index + destMatch[0].length;
+    while (query[destStart] === " ") destStart += 1;
+    return { start: destStart, partial: query.slice(destStart), dest: true };
+  }
+
+  const tail = query.slice(cursor);
+  const tokenMatch = /(?:^|[\s,])([^\s,]*)$/.exec(tail);
+  if (tokenMatch === null || tokenMatch.index === undefined) {
+    return { start: query.length, partial: "", dest: false };
+  }
+  const token = tokenMatch[1] ?? "";
+  return { start: cursor + tail.length - token.length, partial: token, dest: false };
+}
+
+function nameOptions(
+  names: readonly string[] | undefined,
+  partial: string,
+  kind: "folder" | "space",
+): CommandOption[] {
+  if (names === undefined || names.length === 0) return [];
+  const needle = partial.toLowerCase();
+  return names
+    .filter((name) => name.toLowerCase().startsWith(needle))
+    .slice(0, MAX_DEST_SUGGESTIONS)
+    .map((name) => ({
+      id: `${kind}:${name}`,
+      insert: quoteCommandToken(name),
+      label: name,
+      hint: kind === "folder" ? "folder" : "space",
+    }));
+}
+
+/**
+ * Remaining `>` arguments as a pick list: filters, `-` excludes, and folder/space
+ * dest names. A finished operator (`is:todo`) is left to `operatorCompletion`.
+ */
+export function commandOptionCompletion(
+  query: string,
+  names: CommandNameLists = {},
+): CommandOptionCompletion | null {
+  const { command } = parseSearchCommand(query);
+  if (command === null || command.invalid) return null;
+  const leftover = leftoverTokens(query, command);
+  const destCommand = command.name === "group" || command.name === "space";
+  if (!destCommand && leftover.length === 0) return null;
+  const tail = commandArgTail(query, command);
+  if (OPERATOR_VALUE_RE.test(tail.partial)) return null;
+
+  const suggestions: CommandOption[] = [];
+  const needle = tail.partial.toLowerCase();
+  const filter = leftover.includes("query") || leftover.includes("more");
+  const wantStar = leftover.includes("star");
+  const wantDest =
+    destCommand && (tail.dest || leftover.includes("dest") || leftover.includes("destName"));
+
+  if (!tail.dest && filter) {
+    for (const option of COMMAND_FILTER_OPTIONS) {
+      if (option.id === "star" && !wantStar) continue;
+      if (option.id === "exclude") {
+        if (needle !== "" && needle !== "-") continue;
+      } else if (needle !== "" && !option.insert.toLowerCase().startsWith(needle)) {
+        continue;
+      }
+      suggestions.push(option);
+    }
+  }
+
+  if (wantDest) {
+    if (!tail.dest && needle === "") {
+      suggestions.push({
+        id: "dest-sep",
+        insert: "-- ",
+        label: "--",
+        hint: command.name === "space" ? "name the space" : "name the folder",
+      });
+    }
+    const destNames = command.name === "space" ? names.spaces : names.folders;
+    const destOptions = nameOptions(
+      destNames,
+      tail.dest ? tail.partial : needle,
+      command.name === "space" ? "space" : "folder",
+    );
+    if (
+      destOptions.length !== 1 ||
+      destOptions[0] === undefined ||
+      destOptions[0].label.toLowerCase() !== needle
+    ) {
+      suggestions.push(...destOptions);
+    }
+  }
+
+  if (suggestions.length === 0) return null;
+  return { start: tail.start, partial: tail.partial, suggestions };
+}
+
+export function applyCommandOption(
+  query: string,
+  completion: CommandOptionCompletion,
+  insert: string,
+): string {
+  const prefix = query.slice(0, completion.start);
+  const pad = prefix === "" || /[\s,]$/.test(prefix) || insert.startsWith(",") ? "" : " ";
+  const token = insert === "*" ? "* " : insert;
+  return `${prefix}${pad}${token}`;
+}
+
 const IGNORES_ESSENTIALS: ReadonlySet<SearchCommandName> = new Set([
   "open",
   "close",
@@ -337,11 +521,100 @@ export function commandReskinsTabPane(name: SearchCommandName): boolean {
   return RESKINS_TAB_PANE.has(name);
 }
 
-function tabTarget(all: boolean, rest: string): string {
-  if (all) {
-    return rest === "" ? "every matching tab" : `every tab that contains ${rest}`;
+function andList(items: readonly string[]): string {
+  if (items.length === 0) return "";
+  if (items.length === 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+function unquoteDisplay(value: string): string {
+  return value.replace(/^"|"$/g, "").trim();
+}
+
+function displayOperatorValue(query: string, key: string): string | undefined {
+  const match = new RegExp(`(?:^|\\s)${key}:((?:"[^"]*"?|[^\\s]*))`, "i").exec(query);
+  const raw = match?.[1];
+  if (raw === undefined) return undefined;
+  const value = unquoteDisplay(raw);
+  return value === "" ? undefined : value;
+}
+
+function displayWords(rest: string): { include: string[]; exclude: string[] } {
+  const include: string[] = [];
+  const exclude: string[] = [];
+  for (const token of rest.trim().split(/\s+/).filter(Boolean)) {
+    if (token === "-") continue;
+    if (token.startsWith("-")) {
+      const word = token.slice(1);
+      if (word) exclude.push(word);
+      continue;
+    }
+    include.push(token);
   }
-  return rest === "" ? "the selected tab" : `the selected tab matching ${rest}`;
+  return { include, exclude };
+}
+
+const IS_CLAUSE: Record<IsOperatorValue, { tab: string; pages: string }> = {
+  essential: { tab: "is essential", pages: "are essential" },
+  pinned: { tab: "is pinned", pages: "are pinned" },
+  todo: { tab: "is marked todo", pages: "are marked todo" },
+  timer: { tab: "has a timer", pages: "have a timer" },
+};
+
+function operatorClauses(query: string, operators: QueryOperators, pages: boolean): string[] {
+  const clauses: string[] = [];
+  const folder = displayOperatorValue(query, "in") ?? operators.folder;
+  if (folder) clauses.push(pages ? `are in the ${folder} folder` : `is in the ${folder} folder`);
+  const space = displayOperatorValue(query, "space") ?? operators.space;
+  if (space) clauses.push(pages ? `are in the ${space} space` : `is in the ${space} space`);
+  if (operators.status === "none") {
+    clauses.push(pages ? "have no status color" : "has no status color");
+  } else if (operators.status !== undefined) {
+    clauses.push(pages ? `are marked ${operators.status}` : `is marked ${operators.status}`);
+  }
+  if (operators.timer === "off") {
+    clauses.push(pages ? "have no timer" : "has no timer");
+  } else if (operators.timer === "on") {
+    clauses.push(pages ? "have a timer" : "has a timer");
+  }
+  for (const flag of operators.is) {
+    const clause = IS_CLAUSE[flag];
+    clauses.push(pages ? clause.pages : clause.tab);
+  }
+  if (operators.ref) {
+    const kind = operators.ref.sigil === "!" ? "request" : "issue";
+    clauses.push(`${pages ? "are" : "is"} ${kind} ${operators.ref.sigil}${operators.ref.id}`);
+  }
+  return clauses;
+}
+
+/** Relative clause after "tab that" / "pages that": contains, excludes, folder, … */
+function describeFilter(rest: string, pages = false): string | null {
+  if (rest === "") return null;
+  const parsed = parseQueryOperators(rest);
+  const tags = parseTagQuery(parsed.rest);
+  const { include, exclude } = displayWords(tags.rest);
+  const clauses: string[] = [];
+  if (include.length > 0) {
+    clauses.push(`${pages ? "contain" : "contains"} ${andList(include)}`);
+  }
+  if (exclude.length > 0) {
+    clauses.push(`${pages ? "do not contain" : "does not contain"} ${andList(exclude)}`);
+  }
+  clauses.push(...operatorClauses(rest, parsed.operators, pages));
+  if (tags.names.length > 0) {
+    clauses.push(`${pages ? "are tagged" : "is tagged"} ${andList(tags.names)}`);
+  }
+  return clauses.length === 0 ? null : clauses.join(" and ");
+}
+
+function tabTarget(all: boolean, rest: string): string {
+  const that = describeFilter(rest);
+  if (all) {
+    return that === null ? "every matching tab" : `every tab that ${that}`;
+  }
+  return that === null ? "the selected tab" : `the selected tab that ${that}`;
 }
 
 const MINUTE = 60_000;
@@ -410,7 +683,7 @@ export function commandActionSummary(query: string, now = new Date()): string | 
     case "delete":
       return `This will delete ${target}.`;
     case "open":
-      return `This will switch to ${target}.`;
+      return command.all ? `This will open ${target}.` : `This will switch to ${target}.`;
     case "reload":
       return `This will reload ${target}.`;
     case "todo":
@@ -425,10 +698,12 @@ export function commandActionSummary(query: string, now = new Date()): string | 
       return `This will group ${target}${intoDest(command.arg)}.`;
     case "space":
       return `This will move ${target}${intoDest(command.arg)}.`;
-    case "dedupe":
-      return rest === ""
+    case "dedupe": {
+      const that = describeFilter(rest, true);
+      return that === null
         ? "This will delete extra copies of the same page."
-        : `This will delete extra copies of pages matching ${rest}.`;
+        : `This will delete extra copies of pages that ${that}.`;
+    }
     case "fold":
       return "This will collapse folders.";
     case "unfold":

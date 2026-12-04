@@ -23,7 +23,11 @@ import {
   planSearchCommand,
   type SearchCommandPlan,
 } from "@/features/search/model/plan-search-command";
-import { commandPaneTitle, parseSearchCommand } from "@/features/search/model/search-command";
+import {
+  commandPaneTitle,
+  parseSearchCommand,
+  uniqueCommandNames,
+} from "@/features/search/model/search-command";
 import { pluralize } from "@/shared/text";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import { TodoNavigator } from "@/features/todos/ui/TodoNavigator";
@@ -234,6 +238,16 @@ export function SearchApp({
     },
   });
   const timerIds = useMemo(() => new Set(timers.keys()), [timers]);
+  const commandNames = useMemo(
+    () => ({
+      folders: uniqueCommandNames(tabs.map((tab) => tab.folderName)),
+      spaces: uniqueCommandNames([
+        ...spaces.map((space) => space.name),
+        ...tabs.map((tab) => tab.workspaceName),
+      ]),
+    }),
+    [spaces, tabs],
+  );
   const results = useSearchResults({
     tabs,
     spaces,
@@ -948,6 +962,7 @@ export function SearchApp({
                   }}
                   valueRequest={queryRequest}
                   tags={displaySettings.tags ? tagState.tags : undefined}
+                  names={commandNames}
                 />
                 {displaySettings.timers && (
                   <TooltipButton

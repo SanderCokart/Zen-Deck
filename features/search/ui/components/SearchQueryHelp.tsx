@@ -59,6 +59,18 @@ export function SearchQueryHelp({
       result: "Tabs marked todo",
     },
     {
+      key: "in:",
+      meaning: "Folder",
+      example: "in:docs",
+      result: "Tabs in that folder",
+    },
+    {
+      key: "space:",
+      meaning: "Space",
+      example: "space:work",
+      result: "Tabs in that space",
+    },
+    {
       key: ">",
       meaning: "Command",
       example: ">close * gitlab, docs",

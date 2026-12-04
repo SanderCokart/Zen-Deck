@@ -1591,6 +1591,8 @@ describe("SearchApp", () => {
     expect(tip).toContain("Todos");
     expect(tip).toContain("Hide matches");
     expect(tip).toContain("status:");
+    expect(tip).toContain("in:");
+    expect(tip).toContain("space:");
     expect(tip).toContain(">");
 
     render(null, root);
@@ -1720,6 +1722,113 @@ describe("SearchApp", () => {
       return option!;
     });
     expect(close.textContent).toContain("Unload the tab");
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("keeps filters and folders visible after a > command is chosen", async () => {
+    const { root, sendMessage } = mountSearchApp(vi.fn(), [
+      { ...tabs[0], folderName: "Docs", workspaceName: "Work" },
+      { ...tabs[1], folderName: "Inbox" },
+    ]);
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">open";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-testid='zen-command-summary']")?.textContent).toBe(
+        "This will switch to the selected tab.",
+      );
+    });
+    const labels = () =>
+      [...root.querySelectorAll("[data-testid='zen-tag-suggestion']")].map(
+        (node) => node.textContent ?? "",
+      );
+    await vi.waitFor(() => {
+      expect(labels().some((text) => text.includes("is:"))).toBe(true);
+      expect(labels().some((text) => text.includes("exclude a word"))).toBe(true);
+    });
+
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "switchTab", tabId: 1, domId: undefined }),
+    );
+    expect(input.value).toBe(">open");
+
+    input.value = ">open is";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => expect(labels().some((text) => text.includes("is:"))).toBe(true));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(input.value).toBe(">open is:"));
+
+    input.value = ">group ";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() => {
+      expect(labels().some((text) => text.includes("Docs"))).toBe(true);
+      expect(labels().some((text) => text.includes("--"))).toBe(true);
+      expect(root.querySelector("[data-testid='zen-command-summary']")?.textContent).toBe(
+        "This will group the selected tab.",
+      );
+    });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("previews the highlighted space: value without committing it", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      [
+        { ...tabs[0], title: "Home tab", workspaceName: "Default Space" },
+        { ...tabs[1], title: "Dev tab", workspaceName: "Development" },
+      ],
+      "popup",
+      undefined,
+      [
+        { id: "default", name: "Default Space" },
+        { id: "dev", name: "Development" },
+      ],
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Home tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">open * space:";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+
+    const labels = () =>
+      [...root.querySelectorAll("[data-testid='zen-tag-suggestion']")].map(
+        (node) => node.textContent ?? "",
+      );
+    const tabTitles = () =>
+      [...root.querySelectorAll("[data-testid='zen-search-item']")].map(
+        (node) => node.textContent ?? "",
+      );
+    await vi.waitFor(() => {
+      expect(labels().some((text) => text.includes("Default Space"))).toBe(true);
+      expect(root.querySelector("[data-testid='zen-command-summary']")?.textContent).toContain(
+        "Default Space",
+      );
+      expect(tabTitles().some((text) => text.includes("Home tab"))).toBe(true);
+      expect(tabTitles().every((text) => !text.includes("Dev tab"))).toBe(true);
+    });
+    expect(input.value).toBe(">open * space:");
+
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-testid='zen-command-summary']")?.textContent).toContain(
+        "Development",
+      );
+      expect(tabTitles().some((text) => text.includes("Dev tab"))).toBe(true);
+      expect(tabTitles().every((text) => !text.includes("Home tab"))).toBe(true);
+    });
+    expect(input.value).toBe(">open * space:");
 
     render(null, root);
     root.remove();
@@ -3275,7 +3384,9 @@ describe("SearchApp", () => {
       expect(option?.textContent).toContain("Later");
       expect(option?.hasAttribute("data-active")).toBe(true);
     });
-    expect(root.querySelector("[data-testid='zen-command-summary']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-command-summary']")?.textContent).toContain(
+      "This will close",
+    );
     searchInput().dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
     );

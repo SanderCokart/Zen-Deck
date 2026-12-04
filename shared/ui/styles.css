@@ -898,6 +898,27 @@
     white-space: pre-line;
   }
 
+  .zs-command-panel {
+    max-width: calc(var(--zen-font-size) * 36);
+    padding: var(--zen-space-1);
+  }
+
+  .zs-command-panel .zs-command-summary {
+    max-width: none;
+    padding: var(--zen-space-2) var(--zen-space-3);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .zs-command-option-list {
+    display: grid;
+    gap: 1px;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .zs-command-suggestions {
     right: auto;
     width: max-content;

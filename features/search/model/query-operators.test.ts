@@ -77,4 +77,14 @@ describe("operatorCompletion", () => {
     expect(operatorCompletion("status:green")).toBeNull();
     expect(operatorCompletion(">close status:green")).toBeNull();
   });
+
+  it("suggests folder and space names", () => {
+    const names = { folders: ["Docs", "Design system"], spaces: ["Work"] };
+    const folders = operatorCompletion(">open in:d", names);
+    expect(folders?.suggestions).toEqual(["Docs", "Design system"]);
+    expect(applyOperatorCompletion(">open in:d", folders!, "Design system")).toBe(
+      '>open in:"Design system"',
+    );
+    expect(operatorCompletion(">open space:w", names)?.suggestions).toEqual(["Work"]);
+  });
 });
