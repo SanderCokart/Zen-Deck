@@ -1834,6 +1834,49 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("opens the matching issue tab, not the current one, with >open gitlab in the overlay", async () => {
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      [
+        { ...tabs[0] },
+        {
+          id: 2,
+          title: "Fix login",
+          url: "https://gitlab.com/acme/app/-/issues/12",
+          favIconUrl: "",
+          windowId: 1,
+        },
+      ],
+      "overlay",
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    const input = root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
+    input.value = ">open gitlab";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-command-summary']")?.textContent).toContain(
+        "gitlab",
+      ),
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+    );
+
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" })),
+    );
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "switchTab", tabId: 2 }),
+    );
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "switchTab", tabId: 1 }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
   it("does not delete tabs on Enter in a >delete query", async () => {
     const { root, sendMessage } = mountSearchApp();
     await vi.waitFor(() => expect(root.textContent).toContain("First tab"));

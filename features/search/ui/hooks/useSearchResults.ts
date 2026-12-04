@@ -372,12 +372,14 @@ export function useSearchResults({
     [collapsedFolders, displaySettings.groupSubfolders, matchedItems],
   );
   const bestTabWordCount = filtered.bestExactWordCount;
+  // A `>` command acts on the Tabs pane, so an issue match must not take the
+  // keyboard: the command would find no selected tab and fall back to the current one.
   const bestForgeWordCount = useMemo(() => {
-    if (!forgeNavigatorQuery.filterQuery.trim()) {
+    if (command !== null || !forgeNavigatorQuery.filterQuery.trim()) {
       return 0;
     }
     return rankedForgeIssueEntries.reduce((max, entry) => Math.max(max, entry.words), 0);
-  }, [forgeNavigatorQuery.filterQuery, rankedForgeIssueEntries]);
+  }, [command, forgeNavigatorQuery.filterQuery, rankedForgeIssueEntries]);
 
   // Position of each item in the flat list, so rows can look up their index
   // without an indexOf scan per row while rendering nested groups.
