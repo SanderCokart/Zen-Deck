@@ -66,7 +66,7 @@ npm install
 npm run zip
 ```
 
-The zip is produced by WXT, with a sources archive beside it. `npm run zip:no-sources` writes only the Firefox zip, with debug off. Install it using the same `about:addons` → gear → **Install Add-on From File…** flow above.
+The zip is produced by WXT and writes only the Firefox zip, with debug off. `npm run zip:sources` also writes a sources archive beside it. Install it using the same `about:addons` → gear → **Install Add-on From File…** flow above.
 
 ## Features
 

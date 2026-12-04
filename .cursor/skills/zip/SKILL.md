@@ -14,16 +14,17 @@ npm run zip
 
 The zip is a production build. `WXT_DEBUG` is forced off, so debug logging from `.env.local` is not included. `npm run dev` is the debug build.
 
-By default this creates a demo zip:
+By default this creates a demo Firefox zip with no sources archive:
 
 - `.output/zen-deck-demo-firefox.zip`
-- `.output/zen-deck-demo-sources.zip`
 
-To build the Firefox zip without the sources archive:
+To also build the sources archive:
 
 ```bash
-npm run zip:no-sources
+npm run zip:sources
 ```
+
+- `.output/zen-deck-demo-sources.zip`
 
 Optional naming:
 

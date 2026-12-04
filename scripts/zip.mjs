@@ -16,13 +16,13 @@ function printUsage() {
       "  npm run zip -- <name>",
       "  npm run zip -- --name <name>",
       "  npm run zip -- --tag <tag>",
-      "  npm run zip:no-sources",
-      "  npm run zip -- --no-sources <name>",
+      "  npm run zip:sources",
+      "  npm run zip -- --sources <name>",
       "",
       "By default the Firefox zip is named zen-deck-demo-firefox.zip,",
-      "and a sources zip is written beside it.",
+      "and no sources zip is written.",
       "Provide a name to replace the demo label, or --tag to use a release tag.",
-      "--no-sources skips the sources zip. npm run zip:no-sources does the same.",
+      "--sources also writes the sources zip beside it. npm run zip:sources does the same.",
       "The zip is a production build. Debug logging stays off, even when",
       ".env.local sets WXT_DEBUG=true for npm run dev.",
     ].join("\n"),
@@ -51,7 +51,7 @@ function parseArgs(args) {
   const parsed = {
     name: undefined,
     tag: undefined,
-    noSources: false,
+    sources: false,
   };
 
   for (let index = 0; index < args.length; index += 1) {
@@ -73,8 +73,8 @@ function parseArgs(args) {
       index += 1;
     } else if (arg.startsWith("--tag=")) {
       parsed.tag = arg.slice("--tag=".length);
-    } else if (arg === "--no-sources") {
-      parsed.noSources = true;
+    } else if (arg === "--sources") {
+      parsed.sources = true;
     } else if (arg.startsWith("-")) {
       fail(`Unknown option: ${arg}`);
     } else if (!parsed.name) {
@@ -129,13 +129,15 @@ function main() {
   run("Creating extension zip", "npx", ["wxt", "zip", "-b", "firefox"], {
     ZIP_ARTIFACT_LABEL: zipLabel,
     WXT_DEBUG: "false",
-    ...(parsed.noSources ? { ZIP_SOURCES: "false" } : {}),
+    ...(parsed.sources ? {} : { ZIP_SOURCES: "false" }),
   });
 
   console.log("");
   console.log(`Created .output/zen-deck-${zipLabel}-firefox.zip`);
-  if (parsed.noSources) {
-    console.log("Skipped the sources zip.");
+  if (parsed.sources) {
+    console.log(`Created .output/zen-deck-${zipLabel}-sources.zip`);
+  } else {
+    console.log("Skipped the sources zip. Use npm run zip:sources to include it.");
   }
 }
 
