@@ -4076,7 +4076,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     unmount();
   });
 
-  it("stacks todos into the issues pane below 2560", async () => {
+  it("stacks todos into the issues pane below 2400", async () => {
     overlayNarrow.value = true;
     const { root, input, unmount } = mountOverlay({
       snapshotTabs: forgeSnapshotTabs(),
@@ -4201,7 +4201,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     unmount();
   });
 
-  it("keeps a separate todo column at 2560 and above", async () => {
+  it("keeps a separate todo column at 2400 and above", async () => {
     const { root, unmount } = mountOverlay({
       snapshotTabs: forgeSnapshotTabs(),
       todos: [{ tabId: 10, status: "todo" }],
@@ -4213,6 +4213,28 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     expect(
       [...root.querySelectorAll("[data-testid='zen-prefix-hint']")].map((hint) => hint.textContent),
     ).toEqual(["! / # - ", "@ - "]);
+    unmount();
+  });
+
+  it("merges todos into the issues pane on ultrawide when the todo column is off", async () => {
+    overlayNarrow.value = false;
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+      displaySettings: { overlayTodoColumn: false },
+    });
+    await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
+    expect(radios(root).map((tab) => tab.textContent)).toEqual([
+      "All5",
+      "Issues1",
+      "Requests3",
+      "Todos1",
+    ]);
+    expect(root.querySelector("[data-testid='zen-all-todos']")).not.toBeNull();
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
+    expect(
+      [...root.querySelectorAll("[data-testid='zen-prefix-hint']")].map((hint) => hint.textContent),
+    ).toContain("! / # / @ - ");
     unmount();
   });
 

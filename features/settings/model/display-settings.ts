@@ -94,6 +94,12 @@ const DEFAULTS = {
    * to Todos. All's count always includes them.
    */
   filterTodosFromForgeTree: true,
+  /**
+   * Overlay at 2400px and up: todos get their own column. Off, they stay in
+   * the issues pane, the same as on a narrower overlay. Below 2400px they
+   * always share that pane.
+   */
+  overlayTodoColumn: true,
   /** Traffic-light status colours on rows. */
   statusColors: false,
   /** Coloured tags on issue and request rows, from the tag key on those rows. */
@@ -286,6 +292,7 @@ const displaySettingsSchema = v.pipe(
       contextMenu: boolean(DEFAULTS.contextMenu),
       todos: boolean(DEFAULTS.todos),
       filterTodosFromForgeTree: boolean(DEFAULTS.filterTodosFromForgeTree),
+      overlayTodoColumn: boolean(DEFAULTS.overlayTodoColumn),
       statusColors: boolean(DEFAULTS.statusColors),
       tags: boolean(DEFAULTS.tags),
       mcp: boolean(DEFAULTS.mcp),

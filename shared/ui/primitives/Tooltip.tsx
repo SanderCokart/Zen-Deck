@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { clampTooltipNudge } from "@/shared/ui/primitives/tooltip-layout";
+import { clampTooltipNudge, hugHoverCardWidth } from "@/shared/ui/primitives/tooltip-layout";
 import { useSound } from "@/shared/ui/sound/SoundContext";
 import { scheduleTooltipPrint } from "@/shared/ui/sound/tooltip-print";
 
@@ -123,11 +123,15 @@ export function tooltipTriggerProps(
 export function TooltipFor({
   tooltip,
   content,
+  card = false,
 }: {
   tooltip: Pick<TooltipState, "anchor">;
   content: ComponentChildren;
+  card?: boolean;
 }) {
-  return tooltip.anchor ? <TooltipLegend content={content} anchor={tooltip.anchor} /> : null;
+  return tooltip.anchor ? (
+    <TooltipLegend card={card} content={content} anchor={tooltip.anchor} />
+  ) : null;
 }
 
 /**
@@ -157,8 +161,10 @@ export function TooltipLegend({
     return () => cancelAnimationFrame(frame);
   }, [anchor]);
   useLayoutEffect(() => {
-    const tip = tipRef.current?.getBoundingClientRect();
-    if (!tip) return;
+    const el = tipRef.current;
+    if (!el) return;
+    if (card) hugHoverCardWidth(el);
+    const tip = el.getBoundingClientRect();
     const applied = appliedNudge.current;
     const unnudged = {
       left: tip.left - applied.x,
@@ -170,7 +176,7 @@ export function TooltipLegend({
     if (next.x === applied.x && next.y === applied.y) return;
     appliedNudge.current = next;
     setNudge(next);
-  }, [anchor, content]);
+  }, [anchor, card, content]);
   useEffect(() => {
     if (!open || card || typeof content !== "string") return;
     return scheduleTooltipPrint(content, play);
@@ -262,16 +268,20 @@ export function TruncatedTip({
 /**
  * A focusable span whose legend describes `text`. Closes on click too, so it
  * does not linger over what the click opened. `label` adds an accessible name.
+ * `card` shows the whole text at once in a hover card; use it for long copy
+ * the character-print tooltip is too slow to read.
  */
 export function TipHint({
   text,
   label,
   class: className,
+  card = false,
   children,
 }: {
   text: string;
   label?: string;
   class?: string;
+  card?: boolean;
   children: ComponentChildren;
 }) {
   const tooltip = useTooltip();
@@ -285,7 +295,9 @@ export function TipHint({
       >
         {children}
       </span>
-      <TooltipFor tooltip={tooltip} content={text} />
+      {tooltip.anchor ? (
+        <TooltipLegend card={card} content={text} anchor={tooltip.anchor} />
+      ) : null}
     </>
   );
 }

@@ -24,6 +24,7 @@ import {
 } from "@/features/tags/model/tags";
 import { settingsKeyClass } from "@/shared/ui/button-styles";
 import { FieldText, Module } from "@/shared/ui/primitives/Module";
+import { TipHint } from "@/shared/ui/primitives/Tooltip";
 import { Select } from "@/shared/ui/primitives/Select";
 import { Switch } from "@/shared/ui/primitives/Switch";
 import { TextField } from "@/shared/ui/primitives/TextField";
@@ -59,7 +60,9 @@ export function QuickActionsSettings() {
         Keys on the selected tab. Complexity still has to have the matching feature on, or the key
         stays hidden.
       </p>
-      <FieldText label="Built-in" hint="The row keys that already exist." />
+      <TipHint card text="The row keys that already exist.">
+        <FieldText label="Built-in" />
+      </TipHint>
       <div class="zs-mod-two">
         {BUILTIN_QUICK_ACTIONS.map((item) => (
           <Switch
@@ -74,10 +77,12 @@ export function QuickActionsSettings() {
           </Switch>
         ))}
       </div>
-      <FieldText
-        label="Custom"
-        hint='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am". Tag presets only show on issue and request rows.'
-      />
+      <TipHint
+        card
+        text='A key that runs a command. Timer phrases are the same as the timer field: "30 minutes", "tomorrow at 7 am". Tag presets only show on issue and request rows.'
+      >
+        <FieldText label="Custom" />
+      </TipHint>
       <ul class="m-0 flex list-none flex-col gap-[var(--zen-space-4)] p-0">
         {config.custom.map((action, index) => (
           <li key={action.id}>

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { clampTooltipNudge } from "@/shared/ui/primitives/tooltip-layout";
+import {
+  clampTooltipNudge,
+  tightestWidthKeepingHeight,
+} from "@/shared/ui/primitives/tooltip-layout";
 
 describe("clampTooltipNudge", () => {
   const box = { left: 0, right: 200, top: 0, bottom: 200 };
@@ -30,5 +33,17 @@ describe("clampTooltipNudge", () => {
       x: 28,
       y: 0,
     });
+  });
+});
+
+describe("tightestWidthKeepingHeight", () => {
+  it("stops shrinking where another line would appear", () => {
+    const width = tightestWidthKeepingHeight(200, (next) => (next < 80 ? 40 : 20));
+    expect(width).toBeGreaterThanOrEqual(80);
+    expect(width).toBeLessThanOrEqual(81);
+  });
+
+  it("leaves a zero-width box alone", () => {
+    expect(tightestWidthKeepingHeight(0, () => 20)).toBe(0);
   });
 });

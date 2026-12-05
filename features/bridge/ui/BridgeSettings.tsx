@@ -14,7 +14,7 @@ import { copyText } from "@/shared/ui/lib/copy-text";
 import { Lcd } from "@/shared/ui/primitives/Lcd";
 import { FieldText, Module } from "@/shared/ui/primitives/Module";
 import { Switch } from "@/shared/ui/primitives/Switch";
-import { TooltipLegend, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { TipHint, TooltipLegend, useTooltip } from "@/shared/ui/primitives/Tooltip";
 import { BRIDGE_PORT, BRIDGE_TOKEN_STORAGE_KEY } from "@/shared/messaging/bridge-protocol";
 
 /**
@@ -99,10 +99,12 @@ export function BridgeSettings() {
         showState
         onChange={(checked) => saveToken(checked ? generateBridgeToken() : undefined)}
       >
-        <FieldText
-          label="Let a local MCP server control Zen"
-          hint={`Claude, Cursor and other MCP clients can then read and organise your tabs, folders and spaces through the Zen Deck MCP server. It connects only over this computer (127.0.0.1:${BRIDGE_PORT}) and only with the token below.`}
-        />
+        <TipHint
+          card
+          text={`Claude, Cursor and other MCP clients can then read and organise your tabs, folders and spaces through the Zen Deck MCP server. It connects only over this computer (127.0.0.1:${BRIDGE_PORT}) and only with the token below.`}
+        >
+          <FieldText label="Let a local MCP server control Zen" />
+        </TipHint>
       </Switch>
       {token && (
         <div class="flex flex-col gap-[var(--zen-space-3)]">
@@ -199,7 +201,7 @@ export function BridgeSettings() {
               {configCopied ? "Copied config" : "Copy MCP config"}
             </button>
           </div>
-          {anchor && <TooltipLegend anchor={anchor} content={tooltip} />}
+          {anchor && <TooltipLegend card anchor={anchor} content={tooltip} />}
           {failedVersion && (
             <span
               class="text-zen-danger text-[length:var(--zen-text-sm)]"

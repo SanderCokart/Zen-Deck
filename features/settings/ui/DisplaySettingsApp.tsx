@@ -67,13 +67,13 @@ const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
 const PINNED_VISIBILITY = [
   [
     "hideSpacesInOverlay",
-    "Hiding Spaces in the Zen Deck",
-    "Removes the spaces grid from the Zen Deck. You can still find a space by searching; this does not hide spaces from search results.",
+    "Hide spaces",
+    "Removes the spaces grid from the overlay. You can still find a space by searching; this does not hide spaces from search results.",
   ],
   [
     "hideEssentialsInOverlay",
-    "Hiding Essentials in the Zen Deck",
-    "Removes the essentials grid from the Zen Deck. You can still find those tabs by searching; this does not hide them from search results.",
+    "Hide essentials",
+    "Removes the essentials grid from the overlay. You can still find those tabs by searching; this does not hide them from search results.",
   ],
 ] as const;
 
@@ -156,6 +156,48 @@ function ResetIcon({ class: className }: { class?: string }) {
       <path d="M3 12a9 9 0 1 0 3-6.7" />
       <path d="M3 4v5h5" />
     </svg>
+  );
+}
+
+/** A settings label whose explanation lives on a hover card, not under the title. */
+function HintCopy({ label, hint }: { label: string; hint: string }) {
+  return (
+    <TipHint card text={hint}>
+      <FieldText label={label} />
+    </TipHint>
+  );
+}
+
+/** A settings switch whose explanation lives on a hover card, not in the title. */
+function HintSwitch({
+  testId,
+  checked,
+  disabled,
+  class: className,
+  label,
+  hint,
+  onChange,
+}: {
+  testId: string;
+  checked: boolean;
+  disabled?: boolean;
+  class?: string;
+  label: string;
+  hint: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <Switch
+      class={className}
+      data-testid={testId}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+    >
+      <TipHint card text={hint}>
+        <FieldText label={label} />
+      </TipHint>
+    </Switch>
   );
 }
 
@@ -364,7 +406,7 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
 
             <Module title="Size">
               <div class="flex flex-col gap-[var(--zen-space-2)]">
-                <FieldText
+                <HintCopy
                   label="Font size"
                   hint="The base text size everything else is derived from."
                 />
@@ -380,7 +422,7 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
                 />
               </div>
               <div class="flex flex-col gap-[var(--zen-space-2)]">
-                <FieldText
+                <HintCopy
                   label="Density"
                   hint="Padding, gaps, icons and the space and essential-tab tiles."
                 />
@@ -439,7 +481,7 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
                   checked={settings.soundEnabled}
                   onChange={(soundEnabled) => updateSettings({ soundEnabled })}
                 >
-                  <FieldText
+                  <HintCopy
                     label="Interface sounds"
                     hint="Key clicks, latches and chimes while you search, set todos and timers."
                   />
@@ -461,7 +503,7 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
               <div class="flex flex-wrap items-start gap-[var(--zen-space-5)]">
                 <div class="zs-mod-two min-w-0 flex-1">
                   {GAP_CONTROLS.map(({ key, label, scope, hint }) => (
-                    <TipHint key={key} text={hint}>
+                    <TipHint key={key} card text={hint}>
                       <div class="flex items-center gap-[var(--zen-space-3)]" key={key}>
                         <span
                           class={cn(monoLabelClass, "w-[calc(var(--zen-font-size)*7)] shrink-0")}
@@ -501,7 +543,10 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
                     </button>
                   </div>
                 </div>
-                <TipHint text="Padding to gap. Turn it down for more gap, up for more padding; at 1 each gap is split evenly.">
+                <TipHint
+                  card
+                  text="Padding to gap. Turn it down for more gap, up for more padding; at 1 each gap is split evenly."
+                >
                   <div class="flex w-fit flex-col items-center gap-[var(--zen-space-2)] text-center">
                     <Dial
                       label="Padding to gap ratio"
@@ -525,146 +570,130 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
 
             <Module title="Lists">
               {TRUNCATE_SETTINGS.map(([key, label, hint]) => (
-                <Switch
+                <HintSwitch
                   key={key}
-                  data-testid={`zen-${key}`}
+                  testId={`zen-${key}`}
                   checked={settings[key]}
+                  label={label}
+                  hint={hint}
                   onChange={(checked) => updateSettings({ [key]: checked })}
-                >
-                  <TipHint text={hint}>
-                    <FieldText label={label} />
-                  </TipHint>
-                </Switch>
+                />
               ))}
-              <Switch
-                data-testid="zen-groupFolders"
+              <HintSwitch
+                testId="zen-groupFolders"
                 checked={settings.groupFolders}
+                label="Group tabs by folders"
+                hint="Shows each folder as a separate section in the tab results."
                 onChange={(checked) =>
                   updateSettings({
                     groupFolders: checked,
                     groupSubfolders: checked && settings.groupSubfolders,
                   })
                 }
-              >
-                <TipHint text="Shows each folder as a separate section in the tab results.">
-                  <FieldText label="Group tabs by folders" />
-                </TipHint>
-              </Switch>
-              <Switch
+              />
+              <HintSwitch
                 class={cn("ml-[var(--zen-space-4)]", !settings.groupFolders && "opacity-50")}
-                data-testid="zen-groupSubfolders"
+                testId="zen-groupSubfolders"
                 checked={settings.groupSubfolders}
                 disabled={!settings.groupFolders}
+                label="Group by subfolders"
+                hint="Adds nested folder sections inside their parent folder."
                 onChange={(checked) => updateSettings({ groupSubfolders: checked })}
-              >
-                <TipHint text="Adds nested folder sections inside their parent folder.">
-                  <FieldText label="Group by subfolders" />
-                </TipHint>
-              </Switch>
+              />
             </Module>
 
             <Module title="Zen Deck">
               {PINNED_VISIBILITY.map(([key, label, hint]) => (
-                <Switch
+                <HintSwitch
                   key={key}
-                  data-testid={`zen-${key}`}
+                  testId={`zen-${key}`}
                   checked={settings[key]}
+                  label={label}
+                  hint={hint}
                   onChange={(checked) => updateSettings({ [key]: checked })}
-                >
-                  <TipHint text={hint}>
-                    <FieldText label={label} />
-                  </TipHint>
-                </Switch>
+                />
               ))}
+              <HintSwitch
+                testId="zen-reuseExternalTabs"
+                checked={settings.reuseExternalTabs}
+                label="Reuse tab"
+                hint="When another app or a page link opens an address in a new tab, focus the tab that already has it. Middle- and Ctrl-clicks still open a second copy."
+                onChange={(reuseExternalTabs) => updateSettings({ reuseExternalTabs })}
+              />
             </Module>
 
-            <Module title="Links & issues" wide>
-              {/* A two-column grid of short mono labels and switches, like Gaps;
-                  the full explanations are tooltips. */}
-              <div class="zs-mod-two">
-                <Switch
-                  data-testid="zen-reuseExternalTabs"
-                  checked={settings.reuseExternalTabs}
-                  onChange={(reuseExternalTabs) => updateSettings({ reuseExternalTabs })}
-                >
-                  <TipHint text="When another app (such as a mail client) or a link on a page opens an address in a new tab, focus the tab that already has it instead. Middle- and Ctrl-clicks still open a second copy.">
-                    <span class={monoLabelClass}>Reuse an open tab</span>
-                  </TipHint>
-                </Switch>
-                <Switch
-                  data-testid="zen-detectForgeIssues"
-                  checked={settings.detectForgeIssues}
-                  onChange={(checked) =>
-                    updateSettings({
-                      detectForgeIssues: checked,
-                      filterIssuesInOverlay: checked && settings.filterIssuesInOverlay,
-                      filterRequestsInOverlay: checked && settings.filterRequestsInOverlay,
-                    })
-                  }
-                >
-                  <TipHint text="Finds issue and pull-request tabs and shows them in the issue navigator.">
-                    <span class={monoLabelClass}>Auto-detect GitHub and GitLab issues</span>
-                  </TipHint>
-                </Switch>
-                <Switch
-                  class={cn(!settings.detectForgeIssues && "opacity-50")}
-                  data-testid="zen-filterIssuesInOverlay"
-                  checked={settings.filterIssuesInOverlay}
-                  disabled={!settings.detectForgeIssues}
-                  onChange={(filterIssuesInOverlay) => updateSettings({ filterIssuesInOverlay })}
-                >
-                  <TipHint text="Removes issue tabs from the overlay tab results. They remain available in the issue navigator. Needs auto-detect.">
-                    <span class={monoLabelClass}>Show issues only in the Issue Navigator</span>
-                  </TipHint>
-                </Switch>
-                <Switch
-                  class={cn(!settings.detectForgeIssues && "opacity-50")}
-                  data-testid="zen-filterRequestsInOverlay"
-                  checked={settings.filterRequestsInOverlay}
-                  disabled={!settings.detectForgeIssues}
-                  onChange={(filterRequestsInOverlay) =>
-                    updateSettings({ filterRequestsInOverlay })
-                  }
-                >
-                  <TipHint text="Removes merge-request and pull-request tabs from the overlay tab results. They remain available in the issue navigator. Needs auto-detect.">
-                    <span class={monoLabelClass}>
-                      Show merge requests or pull requests only in the Issue Navigator
-                    </span>
-                  </TipHint>
-                </Switch>
-                <Switch
-                  class={cn((!settings.todos || !settings.forgeTree) && "opacity-50")}
-                  data-testid="zen-filterTodosFromForgeTree"
-                  checked={settings.filterTodosFromForgeTree}
-                  disabled={!settings.todos || !settings.forgeTree}
-                  onChange={(filterTodosFromForgeTree) =>
-                    updateSettings({ filterTodosFromForgeTree })
-                  }
-                >
-                  <TipHint text="When on, marking an issue or request as a todo takes it out of Issues and Requests and lists it only under Todos. All still counts it. When off, it stays in the tree and is copied to Todos.">
-                    <span class={monoLabelClass}>Remove todos from Issues and Requests</span>
-                  </TipHint>
-                </Switch>
-                <Switch
-                  class={cn(!settings.detectForgeIssues && "opacity-50")}
-                  data-testid="zen-confirmOrganizeForgeTabs"
-                  checked={settings.confirmOrganizeForgeTabs}
-                  disabled={!settings.detectForgeIssues}
-                  onChange={(confirmOrganizeForgeTabs) =>
-                    updateSettings({ confirmOrganizeForgeTabs })
-                  }
-                >
-                  <TipHint text="Ask before the Issues and requests column creates Zen folders and moves tabs into them. Uncheck, or choose Don't ask this again on that prompt, to skip it.">
-                    <span class={monoLabelClass}>Confirm before organizing issue tabs</span>
-                  </TipHint>
-                </Switch>
-              </div>
+            <Module title="Issues">
+              <HintSwitch
+                testId="zen-detectForgeIssues"
+                checked={settings.detectForgeIssues}
+                label="Auto-detect"
+                hint="Finds GitHub and GitLab issue and request tabs and shows them in the issue navigator."
+                onChange={(checked) =>
+                  updateSettings({
+                    detectForgeIssues: checked,
+                    filterIssuesInOverlay: checked && settings.filterIssuesInOverlay,
+                    filterRequestsInOverlay: checked && settings.filterRequestsInOverlay,
+                  })
+                }
+              />
+              <HintSwitch
+                class={cn("ml-[var(--zen-space-4)]", !settings.detectForgeIssues && "opacity-50")}
+                testId="zen-filterIssuesInOverlay"
+                checked={settings.filterIssuesInOverlay}
+                disabled={!settings.detectForgeIssues}
+                label="Issues off Tabs"
+                hint="Takes issue tabs out of the overlay tab list. They stay in the issue navigator. Needs auto-detect."
+                onChange={(filterIssuesInOverlay) => updateSettings({ filterIssuesInOverlay })}
+              />
+              <HintSwitch
+                class={cn("ml-[var(--zen-space-4)]", !settings.detectForgeIssues && "opacity-50")}
+                testId="zen-filterRequestsInOverlay"
+                checked={settings.filterRequestsInOverlay}
+                disabled={!settings.detectForgeIssues}
+                label="Requests off Tabs"
+                hint="Takes merge-request and pull-request tabs out of the overlay tab list. They stay in the issue navigator. Needs auto-detect."
+                onChange={(filterRequestsInOverlay) => updateSettings({ filterRequestsInOverlay })}
+              />
+              <HintSwitch
+                class={cn(!settings.detectForgeIssues && "opacity-50")}
+                testId="zen-confirmOrganizeForgeTabs"
+                checked={settings.confirmOrganizeForgeTabs}
+                disabled={!settings.detectForgeIssues}
+                label="Confirm organize"
+                hint="Ask before the issue navigator creates Zen folders and moves tabs into them. Uncheck, or choose Don't ask this again on that prompt, to skip it."
+                onChange={(confirmOrganizeForgeTabs) =>
+                  updateSettings({ confirmOrganizeForgeTabs })
+                }
+              />
+            </Module>
+
+            <Module title="Todos">
+              <HintSwitch
+                class={cn((!settings.todos || !settings.forgeTree) && "opacity-50")}
+                testId="zen-filterTodosFromForgeTree"
+                checked={settings.filterTodosFromForgeTree}
+                disabled={!settings.todos || !settings.forgeTree}
+                label="Leave Issues"
+                hint="When on, marking an issue or request as a todo takes it out of Issues and Requests and lists it only under Todos. All still counts it. When off, it stays in the tree and is copied to Todos. Needs Todos and the issue tree."
+                onChange={(filterTodosFromForgeTree) =>
+                  updateSettings({ filterTodosFromForgeTree })
+                }
+              />
+              <HintSwitch
+                class={cn((!settings.todos || !settings.forgeTree) && "opacity-50")}
+                testId="zen-overlayTodoColumn"
+                checked={settings.overlayTodoColumn}
+                disabled={!settings.todos || !settings.forgeTree}
+                label="Ultrawide column"
+                hint="On screens 2400px and wider, todos get their own column. Off, they stay in Issues and Requests, the same as on a narrower overlay. Below 2400px they always share that pane. Needs Todos and the issue tree."
+                onChange={(overlayTodoColumn) => updateSettings({ overlayTodoColumn })}
+              />
             </Module>
 
             {settings.mcp && <BridgeSettings />}
 
             <Module title="Data" wide>
-              <FieldText
+              <HintCopy
                 label="Wipe extension data"
                 hint="Clears storage and the profile backup. Uninstalling the add-on does not, so onboarding would not run again."
               />

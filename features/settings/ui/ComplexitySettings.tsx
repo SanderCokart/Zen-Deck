@@ -16,7 +16,7 @@ import {
 import { Switch } from "@/shared/ui/primitives/Switch";
 import { Slider } from "@/shared/ui/primitives/Slider";
 import { Module } from "@/shared/ui/primitives/Module";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { TipHint } from "@/shared/ui/primitives/Tooltip";
 
 const PRESET_LABELS: Record<ComplexityMatch, string> = {
   simple: "Simple",
@@ -205,18 +205,13 @@ function FlagSwitch({
   disabled?: boolean;
   onChange: (checked: boolean) => void;
 }) {
-  const tooltip = useTooltip();
   return (
-    <>
-      <Switch data-testid={testId} checked={checked} disabled={disabled} onChange={onChange}>
-        <span
-          class="block font-[family-name:var(--font-title)] leading-tight font-medium"
-          {...tooltipTriggerProps(tooltip)}
-        >
+    <Switch data-testid={testId} checked={checked} disabled={disabled} onChange={onChange}>
+      <TipHint card text={hint}>
+        <span class="block font-[family-name:var(--font-title)] leading-tight font-medium">
           {label}
         </span>
-      </Switch>
-      <TooltipFor tooltip={tooltip} content={hint} />
-    </>
+      </TipHint>
+    </Switch>
   );
 }

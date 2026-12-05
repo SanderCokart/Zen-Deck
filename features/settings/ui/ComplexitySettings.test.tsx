@@ -69,4 +69,21 @@ describe("ComplexitySettings", () => {
     expect(flags?.fullscreen).toBe(true);
     unmount();
   });
+
+  it("explains a complexity flag in a hover card", async () => {
+    const { root, unmount } = mount();
+    root.setAttribute("data-zen-ui", "");
+    const timers = root.querySelector<HTMLInputElement>("[data-testid='zen-complexity-timers']")!;
+    const hint = timers.closest("label")?.querySelector<HTMLElement>("[tabindex='0']");
+    expect(hint).toBeTruthy();
+    hint!.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    const card = await vi.waitFor(() => {
+      const element = root.querySelector("[data-testid='zen-hover-card']");
+      expect(element).not.toBeNull();
+      return element!;
+    });
+    expect(card.textContent).toContain("countdown");
+    expect(card.querySelector(".zs-tip-ch")).toBeNull();
+    unmount();
+  });
 });

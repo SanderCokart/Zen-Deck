@@ -52,7 +52,10 @@ import { SearchInput } from "@/features/search/ui/components/SearchInput";
 import { SearchResultsList } from "@/features/search/ui/components/SearchResultsList";
 import { SearchShell } from "@/features/search/ui/components/SearchShell";
 import { handleEmptySpaceMouseDown } from "@/features/search/ui/lib/empty-space-focus";
-import { OVERLAY_STACK_TODOS_QUERY } from "@/features/search/ui/lib/overlay-layout";
+import {
+  OVERLAY_STACK_TODOS_QUERY,
+  overlayStacksTodos,
+} from "@/features/search/ui/lib/overlay-layout";
 import { useMediaQuery } from "@/shared/ui/hooks/useMediaQuery";
 import {
   TabContextMenu,
@@ -520,12 +523,17 @@ export function SearchApp({
   // detection flag here reserved a second column before any issues existed,
   // so the panel jumped the moment the snapshot arrived.
   const narrowOverlay = useMediaQuery(OVERLAY_STACK_TODOS_QUERY);
+  const mergeTodosIntoForge = overlayStacksTodos({
+    overlay: layout === "overlay",
+    narrow: narrowOverlay,
+    todoColumn: displaySettings.overlayTodoColumn,
+  });
   // Keep the issues pane when every issue is a todo, so the stacked All /
   // Issues / Requests / Todos control does not collapse into the old column.
   const showForgeColumn =
     displaySettings.forgeTree &&
     (results.forgeIssueEntries.length > 0 ||
-      (narrowOverlay && results.taggedForgeEntries.length > 0));
+      (mergeTodosIntoForge && results.taggedForgeEntries.length > 0));
   // An empty column stays hidden so the overlay keeps its size; new todos come
   // from the search field (`@` then Shift+Enter).
   const showTodoColumn =
@@ -541,10 +549,9 @@ export function SearchApp({
     displaySettings.fullscreen &&
     displaySettings.timers &&
     (timers.size > 0 || tablessTimers.timers.length > 0);
-  // Below 2560, todos share the issues pane so they do not eat a third of the
-  // overlay. Wider screens keep the separate column.
-  const stackTodosWithForge =
-    layout === "overlay" && narrowOverlay && showForgeColumn && showTodoColumn;
+  // Below 2400, todos share the issues pane so they do not eat a third of the
+  // overlay. At 2400px and up they get a column when overlayTodoColumn is on.
+  const stackTodosWithForge = mergeTodosIntoForge && showForgeColumn && showTodoColumn;
   // All is the default stacked view and lists todos on top. The Todos tab (or
   // an `@` query) is the only way the tree hides.
   const todosOnly =

@@ -444,8 +444,10 @@
       visibility 0s;
   }
 
-  /* A truncated title in full: shown at once, wrapped, in the title face. */
+  /* A truncated title or settings hint in full: shown at once, then hugged. */
   .zs-hover-card {
+    width: auto;
+    max-width: min(calc(var(--zen-font-size) * 36), calc(100% - var(--zen-space-4)));
     padding: var(--zen-space-2) var(--zen-space-3);
     color: var(--zs-tip-ink);
     font-family: var(--font-title);
@@ -455,7 +457,8 @@
     line-height: 1.4;
     text-transform: none;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    text-wrap: balance;
   }
 
   .zs-tip-word {

@@ -399,6 +399,120 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
+  it("splits overlay switches into Zen Deck, Issues and Todos", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("dev") },
+            })),
+            set: vi.fn(async () => undefined),
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-testid='zen-overlayTodoColumn']")).not.toBeNull();
+    });
+    const headings = [...root.querySelectorAll("h2")].map((heading) => heading.textContent);
+    expect(headings).toContain("Zen Deck");
+    expect(headings).toContain("Issues");
+    expect(headings).toContain("Todos");
+    expect(headings).not.toContain("Links & issues");
+    expect(root.textContent).toContain("Reuse tab");
+    expect(root.textContent).toContain("Ultrawide column");
+    expect(root.textContent).toContain("Leave Issues");
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("explains an issue switch in a hover card instead of a printing tooltip", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("dev") },
+            })),
+            set: vi.fn(async () => undefined),
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    const detect = await vi.waitFor(() => {
+      const input = root.querySelector<HTMLInputElement>("[data-testid='zen-detectForgeIssues']");
+      expect(input).not.toBeNull();
+      return input!;
+    });
+    const hint = detect.closest("label")?.querySelector<HTMLElement>("[tabindex='0']");
+    expect(hint).toBeTruthy();
+    hint!.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+
+    const card = await vi.waitFor(() => {
+      const element = root.querySelector("[data-testid='zen-hover-card']");
+      expect(element).not.toBeNull();
+      return element!;
+    });
+    expect(card.textContent).toContain("issue navigator");
+    expect(card.querySelector(".zs-tip-ch")).toBeNull();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("turns the ultrawide todo column off when todos and the issue tree are on", async () => {
+    const set = vi.fn(async () => undefined);
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("dev") },
+            })),
+            set,
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    const input = await vi.waitFor(() => {
+      const element = root.querySelector<HTMLInputElement>("[data-testid='zen-overlayTodoColumn']");
+      expect(element?.disabled).toBe(false);
+      expect(element?.checked).toBe(true);
+      return element!;
+    });
+    input.click();
+
+    await vi.waitFor(() =>
+      expect(set).toHaveBeenCalledWith({
+        displaySettings: {
+          ...DEFAULT_DISPLAY_SETTINGS,
+          ...applyPreset("dev"),
+          overlayTodoColumn: false,
+        },
+      }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
   it("asks once, then wipes extension data", async () => {
     const sendMessage = vi.fn(async () => undefined);
     Object.assign(globalThis, {

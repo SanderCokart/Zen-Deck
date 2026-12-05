@@ -151,6 +151,20 @@ describe("display settings", () => {
     });
   });
 
+  it("keeps an ultrawide todo column unless it was stored off", async () => {
+    const get = vi.fn(async () => ({ displaySettings: {} }));
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: { get, set: vi.fn(async () => undefined) },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+
+    await expect(readDisplaySettings()).resolves.toMatchObject({ overlayTodoColumn: true });
+  });
+
   it("leaves external tab reuse off unless it was stored on", async () => {
     const get = vi.fn(async () => ({ displaySettings: {} }));
     Object.assign(globalThis, {
