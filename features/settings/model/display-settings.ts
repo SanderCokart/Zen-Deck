@@ -144,6 +144,8 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
  */
 const LEGACY_DARK_DEFAULTS: Partial<Record<ThemeColorKey, string>> = {
   textColor: "#f5f5f5",
+  chassisColor: "#121212",
+  panelColor: "#1b1b1b",
 };
 
 /**
@@ -160,8 +162,8 @@ export const AUTO_SWATCH = {
   },
   dark: {
     accentColor: "#ff2a1f",
-    chassisColor: "#121212",
-    panelColor: "#1b1b1b",
+    chassisColor: "#000000",
+    panelColor: "#000000",
     textColor: "#ededea",
   },
 } as const satisfies Record<"light" | "dark", Record<ThemeColorKey, string>>;

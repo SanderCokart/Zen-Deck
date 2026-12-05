@@ -271,10 +271,10 @@
   }
 
   [data-zen-ui][data-theme="dark"] {
-    --zs-chassis: #121212;
+    --zs-chassis: #000;
     --zs-highlight: rgb(255 255 255 / 5%);
-    --zs-card: #1b1b1b;
-    --zs-card-hi: #222;
+    --zs-card: #000;
+    --zs-card-hi: #111;
     --zs-ink-1: #ededea;
     --zs-ink-2: #a9a9a4;
     /* Lighter than the mockup's #6d6d69 so small hints clear 4.5:1 on the card. */

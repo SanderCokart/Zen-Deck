@@ -449,17 +449,20 @@ try {
     await FLOWS[name](page);
     await context.close(); // flushes the video
     const video = readdirSync(dir).find((file) => file.endsWith(".webm"));
-    const output = path.join(mp4 ? videoDir : outDir, `${name}.${mp4 ? "mp4" : "gif"}`);
     const trimSeconds = Math.max(0, (page.readyAt - startedAt) / 1000);
+    const gif = path.join(outDir, `${name}.gif`);
+    toGif(path.join(dir, video), gif, trimSeconds);
+    console.log(
+      `${path.relative(root, gif).replaceAll("\\", "/")} ${(statSync(gif).size / 1024 / 1024).toFixed(2)} MB`,
+    );
     if (mp4) {
+      const output = path.join(videoDir, `${name}.mp4`);
       toMp4(path.join(dir, video), output, trimSeconds);
-    } else {
-      toGif(path.join(dir, video), output, trimSeconds);
+      console.log(
+        `${path.relative(root, output).replaceAll("\\", "/")} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`,
+      );
     }
     rmSync(dir, { recursive: true, force: true });
-    console.log(
-      `${path.relative(root, output).replaceAll("\\", "/")} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`,
-    );
   }
   await browser.close();
 } finally {

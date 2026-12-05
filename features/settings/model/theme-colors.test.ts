@@ -68,7 +68,7 @@ describe("themeColorStyle", () => {
       "color-mix(in srgb, #161616 70%, #fafaf8)",
     );
     expect(themeColorStyle("dark", { ...AUTO, textColor: "#ededea" })["--zs-ink-3"]).toBe(
-      "color-mix(in srgb, #ededea 50%, #1b1b1b)",
+      "color-mix(in srgb, #ededea 50%, #000000)",
     );
   });
 });
