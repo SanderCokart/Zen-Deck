@@ -252,6 +252,18 @@ const FLOWS = {
     await expect(page.getByTestId("zen-command-summary")).toContainText("every weekday");
     await pause(page, 1800);
   },
+  "compact-timers": async (page) => {
+    await openScene(page, "concept-dev");
+    await page.getByTestId("zen-upcoming-timers").waitFor();
+    await pause(page, 900);
+    const chip = page.getByTestId("zen-upcoming-timer").nth(1);
+    await chip.locator(".truncate").hover();
+    await page.getByTestId("zen-hover-card").waitFor({ timeout: 2000 }).catch(() => undefined);
+    await pause(page, 1400);
+    await chip.getByRole("button", { name: "Edit timer" }).click();
+    await page.getByRole("textbox", { name: "Days" }).waitFor();
+    await pause(page, 1600);
+  },
   "stacked-todos-pane": async (page) => {
     await openScene(page, "concept-dev");
     await pause(page, 900);

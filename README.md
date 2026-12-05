@@ -120,6 +120,8 @@ Type to filter. Settings → **Issues** has **Issues off Tabs** and **Requests o
 
 ![The overlay at 2560px with Ultrawide column on](docs/screenshots/dark/ultrawide-todos.png)
 
+![Upcoming timers as LCD chips next to NOW](docs/screenshots/dark/compact-timers.png)
+
 ![Filtering the omnibar to GitLab issues and merge requests](docs/screenshots/search-query.png)
 
 ### Commands
@@ -274,7 +276,7 @@ A pinned tab and an essential tab each keep a stored address in Zen. Their conte
 
 ### Timers
 
-`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. The timers dock sits at the bottom of the omnibar. It shows the soonest running timer as a large LCD readout, with quiet **Edit** and **Clear** on that readout, and up to two upcoming timers listed beneath it, each with **Edit** and **Clear** buttons. Countdowns that run longer than an hour read as days, hours and minutes. When todos have a third column, that column takes the remaining height above the dock and scrolls when it runs long. The timer, timers and hosts views inside the overlay cap at 1280px so rows stay a readable width.
+`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. When todos have a third column, the timers dock sits at the bottom of the omnibar: the soonest timer as a large LCD readout, with quiet **Edit** and **Clear**, and up to two upcoming timers listed beneath it. When todos share the issues pane (below 2400px, or Ultrawide column off), that dock is replaced by up to three LCD chips in the NOW row. **×** clears, the title opens the tab, the countdown is soonest first, and the pencil edits. The current tab's own timer stays on NOW, not in the chips. Countdowns that run longer than an hour read as days, hours and minutes. The timer, timers and hosts views inside the overlay cap at 1280px so rows stay a readable width.
 
 The ⏱ button beside the search field, with a badge counting the running timers, opens the **Active timers** list with all of them. From there you can jump to a tab, edit a timer, or clear them all. While the list is open the button becomes ✕.
 

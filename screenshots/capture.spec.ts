@@ -741,6 +741,26 @@ const captures: Capture[] = [
   },
   {
     scene: "concept-dev&busy=1",
+    file: "compact-timers.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await expect(page.getByTestId("zen-upcoming-timer").first()).toBeVisible();
+    },
+    around: "[data-testid='zen-header-row']",
+  },
+  {
+    scene: "concept-dev&busy=1",
+    file: "ultrawide-timers-dock.png",
+    viewport: { width: 2560, height: 1000 },
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await expect(page.getByTestId("zen-timers-dock")).toBeVisible();
+      await expect(page.getByTestId("zen-upcoming-timers")).toHaveCount(0);
+    },
+    around: "[data-testid='zen-timers-dock']",
+  },
+  {
+    scene: "concept-dev&busy=1",
     file: "stacked-todos.png",
     ready: (page) => waitForSearch(page, true),
     after: async (page) => {
