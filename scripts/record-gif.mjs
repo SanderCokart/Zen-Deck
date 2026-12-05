@@ -24,13 +24,35 @@ const MP4_FLOWS = new Set(["command-preview"]);
 
 const pause = (page, ms) => page.waitForTimeout(ms);
 
-async function openScene(page, scene, extra = "") {
+/**
+ * Opens a harness scene. `prepare` runs before `readyAt`, so whatever it does
+ * is trimmed from the recording.
+ */
+async function openScene(page, scene, extra = "", { prepare } = {}) {
   await page.goto(`${base}?scene=${scene}&busy=1${extra}`);
   await page.locator("[data-testid='zen-search-input']").waitFor();
   await page.locator("[data-omnibar-stage='open']").waitFor();
   await page.locator("[data-testid='zen-search-item']").first().waitFor();
+  if (prepare) {
+    await prepare(page);
+    await pause(page, 300);
+  }
   // The video starts blank; the encoder trims everything before this moment.
   page.readyAt = Date.now();
+}
+
+/** The GitLab project group in the issue pane. */
+const gitlabProject = (page) => page.locator(".zs-tree-prefix-hit", { hasText: "GitLab" });
+
+/**
+ * The busy demo's Todos folder fills the issue pane, so the project groups
+ * that sort, `-gitlab` and the prefix click change start below the fold.
+ * Scrolling does not hold: each re-render scrolls the current PR back into
+ * view. Folding Todos puts both projects on screen.
+ */
+async function foldTodos(page) {
+  await page.getByTestId("zen-all-todos").locator(".zs-tree-trigger").first().click();
+  await gitlabProject(page).first().waitFor();
 }
 
 async function showTaskCard(page, title, detail) {
@@ -71,11 +93,16 @@ async function showTaskCard(page, title, detail) {
   await pause(page, 450);
 }
 
-async function typeWords(page, text, { delay = 110, pauseAfterWord = 170 } = {}) {
-  for (const token of text.match(/\s+|[^\s]+/g) ?? []) {
-    const whitespace = /^\s+$/.test(token);
-    await page.keyboard.type(token, { delay: whitespace ? 0 : delay });
-    if (!whitespace) await pause(page, pauseAfterWord);
+/**
+ * Enters text one word at a time. Typing character by character re-filters
+ * the whole overlay on every key, so the GIF flashes through a new layout
+ * every ~100 ms. A word at once gives one change per word, held long enough
+ * to read.
+ */
+async function typeWords(page, text, { pauseAfterWord = 550 } = {}) {
+  for (const token of text.match(/\s*[^\s]+/g) ?? []) {
+    await page.keyboard.insertText(token);
+    await pause(page, pauseAfterWord);
   }
 }
 
@@ -128,7 +155,7 @@ const FLOWS = {
     await pause(page, 1600);
   },
   "issue-sort": async (page) => {
-    await openScene(page, "concept-dev");
+    await openScene(page, "concept-dev", "", { prepare: foldTodos });
     await pause(page, 900);
     const select = page.locator("[data-testid='zen-forge-sort']");
     for (const value of ["desc", "asc", "old", "recent"]) {
@@ -137,14 +164,11 @@ const FLOWS = {
     }
   },
   "query-exclude": async (page) => {
-    await openScene(page, "concept-dev");
-    await pause(page, 900);
+    await openScene(page, "concept-dev", "", { prepare: foldTodos });
+    await pause(page, 1200);
     const input = page.locator("[data-testid='zen-search-input']");
     await input.click();
-    for (const ch of "-gitlab") {
-      await page.keyboard.type(ch);
-      await pause(page, 180);
-    }
+    await typeWords(page, "-gitlab");
     await pause(page, 1800);
   },
   "query-help": async (page) => {
@@ -159,15 +183,12 @@ const FLOWS = {
     await pause(page, 700);
     const input = page.locator("[data-testid='zen-search-input']");
     await input.click();
-    for (const ch of ">close") {
-      await page.keyboard.type(ch);
-      await pause(page, 150);
-    }
+    await typeWords(page, ">close");
     await page.locator("[data-testid='zen-command-summary']").waitFor();
     await pause(page, 900);
-    await page.keyboard.type(" *", { delay: 180 });
-    await pause(page, 800);
-    await page.keyboard.type(" search", { delay: 160 });
+    await typeWords(page, " *");
+    await pause(page, 600);
+    await typeWords(page, " search");
     await page.locator("[data-testid='zen-command-summary']").waitFor();
     await pause(page, 1800);
   },
@@ -258,7 +279,10 @@ const FLOWS = {
     await pause(page, 900);
     const chip = page.getByTestId("zen-upcoming-timer").nth(1);
     await chip.locator(".truncate").hover();
-    await page.getByTestId("zen-hover-card").waitFor({ timeout: 2000 }).catch(() => undefined);
+    await page
+      .getByTestId("zen-hover-card")
+      .waitFor({ timeout: 2000 })
+      .catch(() => undefined);
     await pause(page, 1400);
     await chip.getByRole("button", { name: "Edit timer" }).click();
     await page.getByRole("textbox", { name: "Days" }).waitFor();
@@ -267,21 +291,20 @@ const FLOWS = {
   "stacked-todos-pane": async (page) => {
     await openScene(page, "concept-dev");
     await pause(page, 900);
+    await expect(page.getByTestId("zen-all-todos")).toBeVisible();
+    // End on Todos. Clicking back to All re-mounts the tree, which scrolls the
+    // current PR into view and hides the Todos folder this demo is about.
     await page.getByRole("radio", { name: /^Todos/ }).click();
     await expect(page.getByTestId("zen-todo-row").first()).toBeVisible();
-    await pause(page, 1600);
-    await page.getByRole("radio", { name: /^All/ }).click();
-    await expect(page.getByTestId("zen-all-todos")).toBeVisible();
-    await pause(page, 1400);
+    await pause(page, 2200);
   },
   "prefix-collapse": async (page) => {
-    await openScene(page, "concept-dev");
-    await pause(page, 800);
-    const prefix = page.locator(".zs-tree-prefix-hit").first();
-    await prefix.click();
-    await pause(page, 1400);
-    await page.locator(".zs-tree-prefix-hit").first().click();
-    await pause(page, 1200);
+    await openScene(page, "concept-dev", "", { prepare: foldTodos });
+    await pause(page, 1000);
+    await gitlabProject(page).first().click();
+    await pause(page, 1600);
+    await gitlabProject(page).first().click();
+    await pause(page, 1600);
   },
   "query-ref": async (page) => {
     await openScene(page, "concept-dev");
@@ -307,20 +330,18 @@ const FLOWS = {
     await page.goto(`${base}?scene=host-overrides`);
     await page.locator("[data-testid='zen-hosts-header']").waitFor();
     page.readyAt = Date.now();
-    await pause(page, 900);
+    await pause(page, 1400);
     await page.getByRole("button", { name: /Show routes for MR:/ }).click();
-    await pause(page, 1800);
+    await pause(page, 2800);
   },
   "query-operator": async (page) => {
     await openScene(page, "concept-dev");
     await pause(page, 700);
     const input = page.locator("[data-testid='zen-search-input']");
     await input.click();
-    for (const ch of "status:g") {
-      await page.keyboard.type(ch);
-      await pause(page, 140);
-    }
-    await pause(page, 400);
+    await typeWords(page, "status:");
+    await page.keyboard.type("g");
+    await pause(page, 700);
     await page.keyboard.press("Tab");
     await pause(page, 1800);
   },
@@ -329,10 +350,7 @@ const FLOWS = {
     await pause(page, 700);
     const input = page.locator("[data-testid='zen-search-input']");
     await input.click();
-    for (const ch of "tag:") {
-      await page.keyboard.type(ch);
-      await pause(page, 140);
-    }
+    await typeWords(page, "tag:");
     await page.locator("[data-testid='zen-tag-suggestions']").waitFor();
     await pause(page, 700);
     await page.keyboard.press("ArrowDown");
@@ -345,10 +363,7 @@ const FLOWS = {
     await pause(page, 700);
     const input = page.locator("[data-testid='zen-search-input']");
     await input.click();
-    for (const ch of "@call Sam in 20m") {
-      await page.keyboard.type(ch);
-      await pause(page, 120);
-    }
+    await typeWords(page, "@call Sam in 20m");
     await page.locator("[data-testid='zen-search-todo-timer']").waitFor();
     await pause(page, 1800);
   },

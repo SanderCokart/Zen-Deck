@@ -681,11 +681,15 @@ const captures: Capture[] = [
     ready: (page) => waitForSearch(page, true),
     after: async (page) => {
       const input = page.locator("[data-testid='zen-search-input']");
-      await input.fill(">");
+      // A leftover option of a command, previewed in the field. Only value
+      // options (a space or folder) preview, so arrow onto a space.
+      await input.fill(">close * space:");
       await expect(page.getByTestId("zen-tag-suggestions")).toBeVisible();
       await input.press("ArrowDown");
       await expect(page.locator("[data-active='true']")).toBeVisible();
-      await expect(page.getByTestId("zen-search-command-hint")).toBeVisible();
+      await expect(
+        page.getByTestId("zen-search-command-hint").locator(".zs-search-ghost-hint"),
+      ).not.toBeEmpty();
     },
     around: ".zs-search-lcd, [data-testid='zen-tag-suggestions']",
   },
