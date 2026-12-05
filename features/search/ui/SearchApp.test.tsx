@@ -2417,10 +2417,12 @@ describe("SearchApp", () => {
 
     const chip = () => issueRow()!.querySelector<HTMLElement>("[data-testid='zen-tag-chip']");
     await vi.waitFor(() => expect(chip()?.textContent).toContain("Later"));
-    // On a line of their own under the whole row; the key sits with the row's other keys.
+    // On a line of their own under the title, with the icon actions.
     const chips = chip()!.closest("[data-testid='zen-tag-chips']")!;
-    expect(chips.parentElement).toBe(issueRow());
-    expect(chips.previousElementSibling?.classList.contains("zs-row-line")).toBe(true);
+    expect(chips.closest(".zs-row-meta")).toBeTruthy();
+    expect(
+      chips.closest(".zs-row-meta")?.previousElementSibling?.classList.contains("zs-row-line"),
+    ).toBe(true);
     expect(
       issueRow()!.querySelector(
         ".zs-row-line [data-testid='zen-tag-button'], .zs-row-line [data-testid='zen-tag-chips']",
@@ -4083,7 +4085,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
 
     expect(radios(root).map((tab) => tab.textContent)).toEqual([
-      "All4",
+      "All5",
       "Issues1",
       "Requests3",
       "Todos1",
@@ -4091,8 +4093,19 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     expect(
       [...root.querySelectorAll("[data-testid='zen-prefix-hint']")].map((hint) => hint.textContent),
     ).toContain("! / # / @ - ");
-    expect(root.querySelector("[data-testid='zen-todo-column']")).toBeNull();
+    expect(radios(root)[0]?.getAttribute("aria-checked")).toBe("true");
+    const todosOnAll = root.querySelector("[data-testid='zen-all-todos']")!;
+    expect(todosOnAll.querySelector("[data-testid='zen-todo-column']")?.textContent).toContain(
+      "Alpha issue",
+    );
+    const firstIssue = root.querySelector("[data-testid='zen-issue-entry']")!;
+    expect(
+      Boolean(todosOnAll.compareDocumentPosition(firstIssue) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
     expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
+    expect(root.querySelector("[data-testid='zen-todo-clear']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-organize-forge']")).toBeTruthy();
+    expect(todosOnAll.textContent).not.toMatch(/to do/);
 
     radios(root)
       .find((tab) => tab.textContent?.includes("Todos"))!
@@ -4102,13 +4115,88 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
         "Alpha issue",
       ),
     );
+    expect(root.querySelector("[data-testid='zen-all-todos']")).toBeNull();
     expect(entryUrls(root)).toHaveLength(0);
     expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Todos1");
+    expect(
+      root.querySelector<HTMLButtonElement>("[data-testid='zen-collapse-issues']")?.disabled,
+    ).toBe(true);
+    expect(root.querySelector<HTMLSelectElement>("[data-testid='zen-forge-sort']")?.disabled).toBe(
+      true,
+    );
+    expect(root.querySelector("[data-testid='zen-todo-clear']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-organize-forge']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-todo-column']")?.textContent).not.toMatch(/to do/);
 
     input().value = "@";
     input().dispatchEvent(new InputEvent("input", { bubbles: true }));
     await vi.waitFor(() =>
       expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Todos1"),
+    );
+    unmount();
+  });
+
+  it("keeps All / Issues / Requests after the last issue is marked as a todo", async () => {
+    overlayNarrow.value = true;
+    const { root, sendMessage, unmount } = mountOverlay({
+      snapshotTabs: [
+        forgeSnapshotTabs()[0]!,
+        {
+          id: 99,
+          title: "Notes",
+          url: "https://example.com",
+          favIconUrl: "",
+          windowId: 1,
+          active: true,
+        },
+      ],
+    });
+    await vi.waitFor(() => expect(entryUrls(root)).toHaveLength(1));
+
+    root
+      .querySelector<HTMLButtonElement>(
+        "[data-testid='zen-issue-entry'] [data-testid='zen-todo-button']",
+      )!
+      .click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "setTodo", tabId: 10, status: "todo" }),
+    );
+    await vi.waitFor(() =>
+      expect(radios(root).map((tab) => tab.textContent)).toEqual([
+        "All1",
+        "Issues0",
+        "Requests0",
+        "Todos1",
+      ]),
+    );
+    expect(root.querySelector("[data-testid='zen-prefix-hint']")?.textContent).toBe("! / # / @ - ");
+    expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("All1");
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-all-todos']")?.textContent).toContain(
+        "Alpha issue",
+      ),
+    );
+    expect(root.textContent).not.toContain("No matching issues or requests");
+    unmount();
+  });
+
+  it("keeps todo issues in the tree when they are copied instead of moved", async () => {
+    overlayNarrow.value = true;
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+      displaySettings: { filterTodosFromForgeTree: false },
+    });
+    await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
+    expect(radios(root).map((tab) => tab.textContent)).toEqual([
+      "All5",
+      "Issues2",
+      "Requests3",
+      "Todos1",
+    ]);
+    expect(entryUrls(root).some((url) => url.includes("/issues/10"))).toBe(true);
+    expect(root.querySelector("[data-testid='zen-all-todos']")?.textContent).toContain(
+      "Alpha issue",
     );
     unmount();
   });
@@ -4121,7 +4209,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     await vi.waitFor(() =>
       expect(root.querySelector("[data-testid='zen-todo-column']")).not.toBeNull(),
     );
-    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All4", "Issues1", "Requests3"]);
+    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All5", "Issues1", "Requests3"]);
     expect(
       [...root.querySelectorAll("[data-testid='zen-prefix-hint']")].map((hint) => hint.textContent),
     ).toEqual(["! / # - ", "@ - "]);
@@ -4563,14 +4651,14 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
 
   it("clicks the small row keys on the way down and up, but leaves latches to their own sound", async () => {
     const { root, unmount } = mountOverlay({
-      snapshotTabs: forgeSnapshotTabs(),
+      snapshotTabs: [...tabs, ...forgeSnapshotTabs()],
       displaySettings: { soundEnabled: true },
     });
     await vi.waitFor(() => expect(entryUrls(root)).toHaveLength(5));
     const pointer = (element: Element, type: "pointerdown" | "pointerup") =>
       element.dispatchEvent(new Event(type, { bubbles: true }));
 
-    const timerKey = root.querySelector("[data-testid='zen-timer-button']")!;
+    const timerKey = root.querySelector(".zs-key[data-testid='zen-timer-button']")!;
     pointer(timerKey, "pointerdown");
     expect(play).toHaveBeenLastCalledWith("down");
     pointer(timerKey, "pointerup");

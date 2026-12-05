@@ -1112,8 +1112,33 @@
     padding-bottom: var(--zen-row-pad-y);
   }
 
-  .zs-row[data-gap-pad] .zs-acts {
+  .zs-row[data-gap-pad] .zs-acts:not([data-inline]) {
     top: var(--zen-row-pad-y);
+  }
+
+  /*
+   * Issue, request and todo rows: title on the first line; icon actions on the
+   * second, after a todo's request target when it has one.
+   */
+  .zs-row-meta {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--zen-space-2);
+    padding: 0 var(--zen-row-pad) var(--zen-space-2);
+  }
+
+  .zs-row-meta .zs-acts[data-inline] {
+    position: static;
+    z-index: auto;
+    top: auto;
+    right: auto;
+    height: auto;
+    margin-left: 0;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: none;
   }
 
   .zs-row-title {
@@ -1231,17 +1256,20 @@
    * keys stay put away until hover, like any other unselected row — they belong
    * on the current-tab strip, not on every copy of that tab.
    */
-  .zs-row:hover .zs-row-line,
-  .zs-row:focus-within .zs-row-line,
-  .zs-row[data-selected="true"]:not([data-current="true"]) .zs-row-line,
-  .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-row-line,
-  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-row-line,
-  .zs-row[data-keep] .zs-row-line,
-  .zs-row:has(.zs-acts[data-always]) .zs-row-line {
+  .zs-row:not(:has(.zs-acts[data-inline])):hover .zs-row-line,
+  .zs-row:not(:has(.zs-acts[data-inline])):focus-within .zs-row-line,
+  .zs-row[data-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-row-line,
+  .zs-row[data-issue-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-row-line,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-row-line,
+  .zs-row[data-keep]:not(:has(.zs-acts[data-inline])) .zs-row-line,
+  .zs-row:has(.zs-acts[data-always]:not([data-inline])) .zs-row-line {
     padding-right: calc(var(--zen-row-line-end, 0px) + var(--zen-row-actions));
   }
 
-  .zs-row .zs-acts {
+  .zs-row .zs-acts:not([data-inline]) {
     position: absolute;
     z-index: 1;
     top: 0;
@@ -1254,7 +1282,7 @@
     transition: none;
   }
 
-  .zs-row:hover .zs-acts {
+  .zs-row:hover .zs-acts:not([data-inline]) {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -1263,12 +1291,12 @@
       visibility 0s linear 60ms;
   }
 
-  .zs-row:focus-within .zs-acts,
-  .zs-row[data-selected="true"]:not([data-current="true"]) .zs-acts,
-  .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-acts,
-  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-acts,
-  .zs-row[data-keep] .zs-acts,
-  .zs-row .zs-acts[data-always] {
+  .zs-row:focus-within .zs-acts:not([data-inline]),
+  .zs-row[data-selected="true"]:not([data-current="true"]) .zs-acts:not([data-inline]),
+  .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-acts:not([data-inline]),
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-acts:not([data-inline]),
+  .zs-row[data-keep] .zs-acts:not([data-inline]),
+  .zs-row .zs-acts[data-always]:not([data-inline]) {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -1285,31 +1313,37 @@
     margin-left: 0;
   }
 
-  /* Hidden while the row keys cover the right edge. */
-  .zs-row:hover .zs-todo-dot {
+  /* Hidden while overlay keys cover the right edge. Inline icon rows keep them. */
+  .zs-row:not(:has(.zs-acts[data-inline])):hover .zs-todo-dot {
     visibility: hidden;
     transition: visibility 0s linear 60ms;
   }
 
-  .zs-row:focus-within .zs-todo-dot,
-  .zs-row[data-selected="true"]:not([data-current="true"]) .zs-todo-dot,
-  .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-todo-dot,
-  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-todo-dot,
-  .zs-row[data-keep] .zs-todo-dot,
-  .zs-row:has(.zs-acts[data-always]) .zs-todo-dot {
+  .zs-row:not(:has(.zs-acts[data-inline])):focus-within .zs-todo-dot,
+  .zs-row[data-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-todo-dot,
+  .zs-row[data-issue-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-todo-dot,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-todo-dot,
+  .zs-row[data-keep]:not(:has(.zs-acts[data-inline])) .zs-todo-dot,
+  .zs-row:has(.zs-acts[data-always]:not([data-inline])) .zs-todo-dot {
     visibility: hidden;
     transition: none;
   }
 
-  /* The keys float over the right edge. Drop the timer and host from the flow
-     so the title truncates at the keys instead of at host + keys together. */
-  .zs-row:hover .zs-meta,
-  .zs-row:focus-within .zs-meta,
-  .zs-row[data-selected="true"]:not([data-current="true"]) .zs-meta,
-  .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-meta,
-  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-meta,
-  .zs-row[data-keep] .zs-meta,
-  .zs-row:has(.zs-acts[data-always]) .zs-meta {
+  /* Overlay keys float over the right edge. Drop the timer and host from the
+     flow so the title truncates at the keys instead of at host + keys together. */
+  .zs-row:not(:has(.zs-acts[data-inline])):hover .zs-meta,
+  .zs-row:not(:has(.zs-acts[data-inline])):focus-within .zs-meta,
+  .zs-row[data-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-meta,
+  .zs-row[data-issue-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-meta,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]):not(:has(.zs-acts[data-inline]))
+    .zs-meta,
+  .zs-row[data-keep]:not(:has(.zs-acts[data-inline])) .zs-meta,
+  .zs-row:has(.zs-acts[data-always]:not([data-inline])) .zs-meta {
     display: none;
   }
 
@@ -1454,6 +1488,19 @@
     min-width: 0;
   }
 
+  .zs-tree-prefix-hit {
+    flex: none;
+    width: auto;
+    min-height: calc(var(--zen-row-height) * 0.9);
+    padding: 0;
+    border: 0;
+    border-radius: var(--zen-radius);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+  }
+
   .zs-tree-project {
     max-width: 100%;
     min-width: 0;
@@ -1472,6 +1519,7 @@
   }
 
   .zs-tree-trigger:focus-visible,
+  .zs-tree-prefix-hit:focus-visible,
   .zs-tree-project:focus-visible,
   .zs-tree-rest:focus-visible {
     outline: 2px solid var(--zs-red);

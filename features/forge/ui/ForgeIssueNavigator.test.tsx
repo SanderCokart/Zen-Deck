@@ -8,6 +8,7 @@ import type { TabInfo } from "@/shared/types";
 const roots: HTMLElement[] = [];
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const root of roots.splice(0)) {
     render(null, root);
     root.remove();
@@ -37,6 +38,7 @@ function mount(
   extra: Partial<ComponentProps<typeof ForgeIssueNavigator>> = {},
 ) {
   const root = document.createElement("div");
+  root.setAttribute("data-zen-ui", "");
   document.body.appendChild(root);
   roots.push(root);
   const props: ComponentProps<typeof ForgeIssueNavigator> = {
@@ -104,6 +106,24 @@ describe("ForgeIssueNavigator tags", () => {
     expect(root.querySelector("[data-testid='zen-issue-entry']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-tag-button']")).toBeNull();
   });
+
+  it("puts icon actions on the left of the second line, without a request target", () => {
+    const request = {
+      ...entry(1, "https://gitlab.com/group/project/-/merge_requests/7", "Fix checkout"),
+      targetBranch: "main",
+    };
+    const root = mount([request], tagContext());
+    const row = root.querySelector("[data-testid='zen-issue-entry']")!;
+    const meta = row.querySelector(".zs-row-meta")!;
+    expect(row.querySelector(".zs-row-line")?.nextElementSibling).toBe(meta);
+    expect(meta.querySelector("[data-testid='zen-todo-target']")).toBeNull();
+    expect(meta.querySelector("[data-testid='zen-forge-target']")).toBeNull();
+    const actions = meta.querySelector("[data-testid='zen-tab-actions']")!;
+    expect(meta.firstElementChild).toBe(actions);
+    expect(actions.hasAttribute("data-inline")).toBe(true);
+    expect(actions.querySelector(".zs-key")).toBeNull();
+    expect(actions.querySelector("[data-testid='zen-todo-button']")).toBeTruthy();
+  });
 });
 
 describe("ForgeIssueNavigator compact todo tab", () => {
@@ -123,12 +143,36 @@ describe("ForgeIssueNavigator compact todo tab", () => {
       "Todos2",
     ]);
     expect(root.querySelector("[data-testid='zen-prefix-hint']")?.textContent).toBe("! / # / @ - ");
-    expect(root.querySelector("[data-testid='zen-todo-pane-stub']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-all-todos']")?.textContent).toContain(
+      "Todos here",
+    );
 
     [...root.querySelectorAll<HTMLButtonElement>("[role='radio']")]
       .find((tab) => tab.textContent?.includes("Todos"))!
       .click();
     expect(onShowTodos).toHaveBeenCalled();
+  });
+
+  it("keeps Clear and Organize beside the tabs on Todos", () => {
+    const onOrganize = vi.fn();
+    const root = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 1,
+      todoPane: true,
+      onOrganize,
+      todoClear: (
+        <button type="button" data-testid="zen-todo-clear">
+          Clear…
+        </button>
+      ),
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+
+    const tools = root.querySelector("[data-testid='zen-todo-clear']")!.parentElement!;
+    expect(tools.querySelector("[data-testid='zen-organize-forge']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-todo-clear']")?.nextElementSibling).toBe(
+      tools.querySelector("[data-testid='zen-organize-forge-wrap']"),
+    );
   });
 
   it("replaces the issue tree with the todo pane while Todos is selected", () => {
@@ -144,5 +188,97 @@ describe("ForgeIssueNavigator compact todo tab", () => {
       "Todos here",
     );
     expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Todos1");
+  });
+
+  it("keeps collapse all, sort and count on Todos, disabled, with a hover card", async () => {
+    vi.useFakeTimers();
+    const onToggleAll = vi.fn();
+    const onSortChange = vi.fn();
+    const root = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 1,
+      todoPane: true,
+      onToggleAll,
+      onSortChange,
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+
+    const collapse = root.querySelector<HTMLButtonElement>("[data-testid='zen-collapse-issues']")!;
+    const sort = root.querySelector<HTMLSelectElement>("[data-testid='zen-forge-sort']")!;
+    expect(collapse.disabled).toBe(true);
+    expect(sort.disabled).toBe(true);
+    expect(root.querySelector("[data-testid='zen-forge-head-tools']")?.textContent).toContain(
+      "· 1",
+    );
+
+    collapse.click();
+    sort.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(onToggleAll).not.toHaveBeenCalled();
+    expect(onSortChange).not.toHaveBeenCalled();
+
+    root
+      .querySelector("[data-testid='zen-forge-head-tools']")!
+      .dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    await vi.runAllTimersAsync();
+    const card = root.querySelector("[data-testid='zen-hover-card']");
+    expect(card?.textContent).toContain("not available in the todo list");
+    expect(card?.textContent).toContain("reorder");
+    expect(card?.querySelector(".zs-tip-ch")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("puts todos above the issue tree while All is selected", () => {
+    const root = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 1,
+      kindFilter: "all",
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+
+    const block = root.querySelector("[data-testid='zen-all-todos']")!;
+    const row = root.querySelector("[data-testid='zen-issue-entry']")!;
+    expect(block.textContent).toContain("Todos here");
+    expect(block.querySelector(".zs-tree-trigger")?.getAttribute("aria-expanded")).toBe("true");
+    expect(block.textContent).toContain("Todos");
+    expect(Boolean(block.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+      true,
+    );
+    expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("All1");
+  });
+
+  it("collapses the Todos group in All", () => {
+    const onToggleGroup = vi.fn();
+    const open = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 2,
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+      onToggleGroup,
+    });
+    open
+      .querySelector<HTMLButtonElement>("[data-testid='zen-all-todos'] .zs-tree-trigger")!
+      .click();
+    expect(onToggleGroup).toHaveBeenCalledWith("todos");
+
+    const closed = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 2,
+      collapsed: new Set(["todos"]),
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+    expect(
+      closed
+        .querySelector("[data-testid='zen-all-todos'] .zs-tree-trigger")
+        ?.getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
+  it("hides todos on Issues and Requests", () => {
+    const root = mount([issue()], null, {
+      showTodoTab: true,
+      kindFilter: "issues",
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+    expect(root.querySelector("[data-testid='zen-all-todos']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-todo-pane-stub']")).toBeNull();
   });
 });

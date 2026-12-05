@@ -18,6 +18,11 @@ export interface UseSearchNavigationOptions {
   pageJump: number;
   items: SearchItem[];
   navigatorEntries: ForgeIssueEntry[];
+  /**
+   * The issues pane is on screen, even with no rows (every issue is a todo).
+   * Left out, the pane is focusable only while `navigatorEntries` has rows.
+   */
+  forgePaneAvailable?: boolean;
   todoTabs: TabInfo[];
   /** Tabless todos in the same column, after the tab todos. */
   customTodos?: CustomTodo[];
@@ -75,6 +80,7 @@ export function useSearchNavigation({
   pageJump,
   items,
   navigatorEntries,
+  forgePaneAvailable,
   todoTabs,
   customTodos = [],
   forgeNavigatorQuery,
@@ -109,7 +115,8 @@ export function useSearchNavigation({
   const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const canFocusForge = layout === "overlay" && navigatorEntries.length > 0;
+  const canFocusForge =
+    layout === "overlay" && (forgePaneAvailable ?? navigatorEntries.length > 0);
   const todoCount = todoTabs.length + customTodos.length;
   const canFocusTodos = layout === "overlay" && todoCount > 0;
   const canFocusTabs = items.length > 0;

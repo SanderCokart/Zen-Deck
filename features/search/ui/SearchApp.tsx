@@ -111,6 +111,7 @@ import { TAG_MENU_TRIGGER_SELECTOR } from "@/features/tags/ui/TagButton";
 import { TAG_MENU_SELECTOR, TagMenu } from "@/features/tags/ui/TagMenu";
 import { useTags } from "@/features/tags/ui/useTags";
 import { addTagToQuery } from "@/features/tags/model/tag-query";
+import { TodoClearMenu } from "@/features/todos/ui/components/TodoClearMenu";
 import { useCustomTodos } from "@/features/todos/ui/useCustomTodos";
 import { resolveQuickAction, type CustomQuickAction } from "@/features/actions/model/quick-actions";
 import { QuickActionContext } from "@/features/actions/ui/QuickActionContext";
@@ -179,6 +180,7 @@ export function SearchApp({
   const [forgeSortMode, setForgeSortMode] = useState<ForgeIssueSortMode>("asc");
   const todoOrder = useTodoOrder(cache);
   const [forgeKindFilter, setForgeKindFilter] = useState<ForgeKindFilter>("all");
+  const [forgeTodosOnly, setForgeTodosOnly] = useState(false);
   // All, Issues and Requests each remember their own collapsed groups.
   const forgeCollapse = useForgeCollapse(forgeKindFilter, cache);
   const tabFolderCollapse = useStoredCollapse(TAB_FOLDER_COLLAPSED_STORAGE_KEY, cache);
@@ -517,7 +519,13 @@ export function SearchApp({
   // Size the overlay to the columns that are actually on screen. Using the
   // detection flag here reserved a second column before any issues existed,
   // so the panel jumped the moment the snapshot arrived.
-  const showForgeColumn = displaySettings.forgeTree && results.forgeIssueEntries.length > 0;
+  const narrowOverlay = useMediaQuery(OVERLAY_STACK_TODOS_QUERY);
+  // Keep the issues pane when every issue is a todo, so the stacked All /
+  // Issues / Requests / Todos control does not collapse into the old column.
+  const showForgeColumn =
+    displaySettings.forgeTree &&
+    (results.forgeIssueEntries.length > 0 ||
+      (narrowOverlay && results.taggedForgeEntries.length > 0));
   // An empty column stays hidden so the overlay keeps its size; new todos come
   // from the search field (`@` then Shift+Enter).
   const showTodoColumn =
@@ -535,9 +543,16 @@ export function SearchApp({
     (timers.size > 0 || tablessTimers.timers.length > 0);
   // Below 2560, todos share the issues pane so they do not eat a third of the
   // overlay. Wider screens keep the separate column.
-  const narrowOverlay = useMediaQuery(OVERLAY_STACK_TODOS_QUERY);
   const stackTodosWithForge =
     layout === "overlay" && narrowOverlay && showForgeColumn && showTodoColumn;
+  // All is the default stacked view and lists todos on top. The Todos tab (or
+  // an `@` query) is the only way the tree hides.
+  const todosOnly =
+    stackTodosWithForge &&
+    (results.todoNavigatorQuery.active || forgeTodosOnly) &&
+    !results.forgeNavigatorQuery.active;
+  const includeTodosGroup =
+    stackTodosWithForge && results.effectiveKindFilter === "all" && !todosOnly;
   const showRightColumn = (showTodoColumn && !stackTodosWithForge) || showTimersDock;
   const overlayColumns = 1 + (showForgeColumn ? 1 : 0) + (showRightColumn ? 1 : 0);
   const overlayAspect = overlayColumns === 3 ? "2/1" : overlayColumns === 2 ? "3/2" : "1/1";
@@ -559,6 +574,7 @@ export function SearchApp({
     pageJump,
     items: results.items,
     navigatorEntries: results.navigatorEntries,
+    forgePaneAvailable: showForgeColumn,
     todoTabs,
     customTodos: listedCustomTodos,
     forgeNavigatorQuery: results.forgeNavigatorQuery,
@@ -687,7 +703,7 @@ export function SearchApp({
     }
     if (plan.type === "fold") {
       tabFolderCollapse.setKeys(collectTabFolderKeys(results.itemGroups));
-      forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups));
+      forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup));
       finish("tick");
       return;
     }
@@ -884,8 +900,8 @@ export function SearchApp({
   };
 
   const forgeKeys = useMemo(
-    () => forgeTreeKeys(results.forgeProviderGroups),
-    [results.forgeProviderGroups],
+    () => forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup),
+    [includeTodosGroup, results.forgeProviderGroups],
   );
   const showForgeCollapse = forgeKeys.length > 0 && !results.forgeNavigatorQuery.active;
   const forgeAllCollapsed =
@@ -898,9 +914,10 @@ export function SearchApp({
   // already a card, so a nested Tabs card reads as glass on glass.
   const nestedPanes = layout === "overlay" && displaySettings.fullscreen;
 
-  const renderTodoNavigator = (embedded: boolean) => (
+  const renderTodoNavigator = (embedded: boolean, fill = true) => (
     <TodoNavigator
       embedded={embedded}
+      fill={fill}
       tabs={todoTabs}
       allTabs={results.allTodoTabs}
       statuses={statuses}
@@ -1254,18 +1271,37 @@ export function SearchApp({
                     kindFilter={results.effectiveKindFilter}
                     kindCounts={results.forgeKindCounts}
                     onKindFilterChange={(filter) => {
+                      setForgeTodosOnly(false);
                       setForgeKindFilter(filter);
                       navigation.focusPane("forge");
                       navigation.setSelectedForgeIndex(0);
                     }}
                     showTodoTab={stackTodosWithForge}
                     todoCount={todoTabs.length + listedCustomTodos.length}
-                    todoPane={stackTodosWithForge && navigation.activePane === "todos"}
-                    onShowTodos={() => navigation.focusPane("todos")}
+                    todoPane={todosOnly}
+                    onShowTodos={() => {
+                      setForgeTodosOnly(true);
+                      navigation.focusPane("todos");
+                    }}
                     todosPane={
-                      stackTodosWithForge && navigation.activePane === "todos"
-                        ? renderTodoNavigator(true)
-                        : undefined
+                      stackTodosWithForge ? renderTodoNavigator(true, todosOnly) : undefined
+                    }
+                    todoClear={
+                      stackTodosWithForge ? (
+                        <TodoClearMenu
+                          tabs={results.allTodoTabs}
+                          statuses={statuses}
+                          customTodos={customTodos.todos}
+                          onClear={(tabIds, close) => {
+                            sound.play("success");
+                            todoActions.clearTodos(tabIds, close);
+                          }}
+                          onDeleteCustomTodo={(id) => {
+                            sound.play("success");
+                            customTodos.remove(id);
+                          }}
+                        />
+                      ) : undefined
                     }
                     collapsed={results.forgeTreeCollapsed}
                     onToggleGroup={forgeCollapse.toggle}
@@ -1295,7 +1331,20 @@ export function SearchApp({
                     timers={timers}
                     todos={todos}
                     timerTabId={timerTabId}
-                    onToggleTodo={onToggleTodo}
+                    onToggleTodo={(tabId) => {
+                      const onlyForge = results.listedForgeIssueEntries[0];
+                      const lastForge =
+                        stackTodosWithForge &&
+                        results.listedForgeIssueEntries.length === 1 &&
+                        onlyForge !== undefined &&
+                        tabBrowserId(onlyForge.tab) === tabId;
+                      onToggleTodo(tabId);
+                      if (lastForge) {
+                        setForgeTodosOnly(false);
+                        setForgeKindFilter("all");
+                        navigation.focusPane("todos");
+                      }
+                    }}
                     onToggleTimerForm={onToggleTimerForm}
                     onOpenTimerPopup={openTimer}
                     onSetTimer={timerActions.setTimer}

@@ -633,6 +633,19 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
                   </TipHint>
                 </Switch>
                 <Switch
+                  class={cn((!settings.todos || !settings.forgeTree) && "opacity-50")}
+                  data-testid="zen-filterTodosFromForgeTree"
+                  checked={settings.filterTodosFromForgeTree}
+                  disabled={!settings.todos || !settings.forgeTree}
+                  onChange={(filterTodosFromForgeTree) =>
+                    updateSettings({ filterTodosFromForgeTree })
+                  }
+                >
+                  <TipHint text="When on, marking an issue or request as a todo takes it out of Issues and Requests and lists it only under Todos. All still counts it. When off, it stays in the tree and is copied to Todos.">
+                    <span class={monoLabelClass}>Remove todos from Issues and Requests</span>
+                  </TipHint>
+                </Switch>
+                <Switch
                   class={cn(!settings.detectForgeIssues && "opacity-50")}
                   data-testid="zen-confirmOrganizeForgeTabs"
                   checked={settings.confirmOrganizeForgeTabs}

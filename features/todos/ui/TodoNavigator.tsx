@@ -2,22 +2,17 @@ import { useMemo, useState } from "preact/hooks";
 import { Reorder } from "motion/react";
 import type { ForgeIssueEntry } from "@/features/forge/model/forge-label";
 import { ForgeRowLine } from "@/features/forge/ui/components/ForgeRowLine";
+import { ForgeRowMeta } from "@/features/forge/ui/components/ForgeRowMeta";
 import { PrefixHint } from "@/features/search/ui/components/PrefixHint";
 import { TabActions } from "@/features/search/ui/components/TabActions";
 import { buildForgeIssueEntries, TODO_NAVIGATOR_PREFIXES } from "@/features/search/model/ranking";
 import type { DisplaySettings } from "@/features/settings/model/display-settings";
 import { tabActionFlags } from "@/features/settings/model/complexity";
-import { TagChips } from "@/features/tags/ui/TagButton";
 import { TimerForm } from "@/features/timers/ui/TimerForm";
-import { TRAFFIC_LIGHT_OPTIONS } from "@/features/status/model/status";
 import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import { CustomTodoRow } from "@/features/todos/ui/components/CustomTodoRow";
+import { TodoClearMenu } from "@/features/todos/ui/components/TodoClearMenu";
 import { isTodoRowAction, useRowDrag } from "@/features/todos/ui/hooks/useRowDrag";
-import {
-  customTodoIdsToClear,
-  todoTabIdsToClear,
-  type TodoClearFilter,
-} from "@/features/todos/model/todo";
 import { statusRowClass } from "@/features/status/ui/traffic-light";
 import {
   tabBrowserId,
@@ -27,10 +22,6 @@ import {
   type TrafficLight,
 } from "@/shared/types";
 import { cn } from "@/shared/ui/cn";
-import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
-import { ConfirmWell } from "@/shared/ui/primitives/ConfirmWell";
-import { MenuPanel, useDropdown } from "@/shared/ui/primitives/Menu";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
 import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
 
 /**
@@ -38,48 +29,16 @@ import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
  * (kind tag, ref, title, then the target branch and tags underneath) and has
  * the same keys as a tab row; its todo key marks it done. Clicking a row
  * switches to its tab and right-clicking opens the tab context menu. An issue
- * or request marked as todo is listed here, not in the issue navigator.
+ * or request marked as todo is listed here, and also stays in the issue
+ * navigator when "Remove todos from Issues and Requests" is off.
  * The header's "Clear" menu marks every todo, or every todo of one status
  * color, done after a confirmation, and can close those tabs as well. Only
  * rendered while there is at least one todo.
  */
-type PendingClear = { filter: TodoClearFilter; close: boolean };
 
 /** Stands in for a custom todo handler when the column is given none. */
 const noop = () => {};
 const NO_TIMERS: Map<number, TabTimer> = new Map();
-
-/** The confirmation the "Clear" menu shows before marking `count` todos done. */
-function clearMessage(
-  filter: TodoClearFilter,
-  count: number,
-  close: boolean,
-  tabCount: number,
-): string {
-  const which = filter === "all" ? "" : ` with status ${filter}`;
-  const todos = count === 1 ? "1 todo" : `${count} todos`;
-  if (close && tabCount > 0) {
-    return `Mark ${todos}${which} as done and close their tabs?`;
-  }
-  return `Mark ${todos}${which} as done?`;
-}
-
-/** "All" plus one entry per status color, with how many todos each would clear. */
-function clearOptions(
-  tabs: TabInfo[],
-  statuses: Map<number, TrafficLight>,
-  customTodos: readonly CustomTodo[],
-): { filter: TodoClearFilter; label: string; count: number }[] {
-  return [{ light: "all" as const, label: "All" }, ...TRAFFIC_LIGHT_OPTIONS].map(
-    ({ light, label }) => ({
-      filter: light,
-      label,
-      count:
-        todoTabIdsToClear(tabs, statuses, light).length +
-        customTodoIdsToClear(customTodos, light).length,
-    }),
-  );
-}
 
 /** The same row as an issue in the issue navigator, so a todo looks like one. */
 function todoRowClass(light: TrafficLight | undefined, selected: boolean, grab = false): string {
@@ -140,32 +99,23 @@ function TodoRowBody({
         onFocus={onSelect}
         onFilterRef={context.onFilterRef}
       />
-      {/* The target branch leads the tags, on a line of their own as on an issue row. */}
-      <TagChips
-        tab={tab}
-        class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]"
-        leading={
-          entry?.targetBranch ? (
-            <span class="zs-tree-chip" data-testid="zen-todo-target">
-              → {entry.targetBranch}
-            </span>
-          ) : undefined
-        }
-      />
-      <TabActions
-        tags
-        tab={tab}
-        timer={timer}
-        timerOpen={timerOpen}
-        isTodo
-        light={light}
-        statusMenuOpen={tabId !== undefined && context.statusMenuTabId === tabId}
-        onOpenStatusMenu={context.onOpenStatusMenu}
-        onToggleTodo={() => context.onDone(tab)}
-        onToggleTimer={context.onToggleTimerForm}
-        onOpenTimerPopup={context.onOpenTimerPopup}
-        actions={context.displaySettings ? tabActionFlags(context.displaySettings) : undefined}
-      />
+      <ForgeRowMeta tab={tab} targetBranch={entry?.targetBranch} targetTestId="zen-todo-target">
+        <TabActions
+          tags
+          variant="icons"
+          tab={tab}
+          timer={timer}
+          timerOpen={timerOpen}
+          isTodo
+          light={light}
+          statusMenuOpen={tabId !== undefined && context.statusMenuTabId === tabId}
+          onOpenStatusMenu={context.onOpenStatusMenu}
+          onToggleTodo={() => context.onDone(tab)}
+          onToggleTimer={context.onToggleTimerForm}
+          onOpenTimerPopup={context.onOpenTimerPopup}
+          actions={context.displaySettings ? tabActionFlags(context.displaySettings) : undefined}
+        />
+      </ForgeRowMeta>
       {timerOpen && timersOn && tabId !== undefined && (
         <div class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]">
           <TimerForm
@@ -208,6 +158,8 @@ function ReorderTodoRow({
     <Reorder.Item
       as="div"
       value={tabId}
+      // Reorder only the slot; interpolating height stretched the timer form.
+      layout="position"
       {...drag.itemProps}
       onClick={(event: MouseEvent) => {
         if (isTodoRowAction(event.target)) return;
@@ -269,6 +221,7 @@ export function TodoNavigator({
   displaySettings,
   onFilterRef,
   embedded = false,
+  fill = true,
 }: {
   /** The rows to list: every todo, or the ones an "@" query matches. */
   tabs: TabInfo[];
@@ -324,19 +277,14 @@ export function TodoNavigator({
    * `@ Todos` title, because those already live on the shared header.
    */
   embedded?: boolean;
+  /**
+   * Grow and scroll inside the pane. Off when the list sits at the top of
+   * All, so the shared issues scroll owns the column.
+   */
+  fill?: boolean;
 }) {
-  // The omnibar is a <browser> in Zen's chrome, not a tab, so `window.confirm`
-  // has nowhere to show and returns false: the confirmation lives in the column.
-  const [pendingClear, setPendingClear] = useState<PendingClear | null>(null);
   const [dragging, setDragging] = useState(false);
-  const clearTooltip = useTooltip();
-  const clearMenu = useDropdown("[data-testid='zen-todo-clear-wrap']");
   const clearCustom = allCustomTodos ?? customTodos;
-  const pendingTabIds =
-    pendingClear === null ? [] : todoTabIdsToClear(allTabs, statuses, pendingClear.filter);
-  const pendingCustomIds =
-    pendingClear === null ? [] : customTodoIdsToClear(clearCustom, pendingClear.filter);
-  const pendingCount = pendingTabIds.length + pendingCustomIds.length;
   const reorderIds = tabBrowserIds(tabs);
   const detectForge = displaySettings?.detectForgeIssues !== false;
   const forgeEntries = useMemo(
@@ -363,8 +311,10 @@ export function TodoNavigator({
   };
   const canReorder = onReorder !== undefined && reorderIds.length === tabs.length;
 
-  const listClass =
-    "zen-scroll cursor-text flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-todo-gap)] overflow-x-hidden overflow-y-auto";
+  const listClass = cn(
+    "cursor-text flex min-h-0 min-w-0 flex-col gap-[var(--zen-todo-gap)] overflow-x-hidden",
+    fill ? "zen-scroll flex-1 overflow-y-auto" : "overflow-visible",
+  );
   const groupClass = "flex min-w-0 shrink-0 flex-col gap-[var(--zen-todo-gap)]";
 
   const rows = tabs.map((tab, index) => {
@@ -418,114 +368,30 @@ export function TodoNavigator({
   return (
     <aside
       class={cn(
-        "flex min-h-0 min-w-0 flex-1 flex-col",
+        "flex min-h-0 min-w-0 flex-col",
+        fill && "flex-1",
         !embedded && "zs-card p-[var(--zen-space-5)]",
         dragging && "select-none",
       )}
       data-testid="zen-todo-column"
       data-dragging={dragging ? "true" : undefined}
     >
-      <div class={cn("zs-head", embedded && "mb-[var(--zen-space-5)]")}>
-        {!embedded && (
-          <>
-            <PrefixHint prefixes={TODO_NAVIGATOR_PREFIXES} column="todos" />
-            <strong class="min-w-0 truncate font-[inherit] font-medium">Todos</strong>
-          </>
-        )}
-        <span class="zs-head-rule" aria-hidden="true" />
-        <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
-          <span class="text-zen-danger">{allTabs.length + clearCustom.length} to do</span>
-          <>
-            <span class="relative inline-flex items-center" data-testid="zen-todo-clear-wrap">
-              <button
-                type="button"
-                class="zs-key text-zen-subtle hover:text-zen-text h-[var(--zen-mini-key)] py-0 pr-[calc(var(--zen-icon-sm)+var(--zen-space-4))] pl-[var(--zen-space-3)] font-[inherit] text-[length:var(--zen-text-sm)] leading-none tracking-[0.04em] normal-case"
-                aria-label="Clear todos"
-                aria-haspopup="menu"
-                aria-expanded={clearMenu.open}
-                data-testid="zen-todo-clear"
-                {...tooltipTriggerProps(clearTooltip)}
-                onClick={() => {
-                  clearTooltip.hide();
-                  clearMenu.toggle();
-                }}
-              >
-                Clear…
-              </button>
-              <ChevronDownIcon class="text-zen-subtle pointer-events-none absolute right-[var(--zen-space-2)] h-[var(--zen-icon-sm)] w-[var(--zen-icon-sm)]" />
-              {clearMenu.open && (
-                <MenuPanel
-                  align="right"
-                  class="min-w-[calc(var(--zen-font-size)*14)]"
-                  data-testid="zen-todo-clear-menu"
-                >
-                  {(
-                    [
-                      { close: false, heading: "Mark done" },
-                      { close: true, heading: "Mark done and close" },
-                    ] as const
-                  ).map((group) => (
-                    <div key={group.heading}>
-                      <p class="text-zen-muted m-0 px-[var(--zen-space-2)] pt-[var(--zen-space-1)] pb-[var(--zen-space-1)] font-mono text-[length:var(--zen-text-xs)] tracking-[0.12em] uppercase">
-                        {group.heading}
-                      </p>
-                      {clearOptions(allTabs, statuses, clearCustom).map(
-                        ({ filter, label, count }) => (
-                          <button
-                            key={`${group.close ? "close" : "done"}-${filter}`}
-                            type="button"
-                            role="menuitem"
-                            disabled={count === 0}
-                            data-testid={`zen-todo-clear-${group.close ? "close" : "done"}-${filter}`}
-                            class="zs-label text-zen-subtle hover:text-zen-text flex w-full cursor-pointer items-center justify-between border-0 bg-transparent px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-left font-[inherit] disabled:cursor-not-allowed disabled:opacity-40"
-                            onClick={() => {
-                              clearMenu.close();
-                              if (count > 0) {
-                                setPendingClear({ filter, close: group.close });
-                              }
-                            }}
-                          >
-                            <span>{label}</span>
-                            <span class="text-zen-muted">{count}</span>
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  ))}
-                </MenuPanel>
-              )}
-            </span>
-            <TooltipFor tooltip={clearTooltip} content="Mark several todos as done" />
-          </>
-        </span>
-      </div>
-      {pendingClear !== null && pendingCount > 0 && (
-        <ConfirmWell
-          layout="row"
-          label="Confirm clearing todos"
-          testId="zen-todo-clear-confirm"
-          message={clearMessage(
-            pendingClear.filter,
-            pendingCount,
-            pendingClear.close,
-            pendingTabIds.length,
-          )}
-          confirmLabel={
-            pendingClear.close && pendingTabIds.length > 0 ? "Done & close" : "Mark done"
-          }
-          confirmTestId="zen-todo-clear-confirm-button"
-          cancelTestId="zen-todo-clear-cancel-button"
-          danger={pendingClear.close && pendingTabIds.length > 0}
-          onConfirm={() => {
-            const close = pendingClear.close;
-            setPendingClear(null);
-            onClear(pendingTabIds, close);
-            for (const id of pendingCustomIds) {
-              onDeleteCustomTodo?.(id);
-            }
-          }}
-          onCancel={() => setPendingClear(null)}
-        />
+      {!embedded && (
+        <div class="zs-head">
+          <PrefixHint prefixes={TODO_NAVIGATOR_PREFIXES} column="todos" />
+          <strong class="min-w-0 truncate font-[inherit] font-medium">Todos</strong>
+          <span class="zs-head-rule" aria-hidden="true" />
+          <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
+            <span class="text-zen-danger">{allTabs.length + clearCustom.length} to do</span>
+            <TodoClearMenu
+              tabs={allTabs}
+              statuses={statuses}
+              customTodos={clearCustom}
+              onClear={onClear}
+              onDeleteCustomTodo={onDeleteCustomTodo}
+            />
+          </span>
+        </div>
       )}
       {/* One scroll area: tab todos, then custom todos, each reordered within its own group. */}
       <div class={cn(listClass, dragging && "select-none")} data-testid="zen-todo-list">

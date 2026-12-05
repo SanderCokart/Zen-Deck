@@ -88,6 +88,12 @@ const DEFAULTS = {
   contextMenu: false,
   /** Todo column, row actions, and `@` prefix. Requires fullscreen. */
   todos: false,
+  /**
+   * When on, an issue or request marked as a todo leaves Issues and Requests
+   * and lists only under Todos. When off, it stays in the tree and is copied
+   * to Todos. All's count always includes them.
+   */
+  filterTodosFromForgeTree: true,
   /** Traffic-light status colours on rows. */
   statusColors: false,
   /** Coloured tags on issue and request rows, from the tag key on those rows. */
@@ -279,6 +285,7 @@ const displaySettingsSchema = v.pipe(
       copyLink: boolean(DEFAULTS.copyLink),
       contextMenu: boolean(DEFAULTS.contextMenu),
       todos: boolean(DEFAULTS.todos),
+      filterTodosFromForgeTree: boolean(DEFAULTS.filterTodosFromForgeTree),
       statusColors: boolean(DEFAULTS.statusColors),
       tags: boolean(DEFAULTS.tags),
       mcp: boolean(DEFAULTS.mcp),

@@ -1,4 +1,5 @@
 import { useMemo } from "preact/hooks";
+import type { ForgeIssueEntry } from "@/features/forge/model/forge-label";
 import {
   countForgeEntriesByKind,
   filterForgeEntriesByKind,
@@ -180,11 +181,18 @@ export function useSearchResults({
       : allForgeEntries;
   }, [allForgeEntries, displaySettings.detectForgeIssues, passesTagFilter]);
 
-  // An issue or request marked as todo is listed in the todo column only.
+  // When `filterTodosFromForgeTree` is on, an issue or request marked as todo
+  // leaves the Issues and Requests trees and lists under Todos. All still
+  // counts it. When the setting is off, the row stays in the tree as a copy.
+  const hideTodoForgeEntries =
+    displaySettings.todos && displaySettings.filterTodosFromForgeTree && todos.size > 0;
+  const isHiddenForgeTodo = (entry: ForgeIssueEntry) =>
+    hideTodoForgeEntries && todos.has(tabBrowserId(entry.tab) ?? -1);
+
   const forgeIssueEntries = useMemo(() => {
-    if (!displaySettings.todos || todos.size === 0) return taggedForgeEntries;
-    return taggedForgeEntries.filter((entry) => !todos.has(tabBrowserId(entry.tab) ?? -1));
-  }, [displaySettings.todos, taggedForgeEntries, todos]);
+    if (!hideTodoForgeEntries) return taggedForgeEntries;
+    return taggedForgeEntries.filter((entry) => !isHiddenForgeTodo(entry));
+  }, [hideTodoForgeEntries, taggedForgeEntries, todos]);
 
   const visibleTabs = useMemo(() => {
     const taggedTabs = passesTagFilter ? labeledTabs.filter(passesTagFilter) : labeledTabs;
@@ -256,8 +264,19 @@ export function useSearchResults({
   // the search bar, as a normal current tab stays in its folder.
   const restBeforeKind = filteredForgeIssueEntries;
 
+  const restBeforeKindAll = useMemo(() => {
+    if (!forgeNavigatorQuery.filterQuery.trim()) return taggedForgeEntries;
+    return rankForgeIssueEntries(taggedForgeEntries, forgeNavigatorQuery.filterQuery).map(
+      ({ entry }) => entry,
+    );
+  }, [forgeNavigatorQuery.filterQuery, taggedForgeEntries]);
+
   // The kind tabs count what the query left, before the kind filter narrows it.
-  const forgeKindCounts = useMemo(() => countForgeEntriesByKind(restBeforeKind), [restBeforeKind]);
+  // All includes todos; Issues and Requests omit them while they are moved out.
+  const forgeKindCounts = useMemo(
+    () => countForgeEntriesByKind(restBeforeKindAll, isHiddenForgeTodo),
+    [hideTodoForgeEntries, restBeforeKindAll, todos],
+  );
 
   const listedForgeIssueEntries = useMemo(
     () => filterForgeEntriesByKind(restBeforeKind, effectiveKindFilter),
@@ -403,6 +422,8 @@ export function useSearchResults({
     /** The `tag:` names in the query; empty when it has none. */
     tagNames: tagQuery.names,
     labeledTabs,
+    /** Every detected issue/request, including those marked as todo. */
+    taggedForgeEntries,
     forgeIssueEntries,
     visibleTabs,
     forgeNavigatorQuery,

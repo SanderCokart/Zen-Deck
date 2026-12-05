@@ -112,6 +112,17 @@ export function TreeNode({
           >
             <ToggleIcon open={open} />
           </button>
+          {prefix ? (
+            <button
+              type="button"
+              class="zs-tree-prefix-hit"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={toggle}
+            >
+              <span class="zs-tree-prefix">{prefix}</span>
+            </button>
+          ) : undefined}
           <button
             type="button"
             class="zs-tree-project"
@@ -122,7 +133,7 @@ export function TreeNode({
               onOpen();
             }}
           >
-            <LabelText prefix={prefix} label={label} />
+            <span class="zs-tree-label">{label}</span>
           </button>
           <button
             type="button"

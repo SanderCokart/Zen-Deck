@@ -25,12 +25,18 @@ export function filterForgeEntriesByKind(
   return filter === "all" ? entries : entries.filter((entry) => matchesFilter(entry, filter));
 }
 
-export function countForgeEntriesByKind(entries: readonly ForgeIssueEntry[]): ForgeKindCounts {
+export function countForgeEntriesByKind(
+  entries: readonly ForgeIssueEntry[],
+  hide?: (entry: ForgeIssueEntry) => boolean,
+): ForgeKindCounts {
   let issues = 0;
+  let requests = 0;
   for (const entry of entries) {
+    if (hide?.(entry) === true) continue;
     if (entry.ref.kind === "issue") issues++;
+    else requests++;
   }
-  return { all: entries.length, issues, requests: entries.length - issues };
+  return { all: entries.length, issues, requests };
 }
 
 export function isForgeRequest(entry: ForgeIssueEntry): boolean {

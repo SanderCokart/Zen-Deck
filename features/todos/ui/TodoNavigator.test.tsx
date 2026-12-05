@@ -138,7 +138,13 @@ describe("TodoNavigator custom todos", () => {
   it("drops the @ title when embedded in the issues pane", () => {
     const root = mount({ customTodos: [customTodo("a")], embedded: true });
     expect(root.querySelector("[data-testid='zen-prefix-hint']")).toBeNull();
-    expect(root.querySelector("[data-testid='zen-todo-clear']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-todo-clear']")).toBeNull();
+  });
+
+  it("drops Clear when the list sits at the top of All", () => {
+    const root = mount({ customTodos: [customTodo("a")], embedded: true, fill: false });
+    expect(root.querySelector("[data-testid='zen-todo-clear']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-custom-todo-row']")).toBeTruthy();
   });
 
   it("renders a row per custom todo with its title", () => {
@@ -326,7 +332,10 @@ describe("TodoNavigator custom todos", () => {
     const root = mount({
       customTodos: [customTodo("a"), customTodo("b", { status: "red" })],
     });
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-todo-clear']")!.click();
+    const clear = root.querySelector<HTMLButtonElement>("[data-testid='zen-todo-clear']")!;
+    expect(clear.querySelector("svg")).toBeTruthy();
+    expect(clear.textContent).toBe("");
+    clear.click();
     const all = await vi.waitFor(() => {
       const button = root.querySelector("[data-testid='zen-todo-clear-done-all']");
       expect(button?.textContent).toContain("2");
@@ -348,7 +357,7 @@ describe("TodoNavigator tags", () => {
     expect(row?.querySelector("[data-testid='zen-tag-chip']")?.textContent).toContain("Urgent");
   });
 
-  it("draws a request todo like an issue row, its target branch before the tags", () => {
+  it("draws a request todo with its target before the icon actions", () => {
     const request: TabInfo = {
       ...tab(1, "MR: !7 - Fix checkout"),
       url: "https://gitlab.com/acme/shop/-/merge_requests/7",
@@ -357,9 +366,10 @@ describe("TodoNavigator tags", () => {
     const root = mount({ tabs: [request], allTabs: [request] }, tagContext());
     const row = root.querySelector("[data-testid='zen-todo-row']")!;
     expect(row.querySelector(".zs-row-line")?.textContent).toContain("MR!7Fix checkout");
-    const chips = row.querySelector("[data-testid='zen-tag-chips']")!;
-    expect(chips.firstElementChild?.getAttribute("data-testid")).toBe("zen-todo-target");
-    expect(chips.firstElementChild?.textContent).toBe("→ master");
-    expect(chips.querySelector("[data-testid='zen-tag-chip']")).toBeTruthy();
+    const meta = row.querySelector(".zs-row-meta")!;
+    const target = meta.querySelector("[data-testid='zen-todo-target']");
+    expect(target?.textContent).toBe("→ master");
+    expect(target?.nextElementSibling?.getAttribute("data-testid")).toBe("zen-tab-actions");
+    expect(meta.querySelector("[data-testid='zen-tag-chip']")).toBeTruthy();
   });
 });

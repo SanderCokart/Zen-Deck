@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { Reorder } from "motion/react";
-import { entryTextClass } from "@/features/search/ui/lib/styles";
+import { entryTextClass, iconButtonClass } from "@/features/search/ui/lib/styles";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { TrafficLightIcon } from "@/features/status/ui/TrafficLightIcon";
@@ -13,9 +13,6 @@ import { isTodoRowAction, useRowDrag } from "@/features/todos/ui/hooks/useRowDra
 import { cn } from "@/shared/ui/cn";
 import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
 
-/** The quiet icon keys the status button uses on a tab todo. */
-const ICON_BUTTON_CLASS =
-  "text-zen-subtle hover:text-zen-text inline-flex shrink-0 cursor-pointer items-center border-0 bg-transparent p-[calc(var(--zen-space-1)*0.5)]";
 const INLINE_INPUT_CLASS =
   "min-w-0 border-0 border-b border-solid border-current bg-transparent p-0 font-[inherit] text-inherit outline-none";
 
@@ -88,6 +85,7 @@ export function CustomTodoRow({
     <Reorder.Item
       as="div"
       value={todo.id}
+      layout="position"
       {...drag.itemProps}
       className={cn(
         "zs-row relative flex w-full max-w-full min-w-0 shrink-0 cursor-grab items-center gap-[var(--zen-space-2)] rounded-[var(--zen-radius-lg)]",
@@ -184,7 +182,7 @@ export function CustomTodoRow({
           data-testid="zen-custom-todo-status-button"
           data-traffic-light-trigger=""
           data-own-sound=""
-          class={ICON_BUTTON_CLASS}
+          class={iconButtonClass}
           onClick={(event) =>
             onOpenStatusMenu(todo.id, event.currentTarget.getBoundingClientRect())
           }
@@ -194,7 +192,7 @@ export function CustomTodoRow({
         <TooltipButton
           label="Set timer"
           tooltip={todo.endAt === undefined ? "Set timer" : "Change timer"}
-          class={cn(ICON_BUTTON_CLASS, todo.endAt !== undefined && "text-zen-timer")}
+          class={cn(iconButtonClass, todo.endAt !== undefined && "text-zen-timer")}
           // Keep focus off the key so the duration field's blur does not race the click.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => (settingTimer ? closeTimer() : setSettingTimer(true))}

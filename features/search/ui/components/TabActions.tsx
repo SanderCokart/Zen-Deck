@@ -12,7 +12,7 @@ import { TodoIcon } from "@/features/todos/ui/TodoIcon";
 import { copyText } from "@/shared/ui/lib/copy-text";
 import { debugError } from "@/shared/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
-import { miniKeyClass } from "@/features/search/ui/lib/styles";
+import { iconButtonClass, miniKeyClass } from "@/features/search/ui/lib/styles";
 import {
   isEssentialTab,
   tabBrowserId,
@@ -24,11 +24,10 @@ import { cn } from "@/shared/ui/cn";
 import { Led } from "@/shared/ui/primitives/Led";
 
 /**
- * The todo, copy, timer and status buttons for a tab, shared by the result rows
- * and the issue column. They are put away until the row is selected, hovered or
- * holds focus (see `.zs-acts`). On a result row they float over the right edge so
- * the list does not relayout as the pointer moves. A todo shows a checked
- * checkbox, anything else an empty one.
+ * The todo, copy, timer and status buttons for a tab, shared by the result
+ * rows and the issue column. On a tab-list row they float over the title until
+ * hover (`variant="keys"`). On an issue, request or todo they sit on the
+ * second line as quiet icons (`variant="icons"`).
  */
 export function TabActions({
   tab,
@@ -44,6 +43,7 @@ export function TabActions({
   always = false,
   actions = {},
   tags = false,
+  variant = "keys",
 }: {
   tab: TabInfo;
   timer?: TabTimer;
@@ -73,6 +73,11 @@ export function TabActions({
    * it; it still hides while the Tags feature is off.
    */
   tags?: boolean;
+  /**
+   * `keys` overlays mini keycaps on the title. `icons` lives in the row's
+   * second line as plain glyphs.
+   */
+  variant?: "keys" | "icons";
 }) {
   const tagContext = useTagContext();
   const showTagsFeature = tagContext !== null && tags;
@@ -107,6 +112,9 @@ export function TabActions({
   const timerLabel = essential ? "Open timer popup" : "Open timer controls";
   const copyShown = showCopy && tab.url !== "";
   const todoShown = showTodos && !essential;
+  const icons = variant === "icons";
+  const buttonClass = icons ? iconButtonClass : miniKeyClass;
+  const glyphClass = "size-[var(--zen-icon-sm)]";
   const keyCount =
     Number(todoShown) +
     Number(copyShown) +
@@ -122,6 +130,7 @@ export function TabActions({
       data-testid="zen-tab-actions"
       // An open timer form or status menu keeps its keys up after the pointer leaves.
       data-always={always || timerOpen || statusMenuOpen || undefined}
+      data-inline={icons ? "" : undefined}
       data-keys={keyCount || undefined}
     >
       {todoShown && (
@@ -130,21 +139,21 @@ export function TabActions({
           aria-pressed={isTodo}
           data-testid="zen-todo-button"
           data-own-sound=""
-          class={cn(miniKeyClass, "overflow-hidden")}
+          class={cn(buttonClass, !icons && "overflow-hidden")}
           onClick={(event) => {
             event.stopPropagation();
             onToggleTodo(tabId);
           }}
         >
-          <TodoIcon checked={isTodo} class="size-[var(--zen-mini-key)]" />
-          <Led on={isTodo} />
+          <TodoIcon checked={isTodo} class={icons ? glyphClass : "size-[var(--zen-mini-key)]"} />
+          {!icons && <Led on={isTodo} />}
         </TooltipButton>
       )}
       {copyShown && (
         <TooltipButton
           label="Copy link"
           data-testid="zen-copy-link-button"
-          class={miniKeyClass}
+          class={buttonClass}
           onClick={(event) => {
             event.stopPropagation();
             void copyText(tab.url);
@@ -160,7 +169,7 @@ export function TabActions({
         <TooltipButton
           label={timerLabel}
           data-testid="zen-timer-button"
-          class={miniKeyClass}
+          class={buttonClass}
           tooltip={
             timer ? (
               <>
@@ -183,11 +192,8 @@ export function TabActions({
             }
           }}
         >
-          <TimerIcon
-            close={timerOpen}
-            class={cn(timer && "text-zen-timer", "size-[var(--zen-icon-sm)]")}
-          />
-          <Led on={timer !== undefined} />
+          <TimerIcon close={timerOpen} class={cn(timer && "text-zen-timer", glyphClass)} />
+          {!icons && <Led on={timer !== undefined} />}
         </TooltipButton>
       )}
       {showStatus && (
@@ -196,18 +202,16 @@ export function TabActions({
           light={light}
           open={statusMenuOpen}
           onOpenMenu={onOpenStatusMenu}
-          class={miniKeyClass}
-          iconClass="size-[var(--zen-icon-md)]"
+          class={buttonClass}
+          iconClass={icons ? glyphClass : "size-[var(--zen-icon-md)]"}
         />
       )}
-      {showTags && (
-        <TagButton tab={tab} class={miniKeyClass} iconClass="size-[var(--zen-icon-sm)]" />
-      )}
+      {showTags && <TagButton tab={tab} class={buttonClass} iconClass={glyphClass} />}
       {showReload && (
         <TooltipButton
           label="Reload"
           data-testid="zen-reload-button"
-          class={miniKeyClass}
+          class={buttonClass}
           onClick={(event) => {
             event.stopPropagation();
             void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch((error) =>
@@ -231,15 +235,15 @@ export function TabActions({
               label={action.title}
               tooltip={action.tooltip || action.title}
               data-testid={`zen-custom-action-${action.id}`}
-              class={miniKeyClass}
+              class={buttonClass}
               aria-pressed={action.command.type === "toggleTag" ? tagOn : undefined}
               onClick={(event) => {
                 event.stopPropagation();
                 quick.run(tab, action);
               }}
             >
-              <QuickActionIcon id={action.iconId} class="size-[var(--zen-icon-sm)]" />
-              {action.command.type === "toggleTag" && <Led on={tagOn} />}
+              <QuickActionIcon id={action.iconId} class={glyphClass} />
+              {!icons && action.command.type === "toggleTag" && <Led on={tagOn} />}
             </TooltipButton>
           );
         })}
