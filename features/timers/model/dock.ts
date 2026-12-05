@@ -11,6 +11,17 @@ export interface DockTimers {
 }
 
 /**
+ * Soonest-ending timers, at most `limit` of them. Timers past the limit are
+ * left out; the "Active timers" drawer lists them all.
+ */
+export function listSoonestTimers(
+  timers: Iterable<TabTimer>,
+  limit: number = TIMERS_DOCK_LIMIT,
+): TabTimer[] {
+  return [...timers].sort((a, b) => a.endAt - b.endAt).slice(0, limit);
+}
+
+/**
  * Picks what the timers dock shows: the soonest-ending timers, at most `limit` of
  * them. Timers past the limit are left out; the "Active timers" drawer lists them all.
  */
@@ -18,7 +29,6 @@ export function selectDockTimers(
   timers: Iterable<TabTimer>,
   limit: number = TIMERS_DOCK_LIMIT,
 ): DockTimers {
-  const sorted = [...timers].sort((a, b) => a.endAt - b.endAt).slice(0, limit);
-  const [soonest, ...upcoming] = sorted;
+  const [soonest, ...upcoming] = listSoonestTimers(timers, limit);
   return { soonest, upcoming };
 }

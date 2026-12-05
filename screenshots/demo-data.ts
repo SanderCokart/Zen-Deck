@@ -278,6 +278,22 @@ export function demoSnapshot(now = Date.now(), { busy = false } = {}): SearchSna
         title: "Architecture guide",
         url: "",
       },
+      {
+        timerId: "demo-2",
+        tabId: 2,
+        endAt: now + 2 * 60 * MINUTE + 5 * MINUTE,
+        originalLabel: "ISSUE: #123 - Fix the search results",
+        title: "Fix the search results",
+        url: "",
+      },
+      {
+        timerId: "demo-10",
+        tabId: 10,
+        endAt: now + 50 * MINUTE,
+        originalLabel: "",
+        title: "Release checklist",
+        url: "",
+      },
     ],
     statuses: [
       { tabId: 1, light: "green" },

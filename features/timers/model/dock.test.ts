@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectDockTimers, TIMERS_DOCK_LIMIT } from "@/features/timers/model/dock";
+import { listSoonestTimers, selectDockTimers, TIMERS_DOCK_LIMIT } from "@/features/timers/model/dock";
 import type { TabTimer } from "@/shared/types";
 
 function timer(tabId: number, endAt: number): TabTimer {
@@ -28,5 +28,13 @@ describe("selectDockTimers", () => {
   it("accepts a custom limit", () => {
     const timers = [timer(1, 1), timer(2, 2), timer(3, 3)];
     expect(selectDockTimers(timers, 1)).toEqual({ soonest: timer(1, 1), upcoming: [] });
+  });
+});
+
+describe("listSoonestTimers", () => {
+  it("returns the soonest timers in end order", () => {
+    expect(
+      listSoonestTimers([timer(1, 500), timer(2, 100), timer(3, 300)]).map((item) => item.tabId),
+    ).toEqual([2, 3, 1]);
   });
 });

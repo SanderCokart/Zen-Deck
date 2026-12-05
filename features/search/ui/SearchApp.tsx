@@ -32,7 +32,9 @@ import { pluralize } from "@/shared/text";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
 import { TodoNavigator } from "@/features/todos/ui/TodoNavigator";
 import { useTodoOrder } from "@/features/todos/ui/useTodoOrder";
+import { listSoonestTimers } from "@/features/timers/model/dock";
 import { TimersDock } from "@/features/timers/ui/TimersDock";
+import { UpcomingTimersStrip } from "@/features/timers/ui/UpcomingTimersStrip";
 import { useTablessTimers } from "@/features/timers/ui/useTablessTimers";
 import {
   TRAFFIC_LIGHT_MENU_SELECTOR,
@@ -544,11 +546,20 @@ export function SearchApp({
     (layout !== "overlay" || displaySettings.fullscreen);
   // Fullscreen has room for the soonest LCD and the next two. Spotlight keeps
   // timers behind the header key so the card does not grow a third pane.
-  const showTimersDock =
+  // Below 2400px, or with Ultrawide off, those three sit in the NOW-row gap
+  // instead of a third column.
+  const overlayTimerChrome =
     layout === "overlay" &&
     displaySettings.fullscreen &&
     displaySettings.timers &&
     (timers.size > 0 || tablessTimers.timers.length > 0);
+  const showCompactTimers = overlayTimerChrome && mergeTodosIntoForge;
+  const showTimersDock = overlayTimerChrome && !mergeTodosIntoForge;
+  const compactUpcomingTimers = showCompactTimers
+    ? listSoonestTimers(
+        [...timers.values()].filter((timer) => timer.tabId !== currentTabId),
+      )
+    : [];
   // Below 2400, todos share the issues pane so they do not eat a third of the
   // overlay. At 2400px and up they get a column when overlayTodoColumn is on.
   const stackTodosWithForge = mergeTodosIntoForge && showForgeColumn && showTodoColumn;
@@ -1117,7 +1128,7 @@ export function SearchApp({
               </div>
               {showCurrentTabStrip && results.currentTab && (
                 <div
-                  class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
+                  class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-center justify-between gap-[var(--zen-space-4)]"
                   data-testid="zen-header-row"
                 >
                   <CurrentTabStrip
@@ -1142,6 +1153,19 @@ export function SearchApp({
                     onClose={requestClose}
                     displaySettings={displaySettings}
                   />
+                  {compactUpcomingTimers.length > 0 && (
+                    <UpcomingTimersStrip
+                      timers={compactUpcomingTimers}
+                      tabs={tabs}
+                      forgeEntries={results.taggedForgeEntries}
+                      onActivateTimer={(tabId) => {
+                        const tab = tabs.find((item) => tabBrowserId(item) === tabId);
+                        activateTab(tabId, tab?.domId, "timer tab");
+                      }}
+                      onEditTimer={openTimer}
+                      onClearTimer={timerActions.clearTimer}
+                    />
+                  )}
                 </div>
               )}
 

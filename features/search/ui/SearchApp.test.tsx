@@ -4594,6 +4594,68 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     withTodo.unmount();
   });
 
+  it("puts compact upcoming timers in the NOW row when Ultrawide is off", async () => {
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: tabs,
+      displaySettings: { overlayTodoColumn: false },
+      timers: [
+        {
+          timerId: "soon",
+          tabId: 2,
+          endAt: Date.now() + 5 * 60 * 1000,
+          title: "Soonest other",
+          originalLabel: "",
+          url: "",
+        },
+        {
+          timerId: "now",
+          tabId: 1,
+          endAt: Date.now() + 60 * 1000,
+          title: "Current tab timer",
+          originalLabel: "",
+          url: "",
+        },
+      ],
+    });
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-upcoming-timers']")).not.toBeNull(),
+    );
+    expect(root.querySelector("[data-testid='zen-timers-dock']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-upcoming-timers']")?.textContent).toContain(
+      "Second tab",
+    );
+    expect(root.querySelector("[data-testid='zen-upcoming-timers']")?.textContent).not.toContain(
+      "First tab",
+    );
+    expect(root.querySelector("[data-testid='zen-upcoming-timer']")).not.toBeNull();
+    unmount();
+  });
+
+  it("puts compact upcoming timers in the NOW row on a stacked overlay", async () => {
+    overlayNarrow.value = true;
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: tabs,
+      timers: [
+        {
+          timerId: "t",
+          tabId: 2,
+          endAt: Date.now() + 60 * 60 * 1000,
+          title: "Stacked timer",
+          originalLabel: "",
+          url: "",
+        },
+      ],
+    });
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-upcoming-timers']")).not.toBeNull(),
+    );
+    expect(root.querySelector("[data-testid='zen-timers-dock']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-upcoming-timers']")?.textContent).toContain(
+      "Second tab",
+    );
+    unmount();
+  });
+
   it("keeps the timers dock off Spotlight", async () => {
     const { root, unmount } = mountOverlay({
       snapshotTabs: tabs,
