@@ -109,7 +109,10 @@ function HarnessApp() {
   if (scene.surface === "hosts") {
     return (
       <CardFrame widthClass="w-[440px]">
-        <HostOverridesPopup tabId={9} onClose={() => undefined} />
+        <HostOverridesPopup
+          tabId={scene.id === "host-routes" ? undefined : 9}
+          onClose={() => undefined}
+        />
       </CardFrame>
     );
   }

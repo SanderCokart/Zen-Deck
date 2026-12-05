@@ -29,6 +29,8 @@ type Capture = {
   locator?: string;
   /** Clips to the box around every element the selector matches, plus a margin. */
   around?: string;
+  /** Overrides the default 1600×1000 harness viewport for this shot. */
+  viewport?: { width: number; height: number };
 };
 
 async function waitForSearch(page: Page, overlay: boolean) {
@@ -286,6 +288,37 @@ const captures: Capture[] = [
     clip: "omnibar",
   },
   {
+    scene: "host-overrides",
+    file: "host-route-edit.png",
+    ready: async (page) => {
+      await page.locator("[data-testid='zen-search-input']").waitFor();
+      await page.locator("[data-omnibar-stage='open']").waitFor();
+      await expect(page.getByRole("heading", { name: "Host overrides" })).toBeVisible();
+    },
+    after: async (page) => {
+      await page.getByRole("button", { name: "app.staging.example.com", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Hostname" })).toHaveValue(
+        "app.staging.example.com",
+      );
+    },
+    around: "[data-testid='zen-hosts-header'], [data-host-editor]",
+  },
+  {
+    scene: "host-overrides",
+    file: "host-seen-hosts.png",
+    ready: async (page) => {
+      await page.locator("[data-testid='zen-search-input']").waitFor();
+      await page.locator("[data-omnibar-stage='open']").waitFor();
+      await expect(page.getByRole("heading", { name: "Host overrides" })).toBeVisible();
+    },
+    after: async (page) => {
+      await page.getByRole("button", { name: /other hosts seen/ }).click();
+      await expect(page.getByText("cdn.staging.example.com")).toBeVisible();
+      await expect(page.getByText("1 from this site")).toBeVisible();
+    },
+    clip: "omnibar",
+  },
+  {
     scene: "search-omnibar",
     file: "tab-context-menu.png",
     ready: (page) => waitForSearch(page, true),
@@ -518,7 +551,9 @@ const captures: Capture[] = [
       await expect(page.getByRole("textbox", { name: "Days" })).toBeVisible();
     },
     after: async (page) => {
-      await page.getByPlaceholder("tomorrow at 9am or 1d 30m").fill("friday at 5pm");
+      await page
+        .getByPlaceholder("tomorrow at 9am, 1d 30m, or every 25 minutes")
+        .fill("friday at 5pm");
       await expect(page.getByText("Use a time like")).toHaveCount(0);
     },
     clip: "card",
@@ -537,7 +572,7 @@ const captures: Capture[] = [
     ready: async (page) => {
       await expect(page.getByRole("heading", { name: "Host overrides" })).toBeVisible();
     },
-    clip: "card",
+    around: "[data-testid='zen-hosts-header'], ul, [data-testid='zen-hosts-other-tabs'], footer",
   },
   {
     scene: "concept-dev",
@@ -597,9 +632,9 @@ const captures: Capture[] = [
     ready: (page) => waitForSearch(page, true),
     after: async (page) => {
       const input = page.locator("[data-testid='zen-search-input']");
-      await input.fill("tag:Bug");
+      await input.fill("tag:Review");
       await expect(
-        page.getByTestId("zen-issue-entry").filter({ hasText: "Fix the search results" }),
+        page.getByTestId("zen-issue-entry").filter({ hasText: "Improve tab search" }),
       ).toBeVisible();
     },
     clip: "omnibar",
@@ -622,7 +657,7 @@ const captures: Capture[] = [
     after: async (page) => {
       const issue = page
         .getByTestId("zen-issue-entry")
-        .filter({ hasText: "Fix the search results" })
+        .filter({ hasText: "Improve tab search" })
         .first();
       await issue.hover();
       await expect(issue.getByTestId("zen-tag-chip").first()).toBeVisible();
@@ -640,6 +675,106 @@ const captures: Capture[] = [
     },
     locator: "[role='option']:has-text('Architecture guide')",
   },
+  {
+    scene: "concept-dev",
+    file: "command-preview.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const input = page.locator("[data-testid='zen-search-input']");
+      await input.fill(">");
+      await expect(page.getByTestId("zen-tag-suggestions")).toBeVisible();
+      await input.press("ArrowDown");
+      await expect(page.locator("[data-active='true']")).toBeVisible();
+      await expect(page.getByTestId("zen-search-command-hint")).toBeVisible();
+    },
+    around: ".zs-search-lcd, [data-testid='zen-tag-suggestions']",
+  },
+  {
+    scene: "concept-dev&busy=1",
+    file: "query-ref.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await page.locator("[data-testid='zen-search-input']").fill("ref:#123");
+      await expect(
+        page.getByTestId("zen-todo-row").filter({ hasText: "Fix the search results" }),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId("zen-issue-entry").filter({ hasText: "Todo drag handles" }),
+      ).toBeVisible();
+      await expect(page.getByTestId("zen-issue-entry")).toHaveCount(1);
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev",
+    file: "todo-row-actions.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const row = page
+        .getByTestId("zen-todo-row")
+        .filter({ hasText: "Fix the search results" })
+        .first();
+      await row.hover();
+      await expect(row.getByTestId("zen-tab-actions")).toBeVisible();
+    },
+    locator: "[data-testid='zen-todo-row']:has-text('Fix the search results')",
+  },
+  {
+    scene: "timers-from-search",
+    file: "repeat-timer.png",
+    ready: async (page) => {
+      await page.locator("[data-testid='zen-search-input']").waitFor();
+      await page.locator("[data-omnibar-stage='open']").waitFor();
+      await expect(page.getByTestId("zen-repeat-timer-icon").first()).toBeVisible();
+    },
+    around: "[data-testid='zen-timers-dock-soonest'], [data-testid='zen-repeat-timer-icon']",
+  },
+  {
+    scene: "host-routes",
+    file: "host-routes-all-tabs.png",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Host overrides" })).toBeVisible();
+      await expect(page.getByTestId("zen-hosts-other-tabs")).toBeVisible();
+      await expect(page.getByTestId("zen-hosts-other-tabs")).toContainText("Staging dashboard");
+    },
+    around: "[data-testid='zen-hosts-header'], ul, [data-testid='zen-hosts-other-tabs'], footer",
+  },
+  {
+    scene: "concept-dev&busy=1",
+    file: "stacked-todos.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await expect(page.getByTestId("zen-all-todos")).toBeVisible();
+      await expect(page.getByRole("radio", { name: /^Todos/ })).toBeVisible();
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev&busy=1",
+    file: "ultrawide-todos.png",
+    viewport: { width: 2560, height: 1000 },
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await expect(page.getByTestId("zen-todo-column")).toBeVisible();
+      await expect(page.getByTestId("zen-all-todos")).toHaveCount(0);
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "host-popup",
+    file: "host-import-preview.png",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Host overrides" })).toBeVisible();
+    },
+    after: async (page) => {
+      await page.getByRole("button", { name: "Paste hosts file" }).click();
+      const hostsFile = page.getByRole("textbox", { name: "Hosts file text" });
+      await hostsFile.fill("10.0.0.18 api.internal.example.com");
+      await expect(page.getByRole("button", { name: "Add 1 route" })).toBeVisible();
+      await hostsFile.evaluate((element) => element.blur());
+    },
+    around: "[data-testid='zen-hosts-header'], [data-host-editor]",
+  },
 ];
 
 for (const theme of THEMES) {
@@ -652,6 +787,9 @@ for (const theme of THEMES) {
 
     for (const capture of captures) {
       test(capture.file, async ({ page }) => {
+        if (capture.viewport) {
+          await page.setViewportSize(capture.viewport);
+        }
         await page.goto(`/screenshots/index.html?scene=${capture.scene}`);
         await (capture.ready?.(page) ?? Promise.resolve());
         await capture.after?.(page);

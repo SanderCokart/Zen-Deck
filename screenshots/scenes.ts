@@ -137,6 +137,7 @@ const SCENES: Record<string, HarnessScene> = {
     layout: "overlay",
     initialView: { kind: "hosts", tabId: 9 },
   },
+  "host-routes": { id: "host-routes", surface: "hosts" },
   "display-settings": { id: "display-settings", surface: "settings" },
   "timer-popup": { id: "timer-popup", surface: "timer" },
   "host-popup": { id: "host-popup", surface: "hosts" },

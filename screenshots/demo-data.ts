@@ -240,7 +240,7 @@ const BUSY_TABS: TabInfo[] = [
   ),
   busyTab(
     13,
-    "PR: #52 - Todo drag handles",
+    "PR: #123 - !52 - Todo drag handles",
     "Todo drag handles",
     "https://github.com/example/zen-deck/pull/52",
     "#3b82f6",
@@ -265,6 +265,7 @@ export function demoSnapshot(now = Date.now(), { busy = false } = {}): SearchSna
         timerId: "demo-1",
         tabId: 1,
         endAt: now + TIMER_LEAD_MS,
+        repeat: { kind: "interval", ms: 60 * MINUTE },
         originalLabel: "PR: #45 - Improve tab search",
         title: "Improve tab search",
         url: "",
@@ -304,8 +305,8 @@ export function demoTodos({ busy = false } = {}): TabTodo[] {
     { tabId: 10, status: "todo" },
     ...(busy
       ? [
+          { tabId: 11, status: "todo" as const },
           { tabId: 12, status: "todo" as const },
-          { tabId: 13, status: "todo" as const },
         ]
       : []),
   ];
@@ -316,7 +317,7 @@ export const DEMO_HOST_GROUPS: HostOverrideGroup[] = [
     id: "staging",
     ip: "10.0.0.12",
     description: "Staging",
-    hostnames: ["app.staging.example.com", "*.staging.example.com"],
+    hostnames: ["app.staging.example.com"],
     enabled: true,
   },
 ];

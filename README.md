@@ -76,6 +76,8 @@ Change or assign shortcuts in `about:addons` → **Zen Deck** → **Manage Exten
 
 Every option in this guide lives in **Display options**. Open it by clicking Zen Deck's toolbar button, or from the ⚙ gear at the right of the search field on the omnibar. It also sits in `about:addons` → **Zen Deck** → **Preferences**. Changes apply as you make them, with no save button.
 
+Modules that used to sit under Links & issues are split: **Zen Deck** (hide spaces, hide essentials, reuse tab), **Issues** (auto-detect, issues/requests off Tabs, confirm organize), and **Todos** (Leave Issues, Ultrawide column). Labels are short; rest on a switch for the hover card.
+
 ![The gear beside the search field opens Display options](docs/screenshots/settings-gear.png)
 
 <details>
@@ -93,12 +95,12 @@ Every option in this guide lives in **Display options**. Open it by clicking Zen
 - **Spaces and essential tabs** sit in grids above the list. Zen folders become their own sections.
 - **NOW strip** under the search field shows the tab you are on, with its status, timer, and todo controls. Click the strip to close the search: that tab is already on screen. The keys on the strip keep the search open.
 - **The current tab** is ringed and tagged **NOW** wherever it appears, in the tab list and in the issue navigator. When its folder or project is folded, it still peeks out.
-- **Tab keys** for close, rename, todo, copy link, timer, and host sit on the right of each row; you choose which ones, and add your own (see [Quick actions](#quick-actions)). They appear when you point at the row, and the timer and host readout steps aside for them.
-- **Tooltips** print each key's legend on a small LCD when the pointer rests on it. A cut-off title shows in full the same way.
-- **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project, with each request's target branch shown.
-- **Todos** sit in a third column as tinted blocks, each with a **Mark as done** button and a **Clear…** dropdown for the whole column.
+- **Tab keys** for close, rename, todo, copy link, timer, and host sit on the right of each tab row; you choose which ones, and add your own (see [Quick actions](#quick-actions)). They appear when you point at the row, and the timer and host readout steps aside for them. Issue, request and todo rows are two lines: the title, then icon actions (todo, timer, status, tags). A todo that is a request also shows its target branch on that second line.
+- **Hover cards** show a cut-off title in full, and the long explanation for a Settings switch. Short key legends on the omnibar still print on a small LCD when the pointer rests on them.
+- **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project. Click the **GitLab ·** / **GitHub ·** prefix to collapse a project; click the **project name** to open the repository. Each request's target branch is on the row.
+- **Todos** share that navigator below **2400px**: **All** lists them in a collapsible folder on top of the tree; **Todos** (or an `@` query) is the list alone. **Organize** and **Clear** (a list-checks key) sit on that toolbar. At 2400px and up, **Ultrawide column** (Settings → Todos, on by default) restores a third column of tinted blocks. Turn it off and even a wide overlay stays stacked. **Leave Issues** (default on) takes a todo out of Issues and Requests; All still counts it.
 - **Keyboard:** `Up` and `Down` move one result, `Left` and `Right` jump several, `Enter` activates, `Escape` closes, and `Tab` moves between the tab list and the issue navigator.
-- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo (see [Todos without a tab](#todos-without-a-tab)). `status:`, `is:`, `space:`, `in:`, `timer:` and `tag:` narrow the list (see [Filters](#filters)). `>` starts a command (see [Commands](#commands)).
+- **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo (see [Todos without a tab](#todos-without-a-tab)). `status:`, `is:`, `space:`, `in:`, `timer:`, `tag:` and `ref:` narrow the list (see [Filters](#filters)). `>` starts a command (see [Commands](#commands)).
 - **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@` or `>`. See [Web search](#web-search).
 
 > **Note:** the browser chrome is the browser's own interface around the page, such as the toolbars, sidebar and tab strip. It is not Google Chrome. Zen is built on Firefox, so this is the Firefox-style chrome you already know.
@@ -112,15 +114,19 @@ The omnibar is hosted by the browser window rather than drawn on top of the page
 
 ![Omnibar with spaces, folders, GitHub/GitLab issues, and todos](docs/screenshots/search-omnibar.png)
 
-Type to filter. **Show issues only in the Issue Navigator** and **Show merge requests or pull requests only in the Issue Navigator** keep those tabs in the middle column and drop them out of the tab list, independently.
+Type to filter. Settings → **Issues** has **Issues off Tabs** and **Requests off Tabs**, which keep those tabs in the navigator and drop them out of the tab list, independently. Labels are short; rest on a switch for the hover card.
+
+![Todos folded into All on a stacked overlay](docs/screenshots/dark/stacked-todos.png)
+
+![The overlay at 2560px with Ultrawide column on](docs/screenshots/dark/ultrawide-todos.png)
 
 ![Filtering the omnibar to GitLab issues and merge requests](docs/screenshots/search-query.png)
 
 ### Commands
 
-Type `>` at the start of the query, or after a filter. The names appear under Search, each with a line saying what it does. `Shift+Enter` runs the command; `Enter` still opens the highlighted tab.
+Type `>` at the start of the query, or after a filter. The names appear under Search, each with a line saying what it does. Pick one, or keep typing. Unused tokens stay as a **pick list**: `*`, `-`, `is:`, `status:`, `in:`, `space:`, `timer:`, `tag:` and `ref:`. Folder and space names fill `in:` and `space:`; `>group` and `>space` dest names complete after `--`. Arrow to an option and the field **previews** that insert. Tab or Enter commits the option. `Shift+Enter` runs the command. `Enter` on a cheat-sheet row does not. `Enter` still opens the highlighted tab when no leftover option is selected.
 
-What you typed is the filter, and the highlighted row is the target. `>close` unloads the selected tab. Add `*` for every tab still in the list: `>close * search`. A comma adds another word to match: `>close * gitlab, docs`. Once the command has a name, the line under Search says what will happen, such as *This will close every tab that contains search.*
+What you typed is the filter, and the highlighted row is the target. `>close` unloads the selected tab. Add `*` for every tab still in the list: `>close * search`. A comma adds another word to match: `>close * gitlab, docs`. Once the command has a name, the line under Search says what will happen, such as *This will close every tab that contains search.* `>open` stays on the Tabs pane even when the word also matches issues.
 
 | Command | What it does |
 | :--- | :--- |
@@ -141,6 +147,8 @@ Open, close, delete, group and space leave essential tabs alone. While you type 
 
 ![Closing every tab that contains search](docs/screenshots/dark/command-close-all.png)
 
+![Arrow on a leftover command option, with a preview in the field](docs/screenshots/dark/command-preview.png)
+
 ### Filters
 
 These terms narrow tabs, and issues when the navigator is on. They complete from a dropdown, stack with ordinary search words, and a comma adds another word to match.
@@ -153,7 +161,10 @@ These terms narrow tabs, and issues when the navigator is on. They complete from
 | `in:` | `in:Search` | Tabs in that folder |
 | `timer:` | `timer:on` | `on` has a timer, `off` does not |
 | `tag:` | `tag:Bug,"my tag"` | Issues that have every named tag |
+| `ref:` | `ref:#12` | That issue and every request that belongs to it. `ref:!7` is a GitLab merge request and the issue it belongs to. A bare `ref:12` reads as `#`. Right-click the number on a row to write the term. |
 | `-` | `-beta` | Hides titles that contain that word |
+
+![ref:#123 keeping an issue and its related request](docs/screenshots/dark/query-ref.png)
 
 ### Tags
 
@@ -167,7 +178,9 @@ Settings → **Quick actions** decides which keys sit on a tab row. Turn off the
 
 ### Todos without a tab
 
-Besides marking a tab as todo, type `@` then a sentence and press `Shift+Enter`: `@call Sam in 20m`. The time in the sentence becomes a timer, which can repeat (`@stretch every 30m`). These todos sit under the tab todos in the todo column. Drag to reorder, `Enter` to rename. They survive restarts, are backed up with your settings, and their timers fire even when the omnibar is closed.
+Besides marking a tab as todo, type `@` then a sentence and press `Shift+Enter`: `@call Sam in 20m`. The time in the sentence becomes a timer, which can repeat (`@stretch every 30m`). These todos sit under the tab todos, in the stacked Todos list or in the third column when Ultrawide column is on. Drag to reorder, `Enter` to rename. They survive restarts, are backed up with your settings, and their timers fire even when the omnibar is closed.
+
+![Todo row with target and icon actions](docs/screenshots/dark/todo-row-actions.png)
 
 ### Folders
 
@@ -218,7 +231,7 @@ The engine sits at the left end of the search field. Click it to pick Google, Du
 
 ### Toolbar button
 
-Clicking Zen Deck's toolbar button opens **Display options** in its own window. Use `Alt+F` to open the omnibar.
+Clicking Zen Deck's toolbar button opens **Display options** in its own window, including when no web tab is selected. Use `Alt+F` to open the omnibar. The window is two columns wide so the settings grid does not stack every module.
 
 ### Status, rename, and the tab menu
 
@@ -261,7 +274,7 @@ A pinned tab and an essential tab each keep a stored address in Zen. Their conte
 
 ### Timers
 
-`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. The timers dock sits at the bottom of the omnibar. It shows the soonest running timer as a large LCD readout, with quiet **Edit** and **Clear** on that readout, and up to two upcoming timers listed beneath it, each with **Edit** and **Clear** buttons. Countdowns that run longer than an hour read as days, hours and minutes. The to-dos column above it takes the remaining height and scrolls when it runs long.
+`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. The timers dock sits at the bottom of the omnibar. It shows the soonest running timer as a large LCD readout, with quiet **Edit** and **Clear** on that readout, and up to two upcoming timers listed beneath it, each with **Edit** and **Clear** buttons. Countdowns that run longer than an hour read as days, hours and minutes. When todos have a third column, that column takes the remaining height above the dock and scrolls when it runs long. The timer, timers and hosts views inside the overlay cap at 1280px so rows stay a readable width.
 
 The ⏱ button beside the search field, with a badge counting the running timers, opens the **Active timers** list with all of them. From there you can jump to a tab, edit a timer, or clear them all. While the list is open the button becomes ✕.
 
@@ -292,12 +305,26 @@ Besides the presets, the **When** field reads plain language. It has the keyboar
 
 Pin a tab’s hostnames to a fixed IP, like a per-tab hosts file. Open the editor from the ⇄ button beside the search field, from **Host overrides** in a result's menu, or by right-clicking any page: Zen's own context menu has **Host overrides** → **Manage host overrides…**, plus **Turn all off** to switch off every override for that tab.
 
+The view is a **routes table**: hostname to IP, for this tab and for every other tab that already has pins. Click a hostname to change the host, the IP, or which tab it belongs to. **Paste hosts file** reads the usual `IP hostname` lines and shows what it will add before you confirm. Hosts this tab has already contacted, that are not routed yet, sit under **seen**; one click turns a seen host into a route. Pick another tab in the same view to swap whose routes you are editing.
+
 <p align="center">
   <img src="docs/screenshots/host-overrides-browser-menu.png" alt="Host overrides in Zen's page context menu" width="400" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/host-popup.png" alt="Host overrides for a staging tab" width="560" />
+  <img src="docs/screenshots/dark/host-routes-all-tabs.png" alt="Every tab's host routes in one table" width="720" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark/host-route-edit.png" alt="Editing one hostname's destination" width="720" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark/host-import-preview.png" alt="Paste hosts file preview" width="560" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark/host-seen-hosts.png" alt="Seen hosts from this site" width="560" />
 </p>
 
 ### Layout and theme
@@ -373,7 +400,7 @@ The sounds come from the hardware kit in [SPEC-01](https://github.com/shuding/sp
 
 ### Reuse an open tab for links
 
-When another app opens a link in Zen (a mail client, Slack, a terminal), or you click a link on a page that opens in a new tab, Zen normally opens a new tab every time. Turn on **Reuse an open tab** under **External links** in Display options, and Zen switches to a tab that already has that address instead, across spaces, so the same page does not pile up in duplicates. Middle-clicks and Ctrl/Shift-clicks on page links still open a second copy, so you can still ask for one on purpose.
+When another app opens a link in Zen (a mail client, Slack, a terminal), or you click a link on a page that opens in a new tab, Zen normally opens a new tab every time. Turn on **Reuse tab** under **Zen Deck** in Display options, and Zen switches to a tab that already has that address instead, across spaces, so the same page does not pile up in duplicates. Middle-clicks and Ctrl/Shift-clicks on page links still open a second copy, so you can still ask for one on purpose.
 
 **For example:**
 

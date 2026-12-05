@@ -222,10 +222,13 @@ context menu and popup, and its own UI — all in one directory.
   since the omnibar page may be closed when a timer fires. Their status color and
   order live in the same list (`status` on each entry; dragging rewrites the
   array order), and the shared `TrafficLightMenu` targets them through
-  `statusMenu.customId` in `SearchApp`. They sit in the todo column's scroll area
-  under the tab todos, in a `Reorder.Group` of their own. They are added from the
+  `statusMenu.customId` in `SearchApp`. They sit with the tab todos: in the
+  stacked Todos list below 2400px, or in a third column when Ultrawide column
+  is on (`overlayTodoColumn`, `overlayStacksTodos` in
+  `features/search/ui/lib/overlay-layout.ts`). They are a `Reorder.Group` of
+  their own. They are added from the
   search field: type `@` then the phrase, Enter still filters, Shift+Enter
-  creates the todo. An empty todo column stays hidden until one exists. A time
+  creates the todo. An empty todo list stays hidden until one exists. A time
   in the typed sentence becomes the timer (`parseTodoPhrase`, using timelang's
   `parse` then `scan`); a time that has passed, is over 31 days off, or is a
   lone month name ("may") stays in the title. Arrow keys walk onto them after

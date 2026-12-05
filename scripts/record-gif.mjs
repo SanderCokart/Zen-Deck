@@ -1,22 +1,26 @@
-// Records short GIFs of the mocked UI harness for release notes.
+// Records short demos of the mocked UI harness.
 //
 //   node scripts/record-gif.mjs                 # every flow
-//   node scripts/record-gif.mjs organize-tabs   # one flow
+//   node scripts/record-gif.mjs command-preview # one flow
 //
-// Each flow drives the harness with Playwright, the video is converted with
-// ffmpeg (palettegen) into docs/gifs/<name>.gif. Add a flow to FLOWS below.
+// GIF flows are written to docs/gifs; MP4 flows to docs/videos. Add flows to
+// FLOWS below and mark MP4 outputs in MP4_FLOWS.
+/* global document, HTMLElement, window */
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = path.join(root, "docs", "gifs");
+const videoDir = path.join(root, "docs", "videos");
 const PORT = 4179;
 const base = `http://127.0.0.1:${PORT}/screenshots/index.html`;
 const SIZE = { width: 1500, height: 900 };
+const VIDEO_SIZE = { width: 1920, height: 1080 };
+const MP4_FLOWS = new Set(["command-preview"]);
 
 const pause = (page, ms) => page.waitForTimeout(ms);
 
@@ -25,8 +29,54 @@ async function openScene(page, scene, extra = "") {
   await page.locator("[data-testid='zen-search-input']").waitFor();
   await page.locator("[data-omnibar-stage='open']").waitFor();
   await page.locator("[data-testid='zen-search-item']").first().waitFor();
-  // The video starts blank; toGif trims everything before this moment.
+  // The video starts blank; the encoder trims everything before this moment.
   page.readyAt = Date.now();
+}
+
+async function showTaskCard(page, title, detail) {
+  await page.evaluate(
+    ({ taskTitle, taskDetail }) => {
+      const overlay = document.createElement("div");
+      overlay.dataset.demoTaskCard = "";
+      overlay.style.cssText =
+        "position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:48px;background:rgba(7,8,10,.78);color:#f5f5f5;font-family:Inter,system-ui,sans-serif;opacity:1;transition:opacity 350ms ease";
+      const card = document.createElement("section");
+      card.style.cssText =
+        "max-width:1060px;padding:48px 64px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:#171719;box-shadow:0 28px 90px rgba(0,0,0,.55);text-align:center";
+      const label = document.createElement("div");
+      label.textContent = "TRY THIS";
+      label.style.cssText =
+        "margin-bottom:20px;color:#ff5b56;font-size:18px;font-weight:700;letter-spacing:.22em";
+      const heading = document.createElement("h1");
+      heading.textContent = taskTitle;
+      heading.style.cssText =
+        "margin:0;font-size:42px;line-height:1.2;font-weight:600;letter-spacing:-.02em";
+      const description = document.createElement("p");
+      description.textContent = taskDetail;
+      description.style.cssText = "margin:22px 0 0;color:#a6a6ad;font-size:24px;line-height:1.4";
+      card.append(label, heading, description);
+      overlay.append(card);
+      document.body.append(overlay);
+    },
+    { taskTitle: title, taskDetail: detail },
+  );
+  await pause(page, 1900);
+  await page.evaluate(() => {
+    const overlay = document.querySelector("[data-demo-task-card]");
+    if (overlay instanceof HTMLElement) {
+      overlay.style.opacity = "0";
+      window.setTimeout(() => overlay.remove(), 350);
+    }
+  });
+  await pause(page, 450);
+}
+
+async function typeWords(page, text, { delay = 110, pauseAfterWord = 170 } = {}) {
+  for (const token of text.match(/\s+|[^\s]+/g) ?? []) {
+    const whitespace = /^\s+$/.test(token);
+    await page.keyboard.type(token, { delay: whitespace ? 0 : delay });
+    if (!whitespace) await pause(page, pauseAfterWord);
+  }
 }
 
 /** Longer than the 150 ms default so a 15 fps GIF can show the motion. */
@@ -134,6 +184,82 @@ const FLOWS = {
     await page.keyboard.press("ArrowDown");
     await pause(page, 1600);
   },
+  "command-preview": async (page) => {
+    await openScene(page, "concept-dev&busy=1");
+    await pause(page, 650);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    await showTaskCard(
+      page,
+      "Find Bug tabs in Work with orange status.",
+      "Close them, but leave essential tabs open.",
+    );
+    await typeWords(page, ">close");
+    await page.locator("[data-testid='zen-tag-suggestions']").waitFor();
+    await pause(page, 800);
+
+    await typeWords(page, " * space:w");
+    await page.getByTestId("zen-tag-suggestions").waitFor();
+    await expect(page.getByTestId("zen-tag-suggestion").first()).toContainText("Work");
+    await pause(page, 600);
+    await page.keyboard.press("Tab");
+    await typeWords(page, " tag:");
+    await page.getByTestId("zen-tag-suggestions").waitFor();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByTestId("zen-tag-suggestion").filter({ hasText: "Bug" })).toHaveAttribute(
+      "data-active",
+      "true",
+    );
+    await pause(page, 700);
+    await page.keyboard.press("Tab");
+    await typeWords(page, " status:orange");
+    await expect(page.getByTestId("zen-command-summary")).toContainText(
+      "in the Work space and is marked orange and is tagged Bug",
+    );
+    await expect(page.getByTestId("zen-tab-pane-title")).toHaveText("To close");
+    await pause(page, 1800);
+
+    await showTaskCard(
+      page,
+      "Group Review tabs in Work into Search.",
+      "Choose the destination folder.",
+    );
+    await page.keyboard.press("Control+A");
+    await typeWords(page, ">group * space:w");
+    await page.getByTestId("zen-tag-suggestions").waitFor();
+    await expect(page.getByTestId("zen-tag-suggestion").first()).toContainText("Work");
+    await pause(page, 600);
+    await page.keyboard.press("Tab");
+    await typeWords(page, " tag:");
+    await page.getByTestId("zen-tag-suggestions").waitFor();
+    await expect(page.getByTestId("zen-tag-suggestion").first()).toContainText("Review");
+    await pause(page, 600);
+    await page.keyboard.press("Tab");
+    await typeWords(page, " -- Search");
+    await expect(page.getByTestId("zen-command-summary")).toContainText(
+      "in the Work space and is tagged Review into Search",
+    );
+    await expect(page.getByTestId("zen-tab-pane-title")).toHaveText("To group · Search");
+    await pause(page, 1800);
+
+    await showTaskCard(
+      page,
+      "Set a timer on the selected tab every weekday at 9am.",
+      "This is a recurring timer, not a one-time reminder.",
+    );
+    await page.keyboard.press("Control+A");
+    await typeWords(page, ">timer every weekday at 9am");
+    await expect(page.getByTestId("zen-command-summary")).toContainText("every weekday");
+    await pause(page, 1800);
+  },
+  "host-route-swap": async (page) => {
+    await page.goto(`${base}?scene=host-overrides`);
+    await page.locator("[data-testid='zen-hosts-header']").waitFor();
+    page.readyAt = Date.now();
+    await pause(page, 900);
+    await page.getByRole("button", { name: /Show routes for MR:/ }).click();
+    await pause(page, 1800);
+  },
   "query-operator": async (page) => {
     await openScene(page, "concept-dev");
     await pause(page, 700);
@@ -196,6 +322,35 @@ function toGif(video, gif, trimSeconds) {
   if (result.status !== 0) throw new Error("ffmpeg failed");
 }
 
+function toMp4(video, mp4, trimSeconds) {
+  const result = spawnSync(
+    "ffmpeg",
+    [
+      "-y",
+      "-ss",
+      trimSeconds.toFixed(2),
+      "-i",
+      video,
+      "-vf",
+      "scale=1920:-2:flags=lanczos",
+      "-an",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "25",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart",
+      mp4,
+    ],
+    { stdio: "inherit" },
+  );
+  if (result.status !== 0) throw new Error("ffmpeg failed");
+}
+
 const wanted = process.argv.slice(2);
 const names = wanted.length > 0 ? wanted : Object.keys(FLOWS);
 for (const name of names) {
@@ -204,6 +359,7 @@ for (const name of names) {
 }
 
 mkdirSync(outDir, { recursive: true });
+mkdirSync(videoDir, { recursive: true });
 const server = spawn(
   "npx",
   [
@@ -229,21 +385,30 @@ try {
   }
   const browser = await chromium.launch();
   for (const name of names) {
+    const mp4 = MP4_FLOWS.has(name);
+    const size = mp4 ? VIDEO_SIZE : SIZE;
     const dir = mkdtempSync(path.join(tmpdir(), "zen-gif-"));
     const context = await browser.newContext({
       colorScheme: "dark",
-      viewport: SIZE,
-      recordVideo: { dir, size: SIZE },
+      viewport: size,
+      recordVideo: { dir, size },
     });
     const startedAt = Date.now();
     const page = await context.newPage();
     await FLOWS[name](page);
     await context.close(); // flushes the video
     const video = readdirSync(dir).find((file) => file.endsWith(".webm"));
-    const gif = path.join(outDir, `${name}.gif`);
-    toGif(path.join(dir, video), gif, Math.max(0, (page.readyAt - startedAt) / 1000));
+    const output = path.join(mp4 ? videoDir : outDir, `${name}.${mp4 ? "mp4" : "gif"}`);
+    const trimSeconds = Math.max(0, (page.readyAt - startedAt) / 1000);
+    if (mp4) {
+      toMp4(path.join(dir, video), output, trimSeconds);
+    } else {
+      toGif(path.join(dir, video), output, trimSeconds);
+    }
     rmSync(dir, { recursive: true, force: true });
-    console.log(`${name}.gif ${(statSync(gif).size / 1024 / 1024).toFixed(2)} MB`);
+    console.log(
+      `${path.relative(root, output).replaceAll("\\", "/")} ${(statSync(output).size / 1024 / 1024).toFixed(2)} MB`,
+    );
   }
   await browser.close();
 } finally {

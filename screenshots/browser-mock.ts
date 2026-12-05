@@ -77,7 +77,9 @@ export function installBrowserMock(
       case "getTab":
         return snapshot.tabs.find((tab) => tab.id === message.tabId) ?? fallbackTab(message.tabId);
       case "getHostOverrides":
-        return otherTabOverrides.find((entry) => entry.tabId === message.tabId)?.groups ?? tabGroups;
+        return (
+          otherTabOverrides.find((entry) => entry.tabId === message.tabId)?.groups ?? tabGroups
+        );
       case "getGlobalHostOverrides":
         return globalGroups;
       case "setHostOverrides": {
@@ -95,10 +97,13 @@ export function installBrowserMock(
       case "getHostProxyStatus":
         return DEMO_PROXY_REPORT;
       case "getAllTabHostOverrides":
-        return otherTabOverrides.map(({ tabId, groups }) => ({
-          tabId,
-          groups: groups.map((group) => ({ ...group })),
-        }));
+        return [
+          ...otherTabOverrides.map(({ tabId, groups }) => ({
+            tabId,
+            groups: groups.map((group) => ({ ...group })),
+          })),
+          { tabId: 9, groups: tabGroups.map((group) => ({ ...group })) },
+        ];
       case "getSeenHosts":
         return DEMO_SEEN_HOSTS;
       case "setTimer":
