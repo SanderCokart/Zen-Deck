@@ -31,7 +31,11 @@ function tagContext(): TagContextValue {
   };
 }
 
-function mount(entries: ForgeIssueEntry[], tags: TagContextValue | null) {
+function mount(
+  entries: ForgeIssueEntry[],
+  tags: TagContextValue | null,
+  extra: Partial<ComponentProps<typeof ForgeIssueNavigator>> = {},
+) {
   const root = document.createElement("div");
   document.body.appendChild(root);
   roots.push(root);
@@ -61,6 +65,7 @@ function mount(entries: ForgeIssueEntry[], tags: TagContextValue | null) {
     statuses: new Map(),
     statusMenuTabId: null,
     onOpenStatusMenu: vi.fn(),
+    ...extra,
   };
   render(
     <TagContext.Provider value={tags}>
@@ -71,9 +76,11 @@ function mount(entries: ForgeIssueEntry[], tags: TagContextValue | null) {
   return root;
 }
 
-describe("ForgeIssueNavigator tags", () => {
-  const issue = () => entry(1, "https://gitlab.com/group/project/-/issues/42", "Fix the login");
+function issue() {
+  return entry(1, "https://gitlab.com/group/project/-/issues/42", "Fix the login");
+}
 
+describe("ForgeIssueNavigator tags", () => {
   it("renders the tag key and chips on an issue row", () => {
     const root = mount([issue()], tagContext());
     const row = root.querySelector("[data-testid='zen-issue-entry']");
@@ -96,5 +103,46 @@ describe("ForgeIssueNavigator tags", () => {
     const root = mount([issue()], null);
     expect(root.querySelector("[data-testid='zen-issue-entry']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-tag-button']")).toBeNull();
+  });
+});
+
+describe("ForgeIssueNavigator compact todo tab", () => {
+  it("adds Todos to All / Issues / Requests and @ to the header", () => {
+    const onShowTodos = vi.fn();
+    const root = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 2,
+      onShowTodos,
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+
+    expect([...root.querySelectorAll("[role='radio']")].map((tab) => tab.textContent)).toEqual([
+      "All1",
+      "Issues1",
+      "Requests0",
+      "Todos2",
+    ]);
+    expect(root.querySelector("[data-testid='zen-prefix-hint']")?.textContent).toBe("! / # / @ - ");
+    expect(root.querySelector("[data-testid='zen-todo-pane-stub']")).toBeNull();
+
+    [...root.querySelectorAll<HTMLButtonElement>("[role='radio']")]
+      .find((tab) => tab.textContent?.includes("Todos"))!
+      .click();
+    expect(onShowTodos).toHaveBeenCalled();
+  });
+
+  it("replaces the issue tree with the todo pane while Todos is selected", () => {
+    const root = mount([issue()], null, {
+      showTodoTab: true,
+      todoCount: 1,
+      todoPane: true,
+      todosPane: <p data-testid="zen-todo-pane-stub">Todos here</p>,
+    });
+
+    expect(root.querySelector("[data-testid='zen-issue-entry']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-todo-pane-stub']")?.textContent).toBe(
+      "Todos here",
+    );
+    expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Todos1");
   });
 });

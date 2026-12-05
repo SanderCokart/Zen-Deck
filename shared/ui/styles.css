@@ -1235,6 +1235,7 @@
   .zs-row:focus-within .zs-row-line,
   .zs-row[data-selected="true"]:not([data-current="true"]) .zs-row-line,
   .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-row-line,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-row-line,
   .zs-row[data-keep] .zs-row-line,
   .zs-row:has(.zs-acts[data-always]) .zs-row-line {
     padding-right: calc(var(--zen-row-line-end, 0px) + var(--zen-row-actions));
@@ -1293,6 +1294,7 @@
   .zs-row:focus-within .zs-todo-dot,
   .zs-row[data-selected="true"]:not([data-current="true"]) .zs-todo-dot,
   .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-todo-dot,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-todo-dot,
   .zs-row[data-keep] .zs-todo-dot,
   .zs-row:has(.zs-acts[data-always]) .zs-todo-dot {
     visibility: hidden;

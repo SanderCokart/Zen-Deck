@@ -135,6 +135,12 @@ describe("TodoNavigator custom todos", () => {
     expect(root.querySelector("input[aria-label='New todo']")).toBeNull();
   });
 
+  it("drops the @ title when embedded in the issues pane", () => {
+    const root = mount({ customTodos: [customTodo("a")], embedded: true });
+    expect(root.querySelector("[data-testid='zen-prefix-hint']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-todo-clear']")).toBeTruthy();
+  });
+
   it("renders a row per custom todo with its title", () => {
     const root = mount({
       customTodos: [customTodo("a", { title: "Write report" }), customTodo("b", { title: "Call" })],

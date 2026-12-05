@@ -52,6 +52,8 @@ import { SearchInput } from "@/features/search/ui/components/SearchInput";
 import { SearchResultsList } from "@/features/search/ui/components/SearchResultsList";
 import { SearchShell } from "@/features/search/ui/components/SearchShell";
 import { handleEmptySpaceMouseDown } from "@/features/search/ui/lib/empty-space-focus";
+import { OVERLAY_STACK_TODOS_QUERY } from "@/features/search/ui/lib/overlay-layout";
+import { useMediaQuery } from "@/shared/ui/hooks/useMediaQuery";
 import {
   TabContextMenu,
   type TabContextMenuTags,
@@ -531,7 +533,12 @@ export function SearchApp({
     displaySettings.fullscreen &&
     displaySettings.timers &&
     (timers.size > 0 || tablessTimers.timers.length > 0);
-  const showRightColumn = showTodoColumn || showTimersDock;
+  // Below 2560, todos share the issues pane so they do not eat a third of the
+  // overlay. Wider screens keep the separate column.
+  const narrowOverlay = useMediaQuery(OVERLAY_STACK_TODOS_QUERY);
+  const stackTodosWithForge =
+    layout === "overlay" && narrowOverlay && showForgeColumn && showTodoColumn;
+  const showRightColumn = (showTodoColumn && !stackTodosWithForge) || showTimersDock;
   const overlayColumns = 1 + (showForgeColumn ? 1 : 0) + (showRightColumn ? 1 : 0);
   const overlayAspect = overlayColumns === 3 ? "2/1" : overlayColumns === 2 ? "3/2" : "1/1";
   const overlayOpen = useOverlayEntrance(
@@ -891,6 +898,70 @@ export function SearchApp({
   // already a card, so a nested Tabs card reads as glass on glass.
   const nestedPanes = layout === "overlay" && displaySettings.fullscreen;
 
+  const renderTodoNavigator = (embedded: boolean) => (
+    <TodoNavigator
+      embedded={embedded}
+      tabs={todoTabs}
+      allTabs={results.allTodoTabs}
+      statuses={statuses}
+      statusMenuTabId={statusMenu?.tabId ?? null}
+      truncate={displaySettings.truncateIssueTitles}
+      selectedIndex={navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1}
+      onActivate={activateTodoTab}
+      onSelect={navigation.setSelectedTodoIndex}
+      onDone={(tab) => {
+        const tabId = tabBrowserId(tab);
+        if (tabId !== undefined) {
+          sound.play("success");
+          todoActions.setTodo(tabId, "none");
+        }
+      }}
+      onClear={(tabIds, close) => {
+        sound.play("success");
+        todoActions.clearTodos(tabIds, close);
+      }}
+      onOpenStatusMenu={toggleStatusMenu}
+      onContextMenu={openContextMenu}
+      customTodos={listedCustomTodos}
+      allCustomTodos={customTodos.todos}
+      renameCustomId={renameCustomId}
+      onRenameCustomTodo={(id, title) => {
+        setRenameCustomId(null);
+        customTodos.rename(id, title);
+      }}
+      onSetCustomTodoTimer={customTodos.setTimer}
+      onDeleteCustomTodo={(id) => {
+        sound.play("success");
+        customTodos.remove(id);
+      }}
+      onReorderCustomTodos={customTodos.reorder}
+      customStatusMenuId={statusMenu?.customId ?? null}
+      onOpenCustomStatusMenu={toggleCustomStatusMenu}
+      timers={timers}
+      timerTabId={timerTabId}
+      onToggleTimerForm={onToggleTimerForm}
+      onOpenTimerPopup={openTimer}
+      onSetTimer={timerActions.setTimer}
+      onClearTimer={timerActions.clearTimer}
+      displaySettings={displaySettings}
+      onFilterRef={filterByRef}
+      onReorder={
+        results.todoNavigatorQuery.active
+          ? undefined
+          : (ids) => {
+              todoOrder.setOrder(ids);
+              const selected = todoTabs[navigation.selectedTodoIndex];
+              const selectedId = selected ? tabBrowserId(selected) : undefined;
+              if (selectedId === undefined) return;
+              const nextIndex = ids.indexOf(selectedId);
+              if (nextIndex >= 0) {
+                navigation.setSelectedTodoIndex(nextIndex);
+              }
+            }
+      }
+    />
+  );
+
   return (
     <TagContext.Provider value={displaySettings.tags ? tagContext : null}>
       <QuickActionContext.Provider value={quickActionContext}>
@@ -1184,8 +1255,18 @@ export function SearchApp({
                     kindCounts={results.forgeKindCounts}
                     onKindFilterChange={(filter) => {
                       setForgeKindFilter(filter);
+                      navigation.focusPane("forge");
                       navigation.setSelectedForgeIndex(0);
                     }}
+                    showTodoTab={stackTodosWithForge}
+                    todoCount={todoTabs.length + listedCustomTodos.length}
+                    todoPane={stackTodosWithForge && navigation.activePane === "todos"}
+                    onShowTodos={() => navigation.focusPane("todos")}
+                    todosPane={
+                      stackTodosWithForge && navigation.activePane === "todos"
+                        ? renderTodoNavigator(true)
+                        : undefined
+                    }
                     collapsed={results.forgeTreeCollapsed}
                     onToggleGroup={forgeCollapse.toggle}
                     allCollapsed={forgeAllCollapsed}
@@ -1246,70 +1327,7 @@ export function SearchApp({
                 )}
                 {layout === "overlay" && showRightColumn && (
                   <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-space-6)]">
-                    {showTodoColumn && (
-                      <TodoNavigator
-                        tabs={todoTabs}
-                        allTabs={results.allTodoTabs}
-                        statuses={statuses}
-                        statusMenuTabId={statusMenu?.tabId ?? null}
-                        truncate={displaySettings.truncateIssueTitles}
-                        selectedIndex={
-                          navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1
-                        }
-                        onActivate={activateTodoTab}
-                        onSelect={navigation.setSelectedTodoIndex}
-                        onDone={(tab) => {
-                          const tabId = tabBrowserId(tab);
-                          if (tabId !== undefined) {
-                            sound.play("success");
-                            todoActions.setTodo(tabId, "none");
-                          }
-                        }}
-                        onClear={(tabIds, close) => {
-                          sound.play("success");
-                          todoActions.clearTodos(tabIds, close);
-                        }}
-                        onOpenStatusMenu={toggleStatusMenu}
-                        onContextMenu={openContextMenu}
-                        customTodos={listedCustomTodos}
-                        allCustomTodos={customTodos.todos}
-                        renameCustomId={renameCustomId}
-                        onRenameCustomTodo={(id, title) => {
-                          setRenameCustomId(null);
-                          customTodos.rename(id, title);
-                        }}
-                        onSetCustomTodoTimer={customTodos.setTimer}
-                        onDeleteCustomTodo={(id) => {
-                          sound.play("success");
-                          customTodos.remove(id);
-                        }}
-                        onReorderCustomTodos={customTodos.reorder}
-                        customStatusMenuId={statusMenu?.customId ?? null}
-                        onOpenCustomStatusMenu={toggleCustomStatusMenu}
-                        timers={timers}
-                        timerTabId={timerTabId}
-                        onToggleTimerForm={onToggleTimerForm}
-                        onOpenTimerPopup={openTimer}
-                        onSetTimer={timerActions.setTimer}
-                        onClearTimer={timerActions.clearTimer}
-                        displaySettings={displaySettings}
-                        onFilterRef={filterByRef}
-                        onReorder={
-                          results.todoNavigatorQuery.active
-                            ? undefined
-                            : (ids) => {
-                                todoOrder.setOrder(ids);
-                                const selected = todoTabs[navigation.selectedTodoIndex];
-                                const selectedId = selected ? tabBrowserId(selected) : undefined;
-                                if (selectedId === undefined) return;
-                                const nextIndex = ids.indexOf(selectedId);
-                                if (nextIndex >= 0) {
-                                  navigation.setSelectedTodoIndex(nextIndex);
-                                }
-                              }
-                        }
-                      />
-                    )}
+                    {showTodoColumn && !stackTodosWithForge && renderTodoNavigator(false)}
                     {showTimersDock && (
                       <TimersDock
                         timers={timers}

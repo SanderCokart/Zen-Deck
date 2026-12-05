@@ -373,6 +373,7 @@ export function useSearchNavigation({
     selectedTodoIndex,
     setSelectedForgeIndex: (index: number) => setForgeSelection({ query, index }),
     setSelectedTodoIndex: focusTodosPane,
+    focusPane,
     activePane,
     onKeyDown,
     registerOption,

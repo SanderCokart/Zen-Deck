@@ -268,6 +268,7 @@ export function TodoNavigator({
   onClearTimer = noop,
   displaySettings,
   onFilterRef,
+  embedded = false,
 }: {
   /** The rows to list: every todo, or the ones an "@" query matches. */
   tabs: TabInfo[];
@@ -318,6 +319,11 @@ export function TodoNavigator({
   displaySettings?: DisplaySettings;
   /** Right-click on an issue or request number: filter strictly to it (`ref:`). */
   onFilterRef?: (ref: string) => void;
+  /**
+   * Inside the issues pane on a narrow overlay: no card chrome and no
+   * `@ Todos` title, because those already live on the shared header.
+   */
+  embedded?: boolean;
 }) {
   // The omnibar is a <browser> in Zen's chrome, not a tab, so `window.confirm`
   // has nowhere to show and returns false: the confirmation lives in the column.
@@ -412,15 +418,20 @@ export function TodoNavigator({
   return (
     <aside
       class={cn(
-        "zs-card flex min-h-0 min-w-0 flex-1 flex-col p-[var(--zen-space-5)]",
+        "flex min-h-0 min-w-0 flex-1 flex-col",
+        !embedded && "zs-card p-[var(--zen-space-5)]",
         dragging && "select-none",
       )}
       data-testid="zen-todo-column"
       data-dragging={dragging ? "true" : undefined}
     >
-      <div class="zs-head">
-        <PrefixHint prefixes={TODO_NAVIGATOR_PREFIXES} column="todos" />
-        <strong class="min-w-0 truncate font-[inherit] font-medium">Todos</strong>
+      <div class={cn("zs-head", embedded && "mb-[var(--zen-space-5)]")}>
+        {!embedded && (
+          <>
+            <PrefixHint prefixes={TODO_NAVIGATOR_PREFIXES} column="todos" />
+            <strong class="min-w-0 truncate font-[inherit] font-medium">Todos</strong>
+          </>
+        )}
         <span class="zs-head-rule" aria-hidden="true" />
         <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
           <span class="text-zen-danger">{allTabs.length + clearCustom.length} to do</span>

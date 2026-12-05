@@ -13,6 +13,12 @@ const motionReorder = vi.hoisted(() => ({
 }));
 const motionAnimate = vi.hoisted(() => vi.fn());
 
+const overlayNarrow = vi.hoisted(() => ({ value: false }));
+
+vi.mock("@/shared/ui/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => overlayNarrow.value,
+}));
+
 vi.mock("motion", () => ({
   animate: (...args: unknown[]) => {
     const result = motionAnimate(...args);
@@ -229,6 +235,7 @@ function resolvedMotion() {
 }
 
 beforeEach(() => {
+  overlayNarrow.value = false;
   motionAnimate.mockReset();
   motionAnimate.mockImplementation(resolvedMotion);
 });
@@ -4064,6 +4071,60 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
       ],
     });
     await vi.waitFor(() => expect(radios(root)[2]?.textContent).toBe("Requests1"));
+    unmount();
+  });
+
+  it("stacks todos into the issues pane below 2560", async () => {
+    overlayNarrow.value = true;
+    const { root, input, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+    });
+    await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
+
+    expect(radios(root).map((tab) => tab.textContent)).toEqual([
+      "All4",
+      "Issues1",
+      "Requests3",
+      "Todos1",
+    ]);
+    expect(
+      [...root.querySelectorAll("[data-testid='zen-prefix-hint']")].map((hint) => hint.textContent),
+    ).toContain("! / # / @ - ");
+    expect(root.querySelector("[data-testid='zen-todo-column']")).toBeNull();
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
+
+    radios(root)
+      .find((tab) => tab.textContent?.includes("Todos"))!
+      .click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")?.textContent).toContain(
+        "Alpha issue",
+      ),
+    );
+    expect(entryUrls(root)).toHaveLength(0);
+    expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Todos1");
+
+    input().value = "@";
+    input().dispatchEvent(new InputEvent("input", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector("[role='radio'][aria-checked='true']")?.textContent).toBe("Todos1"),
+    );
+    unmount();
+  });
+
+  it("keeps a separate todo column at 2560 and above", async () => {
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+    });
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")).not.toBeNull(),
+    );
+    expect(radios(root).map((tab) => tab.textContent)).toEqual(["All4", "Issues1", "Requests3"]);
+    expect(
+      [...root.querySelectorAll("[data-testid='zen-prefix-hint']")].map((hint) => hint.textContent),
+    ).toEqual(["! / # - ", "@ - "]);
     unmount();
   });
 
