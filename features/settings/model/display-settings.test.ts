@@ -151,7 +151,7 @@ describe("display settings", () => {
     });
   });
 
-  it("keeps an ultrawide todo column unless it was stored off", async () => {
+  it("keeps a WQHD todo column unless it was stored off", async () => {
     const get = vi.fn(async () => ({ displaySettings: {} }));
     Object.assign(globalThis, {
       browser: {

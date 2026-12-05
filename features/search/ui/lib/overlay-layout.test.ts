@@ -7,11 +7,11 @@ describe("overlayStacksTodos", () => {
     expect(overlayStacksTodos({ overlay: true, narrow: true, todoColumn: false })).toBe(true);
   });
 
-  it("keeps a third column on ultrawide when the setting is on", () => {
+  it("keeps a third column on WQHD when the setting is on", () => {
     expect(overlayStacksTodos({ overlay: true, narrow: false, todoColumn: true })).toBe(false);
   });
 
-  it("merges todos into issues on ultrawide when the setting is off", () => {
+  it("merges todos into issues on WQHD when the setting is off", () => {
     expect(overlayStacksTodos({ overlay: true, narrow: false, todoColumn: false })).toBe(true);
   });
 

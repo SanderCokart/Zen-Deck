@@ -223,7 +223,7 @@ context menu and popup, and its own UI — all in one directory.
   order live in the same list (`status` on each entry; dragging rewrites the
   array order), and the shared `TrafficLightMenu` targets them through
   `statusMenu.customId` in `SearchApp`. They sit with the tab todos: in the
-  stacked Todos list below 2400px, or in a third column when Ultrawide column
+  stacked Todos list below 2400px, or in a third column when WQHD column
   is on (`overlayTodoColumn`, `overlayStacksTodos` in
   `features/search/ui/lib/overlay-layout.ts`). They are a `Reorder.Group` of
   their own. They are added from the

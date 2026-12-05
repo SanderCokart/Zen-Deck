@@ -426,7 +426,7 @@ describe("DisplaySettingsApp", () => {
     expect(headings).toContain("Todos");
     expect(headings).not.toContain("Links & issues");
     expect(root.textContent).toContain("Reuse tab");
-    expect(root.textContent).toContain("Ultrawide column");
+    expect(root.textContent).toContain("WQHD column");
     expect(root.textContent).toContain("Leave Issues");
 
     render(null, root);
@@ -472,7 +472,7 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
-  it("turns the ultrawide todo column off when todos and the issue tree are on", async () => {
+  it("turns the WQHD todo column off when todos and the issue tree are on", async () => {
     const set = vi.fn(async () => undefined);
     Object.assign(globalThis, {
       browser: {

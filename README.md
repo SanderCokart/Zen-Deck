@@ -76,7 +76,7 @@ Change or assign shortcuts in `about:addons` → **Zen Deck** → **Manage Exten
 
 Every option in this guide lives in **Display options**. Open it by clicking Zen Deck's toolbar button, or from the ⚙ gear at the right of the search field on the omnibar. It also sits in `about:addons` → **Zen Deck** → **Preferences**. Changes apply as you make them, with no save button.
 
-Modules that used to sit under Links & issues are split: **Zen Deck** (hide spaces, hide essentials, reuse tab), **Issues** (auto-detect, issues/requests off Tabs, confirm organize), and **Todos** (Leave Issues, Ultrawide column). Labels are short; rest on a switch for the hover card.
+Modules that used to sit under Links & issues are split: **Zen Deck** (hide spaces, hide essentials, reuse tab), **Issues** (auto-detect, issues/requests off Tabs, confirm organize), and **Todos** (Leave Issues, WQHD column). Labels are short; rest on a switch for the hover card.
 
 ![The gear beside the search field opens Display options](docs/screenshots/settings-gear.png)
 
@@ -98,7 +98,7 @@ Modules that used to sit under Links & issues are split: **Zen Deck** (hide spac
 - **Tab keys** for close, rename, todo, copy link, timer, and host sit on the right of each tab row; you choose which ones, and add your own (see [Quick actions](#quick-actions)). They appear when you point at the row, and the timer and host readout steps aside for them. Issue, request and todo rows are two lines: the title, then icon actions (todo, timer, status, tags). A todo that is a request also shows its target branch on that second line.
 - **Hover cards** show a cut-off title in full, and the long explanation for a Settings switch. Short key legends on the omnibar still print on a small LCD when the pointer rests on them.
 - **Issues** from GitHub and GitLab open in a navigator beside the tabs, grouped by project. Click the **GitLab ·** / **GitHub ·** prefix to collapse a project; click the **project name** to open the repository. Each request's target branch is on the row.
-- **Todos** share that navigator below **2400px**: **All** lists them in a collapsible folder on top of the tree; **Todos** (or an `@` query) is the list alone. **Organize** and **Clear** (a list-checks key) sit on that toolbar. At 2400px and up, **Ultrawide column** (Settings → Todos, on by default) restores a third column of tinted blocks. Turn it off and even a wide overlay stays stacked. **Leave Issues** (default on) takes a todo out of Issues and Requests; All still counts it.
+- **Todos** share that navigator below **1440p**: **All** lists them in a collapsible folder on top of the tree; **Todos** (or an `@` query) is the list alone. **Organize** and **Clear** (a list-checks key) sit on that toolbar. At WQHD (1440p, 16:9) and up, **WQHD column** (Settings → Todos, on by default) restores a third column of tinted blocks. Turn it off and even a 1440p overlay stays stacked. **Leave Issues** (default on) takes a todo out of Issues and Requests; All still counts it.
 - **Keyboard:** `Up` and `Down` move one result, `Left` and `Right` jump several, `Enter` activates, `Escape` closes, and `Tab` moves between the tab list and the issue navigator.
 - **Prefixes:** `#` lists issues, `!` lists merge and pull requests, and `@` jumps to todos. Type as usual to filter; `Shift+Enter` on an `@` query adds a custom todo (see [Todos without a tab](#todos-without-a-tab)). `status:`, `is:`, `space:`, `in:`, `timer:`, `tag:` and `ref:` narrow the list (see [Filters](#filters)). `>` starts a command (see [Commands](#commands)).
 - **Web:** `Shift+Enter` opens what you typed as a site, or searches the web for it, unless the query starts with `@` or `>`. See [Web search](#web-search).
@@ -118,7 +118,7 @@ Type to filter. Settings → **Issues** has **Issues off Tabs** and **Requests o
 
 ![Todos folded into All on a stacked overlay](docs/screenshots/dark/stacked-todos.png)
 
-![The overlay at 2560px with Ultrawide column on](docs/screenshots/dark/ultrawide-todos.png)
+![The overlay at 1440p with WQHD column on](docs/screenshots/dark/ultrawide-todos.png)
 
 ![Upcoming timers as LCD chips next to NOW](docs/screenshots/dark/compact-timers.png)
 
@@ -180,7 +180,7 @@ Settings → **Quick actions** decides which keys sit on a tab row. Turn off the
 
 ### Todos without a tab
 
-Besides marking a tab as todo, type `@` then a sentence and press `Shift+Enter`: `@call Sam in 20m`. The time in the sentence becomes a timer, which can repeat (`@stretch every 30m`). These todos sit under the tab todos, in the stacked Todos list or in the third column when Ultrawide column is on. Drag to reorder, `Enter` to rename. They survive restarts, are backed up with your settings, and their timers fire even when the omnibar is closed.
+Besides marking a tab as todo, type `@` then a sentence and press `Shift+Enter`: `@call Sam in 20m`. The time in the sentence becomes a timer, which can repeat (`@stretch every 30m`). These todos sit under the tab todos, in the stacked Todos list or in the third column when WQHD column is on. Drag to reorder, `Enter` to rename. They survive restarts, are backed up with your settings, and their timers fire even when the omnibar is closed.
 
 ![Todo row with target and icon actions](docs/screenshots/dark/todo-row-actions.png)
 
@@ -276,7 +276,7 @@ A pinned tab and an essential tab each keep a stored address in Zen. Their conte
 
 ### Timers
 
-`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. When todos have a third column, the timers dock sits at the bottom of the omnibar: the soonest timer as a large LCD readout, with quiet **Edit** and **Clear**, and up to two upcoming timers listed beneath it. When todos share the issues pane (below 2400px, or Ultrawide column off), that dock is replaced by up to three LCD chips in the NOW row. **×** clears, the title opens the tab, the countdown is soonest first, and the pencil edits. The current tab's own timer stays on NOW, not in the chips. Countdowns that run longer than an hour read as days, hours and minutes. The timer, timers and hosts views inside the overlay cap at 1280px so rows stay a readable width.
+`Alt+T` sets a timer on the current tab. The clock on a result and **Timer** in the tab menu open the same controls. Running timers show a countdown on the row. A timer can repeat: `every 25 minutes` or `every weekday at 9am` in the **When** field starts it again each time it ends, and a circling-arrow icon beside the countdown marks it. When todos have a third column, the timers dock sits at the bottom of the omnibar: the soonest timer as a large LCD readout, with quiet **Edit** and **Clear**, and up to two upcoming timers listed beneath it. When todos share the issues pane (below 1440p, or WQHD column off), that dock is replaced by up to three LCD chips in the NOW row. **×** clears, the title opens the tab, the countdown is soonest first, and the pencil edits. The current tab's own timer stays on NOW, not in the chips. Countdowns that run longer than an hour read as days, hours and minutes. The timer, timers and hosts views inside the overlay cap at 1280px so rows stay a readable width.
 
 The ⏱ button beside the search field, with a badge counting the running timers, opens the **Active timers** list with all of them. From there you can jump to a tab, edit a timer, or clear them all. While the list is open the button becomes ✕.
 

@@ -299,7 +299,7 @@ const FLOWS = {
     await page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
     page.readyAt = Date.now();
     await pause(page, 700);
-    await page.getByText("Ultrawide column", { exact: true }).hover();
+    await page.getByText("WQHD column", { exact: true }).hover();
     await page.getByTestId("zen-hover-card").waitFor();
     await pause(page, 2200);
   },

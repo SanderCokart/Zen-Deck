@@ -4216,7 +4216,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     unmount();
   });
 
-  it("merges todos into the issues pane on ultrawide when the todo column is off", async () => {
+  it("merges todos into the issues pane on WQHD when the todo column is off", async () => {
     overlayNarrow.value = false;
     const { root, unmount } = mountOverlay({
       snapshotTabs: forgeSnapshotTabs(),
@@ -4594,7 +4594,7 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     withTodo.unmount();
   });
 
-  it("puts compact upcoming timers in the NOW row when Ultrawide is off", async () => {
+  it("puts compact upcoming timers in the NOW row when WQHD column is off", async () => {
     const { root, unmount } = mountOverlay({
       snapshotTabs: tabs,
       displaySettings: { overlayTodoColumn: false },

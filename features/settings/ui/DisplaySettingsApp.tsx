@@ -684,8 +684,8 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
                 testId="zen-overlayTodoColumn"
                 checked={settings.overlayTodoColumn}
                 disabled={!settings.todos || !settings.forgeTree}
-                label="Ultrawide column"
-                hint="On screens 2400px and wider, todos get their own column. Off, they stay in Issues and Requests, the same as on a narrower overlay. Below 2400px they always share that pane. Needs Todos and the issue tree."
+                label="WQHD column"
+                hint="On 1440p (WQHD, about 2560px wide) and wider, todos get their own column. Off, they stay in Issues and Requests, the same as on a narrower overlay. Below that they always share that pane. Needs Todos and the issue tree."
                 onChange={(overlayTodoColumn) => updateSettings({ overlayTodoColumn })}
               />
             </Module>

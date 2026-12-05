@@ -839,7 +839,7 @@ const captures: Capture[] = [
       await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
     },
     after: async (page) => {
-      await page.getByText("Ultrawide column", { exact: true }).hover();
+      await page.getByText("WQHD column", { exact: true }).hover();
       await page.waitForTimeout(450);
       await expect(page.getByTestId("zen-hover-card")).toBeVisible();
     },

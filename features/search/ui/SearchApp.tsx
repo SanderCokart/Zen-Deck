@@ -546,7 +546,7 @@ export function SearchApp({
     (layout !== "overlay" || displaySettings.fullscreen);
   // Fullscreen has room for the soonest LCD and the next two. Spotlight keeps
   // timers behind the header key so the card does not grow a third pane.
-  // Below 2400px, or with Ultrawide off, those three sit in the NOW-row gap
+  // Below 2400px, or with WQHD column off, those three sit in the NOW-row gap
   // instead of a third column.
   const overlayTimerChrome =
     layout === "overlay" &&

@@ -95,9 +95,9 @@ const DEFAULTS = {
    */
   filterTodosFromForgeTree: true,
   /**
-   * Overlay at 2400px and up: todos get their own column. Off, they stay in
-   * the issues pane, the same as on a narrower overlay. Below 2400px they
-   * always share that pane.
+   * Overlay at WQHD (1440p, about 2560px) and up: todos get their own column.
+   * Off, they stay in the issues pane, the same as on a narrower overlay.
+   * Below 2400px they always share that pane.
    */
   overlayTodoColumn: true,
   /** Traffic-light status colours on rows. */
