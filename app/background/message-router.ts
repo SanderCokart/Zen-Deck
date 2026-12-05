@@ -59,6 +59,7 @@ export interface MessageRouterHandlers {
   installUpdate(): Promise<void>;
   closeTab(tabId: number): Promise<void>;
   reloadTabs(tabIds: number[]): Promise<void>;
+  openTabs(tabIds: number[], anchorTabId?: number): Promise<void>;
   sleepTabs(tabIds: number[]): Promise<void>;
   groupTabs(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
   moveTabsToNamedSpace(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
@@ -224,6 +225,8 @@ function handleParsedRequest(
       return handlers.closeTab(message.tabId);
     case "reloadTabs":
       return handlers.reloadTabs(message.tabIds);
+    case "openTabs":
+      return handlers.openTabs(message.tabIds, anchorTabId);
     case "sleepTabs":
       return handlers.sleepTabs(message.tabIds);
     case "groupTabs":

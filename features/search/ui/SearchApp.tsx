@@ -753,21 +753,9 @@ export function SearchApp({
       return;
     }
     if (plan.type === "open") {
-      const last = plan.tabIds.at(-1);
-      void (async () => {
-        for (const tabId of plan.tabIds) {
-          const tab = tabs.find((item) => tabBrowserId(item) === tabId);
-          await sendExtensionMessage({
-            type: "switchTab",
-            tabId,
-            domId: tab?.domId || undefined,
-          });
-        }
-      })()
-        .then(() => {
-          if (last !== undefined) requestClose();
-          finish("success");
-        })
+      finish("success");
+      void sendExtensionMessage({ type: "openTabs", tabIds: plan.tabIds })
+        .then(() => requestClose())
         .catch((error) => fail("Could not open tabs:", error));
       return;
     }

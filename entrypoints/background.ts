@@ -383,6 +383,13 @@ export default defineBackground(() => {
     reloadTabs: async (tabIds) => {
       await workspace.reloadTabs(tabIds);
     },
+    openTabs: async (tabIds, anchorTabId) => {
+      await workspace.openTabs(tabIds, anchorTabId);
+      const last = tabIds.at(-1);
+      if (isUsableTabId(last)) {
+        await recordTabLastOpened(last);
+      }
+    },
     sleepTabs: async (tabIds) => {
       await workspace.sleepTabs(tabIds);
       notify();

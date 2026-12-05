@@ -1871,11 +1871,9 @@ describe("SearchApp", () => {
     );
 
     await vi.waitFor(() =>
-      expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" })),
+      expect(sendMessage).toHaveBeenCalledWith({ type: "openTabs", tabIds: [2] }),
     );
-    expect(sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "switchTab", tabId: 2 }),
-    );
+    expect(play).toHaveBeenCalledWith("success");
     expect(sendMessage).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "switchTab", tabId: 1 }),
     );

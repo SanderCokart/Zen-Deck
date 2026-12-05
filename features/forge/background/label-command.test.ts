@@ -44,6 +44,7 @@ function workspace(partial: Partial<WorkspaceAdapter> = {}): WorkspaceAdapter {
     closeTab: async () => undefined,
     closeTabs: async () => undefined,
     reloadTabs: async () => undefined,
+    openTabs: async () => undefined,
     sleepTabs: async () => undefined,
     groupTabs: async () => undefined,
     moveTabsToNamedSpace: async () => undefined,

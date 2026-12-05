@@ -25,6 +25,7 @@ export interface BrowserTabSnapshot {
   active?: boolean;
   lastAccessed?: number;
   pinned?: boolean;
+  discarded?: boolean;
 }
 
 export type TabQueryInfo = {
@@ -86,6 +87,8 @@ export interface WorkspaceAdapter {
   closeTab(tabId: number): Promise<void>;
   closeTabs(tabIds: number[]): Promise<void>;
   reloadTabs(tabIds: number[]): Promise<void>;
+  /** Wakes discarded tabs together, then switches to the last one. */
+  openTabs(tabIds: number[], anchorTabId?: number): Promise<void>;
   sleepTabs(tabIds: number[]): Promise<void>;
   /** Puts the tabs in a folder named `name`, creating it when none exists in their space. */
   groupTabs(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
@@ -633,6 +636,23 @@ export function createZenWorkspaceAdapter(
     async reloadTabs(tabIds) {
       for (const tabId of tabIds) {
         await host.reloadTab(tabId);
+      }
+    },
+
+    async openTabs(tabIds, anchorTabId) {
+      await Promise.all(
+        tabIds.map(async (tabId) => {
+          try {
+            const tab = await host.getTab(tabId);
+            if (tab.discarded) await host.reloadTab(tabId);
+          } catch (error) {
+            debugWarn(`${LOG_PREFIX} Could not wake tab ${tabId}:`, formatError(error));
+          }
+        }),
+      );
+      const last = tabIds.at(-1);
+      if (last !== undefined) {
+        await this.activateTab(last, undefined, anchorTabId);
       }
     },
 

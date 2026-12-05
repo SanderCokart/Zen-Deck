@@ -393,6 +393,10 @@ export const extensionRequestSchema = v.variant("type", [
     tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
   }),
   v.object({
+    type: v.literal("openTabs"),
+    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
+  }),
+  v.object({
     type: v.literal("sleepTabs"),
     tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
   }),
@@ -559,6 +563,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "installUpdate",
   "closeTab",
   "reloadTabs",
+  "openTabs",
   "sleepTabs",
   "groupTabs",
   "moveTabsToNamedSpace",
@@ -653,6 +658,7 @@ export type ExtensionSuccessMap = {
   installUpdate: void;
   closeTab: void;
   reloadTabs: void;
+  openTabs: void;
   sleepTabs: void;
   groupTabs: void;
   moveTabsToNamedSpace: void;
@@ -809,6 +815,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "installUpdate":
     case "closeTab":
     case "reloadTabs":
+    case "openTabs":
     case "sleepTabs":
     case "groupTabs":
     case "moveTabsToNamedSpace":

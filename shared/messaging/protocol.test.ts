@@ -38,6 +38,10 @@ describe("parseExtensionRequest", () => {
       type: "reloadTabs",
       tabIds: [1, 2],
     });
+    expect(parseExtensionRequest({ type: "openTabs", tabIds: [1, 2] })).toEqual({
+      type: "openTabs",
+      tabIds: [1, 2],
+    });
     expect(parseExtensionRequest({ type: "groupTabs", tabIds: [1], name: "  Work  " })).toEqual({
       type: "groupTabs",
       tabIds: [1],
