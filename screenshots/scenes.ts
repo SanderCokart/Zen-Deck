@@ -173,6 +173,12 @@ const SCENES: Record<string, HarnessScene> = {
     displaySettings: applyPreset("pro"),
   },
   "concept-dev": { id: "concept-dev", surface: "search", layout: "overlay" },
+  "stacked-todos-wide": {
+    id: "stacked-todos-wide",
+    surface: "search",
+    layout: "overlay",
+    displaySettings: { overlayTodoColumn: false },
+  },
 };
 
 export function sceneFromSearch(search: string): HarnessScene {

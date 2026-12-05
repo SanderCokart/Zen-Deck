@@ -761,6 +761,71 @@ const captures: Capture[] = [
     clip: "omnibar",
   },
   {
+    scene: "stacked-todos-wide&busy=1",
+    file: "stacked-todos-wide.png",
+    viewport: { width: 2560, height: 1000 },
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await expect(page.getByTestId("zen-all-todos")).toBeVisible();
+      await expect(page.getByRole("radio", { name: /^Todos/ })).toBeVisible();
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev&busy=1",
+    file: "todos-tab.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      await page.getByRole("radio", { name: /^Todos/ }).click();
+      await expect(page.getByTestId("zen-all-todos")).toHaveCount(0);
+      await expect(page.getByTestId("zen-todo-row").first()).toBeVisible();
+    },
+    clip: "omnibar",
+  },
+  {
+    scene: "concept-dev",
+    file: "issue-row-actions.png",
+    ready: (page) => waitForSearch(page, true),
+    after: async (page) => {
+      const row = page
+        .getByTestId("zen-issue-entry")
+        .filter({ hasText: "Improve tab search" })
+        .first();
+      await row.hover();
+      await expect(row.getByTestId("zen-tab-actions")).toBeVisible();
+    },
+    locator: "[data-testid='zen-issue-entry']:has-text('Improve tab search')",
+  },
+  {
+    scene: "display-settings",
+    file: "settings-todos.png",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+    },
+    locator: "section:has([data-testid='zen-overlayTodoColumn'])",
+  },
+  {
+    scene: "display-settings",
+    file: "settings-issues.png",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+    },
+    locator: "section:has([data-testid='zen-filterIssuesInOverlay'])",
+  },
+  {
+    scene: "display-settings",
+    file: "hover-card.png",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+    },
+    after: async (page) => {
+      await page.getByText("Ultrawide column", { exact: true }).hover();
+      await page.waitForTimeout(450);
+      await expect(page.getByTestId("zen-hover-card")).toBeVisible();
+    },
+    around: "section:has([data-testid='zen-overlayTodoColumn']), [data-testid='zen-hover-card']",
+  },
+  {
     scene: "host-popup",
     file: "host-import-preview.png",
     ready: async (page) => {

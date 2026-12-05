@@ -252,6 +252,45 @@ const FLOWS = {
     await expect(page.getByTestId("zen-command-summary")).toContainText("every weekday");
     await pause(page, 1800);
   },
+  "stacked-todos-pane": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 900);
+    await page.getByRole("radio", { name: /^Todos/ }).click();
+    await expect(page.getByTestId("zen-todo-row").first()).toBeVisible();
+    await pause(page, 1600);
+    await page.getByRole("radio", { name: /^All/ }).click();
+    await expect(page.getByTestId("zen-all-todos")).toBeVisible();
+    await pause(page, 1400);
+  },
+  "prefix-collapse": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 800);
+    const prefix = page.locator(".zs-tree-prefix-hit").first();
+    await prefix.click();
+    await pause(page, 1400);
+    await page.locator(".zs-tree-prefix-hit").first().click();
+    await pause(page, 1200);
+  },
+  "query-ref": async (page) => {
+    await openScene(page, "concept-dev");
+    await pause(page, 700);
+    const input = page.locator("[data-testid='zen-search-input']");
+    await input.click();
+    await typeWords(page, "ref:#123");
+    await expect(
+      page.getByTestId("zen-issue-entry").filter({ hasText: "Todo drag handles" }),
+    ).toBeVisible();
+    await pause(page, 1800);
+  },
+  "hover-card": async (page) => {
+    await page.goto(`${base}?scene=display-settings`);
+    await page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
+    page.readyAt = Date.now();
+    await pause(page, 700);
+    await page.getByText("Ultrawide column", { exact: true }).hover();
+    await page.getByTestId("zen-hover-card").waitFor();
+    await pause(page, 2200);
+  },
   "host-route-swap": async (page) => {
     await page.goto(`${base}?scene=host-overrides`);
     await page.locator("[data-testid='zen-hosts-header']").waitFor();
