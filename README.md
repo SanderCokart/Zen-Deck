@@ -434,6 +434,8 @@ Zen Deck stands on two pieces of work we could not have done without:
 
 See [LICENSE](LICENSE) for the full MIT license text.
 
+If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+
 ## Why this cannot be published on AMO
 
 Mozilla intentionally blocks extensions that declare `experiment_apis` (privileged Experiment APIs) from being submitted to addons.mozilla.org, so this repository does not maintain an AMO signing flow. End users still need `extensions.experiments.enabled` set to `true` for the Zen-specific APIs (`browser.zenTabs`) to be available, and `xpinstall.signatures.required` set to `false` to install the unsigned zip.

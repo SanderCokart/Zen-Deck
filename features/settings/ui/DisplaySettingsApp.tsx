@@ -715,6 +715,18 @@ function SettingsPage({ initial }: { initial: DisplaySettings }) {
                 </a>
                 .
               </p>
+              <p class="m-0 text-[length:var(--zen-text-base)] leading-relaxed text-[var(--zs-ink-2)]">
+                If Zen Deck is useful to you, you can support its development with a small
+                contribution.
+              </p>
+              <a
+                class={cn(settingsKeyClass, "self-start")}
+                href="https://buymeacoffee.com/sandercokart"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Buy me a coffee
+              </a>
             </Module>
           </div>
           <div class="mt-[var(--zen-space-4)] flex justify-end">
