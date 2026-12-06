@@ -4,6 +4,8 @@ Find any tab, switch spaces, add context, and stay focused in Zen Browser.
 
 Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
 
+If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+
 ## Contents
 
 - [Installation](#installation)
