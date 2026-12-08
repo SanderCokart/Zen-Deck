@@ -83,6 +83,12 @@ and point **Next** here at the following box.
   chrome://extensions/shortcuts): pin off URL → back; pin on URL → neighbour
   then discard. Closed pin respawns unloaded. Context menu: Reset / Set
   current / Edit. Overlay pin protocol uses the same store.
+- **Reuse external tab** (1.6): flag `reuseExternalTabs`. Chrome has no
+  `consumeExternalTab`; a new tab with no `openerTabId` and an http(s) or
+  blank URL is treated as external. On the first comparable URL, focus the
+  existing tab and close the duplicate. Matcher:
+  `@browser-deck/core/search/reuse-url`. New Tab and in-page opens (`openerTabId`)
+  are left for 1.7.
 
 ## Not verified / known gaps
 
@@ -96,6 +102,6 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **1.6 Reuse an
-open tab (external)**. 1.7 (in-page links) needs that matcher. Organize forge
-tabs (3.3) still needs tab groups (1.8). Target branch on rows (3.4) is done.
+First unchecked box in `.agents/chrome-deck-transfer.md`: **1.7 Reuse an
+open tab (in-page link)**. Organize forge tabs (3.3) still needs tab groups
+(1.8).

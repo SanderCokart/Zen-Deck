@@ -1,4 +1,4 @@
-import { findReusableTab, type ReusableTab } from "@/features/intercept/model/reuse-url";
+import { findReusableTab, type ReusableTab } from "@browser-deck/core/search/reuse-url";
 import { readDisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
 import { getZenTabsApi } from "@/features/zen/api";
 import { debugLog, debugWarn } from "@browser-deck/core/debug";

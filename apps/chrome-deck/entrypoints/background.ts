@@ -30,6 +30,7 @@ import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerForgeAutoLabels } from "@/features/forge/background/auto-label";
 import { registerTargetBranchCollection } from "@/features/forge/background/target-branch-service";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
+import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
 
 const MENU_RENAME = "zen-rename";
 const MENU_RESET = "zen-reset";
@@ -237,6 +238,7 @@ export default defineBackground(() => {
   registerTablessTimers();
   registerForgeAutoLabels();
   registerTargetBranchCollection();
+  registerChromeExternalTabReuse();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();

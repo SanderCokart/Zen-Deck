@@ -1,4 +1,4 @@
-import { normalizeComparableUrl } from "@/features/intercept/model/reuse-url";
+import { normalizeComparableUrl } from "@browser-deck/core/search/reuse-url";
 
 /** How long a link click and the tab it opens may be apart and still be paired. */
 export const LINK_CLAIM_WINDOW_MS = 3_000;

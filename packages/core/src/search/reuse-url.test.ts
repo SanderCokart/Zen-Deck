@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  findReusableTab,
-  normalizeComparableUrl,
-  type ReusableTab,
-} from "@/features/intercept/model/reuse-url";
+import { findReusableTab, normalizeComparableUrl, type ReusableTab } from "./reuse-url";
 
 const ISSUE = "https://gitlab.example.com/group/app/-/issues/42";
 

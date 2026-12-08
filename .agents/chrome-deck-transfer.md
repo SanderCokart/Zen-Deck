@@ -190,7 +190,7 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       **Chrome:** overlay already writes `tablessTimers`; background arms
       `tabless-timer:<id>` and notifies / repeats like custom todos.
 
-- [ ] **1.6 Reuse an open tab (external)**
+- [x] **1.6 Reuse an open tab (external)**
       Done when: with the flag on, another app opening a URL Chrome already
       has focuses the existing tab and closes the duplicate.
       Source: `apps/zen-deck/features/intercept/background/external-tab.ts`
@@ -198,6 +198,9 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       `packages/deck` or `packages/core` if Chrome imports it).
       Chrome: `tabs.onCreated` + `webNavigation` / `tabs.onUpdated` for the
       URL; no Zen `consumeExternalTab` experiment.
+      **Chrome:** no opener + http(s) or blank, then `tabs.onUpdated` for the
+      URL. Matcher is `@browser-deck/core/search/reuse-url`. New Tab and
+      tabs with `openerTabId` are left alone (1.7). No `webNavigation`.
 
 - [ ] **1.7 Reuse an open tab (in-page link)**
       Blocked by: 1.6 (shared matcher).
