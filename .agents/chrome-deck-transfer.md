@@ -67,6 +67,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `getUpdateStatus` stub (`latest: null`, `canInstall: false`)
 - [x] `getBridgeStatus` stub (`connected: false`)
 - [x] `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`
+- [x] `getTab` (snapshot row; `tabs.get` if the tab is missing from the query)
 
 ## 0. Shared plumbing
 
@@ -98,10 +99,13 @@ Do these before Enhanced features that store per-tab state.
       stay `[]` until a service provides them. No snapshot cache (the worker
       sleeps). No Zen last-opened / target-branch merge.
 
-- [ ] **0.3 `getTab`**
+- [x] **0.3 `getTab`**
       Done when: `{ type: "getTab", tabId }` returns the same `TabInfo`
       shape as a snapshot row (including fields later items add).
       Source: zen `message-router` `getTab`.
+      **Chrome:** reads `tabInfoAt(snapshot.tabs, tabId)` so folder and
+      window fields land with 1.8 / 2.1. Falls back to `tabs.get` +
+      `toTabInfo` if the query missed it.
 
 - [ ] **0.4 `hideOmnibar`**
       Done when: the overlay content script tears down (exit motion + close

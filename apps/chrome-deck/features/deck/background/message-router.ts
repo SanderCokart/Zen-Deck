@@ -14,7 +14,7 @@ import {
   isExtensionRequestType,
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
-import { searchSnapshot, toTabInfo } from "./snapshot";
+import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
 
@@ -66,6 +66,13 @@ async function handle(
       return getSnapshot(sender);
     case "getTabs":
       return (await getSnapshot(sender)).tabs;
+    case "getTab": {
+      const snapshot = await getSnapshot(sender);
+      const row = tabInfoAt(snapshot.tabs, message.tabId);
+      if (row) return row;
+      const tab = await browser.tabs.get(message.tabId);
+      return toTabInfo(tab, await anchorTab(sender));
+    }
     case "getSpaces":
       return (await getSnapshot(sender)).spaces;
     case "getTimers":

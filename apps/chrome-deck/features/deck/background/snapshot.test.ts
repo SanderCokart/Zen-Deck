@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSnapshotComposer, toTabInfo } from "./snapshot";
+import { createSnapshotComposer, tabInfoAt, toTabInfo } from "./snapshot";
 
 describe("toTabInfo", () => {
   it("marks the anchor tab active and fills empty title and pending url", () => {
@@ -27,6 +27,22 @@ describe("toTabInfo", () => {
   it("leaves other tabs inactive when the anchor is a different tab", () => {
     const tab = { id: 4, windowId: 1, title: "Docs", url: "https://docs.example" };
     expect(toTabInfo(tab, { id: 8 }).active).toBe(false);
+  });
+});
+
+describe("tabInfoAt", () => {
+  it("returns the snapshot row, including fields compose did not invent", () => {
+    const row = {
+      id: 4,
+      title: "Docs",
+      url: "https://docs.example",
+      favIconUrl: "",
+      windowId: 1,
+      folderId: "12",
+      folderName: "Work",
+    };
+    expect(tabInfoAt([row], 4)).toEqual(row);
+    expect(tabInfoAt([row], 9)).toBeUndefined();
   });
 });
 

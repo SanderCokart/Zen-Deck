@@ -37,6 +37,11 @@ export type ChromeTabBits = {
   lastAccessed?: number;
 };
 
+/** The snapshot row for this tab id, so getTab matches getSnapshot including later fields. */
+export function tabInfoAt(tabs: readonly TabInfo[], tabId: number): TabInfo | undefined {
+  return tabs.find((tab) => tab.id === tabId);
+}
+
 export function toTabInfo(tab: ChromeTabBits, anchor?: { id?: number }): TabInfo {
   return {
     id: tab.id ?? null,

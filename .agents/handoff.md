@@ -36,7 +36,8 @@ and point **Next** here at the following box.
 - **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
   switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
   `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`.
-  `getUpdateStatus` / `getBridgeStatus` are stubs. Everything else throws
+  `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
+  snapshot row (or `tabs.get` if missing). Everything else throws
   `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
@@ -68,6 +69,5 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **0.3 `getTab`**.
-After that, **0.4 `hideOmnibar`** and **1.1 Copy link**. Timers wait on 0.5
-(`alarms`).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **0.4 `hideOmnibar`**.
+Then **1.1 Copy link**. Timers wait on 0.5 (`alarms`).
