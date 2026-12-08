@@ -49,3 +49,9 @@ commit; check it off when the Chrome handler exists).
 - **The MV3 service worker sleeps.** Keep state in `storage`, not module
   variables, except for short-lived guards.
 - **Tab IDs change across restarts.** Never persist a tab ID as the only key.
+- **No spaces, workspaces, or essentials.** Chrome has tab **groups** (a
+  coloured chip on the same strip) and **windows**. Mapping is in
+  `.agents/chrome-deck-transfer.md`: window = space, tab group = folder,
+  `essential` stays unset. Do not park tabs in a hidden window to fake
+  workspaces; Chrome drops the group when a tab changes window. Saved tab
+  groups on the bookmarks bar are not in `tabGroups.query`.

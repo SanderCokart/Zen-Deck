@@ -42,7 +42,16 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - Chrome has no `contextMenus` `"tab"` (tab-strip) context. Overlay
   `TabContextMenu` is the Chrome menu; page/action menus are for pins.
 - Chrome has no Zen spaces, essentials, or experiment APIs. Map or close
-  those items; do not stub a fake Zen API.
+  those items; do not stub a fake Zen API. The mapping is:
+
+  | Zen                                                         | Chrome Deck                                                                                                                                                                                                  | Not this                                                                                                                                                                           |
+  | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Space (isolated tab set you switch)                         | A **normal window**. `SpaceInfo.id` = `windowId`. `space:` / `>space` / the spaces grid switch or move between windows (item 2.1).                                                                           | Tab groups. A group is a coloured chip on the **same** strip; it does not hide the rest of the window. Chrome has no workspace API (Edge and Opera do; we are not those browsers). |
+  | Folder (nested inside a space)                              | A **tab group** in that window. `folderId` = `groupId`, `folderName` = group title. One level only (item 1.8).                                                                                               | Nested `folderPath`. Saved/pinned groups on the bookmarks bar: `tabGroups.query` only sees **open** groups, group ids die with the session, and there is no restore API.           |
+  | Essential tab (global, every space, skip close/group/space) | **Nothing.** Leave `essential` unset. `is:essential` matches no rows. Overlay essentials grid stays empty; keep the settings flag so presets stay aligned. Pins are per-window and are not essentials (N.6). | A fake essentials row, parking tabs in a hidden window, or treating pinned tabs as `essential: true`.                                                                              |
+  | Pin                                                         | Chrome **pinned tab** (already shipped).                                                                                                                                                                     |                                                                                                                                                                                    |
+
+  Do not invent workspaces by moving idle tabs into a minimized window. That is a fake Zen API and it destroys tab groups (Chrome drops the group when a tab changes window).
 
 ## Already in Chrome Deck
 
@@ -171,13 +180,15 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
 - [ ] **1.8 Chrome tab groups as folders**
       Blocked by: 0.5 (`tabGroups`).
       Done when: snapshot rows carry `folderId` / `folderName`; `getFolders`
-      lists `chrome.tabGroups`; `groupTabs`, `moveTabToFolder`,
+      lists **open** `chrome.tabGroups`; `groupTabs`, `moveTabToFolder`,
       `removeTabFromFolder` call `chrome.tabs.group` / `ungroup` and
       `tabGroups.update({ title })`. Overlay folder grouping matches Zen’s
-      `groupFolders` flag.
+      `groupFolders` flag. `>group` stays grouping, never window-switching.
       Source: zen `workspace.groupTabs` / folder fields on `TabInfo`.
-      Chrome: a tab group is a folder. Nested Zen folder paths stay empty or
-      a single-element `folderPath`.
+      Chrome: a tab group is a folder. Nested Zen folder paths are a
+      single-element `folderPath` or empty. Group ids are session-only;
+      rematch by title inside the window if a restart is in play. Saved
+      groups on the bookmarks bar are out of scope until Chrome exposes them.
 
 - [ ] **1.9 Overlay context menu**
       Done when: with the Context menu flag on, right-click in the overlay
@@ -205,14 +216,16 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
 Adds fullscreen (already the overlay), grids, todos, status colours.
 
 - [ ] **2.1 Windows as spaces (grids)**
-      Done when: `getSpaces` / `switchSpace` treat **windows** as spaces
-      (`SpaceInfo.id` = `windowId`), snapshot tabs set `workspaceId` /
-      `workspaceName`, and the spaces grid + `space:` / `>space` commands
+      Done when: `getSpaces` / `switchSpace` treat **normal windows** as
+      spaces (`SpaceInfo.id` = `windowId`), snapshot tabs set `workspaceId`
+      / `workspaceName`, and the spaces grid + `space:` / `>space` commands
       switch windows. `moveTabsToNamedSpace` moves tabs to a window of that
-      name (or creates one).
-      Chrome: no Zen spaces, no essentials. Leave `essential` unset.
-      `hideEssentialsInOverlay` stays a stored flag with nothing to hide
-      until a later Chrome essential exists.
+      name (or creates one). Window title is the space name when Chrome
+      has one; otherwise a stable fallback (e.g. "Window 3").
+      Chrome: no workspaces, no essentials. Tab groups are folders (1.8),
+      not spaces. Leave `essential` unset. `hideEssentialsInOverlay` /
+      `hideSpacesInOverlay` stay stored flags: the essentials grid is
+      empty; the spaces grid is the window list.
 
 - [ ] **2.2 Tab todos**
       Blocked by: 0.1, 0.2.
@@ -330,3 +343,12 @@ Check these only to record the decision. Do not implement.
 
 - [ ] **N.5 Creating a tab that starts discarded**
       Chrome: respawned pins load, then `tabs.discard`. Already shipped.
+
+- [x] **N.6 Essential tabs**
+      Chrome: no equivalent. Pins stay pins (`pinned: true`), never
+      `essential: true`. Commands that skip essentials in Zen skip nothing
+      extra here (pins already have their own close/unload path).
+
+- [x] **N.7 Fake workspaces (hidden/minimized windows, `tabs.hide`)**
+      Chrome has no `tabs.hide()` and no workspace API. Parking idle tabs
+      in another window would drop their tab groups and is closed.

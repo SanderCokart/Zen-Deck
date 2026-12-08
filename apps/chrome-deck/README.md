@@ -108,6 +108,17 @@ Tab IDs change across restarts, so on startup pins are matched back to tabs by
 URL. That is fragile; bookmarks are the planned store for pins (a `Chrome Deck`
 bookmark folder whose structure mirrors Zen folders).
 
+## Spaces, folders, essentials
+
+Chrome is not Zen and it is not Edge. There is no workspace API, no essential
+tabs, and tab groups are not spaces.
+
+| In the overlay                  | In Chrome                                                   |
+| ------------------------------- | ----------------------------------------------------------- |
+| Spaces grid, `space:`, `>space` | Other **windows** (not tab groups)                          |
+| Folders, `in:`, `>group`        | **Tab groups** in that window (one level, open groups only) |
+| Essentials grid, `is:essential` | Unused. Pins are still pins                                 |
+
 ## Known gaps
 
 - Pins live in `storage.local` and are re-matched to tabs by URL after a
