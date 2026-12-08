@@ -15,7 +15,11 @@ import {
   broadcastSnapshotChanges,
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
-import { applySimplePreset } from "@/features/deck/background/simple-preset";
+import {
+  forgetSettingsPopupWindow,
+  openSettingsPopup,
+} from "@/features/settings/background/popup";
+import { wipeExtensionData } from "@/features/settings/background/wipe";
 
 type Pin = { pinnedUrl: string; windowId: number; index: number };
 type Pins = Record<string, Pin>; // keyed by tabId
@@ -243,11 +247,13 @@ export default defineBackground(() => {
     sleepTabs: async (tabIds) => {
       await Promise.all(tabIds.map((id) => unloadWhenReady(id)));
     },
+    openSettings: openSettingsPopup,
+    resetExtensionData: wipeExtensionData,
   });
   broadcastSnapshotChanges();
-  void applySimplePreset();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
+  browser.windows.onRemoved.addListener(forgetSettingsPopupWindow);
 
   browser.commands.onCommand.addListener((command) => {
     if (command === "close-or-unload") void closeOrUnloadActiveTab();

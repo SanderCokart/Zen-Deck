@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_DISPLAY_SETTINGS } from "@browser-deck/deck/features/settings/model/display-settings";
-import { DisplaySettingsApp } from "@/features/settings/ui/DisplaySettingsApp";
+import { DEFAULT_DISPLAY_SETTINGS } from "../model/display-settings";
+import { DisplaySettingsApp } from "./DisplaySettingsApp";
 import { resetSharedSoundEngine } from "@browser-deck/ui/sound/SoundContext";
 
 const { play, setVolume } = vi.hoisted(() => ({ play: vi.fn(), setVolume: vi.fn() }));

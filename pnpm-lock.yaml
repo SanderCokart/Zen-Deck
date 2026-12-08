@@ -205,6 +205,9 @@ importers:
       '@fontsource/inter':
         specifier: ^5.3.0
         version: 5.3.0
+      '@simonwep/pickr':
+        specifier: ^1.10.2
+        version: 1.10.3
       preact:
         specifier: ^10.29.8
         version: 10.29.8
@@ -372,6 +375,9 @@ importers:
       '@browser-deck/ui':
         specifier: workspace:*
         version: link:../ui
+      '@simonwep/pickr':
+        specifier: ^1.10.2
+        version: 1.10.2
       '@timelang/parse':
         specifier: ^0.1.1
         version: 0.1.1
@@ -1242,6 +1248,9 @@ packages:
 
   '@simonwep/pickr@1.10.2':
     resolution: {integrity: sha512-R7t4ETDcZrM7unKWaHy3aMDUV4WL1TRVEWfKjy/orO4tRlWEPGDcUYZ75f5b0Qrmr2m7YeL0DOcEH6/zY+n5vQ==}
+
+  '@simonwep/pickr@1.10.3':
+    resolution: {integrity: sha512-/vDqVAPU2mOOc5MXqia5MH+pwyfmSUyBKxSaj+YTZB78RmGfOtRXwD54fFmyHeUJ3Y4YWVGLJCy4zjxgDfylRA==}
 
   '@tailwindcss/node@4.3.3':
     resolution: {integrity: sha512-/T8IKEsf9VTU6tLjgC7+sv2mOPtQxzE2jMw7u4Tt40Tx+QSZxpzh95/H6cMKoja9XuW7iMdLJYBB0o9G1CaAgg==}
@@ -4507,6 +4516,8 @@ snapshots:
     optional: true
 
   '@simonwep/pickr@1.10.2': {}
+
+  '@simonwep/pickr@1.10.3': {}
 
   '@tailwindcss/node@4.3.3':
     dependencies:

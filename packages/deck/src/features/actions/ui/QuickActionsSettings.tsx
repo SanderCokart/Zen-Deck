@@ -1,4 +1,17 @@
 import "@browser-deck/ui/hardware/field.css";
+import { settingsKeyClass } from "@browser-deck/ui/button-styles";
+import { useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
+import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
+import { Select } from "@browser-deck/ui/primitives/Select";
+import { Switch } from "@browser-deck/ui/primitives/Switch";
+import { TextField } from "@browser-deck/ui/primitives/TextField";
+import {
+  parseTagDefinitions,
+  sameTagDefinitions,
+  TAG_DEFINITIONS_STORAGE_KEY,
+  type TagDefinition,
+} from "../../tags/model/tags";
+import { TRAFFIC_LIGHTS } from "../../../shared/messaging/protocol";
 import {
   addCustomQuickAction,
   reorderCustomQuickActions,
@@ -13,22 +26,9 @@ import {
   type QuickActionCommand,
   type QuickActionCommandType,
   type QuickActionsConfig,
-} from "@browser-deck/deck/features/actions/model/quick-actions";
-import { IconPicker } from "@/features/actions/ui/IconPicker";
-import { useQuickActions } from "@browser-deck/deck/features/actions/ui/useQuickActions";
-import {
-  parseTagDefinitions,
-  sameTagDefinitions,
-  TAG_DEFINITIONS_STORAGE_KEY,
-  type TagDefinition,
-} from "@browser-deck/deck/features/tags/model/tags";
-import { settingsKeyClass } from "@browser-deck/ui/button-styles";
-import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
-import { Select } from "@browser-deck/ui/primitives/Select";
-import { Switch } from "@browser-deck/ui/primitives/Switch";
-import { TextField } from "@browser-deck/ui/primitives/TextField";
-import { useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
-import { TRAFFIC_LIGHTS } from "@browser-deck/deck/shared/messaging/protocol";
+} from "../model/quick-actions";
+import { IconPicker } from "./IconPicker";
+import { useQuickActions } from "./useQuickActions";
 
 const COMMAND_OPTIONS = QUICK_ACTION_COMMAND_TYPES.map((value) => ({
   value,

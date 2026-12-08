@@ -115,8 +115,9 @@ bookmark folder whose structure mirrors Zen folders).
 - The extension asks for access to all sites: WXT adds `<all_urls>` host
   permissions for the runtime-registered overlay script. `activeTab` already
   covers Alt+F, so this can be removed.
-- No settings page, complexity presets, timers or todos yet; only the Simple
-  search.
+- Settings (complexity flags, theme, size, sound, gaps) match Zen Deck. The
+  flags can be turned on; timers, todos, MCP and the rest still need Chrome
+  message handlers before they work.
 
 ## Layout
 
@@ -125,4 +126,6 @@ bookmark folder whose structure mirrors Zen folders).
 | `entrypoints/background.ts`         | Commands, pins, context menu, overlay injection          |
 | `entrypoints/overlay.content.ts`    | The in-page overlay frame (injected on demand)           |
 | `entrypoints/popup/`                | The search page, used as the overlay frame and the popup |
+| `entrypoints/settings/`             | Floating settings window opened from the search gear     |
+| `entrypoints/options/`              | Chrome's Extensions Options page (same UI)               |
 | `@browser-deck/core/search/ranking` | Tab matching and ranking, with tests (`packages/core`)   |

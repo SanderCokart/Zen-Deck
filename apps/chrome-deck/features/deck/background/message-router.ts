@@ -2,8 +2,8 @@
  * Answers the Deck message protocol (`@browser-deck/deck/shared/messaging/protocol`)
  * with Chrome's tab API, so the search UI shared with Zen Deck runs unchanged.
  *
- * Only what the Simple preset reaches is implemented. Every other request gets an
- * error response, which the UI already shows like any failed action.
+ * Settings open and wipe are implemented. Feature requests that Chrome Deck has
+ * not ported yet return an error, which the UI already shows like any failed action.
  */
 import {
   type ExtensionRequest,
@@ -71,6 +71,8 @@ export interface DeckHandlers {
   closeTab: (tabId: number) => Promise<void>;
   /** Unload tabs; Chrome refuses the active one and tabs still loading. */
   sleepTabs: (tabIds: number[]) => Promise<void>;
+  openSettings: () => Promise<void>;
+  resetExtensionData: () => Promise<void>;
 }
 
 async function handle(
@@ -107,8 +109,9 @@ async function handle(
     case "getBridgeStatus":
       return { connected: false };
     case "openSettings":
-      // Settings come later; the search engine is picked in the search itself.
-      return undefined;
+      return handlers.openSettings();
+    case "resetExtensionData":
+      return handlers.resetExtensionData();
     default:
       throw new Error(`Chrome Deck does not support "${message.type}" yet.`);
   }
@@ -126,7 +129,7 @@ export function registerDeckMessageRouter(handlers: DeckHandlers): void {
       return false;
     }
     handle(message, sender, handlers)
-      .then((value) => sendResponse(value))
+      .then((value) => sendResponse(value === undefined ? null : value))
       .catch((error: unknown) =>
         sendResponse({ error: error instanceof Error ? error.message : String(error) }),
       );

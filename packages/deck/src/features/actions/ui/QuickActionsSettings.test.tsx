@@ -4,8 +4,8 @@ import {
   DEFAULT_QUICK_ACTIONS,
   QUICK_ACTIONS_STORAGE_KEY,
   type QuickActionsConfig,
-} from "@browser-deck/deck/features/actions/model/quick-actions";
-import { QuickActionsSettings } from "@/features/actions/ui/QuickActionsSettings";
+} from "../model/quick-actions";
+import { QuickActionsSettings } from "./QuickActionsSettings";
 
 function mockStorage(stored: Record<string, unknown> = {}) {
   const set = vi.fn(async (_payload: Record<string, unknown>) => undefined);

@@ -7,8 +7,10 @@
   "exports": {
     "./features/actions/model/icons": "./src/features/actions/model/icons.ts",
     "./features/actions/model/quick-actions": "./src/features/actions/model/quick-actions.ts",
+    "./features/actions/ui/IconPicker": "./src/features/actions/ui/IconPicker.tsx",
     "./features/actions/ui/QuickActionContext": "./src/features/actions/ui/QuickActionContext.tsx",
     "./features/actions/ui/QuickActionIcon": "./src/features/actions/ui/QuickActionIcon.tsx",
+    "./features/actions/ui/QuickActionsSettings": "./src/features/actions/ui/QuickActionsSettings.tsx",
     "./features/actions/ui/useQuickActions": "./src/features/actions/ui/useQuickActions.ts",
     "./features/forge/model/forge-collapse": "./src/features/forge/model/forge-collapse.ts",
     "./features/forge/model/forge-filter": "./src/features/forge/model/forge-filter.ts",
@@ -92,7 +94,9 @@
     "./features/settings/model/display-settings": "./src/features/settings/model/display-settings.ts",
     "./features/settings/model/theme-colors": "./src/features/settings/model/theme-colors.ts",
     "./features/settings/model/ui-scale": "./src/features/settings/model/ui-scale.ts",
+    "./features/settings/ui/ColorPickerField": "./src/features/settings/ui/ColorPickerField.tsx",
     "./features/settings/ui/ComplexitySettings": "./src/features/settings/ui/ComplexitySettings.tsx",
+    "./features/settings/ui/DisplaySettingsApp": "./src/features/settings/ui/DisplaySettingsApp.tsx",
     "./features/status/model/status": "./src/features/status/model/status.ts",
     "./features/status/ui/StatusButton": "./src/features/status/ui/StatusButton.tsx",
     "./features/status/ui/TrafficLightIcon": "./src/features/status/ui/TrafficLightIcon.tsx",
@@ -147,6 +151,7 @@
   "dependencies": {
     "@browser-deck/core": "workspace:*",
     "@browser-deck/ui": "workspace:*",
+    "@simonwep/pickr": "^1.10.2",
     "@timelang/parse": "^0.1.1",
     "motion": "^14.14.0",
     "valibot": "^1.5.0"
