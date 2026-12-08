@@ -48,6 +48,7 @@ import { openFromQuery, type SearchEngineId } from "@browser-deck/core/search/we
 import { refFilterQuery } from "../model/query-operators";
 import { EditPinnedUrlDialog } from "./components/EditPinnedUrlDialog";
 import { RenameTabDialog } from "./components/RenameTabDialog";
+import { TextPromptDialog } from "./components/TextPromptDialog";
 import { SearchInput } from "./components/SearchInput";
 import { SearchResultsList } from "./components/SearchResultsList";
 import { useListMultiSelect } from "./hooks/useListMultiSelect";
@@ -225,6 +226,19 @@ export function SearchApp({
     value: string;
     error: string | null;
   } | null>(null);
+  const [folderMenu, setFolderMenu] = useState<{
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [folderPrompt, setFolderPrompt] = useState<{
+    mode: "create" | "rename";
+    folderId?: string;
+    tab?: TabInfo;
+    value: string;
+    error: string | null;
+  } | null>(null);
 
   const {
     tabs,
@@ -363,6 +377,10 @@ export function SearchApp({
 
   useCloseOnOutsideClick(contextMenu !== null, "[data-testid='zen-tab-context-menu']", () =>
     setContextMenu(null),
+  );
+
+  useCloseOnOutsideClick(folderMenu !== null, "[data-testid='zen-folder-context-menu']", () =>
+    setFolderMenu(null),
   );
 
   useCloseOnOutsideClick(
@@ -1384,6 +1402,20 @@ export function SearchApp({
                             : undefined
                         }
                         onContextMenu={openTabContextMenu}
+                        onFolderContextMenu={
+                          searchInteraction.manageDeckFolders
+                            ? (folder, event) => {
+                                setContextMenu(null);
+                                setFolderMenu({
+                                  id: folder.id,
+                                  name: folder.name,
+                                  x: event.clientX,
+                                  y: event.clientY,
+                                });
+                                sound.play("open");
+                              }
+                            : undefined
+                        }
                         onToggleTodo={onToggleTodo}
                         onToggleTimerForm={onToggleTimerForm}
                         onOpenTimerPopup={openTimer}
@@ -1597,6 +1629,7 @@ export function SearchApp({
                     statusColors: displaySettings.statusColors,
                     hosts: displaySettings.hosts,
                     reload: quickActions.value.builtins.reload,
+                    deckFolders: searchInteraction.manageDeckFolders,
                   }}
                   onRename={() => {
                     rename.open(contextMenu.tab, stripTimerPrefixFromTab(contextMenu.tab));
@@ -1689,18 +1722,135 @@ export function SearchApp({
                     );
                   }}
                   onMoveToFolder={(tabId, folderId) => {
+                    const tab = contextMenu.tab;
                     setContextMenu(null);
+                    if (searchInteraction.manageDeckFolders && tab.domId) {
+                      void sendExtensionMessage({
+                        type: "moveDeckTabsToFolder",
+                        ids: [tab.domId],
+                        folderId,
+                      }).catch((error) => debugError("Could not move tab to folder:", error));
+                      return;
+                    }
+                    if (tabId === undefined) return;
                     void sendExtensionMessage({ type: "moveTabToFolder", tabId, folderId }).catch(
                       (error) => debugError("Could not move tab to folder:", error),
                     );
                   }}
                   onRemoveFromFolder={(tabId) => {
+                    const tab = contextMenu.tab;
                     setContextMenu(null);
+                    if (searchInteraction.manageDeckFolders && tab.domId) {
+                      void sendExtensionMessage({
+                        type: "moveDeckTabsToFolder",
+                        ids: [tab.domId],
+                      }).catch((error) => debugError("Could not remove tab from folder:", error));
+                      return;
+                    }
+                    if (tabId === undefined) return;
                     void sendExtensionMessage({ type: "removeTabFromFolder", tabId }).catch(
                       (error) => debugError("Could not remove tab from folder:", error),
                     );
                   }}
+                  onCreateFolder={
+                    searchInteraction.manageDeckFolders
+                      ? () => {
+                          const tab = contextMenu.tab;
+                          setContextMenu(null);
+                          setFolderPrompt({
+                            mode: "create",
+                            tab,
+                            value: "",
+                            error: null,
+                          });
+                        }
+                      : undefined
+                  }
                   tags={contextMenuTags}
+                />
+              )}
+
+              {folderMenu && (
+                <div
+                  class="zs-menu zs-hardware-menu fixed z-50"
+                  style={{ left: `${folderMenu.x}px`, top: `${folderMenu.y}px` }}
+                  data-testid="zen-folder-context-menu"
+                  role="menu"
+                  onPointerDown={(event) => event.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    onClick={() => {
+                      setFolderPrompt({
+                        mode: "rename",
+                        folderId: folderMenu.id,
+                        value: folderMenu.name,
+                        error: null,
+                      });
+                      setFolderMenu(null);
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    data-testid="zen-delete-folder-menu"
+                    onClick={() => {
+                      const { id, name } = folderMenu;
+                      setFolderMenu(null);
+                      if (!window.confirm(`Delete folder “${name}”? Tabs stay in the list.`)) {
+                        return;
+                      }
+                      void sendExtensionMessage({ type: "deleteDeckFolder", id }).catch((error) =>
+                        debugError("Could not delete folder:", error),
+                      );
+                    }}
+                  >
+                    Delete folder
+                  </button>
+                </div>
+              )}
+
+              {folderPrompt && (
+                <TextPromptDialog
+                  title={folderPrompt.mode === "create" ? "New folder" : "Rename folder"}
+                  fieldLabel="Name"
+                  value={folderPrompt.value}
+                  error={folderPrompt.error}
+                  onChange={(value) => setFolderPrompt({ ...folderPrompt, value, error: null })}
+                  onCancel={() => setFolderPrompt(null)}
+                  onSubmit={(value) => {
+                    const name = value.trim();
+                    if (!name) {
+                      setFolderPrompt({ ...folderPrompt, error: "Enter a folder name." });
+                      return;
+                    }
+                    const prompt = folderPrompt;
+                    setFolderPrompt(null);
+                    if (prompt.mode === "rename" && prompt.folderId) {
+                      void sendExtensionMessage({
+                        type: "renameDeckFolder",
+                        id: prompt.folderId,
+                        name,
+                      }).catch((error) => debugError("Could not rename folder:", error));
+                      return;
+                    }
+                    void sendExtensionMessage({ type: "createDeckFolder", name })
+                      .then((created) => {
+                        const tabId = prompt.tab?.domId;
+                        if (!tabId) return;
+                        return sendExtensionMessage({
+                          type: "moveDeckTabsToFolder",
+                          ids: [tabId],
+                          folderId: created.id,
+                        });
+                      })
+                      .catch((error) => debugError("Could not create folder:", error));
+                  }}
                 />
               )}
 

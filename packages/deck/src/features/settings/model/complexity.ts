@@ -226,6 +226,7 @@ export type SearchInteraction = {
   openTabAction: boolean;
   preserveTabOrder: boolean;
   deckBulkTabActions: boolean;
+  manageDeckFolders: boolean;
 };
 
 export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
@@ -234,6 +235,7 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
   openTabAction: false,
   preserveTabOrder: false,
   deckBulkTabActions: false,
+  manageDeckFolders: false,
 };
 
 export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
@@ -242,4 +244,5 @@ export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   openTabAction: true,
   preserveTabOrder: true,
   deckBulkTabActions: true,
+  manageDeckFolders: true,
 };

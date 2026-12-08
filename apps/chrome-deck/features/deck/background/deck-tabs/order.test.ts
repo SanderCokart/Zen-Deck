@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   closableDeckTabIds,
+  createDeckFolder,
+  deleteDeckFolder,
   findDeckTabByBrowserTabId,
   moveDeckTabsToFolder,
   removeDeckTabs,
+  renameDeckFolder,
   reorderDeckTabs,
   setDeckTabsPinned,
 } from "./order";
@@ -55,6 +58,34 @@ describe("moveDeckTabsToFolder", () => {
 
   it("ignores an unknown folder id", () => {
     expect(moveDeckTabsToFolder(tree, ["a"], "missing")).toEqual(tree);
+  });
+});
+
+describe("createDeckFolder", () => {
+  it("appends a named folder", () => {
+    const next = createDeckFolder(tree, "  Reading  ", "read");
+    expect(next?.folders.map((folder) => [folder.id, folder.name, folder.sortIndex])).toEqual([
+      ["work", "Work", 0],
+      ["read", "Reading", 1],
+    ]);
+  });
+
+  it("rejects a blank name", () => {
+    expect(createDeckFolder(tree, "   ", "x")).toBeUndefined();
+  });
+});
+
+describe("renameDeckFolder", () => {
+  it("renames a known folder", () => {
+    expect(renameDeckFolder(tree, "work", "Jobs")?.folders[0]?.name).toBe("Jobs");
+  });
+});
+
+describe("deleteDeckFolder", () => {
+  it("drops the folder and unassigns its tabs", () => {
+    const next = deleteDeckFolder(tree, "work");
+    expect(next?.folders.map((folder) => folder.id)).toEqual([]);
+    expect(next?.tabs.map((tab) => tab.folderId)).toEqual([undefined, undefined, undefined]);
   });
 });
 

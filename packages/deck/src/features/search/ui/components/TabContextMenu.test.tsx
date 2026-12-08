@@ -367,6 +367,63 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 
+  it("offers New folder for a Deck ghost when folders are managed", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const ghost: TabInfo = { ...tab, id: null, domId: "deck-a" };
+    const onCreateFolder = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={ghost}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+          deckFolders: true,
+        }}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+        onCreateFolder={onCreateFolder}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    expect(menu.textContent).toContain("Move to folder");
+    [...menu.querySelectorAll("[role='menuitem']")]
+      .find((node) => node.textContent?.includes("Move to folder"))
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(menu.querySelector("[data-testid='zen-new-folder-menu']")).toBeTruthy(),
+    );
+    (menu.querySelector("[data-testid='zen-new-folder-menu']") as HTMLButtonElement).click();
+    expect(onCreateFolder).toHaveBeenCalled();
+    render(null, root);
+    root.remove();
+  });
+
   it("counts only unpinned tabs for Pin and only pinned for Unpin", () => {
     Object.assign(globalThis, {
       browser: {

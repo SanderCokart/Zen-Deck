@@ -39,7 +39,7 @@ export function TextPromptDialog({
       title={title}
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit(value);
+        onSubmit(inputRef.current?.value ?? value);
       }}
       actions={
         <>

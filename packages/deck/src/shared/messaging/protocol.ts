@@ -435,6 +435,19 @@ export const extensionRequestSchema = v.variant("type", [
     ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
   }),
   v.object({
+    type: v.literal("createDeckFolder"),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+  }),
+  v.object({
+    type: v.literal("renameDeckFolder"),
+    id: v.pipe(v.string(), v.minLength(1)),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+  }),
+  v.object({
+    type: v.literal("deleteDeckFolder"),
+    id: v.pipe(v.string(), v.minLength(1)),
+  }),
+  v.object({
     type: v.literal("removeTabFromFolder"),
     tabId: tabIdSchema,
   }),
@@ -587,6 +600,9 @@ export const EXTENSION_REQUEST_TYPES = [
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
+  "createDeckFolder",
+  "renameDeckFolder",
+  "deleteDeckFolder",
   "removeTabFromFolder",
   "organizeForgeIssueTabs",
   "getPinnedUrl",
@@ -685,6 +701,9 @@ export type ExtensionSuccessMap = {
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
+  createDeckFolder: { id: string };
+  renameDeckFolder: void;
+  deleteDeckFolder: void;
   removeTabFromFolder: void;
   organizeForgeIssueTabs: OrganizeForgeIssueTabsResult;
   getPinnedUrl: string;
@@ -844,12 +863,19 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":
+    case "renameDeckFolder":
+    case "deleteDeckFolder":
     case "removeTabFromFolder":
     case "setPinnedUrl":
     case "replacePinnedUrlWithCurrent":
     case "openUrl":
     case "linkOpensNewTab":
       return undefined as ExtensionSuccessMap[T];
+    case "createDeckFolder":
+      return v.parse(
+        v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
+        value,
+      ) as ExtensionSuccessMap[T];
     case "getFolders":
       return v.parse(v.array(overlayFolderInfoSchema), value) as ExtensionSuccessMap[T];
     case "organizeForgeIssueTabs":

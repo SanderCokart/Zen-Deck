@@ -256,6 +256,9 @@ function handleParsedRequest(
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":
+    case "createDeckFolder":
+    case "renameDeckFolder":
+    case "deleteDeckFolder":
       return Promise.reject(new Error(`Zen Deck does not support "${message.type}".`));
   }
 }

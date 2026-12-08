@@ -98,18 +98,22 @@ describe("handleEmptySpaceMouseDown", () => {
     row.append(title);
     const menu = document.createElement("div");
     menu.setAttribute("data-testid", "zen-tab-context-menu");
+    const folderMenu = document.createElement("div");
+    folderMenu.setAttribute("data-testid", "zen-folder-context-menu");
     const field = document.createElement("input");
-    document.body.append(leftover, row, menu, field);
+    document.body.append(leftover, row, menu, folderMenu, field);
 
     expect(clickClearsListPick(leftover)).toBe(true);
     expect(clickClearsListPick(field)).toBe(true);
     expect(clickClearsListPick(row)).toBe(false);
     expect(clickClearsListPick(title)).toBe(false);
     expect(clickClearsListPick(menu)).toBe(false);
+    expect(clickClearsListPick(folderMenu)).toBe(false);
 
     leftover.remove();
     row.remove();
     menu.remove();
+    folderMenu.remove();
     field.remove();
   });
 

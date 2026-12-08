@@ -112,11 +112,12 @@ Overlay: click opens the tab; Ctrl/Cmd and Shift pick a set; empty chrome
 clears the pick. Context menu bulk-pins (`deckPinned`) or bulk-closes unpinned
 rows. Closed ghosts can be Removed. Deck pins restore their frozen URL then
 unload (Ctrl+W `close-or-unload` and overlay Close). Drag reorders. Open key
-still focuses or creates. Pick lives in `list-multi-select`.
-Wipe still `clear()`s all of `storage.local`.
+still focuses or creates. Pick lives in `list-multi-select`. Overlay can
+create/rename/delete one-level Deck folders and assign tabs (including ghosts)
+via `moveDeckTabsToFolder`. Wipe still `clear()`s all of `storage.local`.
 
 ## Next
 
-**D.2 Folders in the UI** in `.agents/custom-plan.md`. Then **C.5** metadata by
-Deck id, **F.1** pin badge. Pause transfer folder/space/pin mapping until
+**C.5 Key metadata by Deck tab id** in `.agents/custom-plan.md`. Then **F.1**
+pin badge, **F.2** pin+folder. Pause transfer folder/space/pin mapping until
 custom-plan phases C–F catch up.

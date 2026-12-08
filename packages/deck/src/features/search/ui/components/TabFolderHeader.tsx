@@ -15,6 +15,7 @@ export function TabFolderHeader({
   dim,
   count,
   onToggle,
+  onContextMenu,
   children,
 }: {
   open: boolean;
@@ -23,6 +24,7 @@ export function TabFolderHeader({
   dim?: boolean;
   count: number;
   onToggle: () => void;
+  onContextMenu?: (event: MouseEvent) => void;
   children: ComponentChildren;
 }) {
   const { play } = useSound();
@@ -35,6 +37,7 @@ export function TabFolderHeader({
       data-testid="zen-folder-group"
       aria-expanded={open}
       onMouseDown={(event) => event.preventDefault()}
+      onContextMenu={onContextMenu}
       onClick={(event) => {
         event.stopPropagation();
         play("tick");

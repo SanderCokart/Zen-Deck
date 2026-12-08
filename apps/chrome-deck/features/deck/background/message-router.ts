@@ -32,8 +32,12 @@ import { deckTabHub } from "./deck-tabs/hub";
 import { emptyWindowTree } from "./deck-tabs/reconcile";
 import {
   closableDeckTabIds,
+  createDeckFolder,
+  deleteDeckFolder,
+  findDeckTabByBrowserTabId,
   moveDeckTabsToFolder,
   removeDeckTabs,
+  renameDeckFolder,
   reorderDeckTabs,
   replaceWindowTree,
   setDeckTabsPinned,
@@ -228,6 +232,60 @@ async function handle(
       return undefined;
     case "getFolders":
       return overlayFoldersFromTree((await treeForSender(sender)).tree);
+    case "createDeckFolder": {
+      const { tree } = await treeForSender(sender);
+      const id = crypto.randomUUID();
+      const next = createDeckFolder(tree, message.name, id);
+      if (!next) throw new Error("Enter a folder name.");
+      await deckTabHub.update((store) => ({
+        ...store,
+        windows: replaceWindowTree(store.windows, next),
+      }));
+      return { id };
+    }
+    case "renameDeckFolder": {
+      const { tree } = await treeForSender(sender);
+      const next = renameDeckFolder(tree, message.id, message.name);
+      if (!next) throw new Error("Could not rename that folder.");
+      await deckTabHub.update((store) => ({
+        ...store,
+        windows: replaceWindowTree(store.windows, next),
+      }));
+      return undefined;
+    }
+    case "deleteDeckFolder": {
+      const { tree } = await treeForSender(sender);
+      const next = deleteDeckFolder(tree, message.id);
+      if (!next) throw new Error("Could not delete that folder.");
+      await deckTabHub.update((store) => ({
+        ...store,
+        windows: replaceWindowTree(store.windows, next),
+      }));
+      return undefined;
+    }
+    case "moveTabToFolder": {
+      const { tree } = await treeForSender(sender);
+      const row = findDeckTabByBrowserTabId([tree], message.tabId);
+      if (!row) throw new Error("That tab is not in this Deck.");
+      await deckTabHub.update((store) => ({
+        ...store,
+        windows: replaceWindowTree(
+          store.windows,
+          moveDeckTabsToFolder(tree, [row.id], message.folderId),
+        ),
+      }));
+      return undefined;
+    }
+    case "removeTabFromFolder": {
+      const { tree } = await treeForSender(sender);
+      const row = findDeckTabByBrowserTabId([tree], message.tabId);
+      if (!row) throw new Error("That tab is not in this Deck.");
+      await deckTabHub.update((store) => ({
+        ...store,
+        windows: replaceWindowTree(store.windows, moveDeckTabsToFolder(tree, [row.id], undefined)),
+      }));
+      return undefined;
+    }
     case "switchTab":
       return switchTab(message.tabId, message.domId);
     case "reorderDeckTabs": {

@@ -177,6 +177,9 @@ function mountSearchApp(
       if (message.type === "getFolders") {
         return [{ id: "docs", name: "Docs", spaceId: "s", spaceName: "Work", collapsed: false }];
       }
+      if (message.type === "createDeckFolder") {
+        return { id: "new-folder" };
+      }
       if (message.type === "organizeForgeIssueTabs") {
         return { foldersCreated: 1, tabsMoved: 1, skipped: 0 };
       }
@@ -2834,6 +2837,97 @@ describe("SearchApp", () => {
       expect(sendMessage).toHaveBeenCalledWith({ type: "closeDeckTabs", ids: ["b"] }),
     );
 
+    render(null, root);
+    root.remove();
+  });
+
+  it("creates, moves, and deletes Deck folders from the Chrome overlay", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const chromeTabs: Partial<TabInfo>[] = [
+      {
+        id: 1,
+        domId: "deck-a",
+        title: "First tab",
+        url: "https://a.example",
+        favIconUrl: "",
+        windowId: 1,
+        folderId: "docs",
+        folderName: "Docs",
+      },
+    ];
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      chromeTabs,
+      "overlay",
+      undefined,
+      [],
+      [],
+      [],
+      undefined,
+      [],
+      false,
+      undefined,
+      undefined,
+      CHROME_SEARCH_INTERACTION,
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+
+    root.querySelector("[data-testid='zen-folder-group']")!.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 20,
+        clientY: 20,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-folder-context-menu']")).toBeTruthy(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-delete-folder-menu']")!.click();
+    expect(confirm).toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "deleteDeckFolder", id: "docs" }),
+    );
+
+    root.querySelector("[data-testid='zen-search-item']")!.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 20,
+        clientY: 20,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tab-context-menu']")?.textContent).toContain(
+        "Move to folder",
+      ),
+    );
+    [...root.querySelectorAll("[role='menuitem']")]
+      .find((node) => node.textContent?.includes("Move to folder"))
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-new-folder-menu']")).toBeTruthy(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-new-folder-menu']")!.click();
+    await vi.waitFor(() => expect(root.querySelector("form")?.textContent).toContain("New folder"));
+    const input = root.querySelector("form input") as HTMLInputElement;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    setValue?.call(input, "Reading");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await vi.waitFor(() => expect(input.value).toBe("Reading"));
+    root.querySelector<HTMLButtonElement>("form button[type='submit']")!.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "createDeckFolder", name: "Reading" }),
+    );
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "moveDeckTabsToFolder",
+        ids: ["deck-a"],
+        folderId: "new-folder",
+      }),
+    );
+
+    confirm.mockRestore();
     render(null, root);
     root.remove();
   });

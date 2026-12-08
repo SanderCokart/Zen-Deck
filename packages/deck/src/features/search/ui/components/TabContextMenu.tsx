@@ -40,6 +40,7 @@ export interface TabContextMenuActions {
   statusColors?: boolean;
   hosts?: boolean;
   reload?: boolean;
+  deckFolders?: boolean;
 }
 
 /** The quick-tag section, given only for tabs that can carry tags. */
@@ -83,8 +84,9 @@ export interface TabContextMenuProps {
   onReloadTab?: (tabId: number) => void;
   onEditPinnedUrl: (tabId: number) => void;
   onReplacePinnedUrl: (tabId: number) => void;
-  onMoveToFolder: (tabId: number, folderId: string) => void;
-  onRemoveFromFolder: (tabId: number) => void;
+  onMoveToFolder: (tabId: number | undefined, folderId: string) => void;
+  onRemoveFromFolder: (tabId: number | undefined) => void;
+  onCreateFolder?: () => void;
   /** Left out for tabs without tags, and while the Tags feature is off. */
   tags?: TabContextMenuTags;
 }
@@ -129,6 +131,7 @@ export function TabContextMenu({
   onReplacePinnedUrl,
   onMoveToFolder,
   onRemoveFromFolder,
+  onCreateFolder,
   tags: tagSection,
 }: TabContextMenuProps) {
   const tabId = tabBrowserId(tab);
@@ -144,7 +147,9 @@ export function TabContextMenu({
   const showHosts = actions.hosts !== false;
   const showReload = actions.reload === true;
   const canTodo = showTodos && tabId !== undefined && !isEssentialTab(tab);
-  const canMove = tabId !== undefined && !isEssentialTab(tab);
+  const canMove =
+    !isEssentialTab(tab) &&
+    (tabId !== undefined || (actions.deckFolders === true && Boolean(tab.domId)));
   const pinned = isPinnedTab(tab);
   const [folders, setFolders] = useState<OverlayFolderInfo[] | null>(null);
   const [folderOpen, setFolderOpen] = useState(false);
@@ -317,7 +322,7 @@ export function TabContextMenu({
                   {folderMenuLabel(folders ?? [], folder)}
                 </button>
               ))}
-              {tab.folderId !== undefined && tabId !== undefined && (
+              {tab.folderId !== undefined && (
                 <button
                   type="button"
                   class={itemClass}
@@ -325,6 +330,17 @@ export function TabContextMenu({
                   onClick={() => onRemoveFromFolder(tabId)}
                 >
                   Remove from folder
+                </button>
+              )}
+              {onCreateFolder && (
+                <button
+                  type="button"
+                  class={itemClass}
+                  role="menuitem"
+                  data-testid="zen-new-folder-menu"
+                  onClick={onCreateFolder}
+                >
+                  New folder…
                 </button>
               )}
             </div>

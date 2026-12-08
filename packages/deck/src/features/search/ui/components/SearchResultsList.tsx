@@ -51,6 +51,7 @@ export interface SearchResultsListProps {
   onCloseTab?: (tab: TabInfo) => void;
   /** Right-click on a tab row; spaces have no menu. */
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
+  onFolderContextMenu?: (folder: { id: string; name: string }, event: MouseEvent) => void;
   onToggleTodo: (tabId: number) => void;
   onToggleTimerForm: (tabId: number) => void;
   onOpenTimerPopup: (tabId: number) => void;
@@ -177,6 +178,18 @@ function renderGroups(
           dim={level > 1}
           count={count}
           onToggle={() => props.onToggleFolder(folderKey)}
+          onContextMenu={
+            props.onFolderContextMenu
+              ? (event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  props.onFolderContextMenu?.({
+                    id: group.folderId!,
+                    name: group.folderName ?? "Folder",
+                  }, event);
+                }
+              : undefined
+          }
         >
           {group.folderName}
         </TabFolderHeader>

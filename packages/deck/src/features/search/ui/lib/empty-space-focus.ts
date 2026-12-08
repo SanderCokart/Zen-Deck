@@ -42,6 +42,7 @@ const LIST_PICK_KEEP_SELECTOR = [
   "[data-testid='zen-search-item']",
   "[data-testid='zen-issue-entry']",
   "[data-testid='zen-tab-context-menu']",
+  "[data-testid='zen-folder-context-menu']",
   "[data-testid='zen-current-tab']",
   "[role='menu']",
   "[role='dialog']",

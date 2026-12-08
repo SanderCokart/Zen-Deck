@@ -131,9 +131,11 @@ Blocked by: C.3, C.4.
       `tabs.query` order.
       **Chrome:** `preserveTabOrder` skips essentials-first ranking.
 
-- [ ] **D.2 Folders in the UI**
+- [x] **D.2 Folders in the UI**
       Done when: create/rename/delete Deck folders from the overlay; tabs
       assignable to a folder (one level minimum; nested optional if cheap).
+      **Chrome:** one-level Deck folders; `createDeckFolder` / `renameDeckFolder` /
+      `deleteDeckFolder`; overlay New folder, header Rename/Delete; moves by Deck id.
 
 - [x] **D.3 Drag-and-drop reorder**
       Done when: same interaction model as todos (`useRowDrag`, framer

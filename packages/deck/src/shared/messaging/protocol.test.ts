@@ -69,6 +69,21 @@ describe("parseExtensionRequest", () => {
       type: "closeDeckTabs",
       ids: ["a", "b"],
     });
+    expect(parseExtensionRequest({ type: "createDeckFolder", name: "  Work  " })).toEqual({
+      type: "createDeckFolder",
+      name: "Work",
+    });
+    expect(
+      parseExtensionRequest({ type: "renameDeckFolder", id: "work", name: "Jobs" }),
+    ).toEqual({
+      type: "renameDeckFolder",
+      id: "work",
+      name: "Jobs",
+    });
+    expect(parseExtensionRequest({ type: "deleteDeckFolder", id: "work" })).toEqual({
+      type: "deleteDeckFolder",
+      id: "work",
+    });
   });
 
   it("accepts getTab by Chrome id or Deck id", () => {

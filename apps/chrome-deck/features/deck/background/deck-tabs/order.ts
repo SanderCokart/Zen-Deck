@@ -41,6 +41,55 @@ export function moveDeckTabsToFolder(
   };
 }
 
+const FOLDER_NAME_MAX = 80;
+
+export function cleanFolderName(name: string): string | undefined {
+  const cleaned = name.trim().replace(/\s+/g, " ");
+  if (cleaned.length === 0 || cleaned.length > FOLDER_NAME_MAX) return undefined;
+  return cleaned;
+}
+
+export function createDeckFolder(
+  tree: DeckWindowTree,
+  name: string,
+  id: string,
+): DeckWindowTree | undefined {
+  const cleaned = cleanFolderName(name);
+  if (!cleaned) return undefined;
+  const sortIndex = tree.folders.reduce((max, folder) => Math.max(max, folder.sortIndex), -1) + 1;
+  return {
+    ...tree,
+    folders: [...tree.folders, { id, name: cleaned, sortIndex, windowId: tree.windowId }],
+  };
+}
+
+export function renameDeckFolder(
+  tree: DeckWindowTree,
+  id: string,
+  name: string,
+): DeckWindowTree | undefined {
+  if (!tree.folders.some((folder) => folder.id === id)) return undefined;
+  const cleaned = cleanFolderName(name);
+  if (!cleaned) return undefined;
+  return {
+    ...tree,
+    folders: tree.folders.map((folder) => (folder.id === id ? { ...folder, name: cleaned } : folder)),
+  };
+}
+
+export function deleteDeckFolder(tree: DeckWindowTree, id: string): DeckWindowTree | undefined {
+  if (!tree.folders.some((folder) => folder.id === id)) return undefined;
+  return {
+    ...tree,
+    folders: tree.folders.filter((folder) => folder.id !== id),
+    tabs: tree.tabs.map((tab) => {
+      if (tab.folderId !== id) return tab;
+      const { folderId: _drop, ...rest } = tab;
+      return rest;
+    }),
+  };
+}
+
 export function setDeckTabsPinned(
   tree: DeckWindowTree,
   ids: readonly string[],

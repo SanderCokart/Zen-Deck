@@ -159,12 +159,16 @@ export function installBrowserMock(
       case "moveDeckTabsToFolder":
       case "setDeckTabsPinned":
       case "closeDeckTabs":
+      case "renameDeckFolder":
+      case "deleteDeckFolder":
       case "removeTabFromFolder":
       case "setPinnedUrl":
       case "replacePinnedUrlWithCurrent":
       case "openUrl":
       case "linkOpensNewTab":
         return undefined;
+      case "createDeckFolder":
+        return { id: "folder" };
       case "getFolders":
         return DEMO_FOLDERS;
       case "organizeForgeIssueTabs":
