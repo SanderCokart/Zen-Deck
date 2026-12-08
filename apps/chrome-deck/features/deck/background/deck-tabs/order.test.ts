@@ -97,6 +97,14 @@ describe("setDeckTabsPinned", () => {
       true,
     ]);
   });
+
+  it("keeps folder membership when pinning", () => {
+    const next = setDeckTabsPinned(tree, ["b"], true);
+    expect(next.tabs.find((tab) => tab.id === "b")).toMatchObject({
+      deckPinned: true,
+      folderId: "work",
+    });
+  });
 });
 
 describe("removeDeckTabs", () => {

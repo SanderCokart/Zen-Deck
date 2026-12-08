@@ -119,5 +119,6 @@ via `moveDeckTabsToFolder`. Wipe still `clear()`s all of `storage.local`.
 
 ## Next
 
-**F.2 Pin + folder together** in `.agents/custom-plan.md`. Pause transfer
-folder/space/pin mapping until custom-plan phases C–F catch up.
+**E.1 Export tree to bookmarks** in `.agents/custom-plan.md`. Then E.2 import,
+F.4 reuse, F.5 retire group mapping. Pause transfer folder/space/pin mapping
+until custom-plan phases C–F catch up.

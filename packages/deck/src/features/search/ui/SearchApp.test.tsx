@@ -842,6 +842,24 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("keeps a Deck-pinned tab under its folder heading", async () => {
+    const { root } = mountSearchApp(vi.fn(), [
+      {
+        ...tabs[0],
+        pinned: true,
+        folderId: "folder-a",
+        folderName: "Projects",
+      },
+    ]);
+    await vi.waitFor(() => expect(root.textContent).toContain("Projects"));
+    const section = root.querySelector("[data-testid='zen-folder-section']");
+    expect(section?.textContent).toContain("First tab");
+    expect(section?.querySelector("[data-testid='zen-pin-badge']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-essential-section']")).toBeNull();
+    render(null, root);
+    root.remove();
+  });
+
   it("groups tabs under their Zen folder headings", async () => {
     const folderTabs = [
       { ...tabs[0], folderId: "folder-a", folderName: "Projects" },

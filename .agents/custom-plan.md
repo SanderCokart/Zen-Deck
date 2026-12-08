@@ -195,9 +195,11 @@ Blocked by: D.3, D.5.
       **Chrome:** `deckPinned` already maps to `TabInfo.pinned`; overlay pin
       badge; does not call `tabs.update({ pinned })`.
 
-- [ ] **F.2 Pin + folder together**
+- [x] **F.2 Pin + folder together**
       Done when: Deck allows pinned rows inside folders; strip mirror best-effort
       only.
+      **Chrome:** `deckPinned` and `folderId` are independent; overlay keeps the
+      pin badge under the folder heading. Strip pin is not mirrored.
 
 - [x] **F.3 Ctrl+W / close intercept**
       Done when: close in Deck detaches or unloads per Deck pin rules; aligns
