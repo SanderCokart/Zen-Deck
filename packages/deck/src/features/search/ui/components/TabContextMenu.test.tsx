@@ -272,4 +272,148 @@ describe("TabContextMenu", () => {
       unmount();
     });
   });
+
+  it("removes an unattached Deck row", () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const ghost: TabInfo = { ...tab, id: null, domId: "deck-a" };
+    const onCloseTabs = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={ghost}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onCloseTabs={onCloseTabs}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    expect(menu.textContent).toContain("Remove");
+    (menu.querySelector("[data-testid='zen-remove-tab-menu']") as HTMLButtonElement).click();
+    expect(onCloseTabs).toHaveBeenCalledWith([ghost]);
+    render(null, root);
+    root.remove();
+  });
+
+  it("shows bulk close and pin when several tabs are picked", () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const other: TabInfo = { ...tab, id: 2, title: "Second" };
+    const onCloseTabs = vi.fn();
+    const onPinTabs = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={tab}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        pickedTabs={[tab, other]}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onCloseTabs={onCloseTabs}
+        onPinTabs={onPinTabs}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    const labels = [...menu.querySelectorAll("[role='menuitem']")].map((node) =>
+      node.textContent?.replace(/\s+/g, " ").trim(),
+    );
+    expect(labels).toEqual(["Close 2 tabs", "Pin 2 tabs"]);
+    (menu.querySelector("[data-testid='zen-pin-tabs-menu']") as HTMLButtonElement).click();
+    expect(onPinTabs).toHaveBeenCalledWith([tab, other], true);
+    render(null, root);
+    root.remove();
+  });
+
+  it("counts only unpinned tabs for Pin and only pinned for Unpin", () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const pinned: TabInfo = { ...tab, id: 2, title: "Pinned", pinned: true };
+    const extra: TabInfo = { ...tab, id: 3, title: "Third" };
+    const onPinTabs = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={tab}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        pickedTabs={[tab, pinned, extra]}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onCloseTabs={vi.fn()}
+        onPinTabs={onPinTabs}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    const labels = [...menu.querySelectorAll("[role='menuitem']")].map((node) =>
+      node.textContent?.replace(/\s+/g, " ").trim(),
+    );
+    expect(labels).toEqual(["Close 2 tabs", "Pin 2 tabs", "Unpin 1 tab"]);
+    (menu.querySelector("[data-testid='zen-unpin-tabs-menu']") as HTMLButtonElement).click();
+    expect(onPinTabs).toHaveBeenCalledWith([pinned], false);
+    render(null, root);
+    root.remove();
+  });
 });

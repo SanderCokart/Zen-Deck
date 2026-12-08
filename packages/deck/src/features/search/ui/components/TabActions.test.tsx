@@ -48,6 +48,31 @@ describe("TabActions custom keys", () => {
     root.remove();
   });
 
+  it("closes or removes from the Close key", () => {
+    const onCloseTab = vi.fn();
+    const ghost: TabInfo = { ...tab, id: null, domId: "deck-a" };
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabActions
+        tab={ghost}
+        timerOpen={false}
+        isTodo={false}
+        statusMenuOpen={false}
+        always
+        onCloseTab={onCloseTab}
+        {...noop}
+      />,
+      root,
+    );
+    const close = root.querySelector<HTMLButtonElement>("[data-testid='zen-close-tab-button']")!;
+    expect(close.getAttribute("aria-label") ?? close.textContent).toMatch(/Remove/i);
+    close.click();
+    expect(onCloseTab).toHaveBeenCalledWith(ghost);
+    render(null, root);
+    root.remove();
+  });
+
   it("runs the stored command when a custom key is clicked", () => {
     const run = vi.fn();
     const root = document.createElement("div");

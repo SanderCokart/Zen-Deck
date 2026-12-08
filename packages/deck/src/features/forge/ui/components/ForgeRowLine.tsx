@@ -46,7 +46,7 @@ export function ForgeRowLine({
   showTimer?: boolean;
   /** The lamp at the far right that marks a todo; the todo column leaves it out. */
   todoDot?: boolean;
-  onActivate: () => void;
+  onActivate: (event: MouseEvent) => void;
   onFocus: () => void;
   /** Right-click on the `#12` / `!7`: list only that issue or request and its kin. */
   onFilterRef?: (ref: string) => void;
@@ -62,7 +62,7 @@ export function ForgeRowLine({
         class="zs-row-title-button flex h-full min-h-[var(--zen-row-height)] min-w-0 flex-1 cursor-pointer items-center gap-[var(--zen-space-3)] overflow-hidden border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
         onClick={(event) => {
           event.stopPropagation();
-          onActivate();
+          onActivate(event);
         }}
         onFocus={onFocus}
       >

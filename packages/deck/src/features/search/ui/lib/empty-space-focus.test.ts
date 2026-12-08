@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleEmptySpaceMouseDown } from "./empty-space-focus";
+import { clickClearsListPick, handleEmptySpaceMouseDown } from "./empty-space-focus";
 
 function fire(
   target: Element,
@@ -87,6 +87,30 @@ describe("handleEmptySpaceMouseDown", () => {
     input.remove();
     field.remove();
     key.remove();
+  });
+
+  it("clears a list pick off rows, not on them or their menu", () => {
+    const leftover = document.createElement("div");
+    leftover.className = "zen-scroll";
+    const row = document.createElement("li");
+    row.setAttribute("data-testid", "zen-search-item");
+    const title = document.createElement("span");
+    row.append(title);
+    const menu = document.createElement("div");
+    menu.setAttribute("data-testid", "zen-tab-context-menu");
+    const field = document.createElement("input");
+    document.body.append(leftover, row, menu, field);
+
+    expect(clickClearsListPick(leftover)).toBe(true);
+    expect(clickClearsListPick(field)).toBe(true);
+    expect(clickClearsListPick(row)).toBe(false);
+    expect(clickClearsListPick(title)).toBe(false);
+    expect(clickClearsListPick(menu)).toBe(false);
+
+    leftover.remove();
+    row.remove();
+    menu.remove();
+    field.remove();
   });
 
   it("does nothing when search is missing, inert, or the press is not primary", () => {

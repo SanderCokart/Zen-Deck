@@ -2,7 +2,11 @@ import { render } from "preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSearchSessionCache, SearchApp } from "./SearchApp";
 import { DEFAULT_DISPLAY_SETTINGS } from "../../settings/model/display-settings";
-import { applyPreset } from "../../settings/model/complexity";
+import {
+  applyPreset,
+  CHROME_SEARCH_INTERACTION,
+  type SearchInteraction,
+} from "../../settings/model/complexity";
 import type { OmnibarView } from "../../../shared/messaging/protocol";
 import type { SpaceInfo, TabInfo, TabStatus, TabTimer, TabTodo } from "../../../shared/types";
 
@@ -85,6 +89,8 @@ vi.mock("motion/react", async () => {
         "data-testid"?: string;
         "data-todo-selected"?: string;
         "data-current"?: string;
+        "data-picked"?: string;
+        "data-live"?: string;
         "data-status-light"?: string;
         onContextMenu?: (event: MouseEvent) => void;
         onPointerDown?: (event: PointerEvent) => void;
@@ -100,6 +106,8 @@ vi.mock("motion/react", async () => {
             "data-testid": props["data-testid"],
             "data-todo-selected": props["data-todo-selected"],
             "data-current": props["data-current"],
+            "data-picked": props["data-picked"],
+            "data-live": props["data-live"],
             "data-status-light": props["data-status-light"],
             onContextMenu: props.onContextMenu,
             onPointerDown: props.onPointerDown,
@@ -147,6 +155,7 @@ function mountSearchApp(
   updateAvailable = false,
   reveal?: number,
   todosGate?: Promise<void>,
+  searchInteraction?: SearchInteraction,
 ) {
   const sendMessage = vi.fn(
     async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
@@ -226,7 +235,13 @@ function mountSearchApp(
   const root = document.createElement("div");
   document.body.appendChild(root);
   render(
-    <SearchApp onClose={onClose} layout={layout} initialView={initialView} reveal={reveal} />,
+    <SearchApp
+      onClose={onClose}
+      layout={layout}
+      initialView={initialView}
+      reveal={reveal}
+      searchInteraction={searchInteraction}
+    />,
     root,
   );
   return { root, onClose, sendMessage, writeText };
@@ -2737,6 +2752,86 @@ describe("SearchApp", () => {
         tabId: 1,
         url: "https://mail.example.com/inbox",
       }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("picks with ctrl-click and removes a closed Deck row", async () => {
+    const chromeTabs: Partial<TabInfo>[] = [
+      {
+        id: 1,
+        domId: "a",
+        title: "Live",
+        url: "https://a.example",
+        favIconUrl: "",
+        windowId: 1,
+        active: true,
+      },
+      {
+        id: null,
+        domId: "b",
+        title: "Closed Google",
+        url: "https://google.com/",
+        favIconUrl: "",
+        windowId: 1,
+      },
+      {
+        id: 3,
+        domId: "c",
+        title: "Third",
+        url: "https://c.example",
+        favIconUrl: "",
+        windowId: 1,
+      },
+    ];
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      chromeTabs,
+      "overlay",
+      undefined,
+      [],
+      [],
+      [],
+      undefined,
+      [],
+      false,
+      undefined,
+      undefined,
+      CHROME_SEARCH_INTERACTION,
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Closed Google"));
+
+    const first = root.querySelector("[data-testid='zen-search-item']")!;
+    first.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }));
+    await vi.waitFor(() => expect(first.getAttribute("data-picked")).toBe("true"));
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" }));
+
+    root
+      .querySelector("[data-omnibar]")!
+      .dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    await vi.waitFor(() => expect(first.getAttribute("data-picked")).toBeNull());
+    first.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }));
+    await vi.waitFor(() => expect(first.getAttribute("data-picked")).toBe("true"));
+
+    const closed = [...root.querySelectorAll("[data-testid='zen-search-item']")].find(
+      (row) => row.getAttribute("data-live") === "false",
+    )!;
+    closed.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 20,
+        clientY: 20,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-remove-tab-menu']")).toBeTruthy(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-remove-tab-menu']")!.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "closeDeckTabs", ids: ["b"] }),
     );
 
     render(null, root);

@@ -83,6 +83,30 @@ describe("reconcileDeckTabs", () => {
     ]);
   });
 
+  it("keeps a Deck pin's stored URL when the live tab navigates", () => {
+    const next = reconcileDeckTabs(
+      store([
+        row({
+          id: "mail",
+          sortIndex: 0,
+          windowId: 1,
+          browserTabId: 1,
+          deckPinned: true,
+          url: "https://mail.example/",
+          title: "Mail",
+        }),
+      ]),
+      [live({ id: 1, windowId: 1, url: "https://mail.example/inbox", title: "Inbox" })],
+      ids(),
+    );
+    expect(next.windows[0]?.tabs[0]).toMatchObject({
+      id: "mail",
+      url: "https://mail.example/",
+      title: "Inbox",
+      browserTabId: 1,
+    });
+  });
+
   it("clears browserTabId when a Chrome tab closes and keeps the row", () => {
     const next = reconcileDeckTabs(
       store([row({ id: "docs", sortIndex: 0, windowId: 1, browserTabId: 2, url: "https://docs.example", title: "Docs" })]),

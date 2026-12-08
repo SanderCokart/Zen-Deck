@@ -31,6 +31,7 @@ export const TabSearchRow = memo(function TabSearchRow({
   onOpenStatusMenu,
   displaySettings,
   onOpenTab,
+  onCloseTab,
 }: {
   tab: TabInfo;
   timer?: TabTimer;
@@ -49,6 +50,7 @@ export const TabSearchRow = memo(function TabSearchRow({
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   displaySettings?: DisplaySettings;
   onOpenTab?: (tab: TabInfo) => void;
+  onCloseTab?: (tab: TabInfo) => void;
 }) {
   const tabId = tabBrowserId(tab);
 
@@ -96,6 +98,7 @@ export const TabSearchRow = memo(function TabSearchRow({
         onToggleTimer={onToggleTimer}
         onOpenTimerPopup={onOpenTimerPopup}
         onOpenTab={onOpenTab}
+        onCloseTab={onCloseTab}
         actions={displaySettings ? tabActionFlags(displaySettings) : undefined}
       />
       {timerOpen && displaySettings?.timers !== false && tabId !== undefined && (

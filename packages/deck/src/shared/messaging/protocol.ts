@@ -426,6 +426,15 @@ export const extensionRequestSchema = v.variant("type", [
     folderId: v.optional(v.pipe(v.string(), v.minLength(1))),
   }),
   v.object({
+    type: v.literal("setDeckTabsPinned"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+    pinned: v.boolean(),
+  }),
+  v.object({
+    type: v.literal("closeDeckTabs"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+  }),
+  v.object({
     type: v.literal("removeTabFromFolder"),
     tabId: tabIdSchema,
   }),
@@ -576,6 +585,8 @@ export const EXTENSION_REQUEST_TYPES = [
   "moveTabToFolder",
   "reorderDeckTabs",
   "moveDeckTabsToFolder",
+  "setDeckTabsPinned",
+  "closeDeckTabs",
   "removeTabFromFolder",
   "organizeForgeIssueTabs",
   "getPinnedUrl",
@@ -672,6 +683,8 @@ export type ExtensionSuccessMap = {
   moveTabToFolder: void;
   reorderDeckTabs: void;
   moveDeckTabsToFolder: void;
+  setDeckTabsPinned: void;
+  closeDeckTabs: void;
   removeTabFromFolder: void;
   organizeForgeIssueTabs: OrganizeForgeIssueTabsResult;
   getPinnedUrl: string;
@@ -829,6 +842,8 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "moveTabToFolder":
     case "reorderDeckTabs":
     case "moveDeckTabsToFolder":
+    case "setDeckTabsPinned":
+    case "closeDeckTabs":
     case "removeTabFromFolder":
     case "setPinnedUrl":
     case "replacePinnedUrlWithCurrent":

@@ -50,8 +50,10 @@ import { EditPinnedUrlDialog } from "./components/EditPinnedUrlDialog";
 import { RenameTabDialog } from "./components/RenameTabDialog";
 import { SearchInput } from "./components/SearchInput";
 import { SearchResultsList } from "./components/SearchResultsList";
+import { useListMultiSelect } from "./hooks/useListMultiSelect";
+import { forgeListId, tabListId } from "../model/list-multi-select";
 import { SearchShell } from "./components/SearchShell";
-import { handleEmptySpaceMouseDown } from "./lib/empty-space-focus";
+import { clickClearsListPick, handleEmptySpaceMouseDown } from "./lib/empty-space-focus";
 import {
   OVERLAY_STACK_TODOS_QUERY,
   overlayStacksTodos,
@@ -150,7 +152,7 @@ export interface SearchAppProps {
   hideRequest?: number;
   /** First-run complexity card; hide flags this app cannot honour. */
   settingsCapabilities?: SettingsCapabilities;
-  /** Click-to-open vs select-only, Deck reorder, fixed Open key. */
+  /** Click-to-open, Deck reorder, Open key, bulk pin/close. */
   searchInteraction?: SearchInteraction;
 }
 
@@ -201,9 +203,14 @@ export function SearchApp({
   const tabFolderCollapse = useStoredCollapse(TAB_FOLDER_COLLAPSED_STORAGE_KEY, cache);
   const [timerTabId, setTimerTabId] = useState<number | null>(null);
   const [showTimers, setShowTimers] = useState(false);
-  const [contextMenu, setContextMenu] = useState<{ tab: TabInfo; x: number; y: number } | null>(
-    null,
-  );
+  const [contextMenu, setContextMenu] = useState<{
+    tab: TabInfo;
+    x: number;
+    y: number;
+    pickedTabs: TabInfo[];
+  } | null>(null);
+  const tabPick = useListMultiSelect();
+  const forgePick = useListMultiSelect();
 
   // A tab's status menu has `tabId`; a custom todo's has `customId` instead.
   const [statusMenu, setStatusMenu] = useState<{
@@ -287,6 +294,22 @@ export function SearchApp({
     statuses,
     preserveTabOrder: searchInteraction.preserveTabOrder,
   });
+
+  const listedTabs = useMemo(
+    () => results.matchedItems.flatMap((item) => (item.kind === "tab" ? [item.data] : [])),
+    [results.matchedItems],
+  );
+  const tabPickOrder = useMemo(
+    () =>
+      results.matchedItems.flatMap((item) =>
+        item.kind === "tab" && results.itemIndices.has(item) ? [tabListId(item.data)] : [],
+      ),
+    [results.itemIndices, results.matchedItems],
+  );
+  const forgePickOrder = useMemo(
+    () => results.navigatorEntries.map((entry) => forgeListId(entry)),
+    [results.navigatorEntries],
+  );
 
   const onTimerFormClose = useCallback(() => setTimerTabId(null), []);
   const timerActions = useTimerActions({
@@ -387,15 +410,80 @@ export function SearchApp({
   );
 
   const openContextMenu = useCallback(
-    (tab: TabInfo, event: MouseEvent) => {
-      if (!displaySettings.contextMenu) return;
+    (tab: TabInfo, event: MouseEvent, pickedTabs: TabInfo[] = [tab]) => {
+      if (!displaySettings.contextMenu && !searchInteraction.deckBulkTabActions) return;
       event.preventDefault();
       setStatusMenu(null);
       closeTagMenu();
-      setContextMenu({ tab, x: event.clientX, y: event.clientY });
+      setContextMenu({ tab, x: event.clientX, y: event.clientY, pickedTabs });
       sound.play("open");
     },
-    [closeTagMenu, displaySettings.contextMenu, sound],
+    [closeTagMenu, displaySettings.contextMenu, searchInteraction.deckBulkTabActions, sound],
+  );
+
+  const openTabContextMenu = useCallback(
+    (tab: TabInfo, event: MouseEvent) => {
+      const pick = tabPick.contextMenu(tabListId(tab));
+      openContextMenu(
+        tab,
+        event,
+        listedTabs.filter((item) => pick.ids.has(tabListId(item))),
+      );
+    },
+    [listedTabs, openContextMenu, tabPick],
+  );
+
+  const openForgeContextMenu = useCallback(
+    (tab: TabInfo, event: MouseEvent) => {
+      const entry =
+        results.navigatorEntries.find((item) => item.tab === tab) ??
+        results.listedForgeIssueEntries.find((item) => item.tab === tab);
+      if (!entry) {
+        openContextMenu(tab, event);
+        return;
+      }
+      const pick = forgePick.contextMenu(forgeListId(entry));
+      const seen = new Set<string>();
+      const pickedTabs: TabInfo[] = [];
+      for (const item of results.navigatorEntries) {
+        if (!pick.ids.has(forgeListId(item))) continue;
+        const id = tabListId(item.tab);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        pickedTabs.push(item.tab);
+      }
+      openContextMenu(tab, event, pickedTabs);
+    },
+    [
+      forgePick,
+      openContextMenu,
+      results.listedForgeIssueEntries,
+      results.navigatorEntries,
+    ],
+  );
+
+  const closeDeckRows = useCallback(
+    (picked: readonly TabInfo[]) => {
+      tabPick.clear();
+      forgePick.clear();
+      if (searchInteraction.deckBulkTabActions) {
+        const ids = picked.flatMap((item) => (item.domId ? [item.domId] : []));
+        if (ids.length > 0) {
+          void sendExtensionMessage({ type: "closeDeckTabs", ids }).catch((error) =>
+            debugError("Could not close tabs:", error),
+          );
+          return;
+        }
+      }
+      for (const item of picked) {
+        const tabId = tabBrowserId(item);
+        if (tabId === undefined) continue;
+        void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
+          debugError("Could not close tab:", error),
+        );
+      }
+    },
+    [forgePick, searchInteraction.deckBulkTabActions, tabPick],
   );
 
   const toggleStatusMenu = useCallback(
@@ -510,9 +598,7 @@ export function SearchApp({
           else onToggleTimerForm(tabId);
           return;
         case "closeTab":
-          void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
-            debugError("Could not close tab:", error),
-          );
+          closeDeckRows([tab]);
           return;
         case "setStatus":
           sound.play("tick");
@@ -525,7 +611,16 @@ export function SearchApp({
         }
       }
     },
-    [onToggleTimerForm, openTimer, sound, statusActions, tabTags, tablessTimers, tagState],
+    [
+      closeDeckRows,
+      onToggleTimerForm,
+      openTimer,
+      sound,
+      statusActions,
+      tabTags,
+      tablessTimers,
+      tagState,
+    ],
   );
 
   const quickActionContext = useMemo(
@@ -825,9 +920,13 @@ export function SearchApp({
 
   const onEmptySpaceMouseDown = useCallback(
     (event: MouseEvent) => {
+      if (event.button === 0 && clickClearsListPick(event.target)) {
+        tabPick.clear();
+        forgePick.clear();
+      }
       handleEmptySpaceMouseDown(event, navigation.inputRef.current);
     },
-    [navigation.inputRef],
+    [forgePick, navigation.inputRef, tabPick],
   );
 
   const tagMenuOpen = tagState.menu !== null;
@@ -1263,6 +1362,8 @@ export function SearchApp({
                         onActivate={activateItem}
                         onSelect={(index) => navigation.selectTabIndex(index)}
                         clickOpensTab={searchInteraction.clickOpensTab}
+                        pickedIds={tabPick.selection.ids}
+                        onListClick={(tab, event) => tabPick.click(tabPickOrder, tabListId(tab), event)}
                         onReorder={
                           searchInteraction.reorderTabs && !query.trim()
                             ? (ids) => {
@@ -1277,7 +1378,12 @@ export function SearchApp({
                             ? (tab) => activateTab(tabBrowserId(tab), tab.domId, "tab")
                             : undefined
                         }
-                        onContextMenu={openContextMenu}
+                        onCloseTab={
+                          searchInteraction.deckBulkTabActions
+                            ? (tab) => closeDeckRows([tab])
+                            : undefined
+                        }
+                        onContextMenu={openTabContextMenu}
                         onToggleTodo={onToggleTodo}
                         onToggleTimerForm={onToggleTimerForm}
                         onOpenTimerPopup={openTimer}
@@ -1333,6 +1439,10 @@ export function SearchApp({
                       navigation.activePane === "forge" ? navigation.selectedForgeIndex : -1
                     }
                     onActivate={activateForgeEntry}
+                    pickedIds={forgePick.selection.ids}
+                    onListClick={(entry, event) =>
+                      forgePick.click(forgePickOrder, forgeListId(entry), event)
+                    }
                     onOpenProject={(url) => {
                       const tab = tabs.find((item) => tabMatchesForgeProjectHome(item.url, url));
                       if (tab && isActivatableTab(tab)) {
@@ -1349,7 +1459,7 @@ export function SearchApp({
                       setForgeSortMode(mode);
                       navigation.setSelectedForgeIndex(0);
                     }}
-                    onContextMenu={openContextMenu}
+                    onContextMenu={openForgeContextMenu}
                     timers={timers}
                     todos={todos}
                     timerTabId={timerTabId}
@@ -1521,12 +1631,37 @@ export function SearchApp({
                       statusActions.setStatus(tabId, light);
                     }
                   }}
+                  pickedTabs={
+                    searchInteraction.deckBulkTabActions ? contextMenu.pickedTabs : undefined
+                  }
                   onCloseTab={(tabId) => {
                     setContextMenu(null);
-                    void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
-                      debugError("Could not close tab:", error),
-                    );
+                    closeDeckRows([
+                      contextMenu.tab.id === tabId
+                        ? contextMenu.tab
+                        : { ...contextMenu.tab, id: tabId },
+                    ]);
                   }}
+                  onCloseTabs={(picked) => {
+                    setContextMenu(null);
+                    closeDeckRows(picked);
+                  }}
+                  onPinTabs={
+                    searchInteraction.deckBulkTabActions
+                      ? (picked, pinned) => {
+                          setContextMenu(null);
+                          tabPick.clear();
+                          forgePick.clear();
+                          const ids = picked.flatMap((item) => (item.domId ? [item.domId] : []));
+                          if (ids.length === 0) return;
+                          void sendExtensionMessage({
+                            type: "setDeckTabsPinned",
+                            ids,
+                            pinned,
+                          }).catch((error) => debugError("Could not pin tabs:", error));
+                        }
+                      : undefined
+                  }
                   onReloadTab={(tabId) => {
                     setContextMenu(null);
                     void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(

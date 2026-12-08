@@ -30,7 +30,14 @@ import { tabTodos } from "./tab-todos";
 import { searchSnapshot, tabInfoAt, tabInfoByDeckId, toTabInfo } from "./snapshot";
 import { deckTabHub } from "./deck-tabs/hub";
 import { emptyWindowTree } from "./deck-tabs/reconcile";
-import { moveDeckTabsToFolder, reorderDeckTabs, replaceWindowTree } from "./deck-tabs/order";
+import {
+  closableDeckTabIds,
+  moveDeckTabsToFolder,
+  removeDeckTabs,
+  reorderDeckTabs,
+  replaceWindowTree,
+  setDeckTabsPinned,
+} from "./deck-tabs/order";
 import { deckTabsToTabInfo, overlayFoldersFromTree } from "./deck-tabs/to-tab-info";
 import type { DeckWindowTree } from "./deck-tabs/schema";
 
@@ -240,6 +247,35 @@ async function handle(
           moveDeckTabsToFolder(tree, message.ids, message.folderId),
         ),
       }));
+      return undefined;
+    }
+    case "setDeckTabsPinned": {
+      const { tree } = await treeForSender(sender);
+      await deckTabHub.update((store) => ({
+        ...store,
+        windows: replaceWindowTree(
+          store.windows,
+          setDeckTabsPinned(tree, message.ids, message.pinned),
+        ),
+      }));
+      return undefined;
+    }
+    case "closeDeckTabs": {
+      const { tree } = await treeForSender(sender);
+      const requested = new Set(message.ids);
+      const liveIds = tree.tabs.flatMap((tab) =>
+        requested.has(tab.id) && tab.browserTabId !== undefined ? [tab.browserTabId] : [],
+      );
+      await Promise.all(liveIds.map((tabId) => handlers.closeTab(tabId)));
+      const dropping = closableDeckTabIds(tree, message.ids);
+      if (dropping.length === 0) return undefined;
+      await deckTabHub.update((store) => {
+        const current = store.windows.find((windowTree) => windowTree.windowId === tree.windowId) ?? tree;
+        return {
+          ...store,
+          windows: replaceWindowTree(store.windows, removeDeckTabs(current, dropping)),
+        };
+      });
       return undefined;
     }
     case "groupTabs":

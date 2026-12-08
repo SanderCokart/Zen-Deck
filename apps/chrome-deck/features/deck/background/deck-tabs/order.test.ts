@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { moveDeckTabsToFolder, reorderDeckTabs } from "./order";
+import {
+  closableDeckTabIds,
+  findDeckTabByBrowserTabId,
+  moveDeckTabsToFolder,
+  removeDeckTabs,
+  reorderDeckTabs,
+  setDeckTabsPinned,
+} from "./order";
 import type { DeckWindowTree } from "./schema";
 
 const tree: DeckWindowTree = {
@@ -48,5 +55,46 @@ describe("moveDeckTabsToFolder", () => {
 
   it("ignores an unknown folder id", () => {
     expect(moveDeckTabsToFolder(tree, ["a"], "missing")).toEqual(tree);
+  });
+});
+
+describe("setDeckTabsPinned", () => {
+  it("sets deckPinned on the named rows", () => {
+    expect(setDeckTabsPinned(tree, ["a", "c"], true).tabs.map((tab) => tab.deckPinned)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+  });
+});
+
+describe("removeDeckTabs", () => {
+  it("drops rows and reindexes", () => {
+    expect(removeDeckTabs(tree, ["b"]).tabs.map((tab) => [tab.id, tab.sortIndex])).toEqual([
+      ["a", 0],
+      ["c", 1],
+    ]);
+  });
+});
+
+describe("closableDeckTabIds", () => {
+  it("omits Deck-pinned rows", () => {
+    const pinned = {
+      ...tree,
+      tabs: tree.tabs.map((tab) => (tab.id === "a" ? { ...tab, deckPinned: true } : tab)),
+    };
+    expect(closableDeckTabIds(pinned, ["a", "b"])).toEqual(["b"]);
+  });
+});
+
+describe("findDeckTabByBrowserTabId", () => {
+  it("finds the Deck row for a live Chrome id", () => {
+    const windows = [
+      {
+        ...tree,
+        tabs: tree.tabs.map((tab) => (tab.id === "b" ? { ...tab, browserTabId: 2 } : tab)),
+      },
+    ];
+    expect(findDeckTabByBrowserTabId(windows, 2)?.id).toBe("b");
   });
 });

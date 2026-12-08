@@ -1,3 +1,4 @@
+import { useRef } from "preact/hooks";
 import { Reorder } from "motion/react";
 import type { SearchItemGroup } from "../../model/ranking";
 import { isCurrentTab, tabFolderKey } from "../../model/tab-folder-collapse";
@@ -17,6 +18,7 @@ import {
   type TabTodo,
   type TrafficLight,
 } from "../../../../shared/types";
+import { tabListId } from "../../model/list-multi-select";
 import { cn } from "@browser-deck/ui/cn";
 
 export interface SearchResultsListProps {
@@ -41,8 +43,12 @@ export interface SearchResultsListProps {
   onSelect?: (index: number) => void;
   /** When false, a row click selects only. Enter still activates. Default true. */
   clickOpensTab?: boolean;
+  /** Ctrl/Shift pick set; a false return means the click was pick-only. */
+  pickedIds?: ReadonlySet<string>;
+  onListClick?: (tab: TabInfo, event: MouseEvent) => boolean;
   onReorder?: (ids: string[]) => void;
   onOpenTab?: (tab: TabInfo) => void;
+  onCloseTab?: (tab: TabInfo) => void;
   /** Right-click on a tab row; spaces have no menu. */
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
   onToggleTodo: (tabId: number) => void;
@@ -263,7 +269,10 @@ function SearchResultRow({
     onActivate,
     onSelect,
     clickOpensTab = true,
+    pickedIds,
+    onListClick,
     onOpenTab,
+    onCloseTab,
     onContextMenu,
     onToggleTodo,
     onToggleTimerForm,
@@ -277,6 +286,7 @@ function SearchResultRow({
 
   const index = itemIndices.get(item) ?? -1;
   const selected = interactive && index >= 0 && !navigateForge && selectedIndex === index;
+  const picked = item.kind === "tab" && (pickedIds?.has(tabListId(item.data)) ?? false);
   const tabId = item.kind === "tab" ? tabBrowserId(item.data) : undefined;
   const live = item.kind === "tab" && item.data.id != null;
   const light = tabId === undefined ? undefined : statuses.get(tabId);
@@ -295,17 +305,48 @@ function SearchResultRow({
     reorderValue && "cursor-grab",
     item.kind === "space" && item.data.isActive
       ? "bg-[var(--zs-key)] shadow-[var(--zs-key-shadow)]"
-      : statusRowClass(light, selected),
+      : statusRowClass(light, selected || picked),
+    picked && "ring-1 ring-inset ring-[var(--zs-hair)]",
   );
 
+  const skipClick = useRef(false);
+
   const onRowClick = (event: MouseEvent) => {
+    if (skipClick.current) {
+      skipClick.current = false;
+      event.preventDefault();
+      return;
+    }
     if (isTodoRowAction(event.target)) return;
     if (reorderValue && drag.consumeClick()) return;
+    if (onListClick && item.kind === "tab") {
+      const activate = onListClick(item.data, event);
+      if (!activate) {
+        event.preventDefault();
+        onSelect?.(index);
+        return;
+      }
+    }
     if (!clickOpensTab && item.kind === "tab") {
       onSelect?.(index);
       return;
     }
     onActivate(item);
+  };
+
+  const onRowPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0 || isTodoRowAction(event.target)) {
+      if (reorderValue) drag.itemProps.onPointerDown(event);
+      return;
+    }
+    if (onListClick && item.kind === "tab" && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+      skipClick.current = true;
+      event.preventDefault();
+      onListClick(item.data, event);
+      onSelect?.(index);
+      return;
+    }
+    if (reorderValue) drag.itemProps.onPointerDown(event);
   };
 
   const body =
@@ -338,12 +379,14 @@ function SearchResultRow({
         onSetTimer={onSetTimer}
         onClearTimer={onClearTimer}
         onOpenTab={onOpenTab}
+        onCloseTab={onCloseTab}
       />
     );
 
   const rowProps = {
     "data-testid": "zen-search-item",
     "data-selected": selected ? ("true" as const) : undefined,
+    "data-picked": picked ? ("true" as const) : undefined,
     "data-current": item.kind === "tab" && item.data.active === true ? ("true" as const) : undefined,
     "data-live": item.kind === "tab" ? (live ? "true" : "false") : undefined,
     "data-essential": item.kind === "tab" && isEssentialTab(item.data) ? ("true" as const) : undefined,
@@ -355,6 +398,7 @@ function SearchResultRow({
       if (item.kind === "tab") onContextMenu(item.data, event);
     },
     onClick: onRowClick,
+    onPointerDown: onRowPointerDown,
   };
 
   const setRef = (element: HTMLLIElement | null) => {

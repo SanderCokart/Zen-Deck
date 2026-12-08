@@ -39,7 +39,7 @@ function unusedLive(tabs: LiveBrowserTab[], claimed: Set<number>): LiveBrowserTa
 function attach(row: DeckTab, live: LiveBrowserTab): DeckTab {
   return {
     ...row,
-    url: live.url || row.url,
+    url: row.deckPinned ? row.url : live.url || row.url,
     title: live.title || row.title,
     favicon: live.favIconUrl || row.favicon,
     browserTabId: live.id,

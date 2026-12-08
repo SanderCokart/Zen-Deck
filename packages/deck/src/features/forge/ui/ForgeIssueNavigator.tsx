@@ -21,6 +21,7 @@ import { TabActions } from "../../search/ui/components/TabActions";
 import { TagChips } from "../../tags/ui/TagButton";
 import type { DisplaySettings } from "../../settings/model/display-settings";
 import { tabActionFlags } from "../../settings/model/complexity";
+import { forgeListId } from "../../search/model/list-multi-select";
 import type { ForgeIssueEntry } from "../model/forge-label";
 import {
   countMovableForgeTabs,
@@ -70,6 +71,8 @@ export function ForgeIssueNavigator({
   onToggleAll,
   selectedIndex,
   onActivate,
+  onListClick,
+  pickedIds,
   onOpenProject,
   onSelect,
   onSortChange,
@@ -114,6 +117,9 @@ export function ForgeIssueNavigator({
   onToggleAll?: () => void;
   selectedIndex: number;
   onActivate: (entry: ForgeIssueEntry) => void;
+  /** Ctrl/Shift pick; a false return means the click was pick-only. */
+  onListClick?: (entry: ForgeIssueEntry, event: MouseEvent) => boolean;
+  pickedIds?: ReadonlySet<string>;
   /** Opens the repository homepage for this project. */
   onOpenProject?: (url: string) => void;
   onSelect: (index: number) => void;
@@ -178,6 +184,7 @@ export function ForgeIssueNavigator({
         const entryIndex = entryIndices.get(entry) ?? -1;
         // A collapsed entry has no keyboard index; -1 must not match "nothing selected".
         const selected = entryIndex >= 0 && selectedIndex === entryIndex;
+        const picked = pickedIds?.has(forgeListId(entry)) ?? false;
         const tabId = tabBrowserId(entry.tab);
         const timer = timers.get(tabId ?? -1);
         const timerOpen = tabId !== undefined && timerTabId === tabId;
@@ -189,12 +196,14 @@ export function ForgeIssueNavigator({
             class={cn(
               "zs-row flex w-full max-w-full min-w-0 flex-col rounded-[var(--zen-radius)]",
               "[--zen-row-pad-y:var(--zen-issue-pad)]",
-              statusRowClass(light, selected),
+              statusRowClass(light, selected || picked),
+              picked && "ring-1 ring-inset ring-[var(--zs-hair)]",
             )}
             data-testid="zen-issue-entry"
             data-issue-url={entry.ref.url}
             data-status-light={light}
             data-issue-selected={selected ? "true" : undefined}
+            data-picked={picked ? "true" : undefined}
             data-current={isCurrentForgeEntry(entry) ? "true" : undefined}
             data-gap-pad=""
             ref={scrollIntoViewWhen(selected)}
@@ -208,7 +217,14 @@ export function ForgeIssueNavigator({
               timer={timer}
               showTimer={displaySettings?.timers !== false}
               todoDot={isTodo}
-              onActivate={() => onActivate(entry)}
+              onActivate={(event) => {
+                if (onListClick && !onListClick(entry, event)) {
+                  event.preventDefault();
+                  onSelect(entryIndex);
+                  return;
+                }
+                onActivate(entry);
+              }}
               onFocus={() => onSelect(entryIndex)}
               onFilterRef={onFilterRef}
             />

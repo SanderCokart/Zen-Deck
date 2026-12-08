@@ -17,7 +17,9 @@ import {
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
 import { registerDeckTabReconcile } from "@/features/deck/background/deck-tabs/register";
-import { setDeckTabHubListener } from "@/features/deck/background/deck-tabs/hub";
+import { deckTabHub, setDeckTabHubListener } from "@/features/deck/background/deck-tabs/hub";
+import { pinCloseAction } from "@/features/deck/background/deck-tabs/close-action";
+import { findDeckTabByBrowserTabId } from "@/features/deck/background/deck-tabs/order";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import { loadPins as load, reconcilePins, savePins as save } from "@/features/pins/background/pin-store";
@@ -171,21 +173,32 @@ async function closeOrUnloadTab(tabId: number) {
   const tabs = await browser.tabs.query({ windowId: tab.windowId });
   const others = tabs.filter((t) => t.id !== tab.id);
   const pin = (await load())[tab.id];
-  console.info("[chrome-deck] Ctrl+W", { tabId: tab.id, pinned: tab.pinned, zenPin: Boolean(pin) });
+  const deckRow = findDeckTabByBrowserTabId((await deckTabHub.load()).windows, tab.id);
+  const action = pinCloseAction({
+    liveUrl: tab.pendingUrl ?? tab.url,
+    chromePinned: tab.pinned === true,
+    zenPinnedUrl: pin?.pinnedUrl,
+    deckPinned: deckRow?.deckPinned === true,
+    deckUrl: deckRow?.url,
+  });
+  console.info("[chrome-deck] Ctrl+W", {
+    tabId: tab.id,
+    pinned: tab.pinned,
+    zenPin: Boolean(pin),
+    deckPinned: deckRow?.deckPinned === true,
+    action: action.kind,
+  });
 
-  // Any Chrome-pinned tab unloads, even one not pinned through our menu.
-  if (!pin && !tab.pinned) {
+  if (action.kind === "restore") {
+    await browser.tabs.update(tab.id, { url: action.url });
+    return;
+  }
+
+  if (action.kind === "close") {
     if (others.length === 0 || others.every((t) => t.pinned)) {
       await browser.tabs.create({ windowId: tab.windowId, active: true });
     }
     await browser.tabs.remove(tab.id);
-    return;
-  }
-
-  // First Ctrl+W on a pin that wandered off: go back to its pinned URL and
-  // stay. Only Ctrl+W on the pinned URL itself unloads it.
-  if (pin && (tab.pendingUrl ?? tab.url) !== pin.pinnedUrl) {
-    await browser.tabs.update(tab.id, { url: pin.pinnedUrl });
     return;
   }
 

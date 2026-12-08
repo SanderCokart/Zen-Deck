@@ -41,6 +41,43 @@ export function moveDeckTabsToFolder(
   };
 }
 
+export function setDeckTabsPinned(
+  tree: DeckWindowTree,
+  ids: readonly string[],
+  pinned: boolean,
+): DeckWindowTree {
+  const changing = new Set(ids);
+  return {
+    ...tree,
+    tabs: tree.tabs.map((tab) => (changing.has(tab.id) ? { ...tab, deckPinned: pinned } : tab)),
+  };
+}
+
+export function findDeckTabByBrowserTabId(
+  windows: readonly DeckWindowTree[],
+  browserTabId: number,
+): DeckTab | undefined {
+  for (const tree of windows) {
+    const tab = tree.tabs.find((row) => row.browserTabId === browserTabId);
+    if (tab) return tab;
+  }
+  return undefined;
+}
+
+/** Deck-pinned rows stay; only unpinned ids are dropped from the tree. */
+export function closableDeckTabIds(tree: DeckWindowTree, ids: readonly string[]): string[] {
+  const requested = new Set(ids);
+  return tree.tabs.filter((tab) => requested.has(tab.id) && !tab.deckPinned).map((tab) => tab.id);
+}
+
+export function removeDeckTabs(tree: DeckWindowTree, ids: readonly string[]): DeckWindowTree {
+  const dropping = new Set(ids);
+  return {
+    ...tree,
+    tabs: tree.tabs.filter((tab) => !dropping.has(tab.id)).map((tab, sortIndex) => ({ ...tab, sortIndex })),
+  };
+}
+
 export function replaceWindowTree(
   windows: DeckWindowTree[],
   next: DeckWindowTree,

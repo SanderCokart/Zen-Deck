@@ -67,8 +67,10 @@ migration from today’s tab-id store.
 
 - Tab list usability first: reorder and folder moves must feel like Chrome’s
   strip and like todo reorder (`TodoNavigator` / `useRowDrag` / `Reorder`).
-- **Do not** switch to the tab on a single row click. Selection and keyboard
-  navigation only until the user explicitly opens.
+- A plain row click **opens** the tab (focus live, or create if unattached).
+- **Ctrl/Cmd-click** toggles pick membership; **Shift-click** picks a range.
+  The context menu bulk-pins or bulk-closes the pick. The pick model is
+  shared (`list-multi-select`) so issues/requests can reuse it later.
 - **Open tab** is a dedicated control: a builtin quick action that is always
   on, **not hideable**, and rendered **rightmost** in the row action strip
   (after user custom actions). Wire to `switchTab` / focus-or-create for the
@@ -140,10 +142,10 @@ Blocked by: C.3, C.4.
       Source: `packages/deck/src/features/todos/ui/TodoNavigator.tsx`.
       **Chrome:** only the ungrouped tab list; query must be empty.
 
-- [x] **D.4 Disable click-to-open**
-      Done when: row click selects only; Enter / double-click policy documented
-      — default Enter opens only when quick-action open exists (see D.5).
-      **Chrome:** click selects; Enter still opens (open key exists).
+- [x] **D.4 Click opens; modifier pick**
+      Done when: plain click opens; Ctrl/Cmd toggles pick; Shift picks a range;
+      reusable list pick (tabs and forge).
+      **Chrome:** `clickOpensTab` stays true; pick is `list-multi-select`.
 
 - [x] **D.5 Open tab quick action (fixed, rightmost)**
       Done when: new builtin `openTab` (name TBD) in quick-actions model;
@@ -152,6 +154,13 @@ Blocked by: C.3, C.4.
       Blocked by: D.4.
       **Chrome:** not in settings toggles; always last in `TabActions`. `switchTab`
       with `domId` creates the tab when unattached.
+
+- [x] **D.6 Bulk pin and close**
+      Done when: a multi-pick context menu can pin/unpin and close those Deck
+      rows; pin writes `deckPinned` (not Chrome pin); close closes live tabs
+      then drops Deck rows.
+      **Chrome:** `setDeckTabsPinned` / `closeDeckTabs`. Forge rows use the same
+      pick hook (bulk auto-rename later).
 
 ## Phase E — Bookmark export / import
 
@@ -183,9 +192,11 @@ Blocked by: D.3, D.5.
       Done when: Deck allows pinned rows inside folders; strip mirror best-effort
       only.
 
-- [ ] **F.3 Ctrl+W / close intercept**
+- [x] **F.3 Ctrl+W / close intercept**
       Done when: close in Deck detaches or unloads per Deck pin rules; aligns
       with existing `close-or-unload` command; normal tabs still closable.
+      **Chrome:** Deck pins restore frozen URL then unload; overlay Close
+      skips pinned rows; `close-or-unload` uses the same `pinCloseAction`.
 
 - [ ] **F.4 Open URL / reuse external**
       Done when: external open attaches to existing Deck row + browser tab match;

@@ -38,6 +38,22 @@ function elementFromTarget(target: EventTarget | null): Element | null {
   return target && "parentElement" in target ? ((target as Node).parentElement ?? null) : null;
 }
 
+const LIST_PICK_KEEP_SELECTOR = [
+  "[data-testid='zen-search-item']",
+  "[data-testid='zen-issue-entry']",
+  "[data-testid='zen-tab-context-menu']",
+  "[data-testid='zen-current-tab']",
+  "[role='menu']",
+  "[role='dialog']",
+].join(",");
+
+/** True when this press is off the picked rows (empty chrome, search field). */
+export function clickClearsListPick(target: EventTarget | null): boolean {
+  const element = elementFromTarget(target);
+  if (!element) return true;
+  return element.closest(LIST_PICK_KEEP_SELECTOR) === null;
+}
+
 /**
  * Focuses `input` when this press landed on empty chrome. Returns whether it
  * did. `preventDefault` on mousedown keeps Firefox from taking the caret away.

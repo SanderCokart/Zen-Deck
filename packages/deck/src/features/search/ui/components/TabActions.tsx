@@ -15,6 +15,7 @@ import { sendExtensionMessage } from "../../../../shared/messaging/client";
 import { miniKeyClass } from "../lib/styles";
 import {
   isEssentialTab,
+  isPinnedTab,
   tabBrowserId,
   type TabInfo,
   type TabTimer,
@@ -41,6 +42,7 @@ export function TabActions({
   onToggleTimer,
   onOpenTimerPopup,
   onOpenTab,
+  onCloseTab,
   onOpenStatusMenu,
   always = false,
   actions = {},
@@ -58,6 +60,7 @@ export function TabActions({
   onToggleTimer: (tabId: number) => void;
   onOpenTimerPopup: (tabId: number) => void;
   onOpenTab?: (tab: TabInfo) => void;
+  onCloseTab?: (tab: TabInfo) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   /** Keep the keys showing, as on the current-tab strip, instead of only on the active row. */
   always?: boolean;
@@ -81,7 +84,9 @@ export function TabActions({
   const quick = useQuickActionContext();
   const tabId = tabBrowserId(tab);
   const showOpen = onOpenTab !== undefined;
-  if (tabId === undefined && !showOpen) {
+  const showClose =
+    onCloseTab !== undefined && !(tabId === undefined && isPinnedTab(tab));
+  if (tabId === undefined && !showOpen && !showClose) {
     return null;
   }
   const flags = {
@@ -118,7 +123,8 @@ export function TabActions({
     Number(showTags) +
     Number(showReload) +
     customActions.length +
-    Number(showOpen);
+    Number(showOpen) +
+    Number(showClose);
 
   return (
     <span
@@ -248,6 +254,21 @@ export function TabActions({
             </TooltipButton>
           );
         })}
+      {showClose && (
+        <TooltipButton
+          label={tabId === undefined ? "Remove" : "Close tab"}
+          data-testid="zen-close-tab-button"
+          class={miniKeyClass}
+          onClick={(event) => {
+            event.stopPropagation();
+            onCloseTab(tab);
+          }}
+        >
+          <svg class="zen-icon size-[var(--zen-icon-sm)]" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </TooltipButton>
+      )}
       {showOpen && (
         <TooltipButton
           label="Open tab"

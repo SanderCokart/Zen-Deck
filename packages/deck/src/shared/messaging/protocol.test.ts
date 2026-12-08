@@ -58,6 +58,17 @@ describe("parseExtensionRequest", () => {
       ids: ["a"],
       folderId: "work",
     });
+    expect(
+      parseExtensionRequest({ type: "setDeckTabsPinned", ids: ["a"], pinned: true }),
+    ).toEqual({
+      type: "setDeckTabsPinned",
+      ids: ["a"],
+      pinned: true,
+    });
+    expect(parseExtensionRequest({ type: "closeDeckTabs", ids: ["a", "b"] })).toEqual({
+      type: "closeDeckTabs",
+      ids: ["a", "b"],
+    });
   });
 
   it("accepts getTab by Chrome id or Deck id", () => {

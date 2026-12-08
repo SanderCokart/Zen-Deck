@@ -108,10 +108,15 @@ Spaces handlers are gone; the overlay lists only the search window's tabs.
 Deck tab tree: `apps/chrome-deck/features/deck/background/deck-tabs/` (`deckTabStore`).
 Worker start and tab events ingest Chrome tabs; closed rows stay unattached.
 Snapshot order is Deck order (`domId` = Deck id, `id` = live Chrome id).
-Overlay: click selects, drag reorders, Open key (rightmost) focuses or creates.
+Overlay: click opens the tab; Ctrl/Cmd and Shift pick a set; empty chrome
+clears the pick. Context menu bulk-pins (`deckPinned`) or bulk-closes unpinned
+rows. Closed ghosts can be Removed. Deck pins restore their frozen URL then
+unload (Ctrl+W `close-or-unload` and overlay Close). Drag reorders. Open key
+still focuses or creates. Pick lives in `list-multi-select`.
 Wipe still `clear()`s all of `storage.local`.
 
 ## Next
 
-**D.2 Folders in the UI** (or **C.5** metadata by Deck id) in `.agents/custom-plan.md`.
-Pause transfer folder/space/pin mapping until custom-plan phases C–F catch up.
+**D.2 Folders in the UI** in `.agents/custom-plan.md`. Then **C.5** metadata by
+Deck id, **F.1** pin badge. Pause transfer folder/space/pin mapping until
+custom-plan phases C–F catch up.

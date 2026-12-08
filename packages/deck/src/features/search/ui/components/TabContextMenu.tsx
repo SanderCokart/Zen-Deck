@@ -18,6 +18,7 @@ import { TRAFFIC_LIGHT_OPTIONS } from "../../../status/model/status";
 import { trafficLightDotClass } from "../../../status/ui/traffic-light";
 import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "../../../../shared/messaging/client";
+import { pluralize } from "../../../../shared/text";
 import type { OverlayFolderInfo } from "../../../../shared/messaging/protocol";
 import { MenuItem } from "@browser-deck/ui/primitives/Menu";
 import {
@@ -75,6 +76,10 @@ export interface TabContextMenuProps {
   /** Sets the tab's status color; "none" clears it. */
   onSetLight: (light: TrafficLight | "none") => void;
   onCloseTab: (tabId: number) => void;
+  /** When more than one tab is picked, Close/Pin apply to this set. */
+  pickedTabs?: readonly TabInfo[];
+  onCloseTabs?: (tabs: readonly TabInfo[]) => void;
+  onPinTabs?: (tabs: readonly TabInfo[], pinned: boolean) => void;
   onReloadTab?: (tabId: number) => void;
   onEditPinnedUrl: (tabId: number) => void;
   onReplacePinnedUrl: (tabId: number) => void;
@@ -116,6 +121,9 @@ export function TabContextMenu({
   onSetTodo,
   onSetLight,
   onCloseTab,
+  pickedTabs,
+  onCloseTabs,
+  onPinTabs,
   onReloadTab,
   onEditPinnedUrl,
   onReplacePinnedUrl,
@@ -124,6 +132,11 @@ export function TabContextMenu({
   tags: tagSection,
 }: TabContextMenuProps) {
   const tabId = tabBrowserId(tab);
+  const bulk = (pickedTabs?.length ?? 0) > 1 ? pickedTabs! : undefined;
+  const toPin = bulk?.filter((item) => !isPinnedTab(item)) ?? [];
+  const toUnpin = bulk?.filter((item) => isPinnedTab(item)) ?? [];
+  const toClose = bulk?.filter((item) => !isPinnedTab(item)) ?? [];
+  const canCloseDeck = Boolean(tab.domId) && onCloseTabs !== undefined && !isPinnedTab(tab);
   const showTodos = actions.todos !== false;
   const showCopy = actions.copyLink !== false;
   const showTimers = actions.timers !== false;
@@ -168,15 +181,67 @@ export function TabContextMenu({
       role="menu"
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {tabId !== undefined && (
-        <button type="button" class={itemClass} role="menuitem" onClick={() => onCloseTab(tabId)}>
+      {bulk && toClose.length > 0 ? (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-close-tabs-menu"
+          onClick={() => onCloseTabs?.(toClose)}
+        >
           <MenuIcon>
             <path d="M6 6l12 12M18 6 6 18" />
           </MenuIcon>
-          Close tab
+          Close {pluralize(toClose.length, "tab")}
+        </button>
+      ) : bulk ? null : (
+        (tabId !== undefined || canCloseDeck) && (
+          <button
+            type="button"
+            class={itemClass}
+            role="menuitem"
+            data-testid={tabId === undefined ? "zen-remove-tab-menu" : undefined}
+            onClick={() => {
+              if (canCloseDeck) onCloseTabs?.([tab]);
+              else if (tabId !== undefined) onCloseTab(tabId);
+            }}
+          >
+            <MenuIcon>
+              <path d="M6 6l12 12M18 6 6 18" />
+            </MenuIcon>
+            {tabId === undefined ? "Remove" : "Close tab"}
+          </button>
+        )
+      )}
+      {bulk && onPinTabs && toPin.length > 0 && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-pin-tabs-menu"
+          onClick={() => onPinTabs(toPin, true)}
+        >
+          <MenuIcon>
+            <path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />
+          </MenuIcon>
+          Pin {pluralize(toPin.length, "tab")}
         </button>
       )}
-      {showReload && tabId !== undefined && (
+      {bulk && onPinTabs && toUnpin.length > 0 && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-unpin-tabs-menu"
+          onClick={() => onPinTabs(toUnpin, false)}
+        >
+          <MenuIcon>
+            <path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />
+          </MenuIcon>
+          Unpin {pluralize(toUnpin.length, "tab")}
+        </button>
+      )}
+      {!bulk && showReload && tabId !== undefined && (
         <button
           type="button"
           class={itemClass}
@@ -190,7 +255,7 @@ export function TabContextMenu({
           Reload
         </button>
       )}
-      {canRenameTab(tab) && (
+      {!bulk && canRenameTab(tab) && (
         <button type="button" class={itemClass} role="menuitem" onClick={onRename}>
           <MenuIcon>
             <path d="M12 20h9" />
@@ -199,7 +264,7 @@ export function TabContextMenu({
           Rename
         </button>
       )}
-      {showCopy && tab.url !== "" && (
+      {!bulk && showCopy && tab.url !== "" && (
         <button
           type="button"
           class={itemClass}
@@ -214,7 +279,7 @@ export function TabContextMenu({
           Copy link
         </button>
       )}
-      {canMove && (
+      {!bulk && canMove && (
         <>
           <button
             type="button"
@@ -266,7 +331,7 @@ export function TabContextMenu({
           )}
         </>
       )}
-      {tabId !== undefined && pinned && (
+      {!bulk && tabId !== undefined && pinned && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
           <button
@@ -295,7 +360,7 @@ export function TabContextMenu({
           </button>
         </>
       )}
-      {canTodo && (
+      {!bulk && canTodo && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
           <button
@@ -309,7 +374,7 @@ export function TabContextMenu({
           </button>
         </>
       )}
-      {showStatus && tabId !== undefined && (
+      {!bulk && showStatus && tabId !== undefined && (
         <div class="zs-hardware-menu-group" role="group" aria-label="Status">
           {TRAFFIC_LIGHT_OPTIONS.map((option) => (
             <button
@@ -347,13 +412,13 @@ export function TabContextMenu({
           </MenuItem>
         </div>
       )}
-      {tagSection && (
+      {!bulk && tagSection && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
           <ContextMenuTags section={tagSection} itemClass={itemClass} />
         </>
       )}
-      {tabId !== undefined && (showTimers || showHosts) && (
+      {!bulk && tabId !== undefined && (showTimers || showHosts) && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
           {showTimers && (

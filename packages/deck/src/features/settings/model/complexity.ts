@@ -219,12 +219,13 @@ export const CHROME_SETTINGS_CAPABILITIES: SettingsCapabilities = {
   overlayPinnedSources: false,
 };
 
-/** Chrome Deck custom tab system: select on click, open from a fixed key, keep Deck order. */
+/** Chrome Deck custom tab system: Deck order, Open key, bulk pin/close via Deck ids. */
 export type SearchInteraction = {
   clickOpensTab: boolean;
   reorderTabs: boolean;
   openTabAction: boolean;
   preserveTabOrder: boolean;
+  deckBulkTabActions: boolean;
 };
 
 export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
@@ -232,11 +233,13 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
   reorderTabs: false,
   openTabAction: false,
   preserveTabOrder: false,
+  deckBulkTabActions: false,
 };
 
 export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
-  clickOpensTab: false,
+  clickOpensTab: true,
   reorderTabs: true,
   openTabAction: true,
   preserveTabOrder: true,
+  deckBulkTabActions: true,
 };
