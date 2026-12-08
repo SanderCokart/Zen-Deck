@@ -15,7 +15,10 @@
   },
   "dependencies": {
     "@browser-deck/core": "workspace:*",
+    "@browser-deck/deck": "workspace:*",
     "@browser-deck/ui": "workspace:*",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
     "preact": "^10.29.8"
   },
   "devDependencies": {

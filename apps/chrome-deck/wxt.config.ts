@@ -1,6 +1,18 @@
 import preact from "@preact/preset-vite";
 import tailwindcss from "@tailwindcss/vite";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
 import { defineConfig } from "wxt";
+
+const require = createRequire(import.meta.url);
+const packageDir = (name: string) => dirname(require.resolve(`${name}/package.json`));
+
+// The search UI's fonts, shipped as plain files. Keep in step with
+// packages/ui/src/fonts.css and zen-deck's wxt.config.ts.
+const FONT_FILES = [
+  { file: "ibm-plex-mono", weights: [400, 500, 600] },
+  { file: "inter", weights: [400, 500] },
+];
 
 export default defineConfig({
   manifest: {
@@ -20,7 +32,35 @@ export default defineConfig({
       "close-or-unload": { description: "Close tab (unloads Zen pins instead)" },
     },
   },
+  hooks: {
+    "build:publicAssets": (_wxt, files) => {
+      for (const { file, weights } of FONT_FILES) {
+        for (const weight of weights) {
+          const name = `${file}-latin-${weight}-normal.woff2`;
+          files.push({
+            relativeDest: `fonts/${name}`,
+            absoluteSrc: resolve(packageDir(`@fontsource/${file}`), "files", name),
+          });
+        }
+      }
+    },
+  },
   vite: () => ({
+    envPrefix: ["VITE_", "WXT_"],
     plugins: [preact({ reactAliasesEnabled: false }), tailwindcss()],
+    build: {
+      rollupOptions: {
+        // Copied in by the hook above, after Vite has processed CSS.
+        external: (id: string) => id.startsWith("/fonts/"),
+      },
+    },
+    // Motion's Reorder imports `react`; Preact stands in through compat.
+    resolve: {
+      alias: {
+        react: "preact/compat",
+        "react-dom": "preact/compat",
+        "react/jsx-runtime": "preact/jsx-runtime",
+      },
+    },
   }),
 });

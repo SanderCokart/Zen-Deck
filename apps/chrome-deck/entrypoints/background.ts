@@ -7,17 +7,23 @@
  * unloaded Zen pin.
  *
  * State lives in storage.local because the MV3 service worker sleeps between
- * events. Tab IDs change across browser restarts, so on startup pins are
- * re-matched to live pinned tabs by URL.
+ * events. syncPins() reads Chrome's pinned tabs at every start; onUpdated's
+ * pinned flag keeps pins in step after that.
  */
+
+import {
+  broadcastSnapshotChanges,
+  registerDeckMessageRouter,
+} from "@/features/deck/background/message-router";
+import { applySimplePreset } from "@/features/deck/background/simple-preset";
 
 type Pin = { pinnedUrl: string; windowId: number; index: number };
 type Pins = Record<string, Pin>; // keyed by tabId
 
 const KEY = "zenPins";
-const MENU_PIN = "zen-pin";
-const MENU_UNPIN = "zen-unpin";
 const MENU_RESET = "zen-reset";
+const MENU_USE_CURRENT = "zen-use-current";
+const MENU_EDIT = "zen-edit";
 
 async function load(): Promise<Pins> {
   return ((await browser.storage.local.get(KEY))[KEY] as Pins) ?? {};
@@ -26,20 +32,13 @@ async function save(pins: Pins) {
   await browser.storage.local.set({ [KEY]: pins });
 }
 
-/** Tabs being closed by our own code (unpin / window close) must not respawn. */
-const suppressed = new Set<number>();
-
+/** Every Chrome pin is a Zen pin: remember the URL it was pinned at. */
 async function addPin(tab: Browser.tabs.Tab) {
-  if (tab.id == null || !tab.url) return;
+  const url = tab.pendingUrl ?? tab.url;
+  if (tab.id == null || !url) return;
   const pins = await load();
-  pins[tab.id] = { pinnedUrl: tab.url, windowId: tab.windowId, index: tab.index };
-  await save(pins);
-  if (!tab.pinned) await browser.tabs.update(tab.id, { pinned: true });
-}
-
-async function removePin(tabId: number) {
-  const pins = await load();
-  delete pins[tabId];
+  if (pins[tab.id]) return;
+  pins[tab.id] = { pinnedUrl: url, windowId: tab.windowId, index: tab.index };
   await save(pins);
 }
 
@@ -48,16 +47,69 @@ async function resetToPinnedUrl(tabId: number) {
   if (pin) await browser.tabs.update(tabId, { url: pin.pinnedUrl });
 }
 
-/** After a restart, tab IDs are new: re-key pins by matching URL among pinned tabs. */
-async function rematchAfterStartup() {
-  const old = Object.values(await load());
+/** Make a pinned tab's current URL its pinned URL. */
+async function setPinnedUrl(tab: Browser.tabs.Tab, url: string) {
+  if (tab.id == null || !tab.pinned) return;
+  const pins = await load();
+  pins[tab.id] = { pinnedUrl: url, windowId: tab.windowId, index: tab.index };
+  await save(pins);
+}
+
+/**
+ * Ask for a new pinned URL with the page's own prompt(). The context-menu click
+ * grants activeTab, so the script can run; Chrome blocks it on chrome:// pages
+ * and the New Tab page, where the edit does nothing.
+ */
+async function editPinnedUrl(tab: Browser.tabs.Tab) {
+  if (tab.id == null || !tab.pinned) return;
+  const current = (await load())[tab.id]?.pinnedUrl ?? tab.url ?? "";
+  const [result] = await browser.scripting
+    .executeScript({
+      target: { tabId: tab.id },
+      func: (value: string) => window.prompt("Pinned URL", value),
+      args: [current],
+    })
+    .catch(() => []);
+  const answer = typeof result?.result === "string" ? result.result.trim() : "";
+  if (!answer) return;
+  try {
+    const url = new URL(/^[a-z][a-zd+.-]*:/i.test(answer) ? answer : `https://${answer}`);
+    await setPinnedUrl(tab, url.href);
+  } catch {
+    console.warn("[chrome-deck] not a URL", answer);
+  }
+}
+
+/**
+ * Brings the stored pins in line with the tabs Chrome has pinned now. Runs every
+ * time the service worker starts, so it must not disturb pins that are fine:
+ * 1. A pin whose tab ID is still a pinned tab keeps its pinned URL.
+ * 2. After a restart tab IDs are new, so the rest re-match by pinned URL.
+ * 3. A pinned tab with no pin (pinned before install, or while the extension
+ *    was off) becomes one at the URL it shows now.
+ */
+async function syncPins() {
+  const old = await load();
   const tabs = await browser.tabs.query({ pinned: true });
   const pins: Pins = {};
-  for (const pin of old) {
+  const left: Pin[] = [];
+  for (const [id, pin] of Object.entries(old)) {
+    const tab = tabs.find((t) => String(t.id) === id);
+    if (tab?.id != null) pins[tab.id] = { ...pin, windowId: tab.windowId, index: tab.index };
+    else left.push(pin);
+  }
+  for (const pin of left) {
     const match = tabs.find(
-      (t) => t.id != null && !pins[t.id] && (t.url === pin.pinnedUrl || t.pendingUrl === pin.pinnedUrl),
+      (t) =>
+        t.id != null && !pins[t.id] && (t.url === pin.pinnedUrl || t.pendingUrl === pin.pinnedUrl),
     );
-    if (match?.id != null) pins[match.id] = { ...pin, windowId: match.windowId, index: match.index };
+    if (match?.id != null)
+      pins[match.id] = { ...pin, windowId: match.windowId, index: match.index };
+  }
+  for (const t of tabs) {
+    const url = t.pendingUrl ?? t.url;
+    if (t.id != null && !pins[t.id] && url)
+      pins[t.id] = { pinnedUrl: url, windowId: t.windowId, index: t.index };
   }
   await save(pins);
 }
@@ -70,18 +122,19 @@ async function rematchAfterStartup() {
 async function unloadWhenReady(tabId: number) {
   const current = await browser.tabs.get(tabId).catch(() => null);
   if (!current || current.discarded) return;
-  if (current.status !== "complete") await new Promise<void>((resolve) => {
-    const done = () => {
-      browser.tabs.onUpdated.removeListener(onUpdated);
-      clearTimeout(timer);
-      resolve();
-    };
-    const onUpdated = (id: number, change: Browser.tabs.OnUpdatedInfo) => {
-      if (id === tabId && change.status === "complete") done();
-    };
-    const timer = setTimeout(done, 10_000);
-    browser.tabs.onUpdated.addListener(onUpdated);
-  });
+  if (current.status !== "complete")
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        browser.tabs.onUpdated.removeListener(onUpdated);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onUpdated = (id: number, change: Browser.tabs.OnUpdatedInfo) => {
+        if (id === tabId && change.status === "complete") done();
+      };
+      const timer = setTimeout(done, 10_000);
+      browser.tabs.onUpdated.addListener(onUpdated);
+    });
   try {
     const discarded = await browser.tabs.discard(tabId);
     if (discarded?.id != null && discarded.id !== tabId) {
@@ -114,12 +167,19 @@ async function ensureUnpinnedTab(windowId: number) {
 /**
  * Replacement for Ctrl+W. Chrome lets the user bind an extension command to
  * Ctrl+W at chrome://extensions/shortcuts, which stops Chrome's own close.
- * - Zen pin: switch away, send it back to its pinned URL, then unload it.
+ * - Zen pin away from its pinned URL: go back to that URL.
+ * - Zen pin on its pinned URL (or a plain Chrome pin): switch away and unload it.
  * - Other tab: close it, but never the window's last tab (open a new tab first).
  */
 async function closeOrUnloadActiveTab() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id == null) return;
+  if (tab?.id != null) await closeOrUnloadTab(tab.id);
+}
+
+/** Ctrl+W for any tab: the search's close key uses it too. */
+async function closeOrUnloadTab(tabId: number) {
+  const tab = await browser.tabs.get(tabId);
+  if (tab.id == null) return;
   const tabs = await browser.tabs.query({ windowId: tab.windowId });
   const others = tabs.filter((t) => t.id !== tab.id);
   const pin = (await load())[tab.id];
@@ -134,6 +194,19 @@ async function closeOrUnloadActiveTab() {
     return;
   }
 
+  // First Ctrl+W on a pin that wandered off: go back to its pinned URL and
+  // stay. Only Ctrl+W on the pinned URL itself unloads it.
+  if (pin && (tab.pendingUrl ?? tab.url) !== pin.pinnedUrl) {
+    await browser.tabs.update(tab.id, { url: pin.pinnedUrl });
+    return;
+  }
+
+  // A background pin needs no neighbour activated.
+  if (!tab.active) {
+    await unloadWhenReady(tab.id);
+    return;
+  }
+
   // Discard refuses the active tab, so activate a neighbour first.
   const next =
     others.find((t) => !t.pinned && t.index > tab.index) ??
@@ -142,7 +215,6 @@ async function closeOrUnloadActiveTab() {
   if (next?.id != null) await browser.tabs.update(next.id, { active: true });
   else await browser.tabs.create({ windowId: tab.windowId, active: true });
 
-  if (pin && tab.url !== pin.pinnedUrl) await browser.tabs.update(tab.id, { url: pin.pinnedUrl });
   await unloadWhenReady(tab.id);
 }
 
@@ -166,6 +238,16 @@ async function toggleOmnibar() {
 }
 
 export default defineBackground(() => {
+  registerDeckMessageRouter({
+    closeTab: closeOrUnloadTab,
+    sleepTabs: async (tabIds) => {
+      await Promise.all(tabIds.map((id) => unloadWhenReady(id)));
+    },
+  });
+  broadcastSnapshotChanges();
+  void applySimplePreset();
+  // Every service-worker start: install, update, enable, browser start, wake-up.
+  void syncPins();
 
   browser.commands.onCommand.addListener((command) => {
     if (command === "close-or-unload") void closeOrUnloadActiveTab();
@@ -175,33 +257,33 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.removeAll(() => {
       for (const [id, title] of [
-        [MENU_PIN, "Zen pin this tab"],
         [MENU_RESET, "Reset to pinned URL"],
-        [MENU_UNPIN, "Remove Zen pin"],
+        [MENU_USE_CURRENT, "Set current URL as pinned URL"],
+        [MENU_EDIT, "Edit pinned URL…"],
       ] as const) {
         browser.contextMenus.create({ id, title, contexts: ["page", "action"] });
       }
     });
   });
 
-  browser.runtime.onStartup.addListener(rematchAfterStartup);
 
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
     if (tab?.id == null) return;
-    if (info.menuItemId === MENU_PIN) await addPin(tab);
     if (info.menuItemId === MENU_RESET) await resetToPinnedUrl(tab.id);
-    if (info.menuItemId === MENU_UNPIN) {
-      suppressed.add(tab.id);
-      await removePin(tab.id);
-    }
+    if (info.menuItemId === MENU_USE_CURRENT && tab.url) await setPinnedUrl(tab, tab.url);
+    if (info.menuItemId === MENU_EDIT) await editPinnedUrl(tab);
   });
 
-  // Keep slot info fresh; drop the pin if the user unpins via Chrome's UI.
+  // Chrome's own Pin/Unpin make and drop Zen pins; keep slot info fresh.
   browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+    if (change.pinned === true) {
+      await addPin(tab);
+      await ensureUnpinnedTab(tab.windowId);
+      return;
+    }
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) return;
-    if (change.pinned === true) await ensureUnpinnedTab(tab.windowId);
     if (change.pinned === false) {
       delete pins[tabId];
     } else {
@@ -226,7 +308,7 @@ export default defineBackground(() => {
       return;
     }
     delete pins[tabId];
-    if (isWindowClosing || suppressed.delete(tabId)) {
+    if (isWindowClosing) {
       // Window closing: keep the pin so a restored session re-matches it.
       if (isWindowClosing) pins[tabId] = pin;
       await save(pins);

@@ -29,7 +29,9 @@ export default defineContentScript({
     frame.allow = "clipboard-write";
     frame.style.cssText =
       "position:fixed;inset:0;width:100vw;height:100vh;border:0;margin:0;padding:0;" +
-      "z-index:2147483647;background:transparent;color-scheme:dark;";
+      // No color-scheme here: Chrome paints a frame opaque when its scheme differs
+      // from the page's, which would hide the page behind the backdrop.
+      "z-index:2147483647;background:transparent;";
     shadow.append(frame);
 
     const previousFocus = document.activeElement as HTMLElement | null;
