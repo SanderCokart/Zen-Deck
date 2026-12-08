@@ -52,7 +52,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@browser-deck/core": "*",
+    "@browser-deck/core": "workspace:*",
     "cn": "^0.3.0"
   },
   "peerDependencies": {
@@ -60,12 +60,13 @@
     "wxt": "^0.20.7"
   },
   "devDependencies": {
-    "@browser-deck/eslint-config": "*",
-    "@browser-deck/tsconfig": "*",
+    "@browser-deck/eslint-config": "workspace:*",
+    "@browser-deck/tsconfig": "workspace:*",
+    "@browser-deck/vitest-config": "workspace:*",
     "eslint": "^9.28.0",
     "preact": "^10.29.8",
     "typescript": "^5.8.3",
-    "@browser-deck/vitest-config": "*",
+    "vite": "^7.3.5",
     "vitest": "^3.2.1",
     "wxt": "^0.20.7"
   }

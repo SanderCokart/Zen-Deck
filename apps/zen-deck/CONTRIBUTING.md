@@ -13,22 +13,22 @@ a feature.
 Prerequisites:
 
 - Node.js 18+
-- npm
+- pnpm
 - Zen Browser (this extension is exclusive to Zen Browser)
 
 Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Install dependencies
 once, at the repository root:
 
 ```bash
-npm install
+pnpm install
 ```
 
-Then work from `apps/zen-deck` (or use `npm run dev:zen` at the root).
+Then work from `apps/zen-deck` (or use `pnpm dev:zen` at the root).
 
 Start the development server:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 While the dev server is running, WXT rebuilds and reloads the extension on file changes.
@@ -51,14 +51,14 @@ Load the extension temporarily:
 ## Quality gates (run before opening a PR)
 
 ```bash
-npm run check       # Typecheck + ESLint + Vitest — the main gate
-npm run format      # Prettier (or use format:check to verify only)
-npm run lint:web-ext  # Builds first, then runs web-ext lint on the output
+pnpm check       # Typecheck + ESLint + Vitest — the main gate
+pnpm format      # Prettier (or use format:check to verify only)
+pnpm lint:web-ext  # Builds first, then runs web-ext lint on the output
 ```
 
-`npm run check` is the one to run while working; it wraps `npm run typecheck`,
-`npm run lint` (ESLint) and `npm test`, which can also be run individually.
-`npm run check` at the repository root runs the same for every app and package.
+`pnpm check` is the one to run while working; it wraps `pnpm typecheck`,
+`pnpm lint` (ESLint) and `pnpm test`, which can also be run individually.
+`pnpm check` at the repository root runs the same for every app and package.
 
 All checks should pass cleanly.
 
@@ -94,11 +94,11 @@ The primary distribution mechanism is GitHub Releases, not AMO.
 Use the release helper from a clean working tree with an authenticated GitHub CLI session:
 
 ```bash
-npm run release -- patch --message "Maintenance release"
-npm run release -- minor --title "Dial in the deck" --notes-file ./RELEASE.md
+pnpm release patch --message "Maintenance release"
+pnpm release minor --title "Dial in the deck" --notes-file ./RELEASE.md
 ```
 
-The script bumps `package.json` and the root `package-lock.json`, commits the version change, creates an annotated tag, builds the WXT zip, creates a GitHub Release, and attaches the zip. Pass `--canary` to publish that release as a prerelease.
+The script bumps `package.json`, commits the version change, creates an annotated tag, builds the WXT zip, creates a GitHub Release, and attaches the zip. Pass `--canary` to publish that release as a prerelease.
 
 ## Cursor commands
 

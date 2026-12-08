@@ -205,8 +205,9 @@ for (const name of names) {
 
 mkdirSync(outDir, { recursive: true });
 const server = spawn(
-  "npx",
+  "pnpm",
   [
+    "exec",
     "vite",
     "--config",
     "screenshots/vite.config.ts",

@@ -62,12 +62,12 @@ Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): searc
 ### Build from source
 
 ```bash
-npm install          # at the repository root (browser-deck monorepo)
+pnpm install          # at the repository root (browser-deck monorepo)
 cd apps/zen-deck
-npm run zip
+pnpm zip
 ```
 
-The zip is produced by WXT and writes only the Firefox zip, with debug off. `npm run zip:sources` also writes a sources archive beside it. Install it using the same `about:addons` → gear → **Install Add-on From File…** flow above.
+The zip is produced by WXT and writes only the Firefox zip, with debug off. `pnpm zip:sources` also writes a sources archive beside it. Install it using the same `about:addons` → gear → **Install Add-on From File…** flow above.
 
 ## Features
 
@@ -417,11 +417,11 @@ The only supported distribution method for this extension is sideloading a zip (
 Releases are published as GitHub release zips. The release script bumps the package version, commits the version files, tags the commit, builds the extension zip and the MCP server bundle, creates a GitHub release, and attaches both.
 
 ```bash
-npm run release -- patch --message "Maintenance release"
-npm run release -- minor --title "Dial in the deck" --notes-file ./RELEASE.md
-npm run release -- patch --generate-notes
-npm run release -- major --title "A new feel for Zen" --canary --notes-file ./RELEASE.md
-npm run release -- patch --dry-run --generate-notes
+pnpm release patch --message "Maintenance release"
+pnpm release minor --title "Dial in the deck" --notes-file ./RELEASE.md
+pnpm release patch --generate-notes
+pnpm release major --title "A new feel for Zen" --canary --notes-file ./RELEASE.md
+pnpm release patch --dry-run --generate-notes
 ```
 
 Use `patch`/`bump`, `minor`, `major`, or an exact `x.y.z` version. Minor and major (`x.y.0`) need `--title`, which becomes the GitHub title `Zen Deck x.y.0 — …`. Patches stay `vX.Y.Z`. Release notes can be supplied with `--message`, loaded with `--notes-file`, or generated from commits since the latest tag with `--generate-notes`. Add `--canary` to publish that tag as a GitHub prerelease, so it is not marked Latest. The script requires a clean working tree and an authenticated GitHub CLI session (`gh auth login`) before it starts.
@@ -430,8 +430,8 @@ Release checklist:
 
 1. Start from `main` with `git status` clean.
 2. Confirm GitHub CLI auth with `gh auth status`.
-3. Preview the release with `npm run release -- patch --dry-run --generate-notes`.
-4. Run the release command, for example `npm run release -- patch --generate-notes`.
+3. Preview the release with `pnpm release patch --dry-run --generate-notes`.
+4. Run the release command, for example `pnpm release patch --generate-notes`.
 5. Confirm the GitHub release contains both assets: `zen-deck-<version>-firefox.zip` and `zen-deck-mcp.mjs`.
 
 If a release fails, follow the recovery instructions printed by the script before retrying.
@@ -444,9 +444,9 @@ Otherwise, install once at the root of the browser-deck monorepo (this app is
 `apps/zen-deck`), then start the dev build:
 
 ```bash
-npm install          # at the repository root
+pnpm install          # at the repository root
 cd apps/zen-deck
-npm run dev          # or `npm run dev:zen` from the root
+pnpm dev          # or `pnpm dev:zen` from the root
 ```
 
 While the dev server is running, WXT rebuilds and reloads the extension on file changes.
@@ -454,10 +454,10 @@ While the dev server is running, WXT rebuilds and reloads the extension on file 
 README stills come from a mocked UI harness, not from Zen itself. Generate them with:
 
 ```bash
-npm run screenshots
+pnpm screenshots
 ```
 
-That writes PNGs to `docs/screenshots/`, and the dark-theme captures to `docs/screenshots/dark/`. The README shows the dark captures to readers who use a dark colour scheme. `npm run screenshots:dev` serves the harness at `http://127.0.0.1:4177/screenshots/index.html?scene=search-omnibar` so you can inspect a scene before capturing it.
+That writes PNGs to `docs/screenshots/`, and the dark-theme captures to `docs/screenshots/dark/`. The README shows the dark captures to readers who use a dark colour scheme. `pnpm screenshots:dev` serves the harness at `http://127.0.0.1:4177/screenshots/index.html?scene=search-omnibar` so you can inspect a scene before capturing it.
 
 Load in Zen Browser:
 
@@ -469,10 +469,10 @@ Load in Zen Browser:
 Run quality checks:
 
 ```bash
-npm run lint
-npm run format
-npm test
-npm run lint:web-ext
+pnpm lint
+pnpm format
+pnpm test
+pnpm lint:web-ext
 ```
 
 Pre-commit hooks run through Husky (installed at the repository root) and lint-staged, which uses this app's `lint-staged` block for its files. They format staged JSON, Markdown, and CSS files, run ESLint fixes for staged JavaScript/TypeScript files, and run the `web-ext` lint wrapper when extension files change. The wrapper allows the known privileged `experiment_apis` finding because this project is distributed as a sideload-only Zen Browser zip.
@@ -490,7 +490,7 @@ mcp/                  MCP server that lets AI agents drive Zen through the exten
 public/experiment/    Privileged Experiment API (zenTabs) — required for cross-space Zen support
 public/icon/          Extension icons
 scripts/              Build and release helpers
-docs/screenshots/     Feature stills used above, generated by `npm run screenshots`
+docs/screenshots/     Feature stills used above, generated by `pnpm screenshots`
 screenshots/          Mocked UI harness (scenes, mock, demo data); plumbing from @browser-deck/screenshot-harness
 ```
 

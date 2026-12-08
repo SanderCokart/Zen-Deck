@@ -100,8 +100,8 @@ silently.
 ### Building from source instead
 
 ```bash
-npm install
-npm run mcp:build
+pnpm install
+pnpm mcp:build
 ```
 
 This writes the same file to `mcp/dist/zen-deck-mcp.mjs`. Point your client at that path.

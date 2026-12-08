@@ -16,11 +16,11 @@ function run(command, args, options = {}) {
   return result;
 }
 
-run("npm", ["run", "build"]);
+run("pnpm", ["run", "build"]);
 
 const lint = run(
-  "npx",
-  ["web-ext", "lint", "--source-dir=.output/firefox-mv2", "--output", "json", "--self-hosted"],
+  "pnpm",
+  ["exec", "web-ext", "lint", "--source-dir=.output/firefox-mv2", "--output", "json", "--self-hosted"],
   { capture: true },
 );
 

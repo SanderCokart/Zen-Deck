@@ -17,7 +17,7 @@ export default defineConfig({
   },
   webServer: {
     command:
-      "npx vite --config screenshots/vite.config.ts --host 127.0.0.1 --port 4177 --strictPort",
+      "pnpm exec vite --config screenshots/vite.config.ts --host 127.0.0.1 --port 4177 --strictPort",
     cwd: repoRoot,
     url: "http://127.0.0.1:4177/screenshots/index.html",
     reuseExistingServer: false,

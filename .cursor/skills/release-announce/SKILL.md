@@ -3,7 +3,7 @@ name: release-announce
 description: Announce a Zen Deck GitHub release as a copy-paste kit — X launch thread, LinkedIn post, Discord message — from docs/releases/vX.Y.Z.md plus captured GIFs and screenshots. Use when asked to announce a version, write an X thread, LinkedIn or Discord copy, or social posts from release notes.
 ---
 
-> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
 
 # Release announce
 

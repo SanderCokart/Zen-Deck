@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "zen-ui-harness",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "screenshots:dev", "-w", "zen-deck"],
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "zen-deck", "screenshots:dev"],
       "port": 4177
     }
   ]

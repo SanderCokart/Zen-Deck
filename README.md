@@ -1,16 +1,16 @@
 # Browser Deck
 
-Monorepo for the Deck browser extensions: Turborepo + npm workspaces.
+Monorepo for the Deck browser extensions: Turborepo + pnpm workspaces.
 Contributor and agent rules are in [AGENTS.md](AGENTS.md); each app has its own
 README and AGENTS.md.
 
 ```bash
-npm install          # at the root; installs every app and package
-npm run check        # typecheck + lint + test, everywhere
-npm run build        # builds both extensions
-npm run dev:zen      # Zen/Firefox dev build
-npm run dev:chrome   # Chrome dev build
-npm run screenshots  # Playwright captures (apps with a screenshots/ harness)
+pnpm install          # at the root; installs every app and package
+pnpm check        # typecheck + lint + test, everywhere
+pnpm build        # builds both extensions
+pnpm dev:zen      # Zen/Firefox dev build
+pnpm dev:chrome   # Chrome dev build
+pnpm screenshots  # Playwright captures (apps with a screenshots/ harness)
 ```
 
 ## Apps

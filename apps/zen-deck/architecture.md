@@ -519,7 +519,7 @@ that feature.
 **8. Run the gate.**
 
 ```bash
-npm run check
+pnpm check
 ```
 
 If you need a model of a complete feature, read `features/timers/` — it has a pure
@@ -553,17 +553,17 @@ the Vite plugin (there is no official WXT Preact module), and Tailwind v4 as a V
 plugin. Output goes to `.output/firefox-mv2/`.
 
 ```bash
-npm run dev      # live-reloading dev build
-npm run build    # production build
-npm run check    # typecheck + eslint + tests — run this before committing
-npm run format   # prettier
-npm run lint     # eslint
-npm run lint:web-ext  # builds, then runs the Firefox add-on linter
-npm run zip      # packaged artifact
-npm run release -- major --title "A new feel for Zen" --notes-file ./RELEASE.md
+pnpm dev      # live-reloading dev build
+pnpm build    # production build
+pnpm check    # typecheck + eslint + tests — run this before committing
+pnpm format   # prettier
+pnpm lint     # eslint
+pnpm lint:web-ext  # builds, then runs the Firefox add-on linter
+pnpm zip      # packaged artifact
+pnpm release major --title "A new feel for Zen" --notes-file ./RELEASE.md
 ```
 
-`npm run check` is the gate. The repo is type-clean and lint-clean, so any failure
+`pnpm check` is the gate. The repo is type-clean and lint-clean, so any failure
 you see is one you introduced.
 
 [scripts/lint-web-ext.mjs](scripts/lint-web-ext.mjs) wraps `web-ext lint` and allows

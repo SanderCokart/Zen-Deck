@@ -1,9 +1,9 @@
 ---
 name: release-notes
-description: Write Zen Deck GitHub release notes for a minor or major release (x.y.0) in the house style of 5.0.0, 5.1.0 and 5.2.0. Diffs against the previous release, captures screenshots or GIFs for highlights, and writes docs/releases/vX.Y.Z.md. Use when asked for release notes, a changelog, or before `npm run release -- minor|major`.
+description: Write Zen Deck GitHub release notes for a minor or major release (x.y.0) in the house style of 5.0.0, 5.1.0 and 5.2.0. Diffs against the previous release, captures screenshots or GIFs for highlights, and writes docs/releases/vX.Y.Z.md. Use when asked for release notes, a changelog, or before `pnpm release minor|major`.
 ---
 
-> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
 
 # Release notes
 
@@ -33,7 +33,7 @@ One visual per highlight, plus one hero image under the Highlights list. Use the
 
 **Screenshots** (fastest, default):
 
-- Add a `Capture` to `screenshots/capture.spec.ts` (scene in `screenshots/scenes.ts`), then `npm run screenshots`.
+- Add a `Capture` to `screenshots/capture.spec.ts` (scene in `screenshots/scenes.ts`), then `pnpm screenshots`.
 - Output lands in `docs/screenshots/` (light) and `docs/screenshots/dark/` (dark). Release notes use the **dark** variants. Use `highlight()` in `capture.spec.ts` to outline a control that is hard to find.
 
 **GIF** (when the feature is motion: typing, swapping, tooltips printing, dials, folding). Prefer GIF over MP4, because GitHub release bodies render GIFs inline and do not render `<video>` from repo URLs.
@@ -138,8 +138,8 @@ Learned from the three releases:
 ## 6. Ship
 
 ```bash
-npm run check
-npm run release -- minor --title "<short phrase>" --notes-file docs/releases/vX.Y.Z.md
+pnpm check
+pnpm release minor --title "<short phrase>" --notes-file docs/releases/vX.Y.Z.md
 ```
 
-Run `npm run release -- --dry-run` first if unsure. `release.mjs` refuses a dirty working tree, so commit the notes file and images first (the tag then contains them). It tags the version commit, and image URLs resolve at that tag. Do not create a throwaway `RELEASE.md`. Patches use `--generate-notes` per `repo-git-and-release`; this skill is for `x.y.0`.
+Run `pnpm release --dry-run` first if unsure. `release.mjs` refuses a dirty working tree, so commit the notes file and images first (the tag then contains them). It tags the version commit, and image URLs resolve at that tag. Do not create a throwaway `RELEASE.md`. Patches use `--generate-notes` per `repo-git-and-release`; this skill is for `x.y.0`.

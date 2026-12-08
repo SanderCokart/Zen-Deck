@@ -11,11 +11,11 @@ It lives at `apps/chrome-deck` in the browser-deck monorepo. Install once at
 the repository root, then work here:
 
 ```bash
-npm install          # at the repository root
+pnpm install          # at the repository root
 cd apps/chrome-deck
-npm run build        # .output/chrome-mv3 → chrome://extensions → Load unpacked
-npm run dev          # live-reloading dev build (or `npm run dev:chrome` at the root)
-npm run check        # tsc + eslint + vitest
+pnpm build        # .output/chrome-mv3 → chrome://extensions → Load unpacked
+pnpm dev          # live-reloading dev build (or `pnpm dev:chrome` at the root)
+pnpm check        # tsc + eslint + vitest
 ```
 
 ## Setup in Chrome

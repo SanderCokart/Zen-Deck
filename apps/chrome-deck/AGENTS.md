@@ -8,10 +8,10 @@ each feature, and those limits are easy to forget.
 ## Before you commit
 
 ```bash
-npm run check   # tsc + eslint + vitest, in apps/chrome-deck
+pnpm check   # tsc + eslint + vitest, in apps/chrome-deck
 ```
 
-Install with `npm install` at the repository root, never here.
+Install with `pnpm install` at the repository root, never here.
 
 ## Where things are
 

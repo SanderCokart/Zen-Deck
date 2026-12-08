@@ -76,7 +76,7 @@ export function harnessPlaywrightConfig(
     reporter: "list",
     use: { baseURL: `http://127.0.0.1:${port}`, viewport, deviceScaleFactor },
     webServer: {
-      command: `npx vite --config ${viteConfig} --host 127.0.0.1 --port ${port} --strictPort`,
+      command: `pnpm exec vite --config ${viteConfig} --host 127.0.0.1 --port ${port} --strictPort`,
       cwd: root,
       url: `http://127.0.0.1:${port}/screenshots/index.html`,
       reuseExistingServer: false,

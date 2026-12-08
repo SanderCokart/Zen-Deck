@@ -12,11 +12,12 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@browser-deck/eslint-config": "*",
-    "@browser-deck/tsconfig": "*",
-    "@browser-deck/vitest-config": "*",
+    "@browser-deck/eslint-config": "workspace:*",
+    "@browser-deck/tsconfig": "workspace:*",
+    "@browser-deck/vitest-config": "workspace:*",
     "eslint": "^9.28.0",
     "typescript": "^5.8.3",
+    "vite": "^7.3.5",
     "vitest": "^3.2.1"
   }
 }

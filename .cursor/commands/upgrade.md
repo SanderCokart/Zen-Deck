@@ -1,4 +1,4 @@
-> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
 
 Upgrade project dependencies to their latest compatible versions. Run commands yourself and fix breakages before finishing.
 
@@ -8,8 +8,8 @@ Record current state:
 
 ```bash
 node -v
-npm -v
-npm outdated
+pnpm -v
+pnpm outdated -r
 ```
 
 Summarize which packages are behind and by how many major/minor/patch versions.
@@ -32,16 +32,16 @@ Packages in this project:
 - `web-ext`
 - `wxt`
 
-Prefer `npm outdated` + targeted updates over blind major bumps when a package is several majors behind.
+Prefer `pnpm outdated -r` + targeted updates over blind major bumps when a package is several majors behind.
 
 Use one of:
 
 ```bash
 # Check latest for each package
-npx npm-check-updates
+pnpm outdated -r
 
 # Upgrade package.json ranges to latest
-npx npm-check-updates -u
+pnpm update -r --latest
 ```
 
 Or update `package.json` manually when a major bump needs a deliberate choice.
@@ -49,21 +49,21 @@ Or update `package.json` manually when a major bump needs a deliberate choice.
 ## Step 3: Install
 
 ```bash
-npm install
+pnpm install
 ```
 
-Ensure `package-lock.json` is updated. Regenerated icons from `postinstall` are expected.
+Ensure `pnpm-lock.yaml` is updated. Regenerated icons from `postinstall` are expected.
 
 ## Step 4: Verify
 
 Run the full verification stack:
 
 ```bash
-npm run lint:js
-npm run format:check
-npm test
-npm run build
-npm run lint:web-ext
+pnpm lint
+pnpm format:check
+pnpm test
+pnpm build
+pnpm lint:web-ext
 ```
 
 Fix TypeScript, ESLint, Vitest, WXT, or web-ext issues caused by the upgrades. Keep fixes minimal and scoped to what the upgrade broke.

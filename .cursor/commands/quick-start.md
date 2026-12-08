@@ -1,20 +1,20 @@
 Get this Zen Deck Firefox extension project running locally. Execute the steps yourself — do not only list instructions.
 
-This extension is Firefox/Zen only (MV2). `webExt.disabled` is intentional: `npm run dev` does not launch a browser. The user loads the temporary add-on by hand.
+This extension is Firefox/Zen only (MV2). `webExt.disabled` is intentional: `pnpm dev` does not launch a browser. The user loads the temporary add-on by hand.
 
 ## Prerequisites
 
 Confirm:
 
 - Node.js 18 or newer (`node -v`). If it is missing or older, stop and say so. Do not install Node.
-- npm (ships with Node). Do not switch package managers.
+- pnpm (`corepack enable`, or install pnpm 12). Do not switch package managers.
 
 ## Step 1: Install dependencies
 
-This app is `apps/zen-deck` in the browser-deck monorepo. Install from the **repository root** (one lock file, packages hoisted there), then work in `apps/zen-deck`:
+This app is `apps/zen-deck` in the browser-deck monorepo. Install from the **repository root** (one lock file, `pnpm-lock.yaml`), then work in `apps/zen-deck`:
 
 ```bash
-npm install
+pnpm install
 cd apps/zen-deck
 ```
 
@@ -23,17 +23,17 @@ The root `prepare` installs Husky. This app's `postinstall` runs `scripts/genera
 ## Step 2: Verify
 
 ```bash
-npm run check
+pnpm check
 ```
 
-That is typecheck, ESLint, and Vitest. Do not run `npm run format` across the tree during setup. Do not zip or release.
+That is typecheck, ESLint, and Vitest. Do not run `pnpm format` across the tree during setup. Do not zip or release.
 
 ## Step 3: Start development
 
-If a `npm run dev` / `wxt -b firefox` process is already running for this repo, leave it. Otherwise start it in the background:
+If a `pnpm dev` / `wxt -b firefox` process is already running for this repo, leave it. Otherwise start it in the background:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 It stays running. File changes rebuild into `.output/firefox-mv2/`. WXT's reload shortcut is disabled (`dev.reloadCommand: false`) because it is Alt+R, which the label command uses; the file watcher still rebuilds.
@@ -62,6 +62,6 @@ Shortcuts (change them in `about:addons` → **Manage Extension Shortcuts**):
 Summarize:
 
 - Node version
-- Whether `npm install` and `npm run check` passed
+- Whether `pnpm install` and `pnpm check` passed
 - Dev server status and the manifest path
 - The load steps above

@@ -14,14 +14,14 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "@browser-deck/core": "*",
-    "@browser-deck/ui": "*",
+    "@browser-deck/core": "workspace:*",
+    "@browser-deck/ui": "workspace:*",
     "preact": "^10.29.8"
   },
   "devDependencies": {
-    "@browser-deck/eslint-config": "*",
-    "@browser-deck/tsconfig": "*",
-    "@browser-deck/vitest-config": "*",
+    "@browser-deck/eslint-config": "workspace:*",
+    "@browser-deck/tsconfig": "workspace:*",
+    "@browser-deck/vitest-config": "workspace:*",
     "@preact/preset-vite": "^2.10.6",
     "@tailwindcss/vite": "^4.3.3",
     "eslint": "^9.28.0",

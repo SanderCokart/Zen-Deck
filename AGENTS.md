@@ -1,6 +1,6 @@
 # Browser Deck — monorepo guide
 
-Turborepo + npm workspaces holding the Deck browser extensions. Each app has
+Turborepo + pnpm workspaces holding the Deck browser extensions. Each app has
 its own `AGENTS.md`; read it before working in that app.
 
 | Path               | What                                            | Guide                        |
@@ -12,21 +12,23 @@ its own `AGENTS.md`; read it before working in that app.
 ## Before you commit
 
 ```bash
-npm run check   # at the root: typecheck + lint + test for every workspace
+pnpm check   # at the root: typecheck + lint + test for every workspace
 ```
 
-Inside one app, `npm run check` runs just that app. The pre-commit hook (root
+Inside one app, `pnpm check` runs just that app. The pre-commit hook (root
 `.husky/`) runs lint-staged with each app's own `lint-staged` block.
 
 ## Installing
 
-`npm install` **only at the root**. There is one `package-lock.json`, and
-packages are hoisted to the root `node_modules/`. Consequences:
+`pnpm install` **only at the root**. There is one `pnpm-lock.yaml`. pnpm does
+not hoist: a workspace can import only what its own `package.json` declares,
+so a missing dependency fails there even if another workspace has it. Consequences:
 
 - Never hard-code `node_modules/<pkg>/…` in a script or config. Resolve it:
   `dirname(createRequire(import.meta.url).resolve("<pkg>/package.json"))`.
 - Add a dependency to the workspace that uses it:
-  `npm install <pkg> -w apps/zen-deck` (or `-w @browser-deck/core`).
+  `pnpm add <pkg> --filter zen-deck` (or `--filter @browser-deck/core`). Workspace
+  packages are `"workspace:*"`.
 - Keep shared versions in step across apps (Preact, Vitest, WXT, Tailwind).
 
 ## Packages

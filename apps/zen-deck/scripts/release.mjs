@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const packagePath = path.join(rootDir, "package.json");
-// npm workspaces keep one lock file, at the monorepo root.
-const packageLockPath = path.join(rootDir, "..", "..", "package-lock.json");
 // Fixed name so `releases/latest/download/zen-deck-mcp.mjs` always
 // serves the MCP server that matches the latest extension.
 const mcpArtifact = path.join(rootDir, "mcp", "dist", "zen-deck-mcp.mjs");
@@ -50,11 +48,11 @@ function fail(message) {
 function printUsage() {
   const output = [
     "Usage:",
-    '  npm run release -- patch --message "Release notes"',
-    "  npm run release -- minor --title \"Dial in the deck\" --notes-file ./RELEASE.md",
-    "  npm run release -- patch --generate-notes",
-    "  npm run release -- major --title \"A new feel for Zen\" --canary --notes-file ./RELEASE.md",
-    "  npm run release -- patch --dry-run",
+    '  pnpm release patch --message "Release notes"',
+    "  pnpm release minor --title \"Dial in the deck\" --notes-file ./RELEASE.md",
+    "  pnpm release patch --generate-notes",
+    "  pnpm release major --title \"A new feel for Zen\" --canary --notes-file ./RELEASE.md",
+    "  pnpm release patch --dry-run",
     "",
     "Bump:",
     "  patch | bump | minor | major | x.y.z",
@@ -352,7 +350,7 @@ function printRecovery(error) {
   console.error("");
   console.error("Recovery:");
   if (!versionCommitted) {
-    console.error("  git checkout -- package.json ../../package-lock.json");
+    console.error("  git checkout -- package.json");
   }
   if (tagCreated && currentTagName) {
     console.error(`  git tag -d ${currentTagName}`);
@@ -412,11 +410,11 @@ function main() {
   process.env.WXT_DEBUG = "false";
 
   releaseStep = "version bump";
-  run("Bumping package version", "npm", ["version", newVersion, "--no-git-tag-version"]);
+  run("Bumping package version", "pnpm", ["version", newVersion, "--no-git-tag-version"]);
   releaseStep = "build";
-  run("Building extension", "npm", ["run", "build"]);
+  run("Building extension", "pnpm", ["run", "build"]);
   releaseStep = "zip";
-  run("Creating extension zip", "npm", ["run", "zip", "--", "--tag", tagName]);
+  run("Creating extension zip", "pnpm", ["run", "zip", "--tag", tagName]);
 
   if (!fs.readFileSync(builtExperiment, "utf8").includes("const DEBUG = false;")) {
     fail("The release build has debug mode on; WXT_DEBUG must be false.");
@@ -428,13 +426,13 @@ function main() {
   }
 
   releaseStep = "MCP server build";
-  run("Bundling MCP server", "npm", ["run", "mcp:build"]);
+  run("Bundling MCP server", "pnpm", ["run", "mcp:build"]);
   if (!fs.existsSync(mcpArtifact)) {
     fail(`No MCP server bundle was found at ${path.relative(rootDir, mcpArtifact)}.`);
   }
 
   releaseStep = "release commit";
-  run("Staging version files", "git", ["add", packagePath, packageLockPath], { shell: false });
+  run("Staging version files", "git", ["add", packagePath], { shell: false });
   run("Committing version bump", "git", ["commit", "-m", `Release ${tagName}`], { shell: false });
   versionCommitted = true;
 

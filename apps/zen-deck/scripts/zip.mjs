@@ -12,19 +12,19 @@ function printUsage() {
   console.error(
     [
       "Usage:",
-      "  npm run zip",
-      "  npm run zip -- <name>",
-      "  npm run zip -- --name <name>",
-      "  npm run zip -- --tag <tag>",
-      "  npm run zip:sources",
-      "  npm run zip -- --sources <name>",
+      "  pnpm zip",
+      "  pnpm zip <name>",
+      "  pnpm zip --name <name>",
+      "  pnpm zip --tag <tag>",
+      "  pnpm zip:sources",
+      "  pnpm zip --sources <name>",
       "",
       "By default the Firefox zip is named zen-deck-demo-firefox.zip,",
       "and no sources zip is written.",
       "Provide a name to replace the demo label, or --tag to use a release tag.",
-      "--sources also writes the sources zip beside it. npm run zip:sources does the same.",
+      "--sources also writes the sources zip beside it. pnpm zip:sources does the same.",
       "The zip is a production build. Debug logging stays off, even when",
-      ".env.local sets WXT_DEBUG=true for npm run dev.",
+      ".env.local sets WXT_DEBUG=true for pnpm dev.",
     ].join("\n"),
   );
 }
@@ -124,9 +124,9 @@ function main() {
   const zipLabel = resolveLabel(parsed);
   console.log(`Zip label: ${zipLabel}`);
 
-  // .env.local turns WXT_DEBUG on for npm run dev, and Vite loads it for this
+  // .env.local turns WXT_DEBUG on for pnpm dev, and Vite loads it for this
   // zip too. process.env outranks that file, so the installed build stays quiet.
-  run("Creating extension zip", "npx", ["wxt", "zip", "-b", "firefox"], {
+  run("Creating extension zip", "pnpm", ["exec", "wxt", "zip", "-b", "firefox"], {
     ZIP_ARTIFACT_LABEL: zipLabel,
     WXT_DEBUG: "false",
     ...(parsed.sources ? {} : { ZIP_SOURCES: "false" }),
@@ -137,7 +137,7 @@ function main() {
   if (parsed.sources) {
     console.log(`Created .output/zen-deck-${zipLabel}-sources.zip`);
   } else {
-    console.log("Skipped the sources zip. Use npm run zip:sources to include it.");
+    console.log("Skipped the sources zip. Use pnpm zip:sources to include it.");
   }
 }
 

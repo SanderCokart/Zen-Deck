@@ -3,22 +3,23 @@
 A Firefox/Zen Browser extension (WXT + Preact + Tailwind v4 + valibot) that provides
 fuzzy tab search, tab timers and automatic GitLab/GitHub labels.
 
-It lives at `apps/zen-deck` in the **browser-deck** monorepo (Turborepo + npm
+It lives at `apps/zen-deck` in the **browser-deck** monorepo (Turborepo + pnpm
 workspaces), beside `apps/chrome-deck`. Monorepo rules are in the root
 `AGENTS.md`; this file covers the app. Paths below are relative to `apps/zen-deck`.
 
 ## Before you commit
 
 ```bash
-npm run check
+pnpm check
 ```
 
 Runs `tsc --noEmit`, ESLint and the full test suite. All three must pass — the repo
 is type-clean and lint-clean, so any error you see is one you introduced. Run it in
-`apps/zen-deck`, or `npm run check` at the root for every app and package.
+`apps/zen-deck`, or `pnpm check` at the root for every app and package.
 
-Install with `npm install` **at the monorepo root**: there is one lock file there,
-and packages are hoisted to the root `node_modules/`. Never hard-code a
+Install with `pnpm install` **at the monorepo root**: there is one lock file
+there (`pnpm-lock.yaml`). Declare every package this app imports in its own
+`package.json`; pnpm does not hoist. Never hard-code a
 `node_modules/<pkg>` path in a script or config; resolve it
 (`createRequire(import.meta.url).resolve("<pkg>/package.json")`).
 
@@ -35,10 +36,10 @@ Shared tooling comes from workspace packages, not local copies:
 (`screenshots/` keeps the mock, demo data and scenes; the server, Playwright config
 and capture loop come from the package).
 
-Other scripts: `npm run dev` (live-reloading dev build), `npm run build`,
-`npm run format`, `npm run lint` (ESLint), `npm run lint:web-ext` (builds, then runs the Firefox
-add-on linter), `npm run mcp:build` (bundles the MCP server to
-`mcp/dist/zen-deck-mcp.mjs`), `npm run screenshots` (Playwright captures
+Other scripts: `pnpm dev` (live-reloading dev build), `pnpm build`,
+`pnpm format`, `pnpm lint` (ESLint), `pnpm lint:web-ext` (builds, then runs the Firefox
+add-on linter), `pnpm mcp:build` (bundles the MCP server to
+`mcp/dist/zen-deck-mcp.mjs`), `pnpm screenshots` (Playwright captures
 of the mocked UI harness into `docs/screenshots/`).
 
 ## Layout
@@ -193,7 +194,7 @@ surface asks it for data.
    and its response type to `ExtensionSuccessMap` in `protocol.ts`, then handle it
    in `app/background/message-router.ts`.
 4. Register any background listeners from `entrypoints/background.ts`.
-5. Run `npm run check`.
+5. Run `pnpm check`.
 
 `features/timers/` is the fullest example: a pure `model/`, a background service,
 context menu and popup, and its own UI — all in one directory.

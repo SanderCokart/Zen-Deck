@@ -2,11 +2,7 @@
   "name": "browser-deck",
   "private": true,
   "type": "module",
-  "packageManager": "npm@12.2.1",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@12.16.1",
   "scripts": {
     "build": "turbo run build",
     "dev:zen": "turbo run dev --filter=zen-deck",
@@ -21,7 +17,7 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@browser-deck/prettier-config": "*",
+    "@browser-deck/prettier-config": "workspace:*",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.8",
     "prettier": "^3.5.3",
