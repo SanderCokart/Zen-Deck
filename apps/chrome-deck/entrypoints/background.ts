@@ -150,6 +150,7 @@ async function unloadWhenReady(tabId: number) {
         pins[discarded.id] = pin;
         await save(pins);
       }
+      await tabValueHub.rematch();
     }
   } catch (error) {
     console.warn("[chrome-deck] discard failed", tabId, error);

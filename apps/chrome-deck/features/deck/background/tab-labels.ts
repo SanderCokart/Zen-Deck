@@ -59,7 +59,9 @@ export async function applyTabLabelInPage(
     (async (id, title) => {
       await browser.scripting.executeScript({
         target: { tabId: id },
+        world: "MAIN",
         func: (next: string) => {
+          window.postMessage({ source: "chrome-deck-page-title", name: next }, "*");
           document.title = next;
         },
         args: [title],

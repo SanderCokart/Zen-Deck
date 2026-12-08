@@ -6,7 +6,11 @@
  *
  * Cannot run on chrome://, New Tab, or the Web Store — same as the overlay.
  */
-import { isTabLabelMessage, TAB_LABEL_MESSAGE } from "@/features/labels/tab-label-bridge";
+import {
+  isTabLabelMessage,
+  PAGE_TITLE_WATCH_SOURCE,
+  TAB_LABEL_MESSAGE,
+} from "@/features/labels/tab-label-bridge";
 import { createTitleGuard } from "@/features/labels/content/title-guard";
 
 export default defineContentScript({
@@ -19,13 +23,18 @@ export default defineContentScript({
     };
 
     function apply(name: string | null | undefined) {
-      guard.setCustom(name || undefined, document.title, write);
+      const next = name || undefined;
+      guard.setCustom(next, document.title, write);
+      window.postMessage({ source: PAGE_TITLE_WATCH_SOURCE, name: next ?? null }, "*");
     }
 
     function pullStoredName() {
-      void browser.runtime.sendMessage({ type: TAB_LABEL_MESSAGE }).then((name: unknown) => {
-        apply(typeof name === "string" ? name : null);
-      });
+      void browser.runtime
+        .sendMessage({ type: TAB_LABEL_MESSAGE })
+        .then((name: unknown) => {
+          if (typeof name === "string") apply(name);
+        })
+        .catch(() => undefined);
     }
 
     pullStoredName();
