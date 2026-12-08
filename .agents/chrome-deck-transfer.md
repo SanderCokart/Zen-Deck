@@ -63,7 +63,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 
 Do these before Enhanced features that store per-tab state.
 
-- [ ] **0.1 Chrome per-tab store**
+- [x] **0.1 Chrome per-tab store**
       Done when: a small module can get/set/remove a valibot-parsed value keyed
       by live `tabId`, persist to `storage.local`, drop entries on
       `tabs.onRemoved`, and re-bind by URL (and title) after a restart the way
@@ -71,6 +71,11 @@ Do these before Enhanced features that store per-tab state.
       Source: `apps/zen-deck/shared/tab-session-values.ts` (shape of the API
       only). Dest: `apps/chrome-deck/features/deck/background/tab-values.ts`
       (name may vary). Tests for bind / unbind / restart rematch.
+      **Chrome:** `storage.local` key `tabValues:<name>`; rematch is tab ID,
+      then URL, then non-empty title. Rows survive `onRemoved` when the window
+      is closing so a restored session can re-bind. Features call
+      `tabValueHub.of(name, schema)` then `tabValueHub.rematch()` after
+      registering (worker start already rematches whatever is registered).
 
 - [ ] **0.2 Snapshot composition**
       Blocked by: 0.1 (only once a service writes into the snapshot).

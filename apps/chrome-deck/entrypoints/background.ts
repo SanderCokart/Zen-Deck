@@ -15,6 +15,7 @@ import {
   broadcastSnapshotChanges,
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
+import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import {
   forgetSettingsPopupWindow,
   openSettingsPopup,
@@ -253,6 +254,7 @@ export default defineBackground(() => {
   broadcastSnapshotChanges();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
+  void tabValueHub.rematch();
   browser.windows.onRemoved.addListener(forgetSettingsPopupWindow);
 
   browser.commands.onCommand.addListener((command) => {
@@ -282,6 +284,10 @@ export default defineBackground(() => {
 
   // Chrome's own Pin/Unpin make and drop Zen pins; keep slot info fresh.
   browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+    if (change.url != null || change.title != null) {
+      const live = liveTabFromBrowserTab(tab);
+      if (live) void tabValueHub.touch(live);
+    }
     if (change.pinned === true) {
       await addPin(tab);
       await ensureUnpinnedTab(tab.windowId);
@@ -307,6 +313,8 @@ export default defineBackground(() => {
 
   // The core trick: a closed pin comes back, unloaded, at its pinned URL.
   browser.tabs.onRemoved.addListener(async (tabId, { isWindowClosing, windowId }) => {
+    // Window close keeps rows so a restored session can re-bind by URL/title.
+    if (!isWindowClosing) await tabValueHub.forget(tabId);
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) {

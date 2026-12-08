@@ -38,6 +38,10 @@ and point **Next** here at the following box.
   `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`.
   `getUpdateStatus` / `getBridgeStatus` are stubs. Everything else throws
   `Chrome Deck does not support "…" yet.`
+- **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
+  Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
+  when a tab closes, and re-bind by URL then title after a restart. No feature
+  writes into it yet.
 - **New Tab** override → `displaySettings.searchEngine`.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
   start; `tabs.onUpdated` `pinned` adds/drops. Ctrl+W (`close-or-unload`, user
@@ -57,6 +61,7 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **0.1 Chrome per-tab
-store** (`storage.local` + URL rematch; Chrome has no `sessions.getTabValue`).
-Timers, todos, status, and tags all wait on that.
+First unchecked box in `.agents/chrome-deck-transfer.md`: **0.2 Snapshot
+composition**. Blocked until a service writes into the snapshot; the next
+unblocked boxes are **0.3 `getTab`**, **0.4 `hideOmnibar`**, and **1.1 Copy
+link**. Timers still wait on 0.2 and 0.5 (`alarms`).
