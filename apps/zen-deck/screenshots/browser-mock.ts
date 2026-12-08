@@ -75,6 +75,7 @@ export function installBrowserMock(
       case "getTimers":
         return snapshot.timers;
       case "getTab":
+        if (message.tabId === undefined) return fallbackTab(0);
         return snapshot.tabs.find((tab) => tab.id === message.tabId) ?? fallbackTab(message.tabId);
       case "getHostOverrides":
         return otherTabOverrides.find((entry) => entry.tabId === message.tabId)?.groups ?? tabGroups;
@@ -154,6 +155,8 @@ export function installBrowserMock(
       case "groupTabs":
       case "moveTabsToNamedSpace":
       case "moveTabToFolder":
+      case "reorderDeckTabs":
+      case "moveDeckTabsToFolder":
       case "removeTabFromFolder":
       case "setPinnedUrl":
       case "replacePinnedUrlWithCurrent":

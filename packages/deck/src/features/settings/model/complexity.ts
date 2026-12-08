@@ -218,3 +218,25 @@ export const CHROME_SETTINGS_CAPABILITIES: SettingsCapabilities = {
   nestedFolders: false,
   overlayPinnedSources: false,
 };
+
+/** Chrome Deck custom tab system: select on click, open from a fixed key, keep Deck order. */
+export type SearchInteraction = {
+  clickOpensTab: boolean;
+  reorderTabs: boolean;
+  openTabAction: boolean;
+  preserveTabOrder: boolean;
+};
+
+export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
+  clickOpensTab: true,
+  reorderTabs: false,
+  openTabAction: false,
+  preserveTabOrder: false,
+};
+
+export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
+  clickOpensTab: false,
+  reorderTabs: true,
+  openTabAction: true,
+  preserveTabOrder: true,
+};

@@ -13,8 +13,11 @@
 
 import {
   broadcastSnapshotChanges,
+  notifySnapshotChanged,
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
+import { registerDeckTabReconcile } from "@/features/deck/background/deck-tabs/register";
+import { setDeckTabHubListener } from "@/features/deck/background/deck-tabs/hub";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import { loadPins as load, reconcilePins, savePins as save } from "@/features/pins/background/pin-store";
@@ -231,6 +234,8 @@ export default defineBackground(() => {
     openSettings: openSettingsPopup,
     resetExtensionData: wipeExtensionData,
   });
+  setDeckTabHubListener(notifySnapshotChanged);
+  registerDeckTabReconcile();
   broadcastSnapshotChanges();
   registerCustomTodoTimers();
   registerTabTimers();

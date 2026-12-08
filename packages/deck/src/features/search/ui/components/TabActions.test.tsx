@@ -23,6 +23,31 @@ const noop = {
 };
 
 describe("TabActions custom keys", () => {
+  it("renders a fixed Open key last when onOpenTab is set", () => {
+    const onOpenTab = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabActions
+        tab={tab}
+        timerOpen={false}
+        isTodo={false}
+        statusMenuOpen={false}
+        always
+        onOpenTab={onOpenTab}
+        {...noop}
+      />,
+      root,
+    );
+    const open = root.querySelector<HTMLButtonElement>("[data-testid='zen-open-tab-button']")!;
+    expect(open).toBeTruthy();
+    expect(open).toBe(root.querySelector("[data-testid='zen-tab-actions']")!.lastElementChild);
+    open.click();
+    expect(onOpenTab).toHaveBeenCalledWith(tab);
+    render(null, root);
+    root.remove();
+  });
+
   it("runs the stored command when a custom key is clicked", () => {
     const run = vi.fn();
     const root = document.createElement("div");

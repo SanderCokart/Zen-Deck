@@ -46,6 +46,31 @@ describe("parseExtensionRequest", () => {
     expect(() => parseExtensionRequest({ type: "sleepTabs", tabIds: [] })).toThrow();
   });
 
+  it("accepts Deck reorder and folder moves", () => {
+    expect(parseExtensionRequest({ type: "reorderDeckTabs", ids: ["a", "b"] })).toEqual({
+      type: "reorderDeckTabs",
+      ids: ["a", "b"],
+    });
+    expect(
+      parseExtensionRequest({ type: "moveDeckTabsToFolder", ids: ["a"], folderId: "work" }),
+    ).toEqual({
+      type: "moveDeckTabsToFolder",
+      ids: ["a"],
+      folderId: "work",
+    });
+  });
+
+  it("accepts getTab by Chrome id or Deck id", () => {
+    expect(parseExtensionRequest({ type: "getTab", tabId: 3 })).toEqual({
+      type: "getTab",
+      tabId: 3,
+    });
+    expect(parseExtensionRequest({ type: "getTab", deckTabId: "deck-1" })).toEqual({
+      type: "getTab",
+      deckTabId: "deck-1",
+    });
+  });
+
   it("accepts organizeForgeIssueTabs modes", () => {
     expect(parseExtensionRequest({ type: "organizeForgeIssueTabs", mode: "tree" })).toEqual({
       type: "organizeForgeIssueTabs",

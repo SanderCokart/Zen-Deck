@@ -152,6 +152,7 @@ function handleParsedRequest(
     case "switchSpace":
       return handlers.switchSpace(message.spaceId, anchorTabId);
     case "getTab":
+      if (message.tabId === undefined) throw new Error("Invalid tab ID.");
       return handlers.getTab(message.tabId);
     case "getSnapshot":
       return handlers.getSnapshot(anchorTabId);
@@ -251,6 +252,9 @@ function handleParsedRequest(
       return isUsableSenderTab(sender.tab) && sender.tab?.id !== undefined
         ? handlers.linkOpensNewTab(sender.tab.id, message.url)
         : Promise.resolve();
+    case "reorderDeckTabs":
+    case "moveDeckTabsToFolder":
+      return Promise.reject(new Error(`Zen Deck does not support "${message.type}".`));
   }
 }
 

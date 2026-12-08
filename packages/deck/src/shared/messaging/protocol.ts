@@ -259,7 +259,8 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("getTab"),
-    tabId: tabIdSchema,
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
   }),
   v.object({
     type: v.literal("getSnapshot"),
@@ -416,6 +417,15 @@ export const extensionRequestSchema = v.variant("type", [
     folderId: v.pipe(v.string(), v.minLength(1)),
   }),
   v.object({
+    type: v.literal("reorderDeckTabs"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+  }),
+  v.object({
+    type: v.literal("moveDeckTabsToFolder"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+    folderId: v.optional(v.pipe(v.string(), v.minLength(1))),
+  }),
+  v.object({
     type: v.literal("removeTabFromFolder"),
     tabId: tabIdSchema,
   }),
@@ -564,6 +574,8 @@ export const EXTENSION_REQUEST_TYPES = [
   "moveTabsToNamedSpace",
   "getFolders",
   "moveTabToFolder",
+  "reorderDeckTabs",
+  "moveDeckTabsToFolder",
   "removeTabFromFolder",
   "organizeForgeIssueTabs",
   "getPinnedUrl",
@@ -658,6 +670,8 @@ export type ExtensionSuccessMap = {
   moveTabsToNamedSpace: void;
   getFolders: OverlayFolderInfo[];
   moveTabToFolder: void;
+  reorderDeckTabs: void;
+  moveDeckTabsToFolder: void;
   removeTabFromFolder: void;
   organizeForgeIssueTabs: OrganizeForgeIssueTabsResult;
   getPinnedUrl: string;
@@ -813,6 +827,8 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "groupTabs":
     case "moveTabsToNamedSpace":
     case "moveTabToFolder":
+    case "reorderDeckTabs":
+    case "moveDeckTabsToFolder":
     case "removeTabFromFolder":
     case "setPinnedUrl":
     case "replacePinnedUrlWithCurrent":

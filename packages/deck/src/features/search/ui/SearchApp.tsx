@@ -72,7 +72,9 @@ import { saveDisplaySettings } from "../../settings/model/display-settings";
 import {
   applyPreset,
   type ComplexityFlags,
+  type SearchInteraction,
   type SettingsCapabilities,
+  ZEN_SEARCH_INTERACTION,
   ZEN_SETTINGS_CAPABILITIES,
 } from "../../settings/model/complexity";
 import { ComplexitySetupCard } from "./components/ComplexitySetupCard";
@@ -148,6 +150,8 @@ export interface SearchAppProps {
   hideRequest?: number;
   /** First-run complexity card; hide flags this app cannot honour. */
   settingsCapabilities?: SettingsCapabilities;
+  /** Click-to-open vs select-only, Deck reorder, fixed Open key. */
+  searchInteraction?: SearchInteraction;
 }
 
 export type SearchSessionCache = SearchSnapshotCache & DisplaySettingsCache & StoredStateCache;
@@ -170,6 +174,7 @@ export function SearchApp({
   reveal,
   hideRequest = 0,
   settingsCapabilities = ZEN_SETTINGS_CAPABILITIES,
+  searchInteraction = ZEN_SEARCH_INTERACTION,
 }: SearchAppProps) {
   const compact = layout === "popup";
   // The overlay has room to swap its columns for the timer and host override
@@ -280,6 +285,7 @@ export function SearchApp({
     tabTags: displaySettings.tags ? tabTags : undefined,
     timers: timerIds,
     statuses,
+    preserveTabOrder: searchInteraction.preserveTabOrder,
   });
 
   const onTimerFormClose = useCallback(() => setTimerTabId(null), []);
@@ -1255,6 +1261,22 @@ export function SearchApp({
                         statusMenuTabId={statusMenu?.tabId ?? null}
                         registerOption={navigation.registerOption}
                         onActivate={activateItem}
+                        onSelect={(index) => navigation.selectTabIndex(index)}
+                        clickOpensTab={searchInteraction.clickOpensTab}
+                        onReorder={
+                          searchInteraction.reorderTabs && !query.trim()
+                            ? (ids) => {
+                                void sendExtensionMessage({ type: "reorderDeckTabs", ids }).catch(
+                                  (error) => debugError("Could not reorder tabs:", error),
+                                );
+                              }
+                            : undefined
+                        }
+                        onOpenTab={
+                          searchInteraction.openTabAction
+                            ? (tab) => activateTab(tabBrowserId(tab), tab.domId, "tab")
+                            : undefined
+                        }
                         onContextMenu={openContextMenu}
                         onToggleTodo={onToggleTodo}
                         onToggleTimerForm={onToggleTimerForm}

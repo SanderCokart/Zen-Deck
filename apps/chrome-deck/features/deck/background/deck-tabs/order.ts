@@ -1,0 +1,51 @@
+import type { DeckTab, DeckWindowTree } from "./schema";
+
+export function reorderDeckTabs(tree: DeckWindowTree, ids: readonly string[]): DeckWindowTree {
+  const byId = new Map(tree.tabs.map((tab) => [tab.id, tab]));
+  const used = new Set<string>();
+  const ordered: DeckTab[] = [];
+  for (const id of ids) {
+    const tab = byId.get(id);
+    if (!tab || used.has(id)) continue;
+    used.add(id);
+    ordered.push(tab);
+  }
+  for (const tab of tree.tabs) {
+    if (!used.has(tab.id)) ordered.push(tab);
+  }
+  return {
+    ...tree,
+    tabs: ordered.map((tab, sortIndex) => ({ ...tab, sortIndex })),
+  };
+}
+
+export function moveDeckTabsToFolder(
+  tree: DeckWindowTree,
+  ids: readonly string[],
+  folderId: string | undefined,
+): DeckWindowTree {
+  if (folderId !== undefined && !tree.folders.some((folder) => folder.id === folderId)) {
+    return tree;
+  }
+  const moving = new Set(ids);
+  return {
+    ...tree,
+    tabs: tree.tabs.map((tab) => {
+      if (!moving.has(tab.id)) return tab;
+      if (folderId === undefined) {
+        const { folderId: _drop, ...rest } = tab;
+        return rest;
+      }
+      return { ...tab, folderId };
+    }),
+  };
+}
+
+export function replaceWindowTree(
+  windows: DeckWindowTree[],
+  next: DeckWindowTree,
+): DeckWindowTree[] {
+  const exists = windows.some((tree) => tree.windowId === next.windowId);
+  if (!exists) return [...windows, next];
+  return windows.map((tree) => (tree.windowId === next.windowId ? next : tree));
+}

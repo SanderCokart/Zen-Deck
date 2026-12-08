@@ -377,5 +377,6 @@ export function useSearchNavigation({
     focusPane,
     onKeyDown,
     registerOption,
+    selectTabIndex: focusTabsPane,
   };
 }

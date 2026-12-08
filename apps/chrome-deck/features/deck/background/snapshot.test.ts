@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSnapshotComposer, tabInfoAt, toTabInfo, withCustomLabels } from "./snapshot";
+import {
+  createSnapshotComposer,
+  tabInfoAt,
+  tabInfoByDeckId,
+  toTabInfo,
+  withCustomLabels,
+} from "./snapshot";
 
 describe("toTabInfo", () => {
   it("marks the anchor tab active and fills empty title and pending url", () => {
@@ -69,6 +75,21 @@ describe("tabInfoAt", () => {
     };
     expect(tabInfoAt([row], 4)).toEqual(row);
     expect(tabInfoAt([row], 9)).toBeUndefined();
+  });
+});
+
+describe("tabInfoByDeckId", () => {
+  it("finds the snapshot row by Deck id", () => {
+    const row = {
+      id: 4,
+      domId: "deck-docs",
+      title: "Docs",
+      url: "https://docs.example",
+      favIconUrl: "",
+      windowId: 1,
+    };
+    expect(tabInfoByDeckId([row], "deck-docs")).toEqual(row);
+    expect(tabInfoByDeckId([row], "other")).toBeUndefined();
   });
 });
 

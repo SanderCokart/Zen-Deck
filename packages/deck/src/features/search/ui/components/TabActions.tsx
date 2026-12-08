@@ -40,6 +40,7 @@ export function TabActions({
   onToggleTodo,
   onToggleTimer,
   onOpenTimerPopup,
+  onOpenTab,
   onOpenStatusMenu,
   always = false,
   actions = {},
@@ -56,6 +57,7 @@ export function TabActions({
   onToggleTodo: (tabId: number) => void;
   onToggleTimer: (tabId: number) => void;
   onOpenTimerPopup: (tabId: number) => void;
+  onOpenTab?: (tab: TabInfo) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   /** Keep the keys showing, as on the current-tab strip, instead of only on the active row. */
   always?: boolean;
@@ -78,7 +80,8 @@ export function TabActions({
   const showTagsFeature = tagContext !== null && tags;
   const quick = useQuickActionContext();
   const tabId = tabBrowserId(tab);
-  if (tabId === undefined) {
+  const showOpen = onOpenTab !== undefined;
+  if (tabId === undefined && !showOpen) {
     return null;
   }
   const flags = {
@@ -114,7 +117,8 @@ export function TabActions({
     Number(showStatus) +
     Number(showTags) +
     Number(showReload) +
-    customActions.length;
+    customActions.length +
+    Number(showOpen);
 
   return (
     <span
@@ -124,7 +128,7 @@ export function TabActions({
       data-always={always || timerOpen || statusMenuOpen || undefined}
       data-keys={keyCount || undefined}
     >
-      {todoShown && (
+      {todoShown && tabId !== undefined && (
         <TooltipButton
           label={todoLabel}
           aria-pressed={isTodo}
@@ -156,7 +160,7 @@ export function TabActions({
           </svg>
         </TooltipButton>
       )}
-      {showTimers && (
+      {showTimers && tabId !== undefined && (
         <TooltipButton
           label={timerLabel}
           data-testid="zen-timer-button"
@@ -203,7 +207,7 @@ export function TabActions({
       {showTags && (
         <TagButton tab={tab} class={miniKeyClass} iconClass="size-[var(--zen-icon-sm)]" />
       )}
-      {showReload && (
+      {showReload && tabId !== undefined && (
         <TooltipButton
           label="Reload"
           data-testid="zen-reload-button"
@@ -221,6 +225,7 @@ export function TabActions({
         </TooltipButton>
       )}
       {quick &&
+        tabId !== undefined &&
         customActions.map((action) => {
           const tagOn =
             action.command.type === "toggleTag" &&
@@ -243,6 +248,23 @@ export function TabActions({
             </TooltipButton>
           );
         })}
+      {showOpen && (
+        <TooltipButton
+          label="Open tab"
+          data-testid="zen-open-tab-button"
+          class={miniKeyClass}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenTab(tab);
+          }}
+        >
+          <svg class="zen-icon size-[var(--zen-icon-sm)]" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 3h6v6" />
+            <path d="M10 14 21 3" />
+            <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+          </svg>
+        </TooltipButton>
+      )}
     </span>
   );
 }

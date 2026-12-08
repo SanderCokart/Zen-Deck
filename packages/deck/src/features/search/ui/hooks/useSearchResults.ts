@@ -85,6 +85,8 @@ export interface UseSearchResultsOptions {
   timers?: ReadonlySet<number>;
   /** Traffic lights, for `status:`. */
   statuses?: ReadonlyMap<number, TrafficLight>;
+  /** Keep snapshot order (Deck) instead of bubbling essentials/spaces. */
+  preserveTabOrder?: boolean;
 }
 
 /**
@@ -116,6 +118,7 @@ export function useSearchResults({
   tabTags = NO_TAB_TAGS,
   timers = NO_TIMERS,
   statuses = NO_STATUSES,
+  preserveTabOrder = false,
 }: UseSearchResultsOptions) {
   const commandQuery = useMemo(() => parseSearchCommand(rawQuery), [rawQuery]);
   const operatorQuery = useMemo(() => parseQueryOperators(commandQuery.rest), [commandQuery.rest]);
@@ -380,11 +383,11 @@ export function useSearchResults({
 
   const filtered = useMemo(() => {
     const matches = filterSearchDocuments(searchDocuments, effectiveQuery);
-    if (queryHasFilterTerms(effectiveQuery)) {
+    if (queryHasFilterTerms(effectiveQuery) || preserveTabOrder) {
       return matches;
     }
     return { items: pinnedFirst(matches.items), bestExactWordCount: 0 };
-  }, [effectiveQuery, searchDocuments]);
+  }, [effectiveQuery, preserveTabOrder, searchDocuments]);
 
   // What a query matched, and the part of it the list shows: rows under a collapsed
   // folder stay in the folder's count but are not rows, so no key can select them.

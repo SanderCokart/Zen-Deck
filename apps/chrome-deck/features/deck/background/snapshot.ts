@@ -51,6 +51,11 @@ export function tabInfoAt(tabs: readonly TabInfo[], tabId: number): TabInfo | un
   return tabs.find((tab) => tab.id === tabId);
 }
 
+/** Deck-owned id lives on `domId`. */
+export function tabInfoByDeckId(tabs: readonly TabInfo[], deckTabId: string): TabInfo | undefined {
+  return tabs.find((tab) => tab.domId === deckTabId);
+}
+
 /** Overlay names from the per-tab store; empty lists leave the rows unchanged. */
 export function withCustomLabels(tabs: TabInfo[], labels: SnapshotLabel[]): TabInfo[] {
   if (labels.length === 0) return tabs;

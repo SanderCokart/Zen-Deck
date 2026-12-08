@@ -96,22 +96,25 @@ Blocked by: B.2.
       includes them. Tests for round-trip and corruption fallback.
       Dest: `apps/chrome-deck/features/deck/background/deck-tabs/`.
 
-- [ ] **C.2 Import / reconcile from Chrome**
+- [x] **C.2 Import / reconcile from Chrome**
       Done when: on worker start and on `tabs.onCreated` / `onUpdated` /
       `onRemoved` / `onAttached`, update Deck rows for the **current window**
       without deleting user ordering for tabs that closed (mark unattached or
       user preference — default: keep row, clear `browserTabId`).
-      **Chrome:** read-only ingest; Deck order wins over strip order.
+      **Chrome:** read-only ingest; Deck order wins over strip order. Closed tabs
+      stay as unattached rows (`browserTabId` cleared). New-tab URLs do not rematch.
 
-- [ ] **C.3 Snapshot feeds from Deck**
+- [x] **C.3 Snapshot feeds from Deck**
       Done when: `getSnapshot` / `getTabs` list Deck tabs for the overlay
       window, sorted by Deck order, with folders from Deck folders; `getTab`
       uses Deck id. Existing per-tab store still works via `browserTabId`
       bridge until **C.5**.
+      **Chrome:** `TabInfo.id` is the live Chrome tab id; `domId` is the Deck UUID.
 
-- [ ] **C.4 Message: reorder + move folder**
+- [x] **C.4 Message: reorder + move folder**
       Done when: protocol types (e.g. `reorderDeckTabs`, `moveDeckTabsToFolder`)
       and Chrome handlers persist order/parent. UI not required in this commit.
+      **Chrome:** `reorderDeckTabs` / `moveDeckTabsToFolder` by Deck UUID.
 
 - [ ] **C.5 Key metadata by Deck tab id**
       Done when: labels/timers/todos/statuses/tags can bind to Deck id;
@@ -121,29 +124,34 @@ Blocked by: B.2.
 
 Blocked by: C.3, C.4.
 
-- [ ] **D.1 Tabs pane reads Deck order**
+- [x] **D.1 Tabs pane reads Deck order**
       Done when: search results / tabs grid order matches Deck, not
       `tabs.query` order.
+      **Chrome:** `preserveTabOrder` skips essentials-first ranking.
 
 - [ ] **D.2 Folders in the UI**
       Done when: create/rename/delete Deck folders from the overlay; tabs
       assignable to a folder (one level minimum; nested optional if cheap).
 
-- [ ] **D.3 Drag-and-drop reorder**
+- [x] **D.3 Drag-and-drop reorder**
       Done when: same interaction model as todos (`useRowDrag`, framer
       `Reorder`); drag across folders updates Deck storage; tests for reorder
       ids.
       Source: `packages/deck/src/features/todos/ui/TodoNavigator.tsx`.
+      **Chrome:** only the ungrouped tab list; query must be empty.
 
-- [ ] **D.4 Disable click-to-open**
+- [x] **D.4 Disable click-to-open**
       Done when: row click selects only; Enter / double-click policy documented
       — default Enter opens only when quick-action open exists (see D.5).
+      **Chrome:** click selects; Enter still opens (open key exists).
 
-- [ ] **D.5 Open tab quick action (fixed, rightmost)**
+- [x] **D.5 Open tab quick action (fixed, rightmost)**
       Done when: new builtin `openTab` (name TBD) in quick-actions model;
       cannot be toggled off in settings; renders last in `TabActions`; sends
       open/focus for linked tab or creates tab for url.
       Blocked by: D.4.
+      **Chrome:** not in settings toggles; always last in `TabActions`. `switchTab`
+      with `domId` creates the tab when unattached.
 
 ## Phase E — Bookmark export / import
 
