@@ -21,6 +21,7 @@ import {
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
 import { tabLabels } from "./tab-labels";
+import { tabTodos } from "./tab-todos";
 import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
@@ -86,7 +87,18 @@ async function handle(
     case "getTimers":
       return (await getSnapshot(sender)).timers;
     case "getTodos":
-      return searchSnapshot.getTodos();
+      return tabTodos.get(message.tabIds);
+    case "setTodo":
+      await tabTodos.set(message.tabId, message.status);
+      notifySnapshotChanged();
+      return undefined;
+    case "clearTodos":
+      await Promise.all(message.tabIds.map((tabId) => tabTodos.set(tabId, "none")));
+      if (message.close === true) {
+        await Promise.all(message.tabIds.map((tabId) => handlers.closeTab(tabId)));
+      }
+      notifySnapshotChanged();
+      return undefined;
     case "getFolders":
       return searchSnapshot.getFolders();
     case "switchTab":

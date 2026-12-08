@@ -9,10 +9,15 @@ type StatusMap = Map<number, TrafficLight>;
 export interface UseTodoActionsOptions {
   setTodos: (update: TodoMap | ((current: TodoMap) => TodoMap)) => void;
   setStatuses: (update: StatusMap | ((current: StatusMap) => StatusMap)) => void;
+  settleTodoWrite?: () => void;
 }
 
 /** Todo mutations for the row buttons, the context menu and the todo column. */
-export function useTodoActions({ setTodos, setStatuses }: UseTodoActionsOptions) {
+export function useTodoActions({
+  setTodos,
+  setStatuses,
+  settleTodoWrite,
+}: UseTodoActionsOptions) {
   /** Sets a tab's todo, or removes it with "none". The view updates before the background confirms. */
   const setTodo = useCallback(
     (tabId: number, status: TodoStatus | "none") => {
@@ -25,11 +30,11 @@ export function useTodoActions({ setTodos, setStatuses }: UseTodoActionsOptions)
         }
         return next;
       });
-      void sendExtensionMessage({ type: "setTodo", tabId, status }).catch((error) =>
-        debugError("Could not update todo:", error),
-      );
+      void sendExtensionMessage({ type: "setTodo", tabId, status })
+        .catch((error) => debugError("Could not update todo:", error))
+        .finally(() => settleTodoWrite?.());
     },
-    [setTodos],
+    [setTodos, settleTodoWrite],
   );
 
   /** Marks every tab in `tabIds` done and clears its status color, in one background call. */
@@ -48,9 +53,11 @@ export function useTodoActions({ setTodos, setStatuses }: UseTodoActionsOptions)
         type: "clearTodos",
         tabIds,
         ...(close ? { close: true } : {}),
-      }).catch((error) => debugError("Could not clear todos:", error));
+      })
+        .catch((error) => debugError("Could not clear todos:", error))
+        .finally(() => settleTodoWrite?.());
     },
-    [setTodos, setStatuses],
+    [setTodos, setStatuses, settleTodoWrite],
   );
 
   return { setTodo, clearTodos };

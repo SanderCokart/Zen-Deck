@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage, subscribeToSnapshotChanged } from "../../../../shared/messaging/client";
 import {
@@ -57,6 +57,8 @@ export interface SearchSnapshotState {
   setTodos: (
     update: Map<number, TabTodo> | ((current: Map<number, TabTodo>) => Map<number, TabTodo>),
   ) => void;
+  /** Call when a setTodo / clearTodos message finishes, so a late getTodos can apply. */
+  settleTodoWrite: () => void;
 }
 
 function tabRankingSignature(tab: TabInfo): string {
@@ -125,7 +127,9 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
   const [tabs, setTabs] = useState<TabInfo[]>(() => cached?.tabs ?? []);
   const [spaces, setSpaces] = useState<SpaceInfo[]>(() => cached?.spaces ?? []);
   const [timers, setTimers] = useState<Map<number, TabTimer>>(() => cached?.timers ?? new Map());
-  const [todos, setTodos] = useState<Map<number, TabTodo>>(() => cached?.todos ?? new Map());
+  const [todos, setTodosState] = useState<Map<number, TabTodo>>(() => cached?.todos ?? new Map());
+  const todoEpoch = useRef(0);
+  const pendingTodoWrites = useRef(0);
   const [statuses, setStatuses] = useState<Map<number, TrafficLight>>(
     () => cached?.statuses ?? new Map(),
   );
@@ -145,16 +149,15 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
     let inFlight = false;
     let queued = false;
     // Todos come in their own request. A newer one supersedes an older one still in flight.
-    let todoRequest = 0;
-
     const loadTodos = (tabIds: number[]) => {
-      const request = ++todoRequest;
+      const request = ++todoEpoch.current;
       sendExtensionMessage({ type: "getTodos", tabIds })
         .then((list) => {
-          if (!cancelled && request === todoRequest) {
-            const next = todosByTabId(list);
-            setTodos((current) => (sameTodos(current, next) ? current : next));
+          if (cancelled || request !== todoEpoch.current || pendingTodoWrites.current > 0) {
+            return;
           }
+          const next = todosByTabId(list);
+          setTodosState((current) => (sameTodos(current, next) ? current : next));
         })
         .catch((error) => debugError("Could not load todos:", error));
     };
@@ -212,6 +215,21 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
     };
   }, []);
 
+  const setTodos = useCallback(
+    (
+      update: Map<number, TabTodo> | ((current: Map<number, TabTodo>) => Map<number, TabTodo>),
+    ) => {
+      pendingTodoWrites.current += 1;
+      todoEpoch.current += 1;
+      setTodosState(update);
+    },
+    [],
+  );
+
+  const settleTodoWrite = useCallback(() => {
+    pendingTodoWrites.current = Math.max(0, pendingTodoWrites.current - 1);
+  }, []);
+
   return {
     tabs,
     spaces,
@@ -224,6 +242,7 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
     setTabs,
     setTimers,
     setTodos,
+    settleTodoWrite,
     setStatuses,
     setTabTags,
   };

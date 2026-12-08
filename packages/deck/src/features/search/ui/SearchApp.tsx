@@ -220,6 +220,7 @@ export function SearchApp({
     setTabs,
     setTimers,
     setTodos,
+    settleTodoWrite,
     setStatuses,
     setTabTags,
   } = useSearchSnapshot(cache);
@@ -282,7 +283,7 @@ export function SearchApp({
   });
 
   const rename = useTabRename({ essentialNames, setEssentialNames, setTabs });
-  const todoActions = useTodoActions({ setTodos, setStatuses });
+  const todoActions = useTodoActions({ setTodos, setStatuses, settleTodoWrite });
   const statusActions = useStatusActions({ setStatuses });
   const customTodos = useCustomTodos(cache);
   const tablessTimers = useTablessTimers(cache);

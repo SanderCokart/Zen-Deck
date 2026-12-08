@@ -36,7 +36,8 @@ and point **Next** here at the following box.
   card uses the same hide list. Simple is **not** forced.
 - **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
   switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
-  `getTimers` / `getTodos` / `getFolders` return `[]`.
+  `getTimers` / `getFolders` return `[]`. `getTodos` / `setTodo` /
+  `clearTodos` use the per-tab store.
   `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
   snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
   overlay exit as Alt+F. `setTabLabel` writes the per-tab store. `getSpaces` /
@@ -79,6 +80,6 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **2.2 Tab todos**
-(per-tab store is ready). Timers wait on 0.5 (`alarms`). Tab names are
-overlay-only. Windows as spaces use "Window N" unless `>space` stored a name.
+First unchecked box in `.agents/chrome-deck-transfer.md`: **2.3 Custom
+(tabless) todos**. Tab names are overlay-only. Windows as spaces use
+"Window N" unless `>space` stored a name. Timers wait on 0.5 (`alarms`).

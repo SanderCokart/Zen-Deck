@@ -24,7 +24,7 @@ export type SnapshotLists = {
   getStatuses?: (tabIds: number[]) => Promise<TabStatus[]>;
   getTags?: (tabIds: number[]) => Promise<TabTags[]>;
   getLabels?: (tabIds: number[]) => Promise<SnapshotLabel[]>;
-  getTodos?: () => Promise<TabTodo[]>;
+  getTodos?: (tabIds: number[]) => Promise<TabTodo[]>;
   getFolders?: () => Promise<OverlayFolderInfo[]>;
 };
 
@@ -107,7 +107,7 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
       Object.assign(lists, next);
     },
     compose,
-    getTodos: () => (lists.getTodos ?? none)(),
+    getTodos: (tabIds: number[]) => (lists.getTodos ?? none)(tabIds),
     getFolders: () => (lists.getFolders ?? none)(),
   };
 }

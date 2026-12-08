@@ -66,7 +66,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `switchTab`, `closeTab`, `reloadTabs`, `sleepTabs`, `openUrl`, `getTabZoom`
 - [x] `getUpdateStatus` stub (`latest: null`, `canInstall: false`)
 - [x] `getBridgeStatus` stub (`connected: false`)
-- [x] `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`
+- [x] `getSpaces` / `getTimers` / `getFolders` return `[]`; `getTodos` is the per-tab store
 - [x] `getTab` (snapshot row; `tabs.get` if the tab is missing from the query)
 - [x] `hideOmnibar` (same overlay exit as Alt+F)
 - [x] Copy link (`copyText` + `clipboardWrite` / iframe `clipboard-write`)
@@ -75,6 +75,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Pin protocol (`getPinnedUrl` / `setPinnedUrl` / `replacePinnedUrlWithCurrent`)
 - [x] `setTabLabel` (per-tab store → snapshot `customLabel`)
 - [x] Windows as spaces (`getSpaces` / `switchSpace` / `moveTabsToNamedSpace`)
+- [x] Tab todos (`getTodos` / `setTodo` / `clearTodos`)
 
 ## 0. Shared plumbing
 
@@ -255,12 +256,16 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       title API; fallback is "Window N". A `>space` name is stored until
       that window closes. Popup windows (settings) are not spaces.
 
-- [ ] **2.2 Tab todos**
+- [x] **2.2 Tab todos**
       Blocked by: 0.1, 0.2.
       Done when: `getTodos`, `setTodo`, `clearTodos` persist via the per-tab
       store; snapshot `todos` drive the todo column when the flag is on.
       Source: `apps/zen-deck/features/todos/background/todo-service.ts`.
       Model stays in `packages/deck`.
+      **Chrome:** `features/deck/background/tab-todos.ts` (`tabValues:todos`).
+      `none` forgets the row. `clearTodos` can close via the pin-aware
+      closer. Overlay `getTodos` is a separate request; a late empty list
+      must not wipe a todo just marked (`useSearchSnapshot`).
 
 - [ ] **2.3 Custom (tabless) todos**
       Blocked by: 2.2.

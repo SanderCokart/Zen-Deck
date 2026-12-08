@@ -111,7 +111,7 @@ describe("createSnapshotComposer", () => {
       statuses: [],
       tags: [],
     });
-    await expect(snapshot.getTodos()).resolves.toEqual([]);
+    await expect(snapshot.getTodos([4])).resolves.toEqual([]);
     await expect(snapshot.getFolders()).resolves.toEqual([]);
   });
 
@@ -172,6 +172,6 @@ describe("createSnapshotComposer", () => {
     await expect(snapshot.compose([tab])).resolves.toMatchObject({
       timers: [{ timerId: "t1", tabId: 4 }],
     });
-    await expect(snapshot.getTodos()).resolves.toEqual([{ tabId: 4, status: "todo" }]);
+    await expect(snapshot.getTodos([4])).resolves.toEqual([{ tabId: 4, status: "todo" }]);
   });
 });

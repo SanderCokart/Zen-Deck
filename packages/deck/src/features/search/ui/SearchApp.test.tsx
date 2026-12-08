@@ -140,6 +140,7 @@ function mountSearchApp(
   snapshotTimers: Partial<TabTimer>[] = [],
   updateAvailable = false,
   reveal?: number,
+  todosGate?: Promise<void>,
 ) {
   const sendMessage = vi.fn(
     async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
@@ -152,6 +153,7 @@ function mountSearchApp(
         };
       }
       if (message.type === "getTodos") {
+        if (todosGate) await todosGate;
         return snapshotTodos;
       }
       if (message.type === "getTab") {
@@ -1351,6 +1353,46 @@ describe("SearchApp", () => {
       expect(root.querySelector("[data-testid='zen-todo-column']")).toBeNull(),
     );
     expect(sendMessage).toHaveBeenCalledWith({ type: "setTodo", tabId: 1, status: "none" });
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("keeps a todo that was marked before the first getTodos arrives", async () => {
+    let releaseTodos: (() => void) | undefined;
+    const todosGate = new Promise<void>((resolve) => {
+      releaseTodos = resolve;
+    });
+    const { root } = mountSearchApp(
+      vi.fn(),
+      tabs,
+      "overlay",
+      undefined,
+      [],
+      [],
+      [],
+      undefined,
+      [],
+      false,
+      undefined,
+      todosGate,
+    );
+
+    await vi.waitFor(() =>
+      expect(root.querySelectorAll("[data-testid='zen-todo-button']").length).toBeGreaterThan(0),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-todo-button']")!.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")?.textContent).toContain(
+        "First tab",
+      ),
+    );
+    releaseTodos?.();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")?.textContent).toContain(
+        "First tab",
+      ),
+    );
 
     render(null, root);
     root.remove();
