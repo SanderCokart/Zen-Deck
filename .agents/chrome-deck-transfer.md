@@ -44,12 +44,12 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - Chrome has no Zen spaces, essentials, or experiment APIs. Map or close
   those items; do not stub a fake Zen API. The mapping is:
 
-  | Zen                                                         | Chrome Deck                                                                                                                                                                                                  | Not this                                                                                                                                                                 |
-  | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | Space (isolated tab set you switch)                         | A **normal window**. `SpaceInfo.id` = `windowId`. `space:` / `>space` / the spaces grid switch or move between windows (item 2.1).                                                                           | Tab groups (same strip). Edge Workspaces (no extension API, N.8).                                                                                                        |
-  | Folder (nested inside a space)                              | A **tab group** in that window. `folderId` = `groupId`, `folderName` = group title. One level only (item 1.8).                                                                                               | Nested `folderPath`. Saved/pinned groups on the bookmarks bar: `tabGroups.query` only sees **open** groups, group ids die with the session, and there is no restore API. |
-  | Essential tab (global, every space, skip close/group/space) | **Nothing.** Leave `essential` unset. `is:essential` matches no rows. Overlay essentials grid stays empty; keep the settings flag so presets stay aligned. Pins are per-window and are not essentials (N.6). | A fake essentials row, parking tabs in a hidden window, or treating pinned tabs as `essential: true`.                                                                    |
-  | Pin                                                         | Chrome **pinned tab** (already shipped).                                                                                                                                                                     |                                                                                                                                                                          |
+  | Zen                                                         | Chrome Deck                                                                                                                                                                                                                    | Not this                                                                                                                                                                 |
+  | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | Space (isolated tab set you switch)                         | A **normal window**. `SpaceInfo.id` = `windowId`. `space:` / `>space` / the spaces grid switch or move between windows (item 2.1).                                                                                             | Tab groups (same strip). Edge Workspaces (no extension API, N.8).                                                                                                        |
+  | Folder (nested inside a space)                              | A **tab group** in that window. `folderId` = `groupId`, `folderName` = group title. One level only (item 1.8).                                                                                                                 | Nested `folderPath`. Saved/pinned groups on the bookmarks bar: `tabGroups.query` only sees **open** groups, group ids die with the session, and there is no restore API. |
+  | Essential tab (global, every space, skip close/group/space) | **Nothing.** Leave `essential` unset. `is:essential` matches no rows. Overlay essentials grid stays empty. Hide the spaces/essentials settings; flags still live in presets. Pins are per-window and are not essentials (N.6). | A fake essentials row, parking tabs in a hidden window, or treating pinned tabs as `essential: true`.                                                                    |
+  | Pin                                                         | Chrome **pinned tab** (already shipped).                                                                                                                                                                                       |                                                                                                                                                                          |
 
   Do not invent workspaces by moving idle tabs into a minimized window. That is a fake Zen API and it destroys tab groups (Chrome drops the group when a tab changes window).
 
@@ -249,8 +249,8 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       has one; otherwise a stable fallback (e.g. "Window 3").
       Chrome: no workspaces, no essentials. Tab groups are folders (1.8),
       not spaces. Leave `essential` unset. `hideEssentialsInOverlay` /
-      `hideSpacesInOverlay` stay stored flags: the essentials grid is
-      empty; the spaces grid is the window list.
+      `hideSpacesInOverlay` stay stored flags (settings hide the switches).
+      The essentials grid is empty; the spaces grid is the window list.
       **Chrome:** `features/deck/background/window-spaces.ts`. No window
       title API; fallback is "Window N". A `>space` name is stored until
       that window closes. Popup windows (settings) are not spaces.
@@ -359,10 +359,10 @@ publishing is the task.
 
 Check these only to record the decision. Do not implement.
 
-- [ ] **N.1 Host overrides / `zenHosts` experiment**
-      Chrome: no privileged per-tab proxy. Keep the `hosts` flag in
-      settings so presets stay aligned; handlers stay unsupported until a
-      real Chrome design exists.
+- [x] **N.1 Host overrides / `zenHosts` experiment**
+      Chrome: no privileged per-tab proxy. Hide the hosts (and MCP) toggle
+      via `CHROME_SETTINGS_CAPABILITIES`; stored flags still follow presets.
+      Handlers stay unsupported.
 
 - [ ] **N.2 Settings file backup / `zenBackup` experiment**
       Chrome keeps `storage.local` on disable; wipe is enough.

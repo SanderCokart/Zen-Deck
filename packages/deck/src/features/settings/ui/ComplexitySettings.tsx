@@ -12,6 +12,8 @@ import {
   type ComplexityFlags,
   type ComplexityMatch,
   type ComplexityPresetId,
+  type SettingsCapabilities,
+  ZEN_SETTINGS_CAPABILITIES,
 } from "../model/complexity";
 import { Switch } from "@browser-deck/ui/primitives/Switch";
 import { Slider } from "@browser-deck/ui/primitives/Slider";
@@ -107,17 +109,30 @@ function sliderIndex(match: ComplexityMatch, settings: DisplaySettings): number 
   return PRESET_IDS.indexOf(id);
 }
 
+function showToggle(
+  key: ComplexityFlagKey | "grids",
+  capabilities: SettingsCapabilities,
+): boolean {
+  if (key === "grids") return capabilities.grids;
+  if (key === "hosts") return capabilities.hosts;
+  if (key === "mcp") return capabilities.mcp;
+  return true;
+}
+
 export function ComplexitySettings({
   settings,
   disabled,
   onChange,
+  capabilities = ZEN_SETTINGS_CAPABILITIES,
 }: {
   settings: DisplaySettings;
   disabled?: boolean;
   onChange: (flags: ComplexityFlags) => void;
+  capabilities?: SettingsCapabilities;
 }) {
   const match = matchPreset(settings);
   const index = sliderIndex(match, settings);
+  const safeToggles = SAFE_TOGGLES.filter((item) => showToggle(item.key, capabilities));
 
   return (
     <Module title="Complexity" wide>
@@ -141,7 +156,7 @@ export function ComplexitySettings({
         the preset becomes Custom.
       </p>
       <div class="zs-mod-two">
-        {SAFE_TOGGLES.map((item) => {
+        {safeToggles.map((item) => {
           if (item.key === "grids") {
             const checked = gridsVisible(settings);
             return (

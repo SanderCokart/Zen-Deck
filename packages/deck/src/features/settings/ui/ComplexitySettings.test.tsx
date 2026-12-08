@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_DISPLAY_SETTINGS } from "../model/display-settings";
-import { applyPreset, matchPreset } from "../model/complexity";
+import { applyPreset, CHROME_SETTINGS_CAPABILITIES, matchPreset } from "../model/complexity";
 import { ComplexitySettings } from "./ComplexitySettings";
 
 function mount(settings = { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("simple") }) {
@@ -68,5 +68,30 @@ describe("ComplexitySettings", () => {
     expect(flags?.todos).toBe(true);
     expect(flags?.fullscreen).toBe(true);
     unmount();
+  });
+
+  it("hides Chrome-unsupported toggles when those capabilities are off", () => {
+    const { root, unmount } = mount();
+    expect(root.querySelector("[data-testid='zen-complexity-grids']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-complexity-hosts']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-complexity-mcp']")).toBeTruthy();
+    unmount();
+
+    const chrome = document.createElement("div");
+    document.body.appendChild(chrome);
+    render(
+      <ComplexitySettings
+        settings={{ ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("simple") }}
+        capabilities={CHROME_SETTINGS_CAPABILITIES}
+        onChange={() => undefined}
+      />,
+      chrome,
+    );
+    expect(chrome.querySelector("[data-testid='zen-complexity-grids']")).toBeNull();
+    expect(chrome.querySelector("[data-testid='zen-complexity-hosts']")).toBeNull();
+    expect(chrome.querySelector("[data-testid='zen-complexity-mcp']")).toBeNull();
+    expect(chrome.querySelector("[data-testid='zen-complexity-timers']")).toBeTruthy();
+    render(null, chrome);
+    chrome.remove();
   });
 });

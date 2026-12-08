@@ -1,6 +1,6 @@
 import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
-import { applyPreset } from "../model/complexity";
+import { applyPreset, CHROME_SETTINGS_CAPABILITIES } from "../model/complexity";
 import { DEFAULT_DISPLAY_SETTINGS } from "../model/display-settings";
 import { DisplaySettingsApp } from "./DisplaySettingsApp";
 
@@ -430,6 +430,38 @@ describe("DisplaySettingsApp", () => {
     await vi.waitFor(() =>
       expect(sendMessage).toHaveBeenCalledWith({ type: "resetExtensionData" }),
     );
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("hides spaces, essentials, nested folders, hosts and MCP on Chrome", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({ displaySettings: {} })),
+            set: vi.fn(async () => undefined),
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp capabilities={CHROME_SETTINGS_CAPABILITIES} />, root);
+
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-testid='zen-complexity-timers']")).toBeTruthy();
+    });
+    expect(root.querySelector("[data-testid='zen-hideSpacesInOverlay']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-hideEssentialsInOverlay']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-groupSubfolders']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-complexity-grids']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-complexity-hosts']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-complexity-mcp']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-spaceGap']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-essentialGap']")).toBeNull();
 
     render(null, root);
     root.remove();

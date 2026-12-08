@@ -4,6 +4,7 @@ import {
   createSearchSessionCache,
   SearchApp,
 } from "@browser-deck/deck/features/search/ui/SearchApp";
+import { CHROME_SETTINGS_CAPABILITIES } from "@browser-deck/deck/features/settings/model/complexity";
 import { isHideOmnibarMessage } from "@/features/search/overlay-hide";
 import "@browser-deck/ui/fonts.css";
 import "@browser-deck/deck/styles.css";
@@ -48,6 +49,7 @@ function OverlaySearch() {
       cache={createSearchSessionCache()}
       reveal={1}
       hideRequest={hideRequest}
+      settingsCapabilities={CHROME_SETTINGS_CAPABILITIES}
     />
   );
 }
@@ -65,6 +67,7 @@ render(
       layout="popup"
       cache={createSearchSessionCache()}
       reveal={1}
+      settingsCapabilities={CHROME_SETTINGS_CAPABILITIES}
     />
   ),
   root,

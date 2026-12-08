@@ -64,7 +64,12 @@ import {
   type DisplaySettingsCache,
 } from "./hooks/useDisplaySettings";
 import { saveDisplaySettings } from "../../settings/model/display-settings";
-import { applyPreset, type ComplexityFlags } from "../../settings/model/complexity";
+import {
+  applyPreset,
+  type ComplexityFlags,
+  type SettingsCapabilities,
+  ZEN_SETTINGS_CAPABILITIES,
+} from "../../settings/model/complexity";
 import { ComplexitySetupCard } from "./components/ComplexitySetupCard";
 import { useOverlayEntrance } from "./hooks/useOverlayEntrance";
 import { useEssentialTabNames } from "./hooks/useEssentialTabNames";
@@ -136,6 +141,8 @@ export interface SearchAppProps {
   reveal?: number;
   /** Bumped when Alt+F toggles an animated overlay off so it exits before hiding. */
   hideRequest?: number;
+  /** First-run complexity card; hide flags this app cannot honour. */
+  settingsCapabilities?: SettingsCapabilities;
 }
 
 export type SearchSessionCache = SearchSnapshotCache & DisplaySettingsCache & StoredStateCache;
@@ -157,6 +164,7 @@ export function SearchApp({
   cache,
   reveal,
   hideRequest = 0,
+  settingsCapabilities = ZEN_SETTINGS_CAPABILITIES,
 }: SearchAppProps) {
   const compact = layout === "popup";
   // The overlay has room to swap its columns for the timer and host override
@@ -910,6 +918,7 @@ export function SearchApp({
           {setupInProgress ? (
             <ComplexitySetupCard
               settings={{ ...displaySettings, ...setupDraft }}
+              capabilities={settingsCapabilities}
               onChange={setSetupDraft}
               onOpenTransitionChange={(openTransition) => {
                 const next = { ...displaySettings, openTransition };

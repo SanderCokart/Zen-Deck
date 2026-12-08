@@ -1,6 +1,6 @@
 import { render } from "preact";
 import { DisplaySettingsApp } from "@browser-deck/deck/features/settings/ui/DisplaySettingsApp";
-import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
+import { CHROME_SETTINGS_CAPABILITIES } from "@browser-deck/deck/features/settings/model/complexity";
 import "@browser-deck/ui/fonts.css";
 import "@browser-deck/deck/styles.css";
 
@@ -10,16 +10,7 @@ export function mountChromeSettings(root: HTMLElement): void {
     <DisplaySettingsApp
       productName="Chrome Deck"
       wipeHint="Clears this extension's storage. Uninstalling does not, so onboarding would not run again."
-      extra={(settings) =>
-        settings.mcp ? (
-          <Module title="MCP">
-            <FieldText
-              label="Bridge"
-              hint="The MCP server and pairing token are not in Chrome Deck yet. This flag is stored so it will match Zen Deck when that feature lands."
-            />
-          </Module>
-        ) : null
-      }
+      capabilities={CHROME_SETTINGS_CAPABILITIES}
     />,
     root,
   );

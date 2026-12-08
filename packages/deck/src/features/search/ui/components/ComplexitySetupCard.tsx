@@ -1,5 +1,5 @@
 import { primaryButtonClass } from "../lib/styles";
-import type { ComplexityFlags } from "../../../settings/model/complexity";
+import type { ComplexityFlags, SettingsCapabilities } from "../../../settings/model/complexity";
 import {
   OPEN_TRANSITION_OPTIONS,
   type DisplaySettings,
@@ -14,11 +14,13 @@ export function ComplexitySetupCard({
   onChange,
   onOpenTransitionChange,
   onContinue,
+  capabilities,
 }: {
   settings: DisplaySettings;
   onChange: (flags: ComplexityFlags) => void;
   onOpenTransitionChange: (openTransition: OpenTransition) => void;
   onContinue: () => void;
+  capabilities?: SettingsCapabilities;
 }) {
   return (
     <div class="flex min-h-0 flex-1 flex-col">
@@ -27,7 +29,11 @@ export function ComplexitySetupCard({
           Pick a preset, or tick the features you want. You can change this later in Settings.
         </p>
         <div class="mt-[var(--zen-space-5)]">
-          <ComplexitySettings settings={settings} onChange={onChange} />
+          <ComplexitySettings
+            settings={settings}
+            capabilities={capabilities}
+            onChange={onChange}
+          />
         </div>
       </div>
       <div class="flex shrink-0 items-center justify-between gap-[var(--zen-space-4)] pt-[var(--zen-space-5)]">

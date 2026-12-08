@@ -48,6 +48,10 @@ import {
   MIN_UI_SCALE,
   type GapSettingKey,
 } from "../model/ui-scale";
+import {
+  type SettingsCapabilities,
+  ZEN_SETTINGS_CAPABILITIES,
+} from "../model/complexity";
 import { ColorPickerField } from "./ColorPickerField";
 import { ComplexitySettings } from "./ComplexitySettings";
 
@@ -199,6 +203,8 @@ export type DisplaySettingsAppProps = {
   credits?: ComponentChildren;
   /** App-only modules that need the live settings, such as Zen's MCP bridge. */
   extra?: (settings: DisplaySettings) => ComponentChildren;
+  /** Hide controls this app cannot honour. Defaults to Zen's full set. */
+  capabilities?: SettingsCapabilities;
 };
 
 const DEFAULT_WIPE_HINT =
@@ -209,6 +215,7 @@ export function DisplaySettingsApp({
   wipeHint = DEFAULT_WIPE_HINT,
   credits,
   extra,
+  capabilities = ZEN_SETTINGS_CAPABILITIES,
 }: DisplaySettingsAppProps = {}) {
   const [stored, setStored] = useState<DisplaySettings | null>(null);
   useEffect(() => {
@@ -226,6 +233,7 @@ export function DisplaySettingsApp({
       wipeHint={wipeHint}
       credits={credits}
       extra={extra}
+      capabilities={capabilities}
     />
   ) : null;
 }
@@ -236,12 +244,14 @@ function SettingsPage({
   wipeHint,
   credits,
   extra,
+  capabilities,
 }: {
   initial: DisplaySettings;
   productName: string;
   wipeHint: string;
   credits?: ComponentChildren;
   extra?: (settings: DisplaySettings) => ComponentChildren;
+  capabilities: SettingsCapabilities;
 }) {
   const [settings, setSettings] = useState<DisplaySettings>(initial);
   const theme = useResolvedTheme(settings.theme);
@@ -283,9 +293,15 @@ function SettingsPage({
   };
 
   const soundOff = !settings.soundEnabled;
+  const gapControls = GAP_CONTROLS.filter((control) => {
+    if (!capabilities.overlayPinnedSources) {
+      return control.key !== "spaceGap" && control.key !== "essentialGap";
+    }
+    return true;
+  });
   const gapsAreDefault =
     settings.gapPaddingRatio === DEFAULT_DISPLAY_SETTINGS.gapPaddingRatio &&
-    GAP_CONTROLS.every(({ key }) => settings[key] === DEFAULT_DISPLAY_SETTINGS[key]);
+    gapControls.every(({ key }) => settings[key] === DEFAULT_DISPLAY_SETTINGS[key]);
   const sizesAreDefault =
     settings.fontSize === DEFAULT_DISPLAY_SETTINGS.fontSize &&
     settings.uiScale === DEFAULT_DISPLAY_SETTINGS.uiScale;
@@ -310,7 +326,11 @@ function SettingsPage({
             </p>
           </header>
           <div class="zs-mod-grid">
-            <ComplexitySettings settings={settings} onChange={(flags) => updateSettings(flags)} />
+            <ComplexitySettings
+              settings={settings}
+              capabilities={capabilities}
+              onChange={(flags) => updateSettings(flags)}
+            />
             <QuickActionsSettings />
             <Module title="Theme" wide>
               <div class="flex flex-wrap items-end justify-between gap-[var(--zen-space-4)]">
@@ -500,7 +520,7 @@ function SettingsPage({
               </p>
               <div class="flex flex-wrap items-start gap-[var(--zen-space-5)]">
                 <div class="zs-mod-two min-w-0 flex-1">
-                  {GAP_CONTROLS.map(({ key, label, scope, hint }) => (
+                  {gapControls.map(({ key, label, scope, hint }) => (
                     <TipHint key={key} text={hint}>
                       <div class="flex items-center gap-[var(--zen-space-3)]" key={key}>
                         <span
@@ -590,33 +610,37 @@ function SettingsPage({
                   <FieldText label="Group tabs by folders" />
                 </TipHint>
               </Switch>
-              <Switch
-                class={cn("ml-[var(--zen-space-4)]", !settings.groupFolders && "opacity-50")}
-                data-testid="zen-groupSubfolders"
-                checked={settings.groupSubfolders}
-                disabled={!settings.groupFolders}
-                onChange={(checked) => updateSettings({ groupSubfolders: checked })}
-              >
-                <TipHint text="Adds nested folder sections inside their parent folder.">
-                  <FieldText label="Group by subfolders" />
-                </TipHint>
-              </Switch>
-            </Module>
-
-            <Module title={productName}>
-              {pinnedVisibility(productName).map(([key, label, hint]) => (
+              {capabilities.nestedFolders ? (
                 <Switch
-                  key={key}
-                  data-testid={`zen-${key}`}
-                  checked={settings[key]}
-                  onChange={(checked) => updateSettings({ [key]: checked })}
+                  class={cn("ml-[var(--zen-space-4)]", !settings.groupFolders && "opacity-50")}
+                  data-testid="zen-groupSubfolders"
+                  checked={settings.groupSubfolders}
+                  disabled={!settings.groupFolders}
+                  onChange={(checked) => updateSettings({ groupSubfolders: checked })}
                 >
-                  <TipHint text={hint}>
-                    <FieldText label={label} />
+                  <TipHint text="Adds nested folder sections inside their parent folder.">
+                    <FieldText label="Group by subfolders" />
                   </TipHint>
                 </Switch>
-              ))}
+              ) : null}
             </Module>
+
+            {capabilities.overlayPinnedSources ? (
+              <Module title={productName}>
+                {pinnedVisibility(productName).map(([key, label, hint]) => (
+                  <Switch
+                    key={key}
+                    data-testid={`zen-${key}`}
+                    checked={settings[key]}
+                    onChange={(checked) => updateSettings({ [key]: checked })}
+                  >
+                    <TipHint text={hint}>
+                      <FieldText label={label} />
+                    </TipHint>
+                  </Switch>
+                ))}
+              </Module>
+            ) : null}
 
             <Module title="Links & issues" wide>
               {/* A two-column grid of short mono labels and switches, like Gaps;

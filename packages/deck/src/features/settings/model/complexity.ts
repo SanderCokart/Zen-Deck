@@ -188,3 +188,33 @@ export function gridsVisible(
 ): boolean {
   return !settings.hideSpacesInOverlay && !settings.hideEssentialsInOverlay;
 }
+
+/**
+ * Settings and first-run complexity UI. Flags stay in storage so presets
+ * still match; the app only hides controls it cannot honour.
+ */
+export type SettingsCapabilityId =
+  | "grids"
+  | "hosts"
+  | "mcp"
+  | "nestedFolders"
+  | "overlayPinnedSources";
+
+export type SettingsCapabilities = Record<SettingsCapabilityId, boolean>;
+
+export const ZEN_SETTINGS_CAPABILITIES: SettingsCapabilities = {
+  grids: true,
+  hosts: true,
+  mcp: true,
+  nestedFolders: true,
+  overlayPinnedSources: true,
+};
+
+/** Chrome has no spaces, essentials, hosts experiment, MCP, or nested folders. */
+export const CHROME_SETTINGS_CAPABILITIES: SettingsCapabilities = {
+  grids: false,
+  hosts: false,
+  mcp: false,
+  nestedFolders: false,
+  overlayPinnedSources: false,
+};

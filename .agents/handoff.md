@@ -31,8 +31,9 @@ and point **Next** here at the following box.
   and the Web Store: toolbar popup (800×600).
 - **Settings**: gear → `openSettings` → 940×820 `windows.create` popup
   (`settings.html`). Same `DisplaySettingsApp` as Zen (`productName` Chrome
-  Deck; MCP module is a placeholder). Wipe implemented. Complexity first-run
-  card is the shared one; Simple is **not** forced.
+  Deck) with `CHROME_SETTINGS_CAPABILITIES`: no spaces/essentials, hosts,
+  MCP, or nested-folder switches. Wipe implemented. Complexity first-run
+  card uses the same hide list. Simple is **not** forced.
 - **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
   switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
   `getTimers` / `getTodos` / `getFolders` return `[]`.
