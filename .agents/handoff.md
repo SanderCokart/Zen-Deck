@@ -35,11 +35,12 @@ and point **Next** here at the following box.
   card is the shared one; Simple is **not** forced.
 - **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
   switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
-  `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`.
+  `getTimers` / `getTodos` / `getFolders` return `[]`.
   `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
   snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
-  overlay exit as Alt+F. `setTabLabel` writes the per-tab store. Everything
-  else throws `Chrome Deck does not support "…" yet.`
+  overlay exit as Alt+F. `setTabLabel` writes the per-tab store. `getSpaces` /
+  `switchSpace` / `moveTabsToNamedSpace` treat normal windows as spaces.
+  Everything else throws `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
   when a tab closes, and re-bind by URL then title after a restart. Overlay
@@ -47,7 +48,8 @@ and point **Next** here at the following box.
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
   are empty until a service calls `searchSnapshot.provide`. `getLabels`
-  paints `customLabel` on tab rows.
+  paints `customLabel` on tab rows. `getSpaces` is the normal-window list;
+  compose stamps `workspaceId` / `workspaceName`.
 - **Layout mapping** (do not invent Zen APIs): window = space (2.1), tab
   group = folder (1.8), no essentials (N.6), no parked-window workspaces
   (N.7). No Edge sniffing for Workspaces (N.8, no extension API). Saved
@@ -73,6 +75,7 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **2.1 Windows as
-spaces (grids)**. Timers wait on 0.5 (`alarms`). Overlay rename is overlay-only;
-the Chrome tab strip still shows the page title.
+First unchecked box in `.agents/chrome-deck-transfer.md`: **2.2 Tab todos**
+(per-tab store is ready). Timers wait on 0.5 (`alarms`). Overlay rename is
+overlay-only; the Chrome tab strip still shows the page title. Windows as
+spaces use "Window N" unless `>space` stored a name.

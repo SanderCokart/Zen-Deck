@@ -74,6 +74,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Status bar (stubs for update + MCP)
 - [x] Pin protocol (`getPinnedUrl` / `setPinnedUrl` / `replacePinnedUrlWithCurrent`)
 - [x] `setTabLabel` (per-tab store → snapshot `customLabel`)
+- [x] Windows as spaces (`getSpaces` / `switchSpace` / `moveTabsToNamedSpace`)
 
 ## 0. Shared plumbing
 
@@ -238,7 +239,7 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
 
 Adds fullscreen (already the overlay), grids, todos, status colours.
 
-- [ ] **2.1 Windows as spaces (grids)**
+- [x] **2.1 Windows as spaces (grids)**
       Done when: `getSpaces` / `switchSpace` treat **normal windows** as
       spaces (`SpaceInfo.id` = `windowId`), snapshot tabs set `workspaceId`
       / `workspaceName`, and the spaces grid + `space:` / `>space` commands
@@ -249,6 +250,9 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       not spaces. Leave `essential` unset. `hideEssentialsInOverlay` /
       `hideSpacesInOverlay` stay stored flags: the essentials grid is
       empty; the spaces grid is the window list.
+      **Chrome:** `features/deck/background/window-spaces.ts`. No window
+      title API; fallback is "Window N". A `>space` name is stored until
+      that window closes. Popup windows (settings) are not spaces.
 
 - [ ] **2.2 Tab todos**
       Blocked by: 0.1, 0.2.

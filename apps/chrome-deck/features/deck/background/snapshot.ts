@@ -46,6 +46,17 @@ export function tabInfoAt(tabs: readonly TabInfo[], tabId: number): TabInfo | un
   return tabs.find((tab) => tab.id === tabId);
 }
 
+/** Windows-as-spaces: stamp workspaceId / workspaceName from the window list. */
+export function withWorkspace(tabs: TabInfo[], spaces: SpaceInfo[]): TabInfo[] {
+  if (spaces.length === 0) return tabs;
+  const names = new Map(spaces.map((space) => [space.id, space.name]));
+  return tabs.map((tab) => {
+    const workspaceId = String(tab.windowId);
+    const workspaceName = names.get(workspaceId);
+    return workspaceName ? { ...tab, workspaceId, workspaceName } : tab;
+  });
+}
+
 /** Overlay names from the per-tab store; empty lists leave the rows unchanged. */
 export function withCustomLabels(tabs: TabInfo[], labels: SnapshotLabel[]): TabInfo[] {
   if (labels.length === 0) return tabs;
@@ -82,7 +93,13 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
       (lists.getTags ?? none)(tabIds),
       (lists.getLabels ?? none)(tabIds),
     ]);
-    return { tabs: withCustomLabels(tabs, labels), spaces, timers, statuses, tags };
+    return {
+      tabs: withWorkspace(withCustomLabels(tabs, labels), spaces),
+      spaces,
+      timers,
+      statuses,
+      tags,
+    };
   }
 
   return {

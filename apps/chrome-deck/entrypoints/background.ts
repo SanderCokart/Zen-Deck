@@ -15,6 +15,7 @@ import {
   broadcastSnapshotChanges,
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
+import { forgetWindowName } from "@/features/deck/background/window-spaces";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import { loadPins as load, savePins as save, type Pin, type Pins } from "@/features/pins/background/pin-store";
 import {
@@ -245,7 +246,10 @@ export default defineBackground(() => {
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();
-  browser.windows.onRemoved.addListener(forgetSettingsPopupWindow);
+  browser.windows.onRemoved.addListener((windowId) => {
+    forgetSettingsPopupWindow(windowId);
+    void forgetWindowName(windowId);
+  });
 
   browser.commands.onCommand.addListener((command) => {
     if (command === "close-or-unload") void closeOrUnloadActiveTab();

@@ -21,6 +21,7 @@ import {
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
 import { tabLabels } from "./tab-labels";
+import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
@@ -90,6 +91,10 @@ async function handle(
       return searchSnapshot.getFolders();
     case "switchTab":
       return switchTab(message.tabId);
+    case "switchSpace":
+      return switchSpace(message.spaceId);
+    case "moveTabsToNamedSpace":
+      return moveTabsToNamedSpace(message.tabIds, message.name);
     case "closeTab":
       return handlers.closeTab(message.tabId);
     case "reloadTabs":
@@ -164,4 +169,7 @@ export function broadcastSnapshotChanges(): void {
   browser.tabs.onActivated.addListener(changed);
   browser.tabs.onMoved.addListener(changed);
   browser.tabs.onReplaced.addListener(changed);
+  browser.windows.onCreated.addListener(changed);
+  browser.windows.onRemoved.addListener(changed);
+  browser.windows.onFocusChanged.addListener(changed);
 }
