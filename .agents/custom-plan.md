@@ -91,10 +91,10 @@ migration from today’s tab-id store.
 
 Blocked by: B.2.
 
-- [ ] **C.1 Deck tab schema + storage**
+- [x] **C.1 Deck tab schema + storage**
       Done when: valibot schemas, `storage.local` key(s), version field, wipe
       includes them. Tests for round-trip and corruption fallback.
-      Dest: `apps/chrome-deck/features/deck/model/` (or `background/deck-tabs/`).
+      Dest: `apps/chrome-deck/features/deck/background/deck-tabs/`.
 
 - [ ] **C.2 Import / reconcile from Chrome**
       Done when: on worker start and on `tabs.onCreated` / `onUpdated` /

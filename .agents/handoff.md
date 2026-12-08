@@ -105,8 +105,11 @@ Chrome strip limits (pin + group, session group ids) pushed a **custom tab
 system**: Deck-owned tab tree in `storage.local`, bookmark-folder export for
 cross-device. Plan: `.agents/custom-plan.md`. Branch: `feature/custom-system`.
 Spaces handlers are gone; the overlay lists only the search window's tabs.
+Deck tab schema lives in `apps/chrome-deck/features/deck/background/deck-tabs/`
+(`storage.local` key `deckTabStore`, version 1). Nothing reads it into the
+snapshot yet (C.3). Wipe still `clear()`s all of `storage.local`.
 
 ## Next
 
-**C.1 Deck tab schema + storage** in `.agents/custom-plan.md`. Pause transfer
-folder/space/pin mapping until custom-plan phases C–F catch up.
+**C.2 Import / reconcile from Chrome** in `.agents/custom-plan.md`. Pause
+transfer folder/space/pin mapping until custom-plan phases C–F catch up.

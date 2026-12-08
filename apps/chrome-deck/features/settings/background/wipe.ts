@@ -1,5 +1,6 @@
 /**
  * Empties storage.local, then reloads. Chrome has no profile backup file.
+ * `clear()` drops every key, including the Deck tab store (`deckTabStore`).
  */
 export async function wipeExtensionData({
   clearStorage = () => browser.storage.local.clear(),
