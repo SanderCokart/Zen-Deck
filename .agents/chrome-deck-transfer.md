@@ -316,11 +316,15 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       `features/forge/background/page-info.ts` reads title/body via
       `scripting.executeScript`. Target branch on rows is 3.4.
 
-- [ ] **3.3 Organize forge tabs**
+- [x] **3.3 Organize forge tabs**
       Blocked by: 3.2, 1.8 (groups).
       Done when: `organizeForgeIssueTabs` groups issue/MR/PR tabs the way
       Zen does, using Chrome tab groups.
       Source: `apps/zen-deck/features/forge/background/forge-tab-organize-service.ts`.
+      **Chrome:** same `planForgeTabFolders`, flattened to one-level groups
+      (`app / Issues`, `app / MRs / main`) because Chrome cannot nest groups.
+      Pinned tabs are skipped. Handler:
+      `features/forge/background/forge-tab-organize-service.ts`.
 
 - [x] **3.4 Forge target branch on rows**
       Blocked by: 3.2.

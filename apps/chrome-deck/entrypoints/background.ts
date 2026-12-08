@@ -13,24 +13,19 @@
 
 import {
   broadcastSnapshotChanges,
-  notifySnapshotChanged,
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
-import { registerDeckTabReconcile } from "@/features/deck/background/deck-tabs/register";
-import { deckTabHub, setDeckTabHubListener } from "@/features/deck/background/deck-tabs/hub";
-import { pinCloseAction } from "@/features/deck/background/deck-tabs/close-action";
-import { findDeckTabByBrowserTabId } from "@/features/deck/background/deck-tabs/order";
-import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import {
-  liveTabFromBrowserTab,
-  setTabValueDeckTabs,
-  tabValueHub,
-} from "@/features/deck/background/tab-values";
-import { loadPins as load, reconcilePins, savePins as save } from "@/features/pins/background/pin-store";
+  pickTabToActivateAfterClose,
+  pinCloseAction,
+} from "@/features/pins/background/close-action";
+import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import {
-  forgetSettingsPopupWindow,
-  openSettingsPopup,
-} from "@/features/settings/background/popup";
+  loadPins as load,
+  reconcilePins,
+  savePins as save,
+} from "@/features/pins/background/pin-store";
+import { forgetSettingsPopupWindow, openSettingsPopup } from "@/features/settings/background/popup";
 import { forgetTimerPopupWindow } from "@/features/timers/background/popup";
 import { registerTablessTimers } from "@/features/timers/background/tabless-timers";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
@@ -38,12 +33,19 @@ import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerForgeAutoLabels } from "@/features/forge/background/auto-label";
 import { registerTargetBranchCollection } from "@/features/forge/background/target-branch-service";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
+import {
+  chromeSidePanel,
+  registerOpenSidePanelCommand,
+  registerSidePanelLifecycle,
+  toggleSidePanelFromGesture,
+} from "@/features/side-panel/chrome-side-panel";
 import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
+import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
-const MENU_RENAME = "zen-rename";
 const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
 const MENU_EDIT = "zen-edit";
+const MENU_SIDE_PANEL = "chrome-deck-open-side-panel";
 
 async function resetToPinnedUrl(tabId: number) {
   const pin = (await load())[tabId];
@@ -163,11 +165,21 @@ async function ensureUnpinnedTab(windowId: number) {
  * Ctrl+W at chrome://extensions/shortcuts, which stops Chrome's own close.
  * - Zen pin away from its pinned URL: go back to that URL.
  * - Zen pin on its pinned URL (or a plain Chrome pin): switch away and unload it.
- * - Other tab: close it, but never the window's last tab (open a new tab first).
+ * - Other tab: close it. Activate another tab that is not discarded
+ *   (`tabs.Tab.discarded`). On New Tab with no live tabs, stay put.
  */
 async function closeOrUnloadActiveTab() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id != null) await closeOrUnloadTab(tab.id);
+}
+
+function isNewTabPage(tab: { url?: string; pendingUrl?: string }) {
+  const url = tab.url ?? tab.pendingUrl ?? "";
+  return (
+    isDeckNewTabUrl(tab.url) ||
+    isDeckNewTabUrl(tab.pendingUrl) ||
+    url.startsWith("chrome://newtab")
+  );
 }
 
 /** Ctrl+W for any tab: the search's close key uses it too. */
@@ -176,20 +188,30 @@ async function closeOrUnloadTab(tabId: number) {
   if (tab.id == null) return;
   const tabs = await browser.tabs.query({ windowId: tab.windowId });
   const others = tabs.filter((t) => t.id !== tab.id);
+  const onNewTab = isNewTabPage(tab);
+  const nextId = pickTabToActivateAfterClose(
+    others.map((t) => ({
+      id: t.id,
+      index: t.index,
+      lastAccessed: t.lastAccessed,
+      discarded: t.discarded,
+      pinned: t.pinned,
+      newTab: isNewTabPage(t),
+    })),
+    { allowDiscarded: !onNewTab },
+  );
   const pin = (await load())[tab.id];
-  const deckRow = findDeckTabByBrowserTabId((await deckTabHub.load()).windows, tab.id);
   const action = pinCloseAction({
     liveUrl: tab.pendingUrl ?? tab.url,
     chromePinned: tab.pinned === true,
     zenPinnedUrl: pin?.pinnedUrl,
-    deckPinned: deckRow?.deckPinned === true,
-    deckUrl: deckRow?.url,
   });
   console.info("[chrome-deck] Ctrl+W", {
     tabId: tab.id,
     pinned: tab.pinned,
+    discarded: tab.discarded,
+    nextId,
     zenPin: Boolean(pin),
-    deckPinned: deckRow?.deckPinned === true,
     action: action.kind,
   });
 
@@ -198,37 +220,48 @@ async function closeOrUnloadTab(tabId: number) {
     return;
   }
 
-  if (action.kind === "close") {
-    if (others.length === 0 || others.every((t) => t.pinned)) {
-      await browser.tabs.create({ windowId: tab.windowId, active: true });
+  const focus = async (id: number) => {
+    await browser.tabs.update(id, { active: true });
+  };
+
+  const focusExistingNewTabOrCreate = async () => {
+    const leftover = await browser.tabs.query({ windowId: tab.windowId }).catch(() => []);
+    const ntp = leftover.find((t) => t.id != null && t.id !== tab.id && isNewTabPage(t));
+    if (ntp?.id != null) {
+      await focus(ntp.id);
+      return;
     }
+    await browser.tabs.create({ windowId: tab.windowId, active: true }).catch(() => {});
+  };
+
+  if (action.kind === "close") {
+    // Sole New Tab + only pins: keep it. A second NTP can still close onto the first.
+    if (onNewTab && nextId == null) return;
+    if (others.length === 0) await focusExistingNewTabOrCreate();
     await browser.tabs.remove(tab.id);
+    // Activate after remove so Chrome's own "last active" does not stick.
+    if (nextId != null) await focus(nextId);
+    else if (!onNewTab) await focusExistingNewTabOrCreate();
     return;
   }
 
-  // A background pin needs no neighbour activated.
-  if (!tab.active) {
-    await unloadWhenReady(tab.id);
-    return;
+  // Discard refuses the active tab; a background pin needs no neighbour.
+  if (tab.active) {
+    if (nextId != null) await focus(nextId);
+    else await focusExistingNewTabOrCreate();
   }
-
-  // Discard refuses the active tab, so activate a neighbour first.
-  const next =
-    others.find((t) => !t.pinned && t.index > tab.index) ??
-    others.find((t) => !t.pinned) ??
-    others.find((t) => !t.discarded);
-  if (next?.id != null) await browser.tabs.update(next.id, { active: true });
-  else await browser.tabs.create({ windowId: tab.windowId, active: true });
-
   await unloadWhenReady(tab.id);
 }
 
 /**
  * Alt+F: toggle the in-page overlay in the active tab. Chrome blocks scripts on
- * chrome://, the New Tab page and the Web Store, so those get the toolbar popup.
+ * chrome://, the New Tab page and the Web Store. Deck's New Tab already is the
+ * search, so skip the toolbar popup there. Incognito keeps the stock NTP and
+ * still gets the popup.
  */
 async function toggleOmnibar() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (skipOmnibarToolbarPopup(tab)) return;
   try {
     if (tab?.id == null) throw new Error("no active tab");
     await browser.scripting.executeScript({
@@ -251,19 +284,6 @@ export default defineBackground(() => {
     openSettings: openSettingsPopup,
     resetExtensionData: wipeExtensionData,
   });
-  setDeckTabHubListener(notifySnapshotChanged);
-  registerDeckTabReconcile();
-  setTabValueDeckTabs(async () => {
-    const store = await deckTabHub.load();
-    return store.windows.flatMap((tree) =>
-      tree.tabs.map((tab) => ({
-        id: tab.id,
-        browserTabId: tab.browserTabId,
-        url: tab.url,
-        title: tab.title,
-      })),
-    );
-  });
   broadcastSnapshotChanges();
   registerCustomTodoTimers();
   registerTabTimers();
@@ -271,6 +291,9 @@ export default defineBackground(() => {
   registerForgeAutoLabels();
   registerTargetBranchCollection();
   registerChromeExternalTabReuse();
+  // Toolbar click stays the 800×600 popup; the side panel is a separate surface.
+  void chromeSidePanel().setPanelBehavior({ openPanelOnActionClick: false });
+  registerSidePanelLifecycle();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();
@@ -282,26 +305,29 @@ export default defineBackground(() => {
   browser.commands.onCommand.addListener((command) => {
     if (command === "close-or-unload") void closeOrUnloadActiveTab();
     if (command === "show-omnibar") void toggleOmnibar();
-    if (command === "change-tab-label") void renameActiveTab();
   });
+  // Native chrome.commands so the active tab is still on the user gesture.
+  registerOpenSidePanelCommand();
 
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.removeAll(() => {
       for (const [id, title] of [
-        [MENU_RENAME, "Rename tab…"],
         [MENU_RESET, "Reset to pinned URL"],
         [MENU_USE_CURRENT, "Set current URL as pinned URL"],
         [MENU_EDIT, "Edit pinned URL…"],
+        [MENU_SIDE_PANEL, "Open Chrome Deck side panel"],
       ] as const) {
         browser.contextMenus.create({ id, title, contexts: ["page", "action"] });
       }
     });
   });
 
-
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId === MENU_SIDE_PANEL) {
+      toggleSidePanelFromGesture(tab);
+      return;
+    }
     if (tab?.id == null) return;
-    if (info.menuItemId === MENU_RENAME) await promptAndRenameTab(tab.id);
     if (info.menuItemId === MENU_RESET) await resetToPinnedUrl(tab.id);
     if (info.menuItemId === MENU_USE_CURRENT && tab.url) await setPinnedUrl(tab, tab.url);
     if (info.menuItemId === MENU_EDIT) await editPinnedUrl(tab);
@@ -334,10 +360,10 @@ export default defineBackground(() => {
 
   // The core trick: a closed pin comes back, unloaded, at its pinned URL.
   browser.tabs.onRemoved.addListener(async (tabId, { isWindowClosing, windowId }) => {
-    // Deck rows keep labels/timers after the Chrome tab closes; closeDeckTabs forgets.
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) {
+      void tabValueHub.forget(tabId);
       if (!isWindowClosing && Object.keys(pins).length > 0) await ensureUnpinnedTab(windowId);
       return;
     }
@@ -358,6 +384,7 @@ export default defineBackground(() => {
     if (tab.id == null) return;
     pins[tab.id] = { ...pin, index: tab.index };
     await save(pins);
+    void tabValueHub.rematch();
     await unloadWhenReady(tab.id);
     await ensureUnpinnedTab(pin.windowId);
   });

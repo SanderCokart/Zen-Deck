@@ -30,6 +30,7 @@ export default defineConfig({
       "clipboardWrite",
       // `>group` puts tabs in a Chrome tab group, the Chrome stand-in for a folder (item 1.8).
       "tabGroups",
+      "bookmarks",
       // Tab timers (item 1.2) and custom todo timers (item 2.3).
       // Chrome drops sub-minute delays.
       "alarms",
@@ -43,21 +44,22 @@ export default defineConfig({
     // The overlay frames the search page inside web pages.
     web_accessible_resources: [{ resources: ["popup.html"], matches: ["<all_urls>"] }],
     commands: {
-      // In-page overlay; falls back to the toolbar popup where scripts cannot run.
+      // In-page overlay; toolbar popup where scripts cannot run, except Deck NTP.
       "show-omnibar": {
         suggested_key: { default: "Alt+F" },
         description: "Open the tab search",
       },
-      "change-tab-label": {
-        suggested_key: { default: "Alt+R" },
-        description: "Rename the current tab",
-      },
       // No suggested_key: Chrome rejects Ctrl+W there. Bind it by hand at
       // chrome://extensions/shortcuts to replace Chrome's tab close.
       "close-or-unload": { description: "Close tab (unloads Zen pins instead)" },
+      // Toolbar click still opens the popup. Chrome only applies suggested_key
+      // on first install; set it again at chrome://extensions/shortcuts if needed.
+      "open-side-panel": {
+        suggested_key: { default: "Alt+S" },
+        description: "Open the Chrome Deck side panel",
+      },
     },
   },
-  // WXT's dev reload shortcut is Alt+R, which change-tab-label uses.
   dev: {
     reloadCommand: false,
   },

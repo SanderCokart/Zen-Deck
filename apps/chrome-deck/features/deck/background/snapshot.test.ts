@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createSnapshotComposer,
-  tabInfoAt,
-  tabInfoByDeckId,
-  toTabInfo,
-  withCustomLabels,
-} from "./snapshot";
+import { createSnapshotComposer, tabInfoAt, toTabInfo, withCustomLabels } from "./snapshot";
 
 describe("toTabInfo", () => {
   it("marks the anchor tab active and fills empty title and pending url", () => {
@@ -50,20 +44,6 @@ describe("withCustomLabels", () => {
     ]);
   });
 
-  it("paints a Deck-keyed name onto an unattached row", () => {
-    const tab = {
-      id: null,
-      domId: "deck-docs",
-      title: "Docs",
-      url: "https://docs.example",
-      favIconUrl: "",
-      windowId: 1,
-    };
-    expect(withCustomLabels([tab], [{ deckTabId: "deck-docs", value: "Handbook" }])).toEqual([
-      { ...tab, customLabel: "Handbook" },
-    ]);
-  });
-
   it("leaves tabs without a stored name unchanged", () => {
     const tab = {
       id: 4,
@@ -92,18 +72,19 @@ describe("tabInfoAt", () => {
   });
 });
 
-describe("tabInfoByDeckId", () => {
-  it("finds the snapshot row by Deck id", () => {
-    const row = {
+describe("toTabInfo groups", () => {
+  it("paints a Chrome tab group as a folder", () => {
+    const tab = {
       id: 4,
-      domId: "deck-docs",
+      windowId: 1,
       title: "Docs",
       url: "https://docs.example",
-      favIconUrl: "",
-      windowId: 1,
+      groupId: 12,
     };
-    expect(tabInfoByDeckId([row], "deck-docs")).toEqual(row);
-    expect(tabInfoByDeckId([row], "other")).toBeUndefined();
+    expect(toTabInfo(tab, tab, new Map([[12, "Work"]]))).toMatchObject({
+      folderId: "12",
+      folderName: "Work",
+    });
   });
 });
 

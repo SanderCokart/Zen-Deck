@@ -6,9 +6,15 @@ import {
   forgeProjectFolderName,
   issueGroupFolderName,
   matchExistingFolder,
+  forgeFolderPlansToBookmarkDrafts,
+  forgeBookmarkTitle,
+  forgeIssueBookmarksFlat,
+  forgeTabFromBookmark,
   organizeForgeConfirmMessage,
   organizeForgePreviewTree,
+  parseForgeBookmarkTarget,
   planForgeTabFolders,
+  uniqueChildTitle,
 } from "./forge-tab-organize";
 
 function tab(partial: Partial<TabInfo> & Pick<TabInfo, "id" | "url">): TabInfo {
@@ -179,14 +185,8 @@ describe("planForgeTabFolders byIssue", () => {
           tabIds: [],
           children: [
             { name: "Issues", tabIds: [3], children: [] },
-            {
-              name: "MRs",
-              tabIds: [],
-              children: [
-                { name: "#4 Login broken", tabIds: [1, 2], children: [] },
-                { name: "main", tabIds: [4], children: [] },
-              ],
-            },
+            { name: "Merge requests", tabIds: [4], children: [] },
+            { name: "#4 Login broken", tabIds: [1, 2], children: [] },
           ],
         },
       ],
@@ -212,10 +212,44 @@ describe("planForgeTabFolders byIssue", () => {
       "byIssue",
     );
 
-    expect(plan[0]?.children[0]?.children[0]?.tabIds).toEqual([1, 2]);
+    expect(plan[0]?.children[0]?.tabIds).toEqual([1, 2]);
   });
 
-  it("still groups MRs whose issue tab is not open", () => {
+  it("sorts unmatched Issues and Pull requests alphabetically ahead of matches", () => {
+    const plan = planForgeTabFolders(
+      entries([
+        tab({
+          id: 1,
+          url: "https://github.com/acme/app/issues/4",
+          customLabel: "ISSUE: #4 - Login",
+        }),
+        tab({
+          id: 2,
+          url: "https://github.com/acme/app/pull/8",
+          customLabel: "PR: #4 - !8 - Login",
+        }),
+        tab({
+          id: 3,
+          url: "https://github.com/acme/app/issues/9",
+          customLabel: "ISSUE: #9 - Docs",
+        }),
+        tab({
+          id: 4,
+          url: "https://github.com/acme/app/pull/11",
+          customLabel: "PR: Chore",
+        }),
+      ]),
+      "byIssue",
+    );
+
+    expect(plan[0]?.children.map((child) => child.name)).toEqual([
+      "Issues",
+      "Pull requests",
+      "#4 Login",
+    ]);
+  });
+
+  it("puts a request with no open issue under Pull requests or Merge requests", () => {
     const plan = planForgeTabFolders(
       entries([
         tab({
@@ -228,11 +262,7 @@ describe("planForgeTabFolders byIssue", () => {
     );
 
     expect(plan[0]?.children).toEqual([
-      {
-        name: "PRs",
-        tabIds: [],
-        children: [{ name: "#4", tabIds: [2], children: [] }],
-      },
+      { name: "Pull requests", tabIds: [2], children: [] },
     ]);
   });
 
@@ -257,13 +287,7 @@ describe("planForgeTabFolders byIssue", () => {
     const plan = planForgeTabFolders(entries([mr]), "byIssue", [ticket, unrelated]);
 
     expect(plan[0]?.children).toEqual([
-      {
-        name: "MRs",
-        tabIds: [],
-        children: [
-          { name: "#482913 Re[2]: Checkout total : Helpdesk", tabIds: [10, 2], children: [] },
-        ],
-      },
+      { name: "Merge requests", tabIds: [2, 10], children: [] },
     ]);
   });
 
@@ -285,7 +309,7 @@ describe("planForgeTabFolders byIssue", () => {
       [tab({ id: 10, url: "https://helpdesk.example/t/1", title: "@482913 Login broken" })],
     );
 
-    expect(plan[0]?.children[0]?.children[0]).toEqual({
+    expect(plan[0]?.children[0]).toEqual({
       name: "#4 Login",
       tabIds: [1, 10, 2],
       children: [],
@@ -311,11 +335,7 @@ describe("planForgeTabFolders byIssue", () => {
     );
 
     expect(plan[0]?.children).toEqual([
-      {
-        name: "Issues",
-        tabIds: [3],
-        children: [{ name: "#482913 Login broken", tabIds: [1, 10], children: [] }],
-      },
+      { name: "Issues", tabIds: [1, 3, 10], children: [] },
     ]);
   });
 
@@ -336,7 +356,7 @@ describe("planForgeTabFolders byIssue", () => {
     expect(JSON.stringify(plan)).not.toContain("10");
   });
 
-  it("keeps an MR under its branch when its ticket tab already joined another folder", () => {
+  it("keeps an unmatched MR in Merge requests when its ticket tab already joined another folder", () => {
     const plan = planForgeTabFolders(
       entries([
         tab({
@@ -362,14 +382,8 @@ describe("planForgeTabFolders byIssue", () => {
     );
 
     expect(plan[0]?.children).toEqual([
-      {
-        name: "MRs",
-        tabIds: [],
-        children: [
-          { name: "#4 Login", tabIds: [1, 10, 2], children: [] },
-          { name: "main", tabIds: [3], children: [] },
-        ],
-      },
+      { name: "Merge requests", tabIds: [3], children: [] },
+      { name: "#4 Login", tabIds: [1, 10, 2], children: [] },
     ]);
   });
 
@@ -388,11 +402,7 @@ describe("planForgeTabFolders byIssue", () => {
     const here = { ...elsewhere, workspaceId: "work" };
 
     expect(planForgeTabFolders(entries([mr]), "byIssue", [elsewhere])[0]?.children).toEqual([
-      {
-        name: "MRs",
-        tabIds: [],
-        children: [{ name: "target unknown", tabIds: [2], children: [] }],
-      },
+      { name: "Merge requests", tabIds: [2], children: [] },
     ]);
     expect(JSON.stringify(planForgeTabFolders(entries([mr]), "tree", [here]))).not.toContain(
       "482913",
@@ -430,13 +440,123 @@ describe("folder naming helpers", () => {
     expect(organizeForgeConfirmMessage("byIssue", 3)).toBe(
       "Group issues with their MRs/PRs and move 3 tabs into folders?",
     );
+    expect(organizeForgeConfirmMessage("pin", 2)).toBe("Pin 2 tabs to the strip?");
   });
 
   it("sketches each organize mode as an ASCII tree", () => {
     expect(organizeForgePreviewTree("tree")).toContain("└─ branch");
     expect(organizeForgePreviewTree("tree")).not.toContain("#12");
     expect(organizeForgePreviewTree("byIssue")).toContain("#12 Title");
-    expect(organizeForgePreviewTree("byIssue")).toContain("├─ issue");
+    expect(organizeForgePreviewTree("byIssue")).toContain("Merge requests");
+    expect(organizeForgePreviewTree("byIssue")).not.toContain("└─ branch");
+    expect(organizeForgePreviewTree("bookmarks")).toContain("Chrome Deck");
+    expect(organizeForgePreviewTree("bookmarks")).toContain("space name");
+    expect(organizeForgePreviewTree("bookmarks")).toContain("→ target");
+    expect(organizeForgePreviewTree("pin")).toContain("pins");
+  });
+
+  it("nests bookmark drafts the way the issue list is nested", () => {
+    const tabs = new Map([
+      [1, { title: "Login", url: "https://gitlab.com/acme/app/-/issues/4" }],
+      [2, { title: "Fix login", url: "https://gitlab.com/acme/app/-/merge_requests/8" }],
+    ]);
+    expect(
+      forgeFolderPlansToBookmarkDrafts(
+        [
+          {
+            name: "app",
+            tabIds: [],
+            children: [
+              { name: "Issues", tabIds: [1], children: [] },
+              {
+                name: "MRs",
+                tabIds: [],
+                children: [{ name: "main", tabIds: [2], children: [] }],
+              },
+            ],
+          },
+        ],
+        tabs,
+      ),
+    ).toEqual([
+      {
+        title: "app",
+        children: [
+          { title: "Issues", children: [{ title: "Login", url: "https://gitlab.com/acme/app/-/issues/4" }] },
+          {
+            title: "MRs",
+            children: [
+              {
+                title: "main",
+                children: [
+                  { title: "Fix login", url: "https://gitlab.com/acme/app/-/merge_requests/8" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("makes a unique stash name among siblings", () => {
+    expect(uniqueChildTitle("Sprint", [])).toBe("Sprint");
+    expect(uniqueChildTitle("Sprint", ["Sprint"])).toBe("Sprint (2)");
+    expect(uniqueChildTitle("  ", ["Stash"])).toBe("Stash (2)");
+  });
+
+  it("flattens issues and pull requests into one bookmark folder", () => {
+    const tabs = [
+      tab({
+        id: 1,
+        url: "https://gitlab.com/acme/app/-/issues/4",
+        customLabel: "ISSUE: #4 - Login",
+      }),
+      tab({
+        id: 2,
+        url: "https://gitlab.com/acme/app/-/merge_requests/8",
+        customLabel: "MR: !8 - Login",
+        forgeTargetBranch: "main",
+      }),
+    ];
+    expect(
+      forgeIssueBookmarksFlat(
+        entries(tabs),
+        new Map(tabs.map((item) => [item.id as number, item])),
+      ),
+    ).toEqual([
+      { title: "ISSUE: #4 - Login", url: "https://gitlab.com/acme/app/-/issues/4" },
+      {
+        title: "MR: !8 - Login → main",
+        url: "https://gitlab.com/acme/app/-/merge_requests/8",
+      },
+    ]);
+  });
+
+  it("stores and reads the MR/PR target from the bookmark title", () => {
+    expect(forgeBookmarkTitle("MR: !8 - Login", { kind: "merge_request", targetBranch: "main" })).toBe(
+      "MR: !8 - Login → main",
+    );
+    expect(forgeBookmarkTitle("ISSUE: #4 - Login", { kind: "issue", targetBranch: "main" })).toBe(
+      "ISSUE: #4 - Login",
+    );
+    expect(parseForgeBookmarkTarget("MR: !8 - Login → release/1.2")).toEqual({
+      title: "MR: !8 - Login",
+      targetBranch: "release/1.2",
+    });
+    expect(
+      forgeTabFromBookmark("PR: !8 - Login → develop", "https://github.com/acme/app/pull/8"),
+    ).toEqual({
+      customLabel: "PR: !8 - Login",
+      forgeTargetBranch: "develop",
+    });
+    expect(
+      forgeTabFromBookmark("ISSUE: #4 - Login → nope", "https://gitlab.com/acme/app/-/issues/4"),
+    ).toEqual({ customLabel: "ISSUE: #4 - Login → nope" });
+    const long = `PR: #12860 - !13076 - ${"overflow ".repeat(20)}(#12860)`;
+    const named = forgeBookmarkTitle(long, { kind: "pull_request", targetBranch: "main" });
+    expect(named.endsWith(" → main")).toBe(true);
+    expect(named.length).toBeLessThanOrEqual(200);
   });
 });
 

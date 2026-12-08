@@ -17,7 +17,6 @@ export function createTabLabelStore(values: TabValues<string>) {
     async all() {
       return (await values.entries()).map((row) => ({
         tabId: row.tabId,
-        deckTabId: row.deckTabId,
         value: row.value,
       }));
     },

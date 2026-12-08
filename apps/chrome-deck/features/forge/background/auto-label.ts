@@ -1,8 +1,9 @@
 /**
  * Overlay names for GitHub/GitLab issue and request tabs. Chrome cannot
  * rename the tab strip, so this writes the per-tab store the snapshot paints.
- * A name the user typed (anything that is not an ISSUE/MR/PR prefix) is left
- * alone.
+ * Ticket pages get ISSUE/MR/PR names. Leaving that URL (a restored pin, a
+ * /pulls list) clears the overlay name so Chrome's title shows. A leftover
+ * typed name is left alone on a ticket page.
  */
 import { debugWarn } from "@browser-deck/core/debug";
 import { formatError } from "@browser-deck/deck/shared/log";
@@ -50,10 +51,22 @@ export async function applyForgeTabLabel(
   if (tab.status === "loading") return undefined;
   const tabId = tab.id;
   const url = tabUrl(tab);
-  if (!isUsableTabId(tabId) || !parseForgeUrl(url)) return undefined;
+  if (!isUsableTabId(tabId)) return undefined;
 
   const currentLabel = deps.currentLabel ?? (async (id) => (await tabLabels.get([id]))[0]?.value);
   const existing = await currentLabel(tabId);
+  const setLabel = deps.setLabel ?? ((id, value) => tabLabels.set(id, value));
+  const notify = deps.notify ?? notifySnapshotChanged;
+
+  // List pages (/pulls, /issues) and restored pins are not a ticket URL.
+  // Drop the overlay name so Deck shows Chrome's title again.
+  if (!parseForgeUrl(url)) {
+    if (!existing) return undefined;
+    await setLabel(tabId, "");
+    notify();
+    return undefined;
+  }
+
   if (existing && !isForgeAutoLabel(existing)) return undefined;
 
   const getPageInfo = deps.getPageInfo ?? getForgePageInfo;
@@ -61,9 +74,8 @@ export async function applyForgeTabLabel(
   const label = buildForgeLabel(url, tab.title || "", pageInfo);
   if (!label || label === existing) return existing;
 
-  const setLabel = deps.setLabel ?? ((id, value) => tabLabels.set(id, value));
   const written = await setLabel(tabId, label);
-  (deps.notify ?? notifySnapshotChanged)();
+  notify();
   return written;
 }
 

@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   forgeRequestKeyForUrl,
+  githubPullsApiUrl,
+  gitlabMergeRequestApiUrl,
   MAX_REMEMBERED_TARGET_BRANCHES,
   mergeTabTargetBranches,
   normalizeBranchName,
   parseStoredTargetBranches,
   parseTargetBranchText,
   rememberTargetBranch,
+  targetBranchFromGithubPullJson,
+  targetBranchFromGitlabMrJson,
 } from "./target-branch";
 import type { TabInfo } from "../../../shared/types";
 
@@ -22,6 +26,17 @@ describe("forgeRequestKeyForUrl", () => {
     expect(forgeRequestKeyForUrl("https://github.com/acme/app/pull/7/files#diff")).toBe(
       "github.com/acme/app/pull_request/7",
     );
+  });
+
+  it("builds GitHub and GitLab API URLs for the target branch", () => {
+    expect(githubPullsApiUrl("https://github.com/shadcn-ui/ui/pull/13076")).toBe(
+      "https://api.github.com/repos/shadcn-ui/ui/pulls/13076",
+    );
+    expect(
+      gitlabMergeRequestApiUrl("https://gitlab.com/acme/app/-/merge_requests/8"),
+    ).toBe("https://gitlab.com/api/v4/projects/acme%2Fapp/merge_requests/8");
+    expect(targetBranchFromGithubPullJson({ base: { ref: "main" } })).toBe("main");
+    expect(targetBranchFromGitlabMrJson({ target_branch: "develop" })).toBe("develop");
   });
 
   it("gives issues and other pages no key", () => {

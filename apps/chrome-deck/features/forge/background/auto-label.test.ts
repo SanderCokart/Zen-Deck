@@ -98,4 +98,26 @@ describe("applyForgeTabLabel", () => {
     );
     expect(setLabel).not.toHaveBeenCalled();
   });
+
+  it("clears an overlay name when a pin returns to a list URL", async () => {
+    const setLabel = vi.fn(async () => undefined);
+    const notify = vi.fn();
+    await expect(
+      applyForgeTabLabel(
+        {
+          id: 4,
+          url: "https://github.com/acme/app/pulls",
+          title: "Pull requests · acme/app",
+          status: "complete",
+        },
+        {
+          currentLabel: async () => "PR: #12 - Wandered",
+          setLabel,
+          notify,
+        },
+      ),
+    ).resolves.toBeUndefined();
+    expect(setLabel).toHaveBeenCalledWith(4, "");
+    expect(notify).toHaveBeenCalled();
+  });
 });

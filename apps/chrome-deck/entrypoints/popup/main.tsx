@@ -15,7 +15,8 @@ import "@browser-deck/deck/styles.css";
 /**
  * Zen Deck's search, unchanged. `?overlay` is the in-page frame Alt+F injects
  * (overlay.content.ts), which closes by asking its parent page; otherwise this
- * is the toolbar popup, used where Chrome blocks scripts (New Tab, chrome://).
+ * is the toolbar popup, used where Chrome blocks scripts (chrome://, Web Store,
+ * incognito NTP). Deck’s New Tab override is a separate page, not this popup.
  */
 const inOverlay = new URLSearchParams(location.search).has("overlay");
 const REQUEST_CLOSE = "chrome-deck:request-close";

@@ -5,7 +5,7 @@ import {
   TODO_NAVIGATOR_PREFIXES,
   type NavigatorQuery,
 } from "../../model/ranking";
-import type { SearchLayout } from "../types";
+import { layoutHasIssueColumns, type SearchLayout } from "../types";
 import type { SearchItem, TabInfo } from "../../../../shared/types";
 import type { CustomTodo } from "../../../todos/model/custom-todo";
 import type { ForgeIssueEntry } from "../../../forge/model/forge-label";
@@ -109,10 +109,10 @@ export function useSearchNavigation({
   const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const canFocusForge = layout === "overlay" && navigatorEntries.length > 0;
+  const canFocusForge = layoutHasIssueColumns(layout) && navigatorEntries.length > 0;
   const todoCount = todoTabs.length + customTodos.length;
-  const canFocusTodos = layout === "overlay" && todoCount > 0;
-  const canFocusTabs = items.length > 0;
+  const canFocusTodos = layoutHasIssueColumns(layout) && todoCount > 0;
+  const canFocusTabs = layout !== "sidepanel" && items.length > 0;
   const searchQuery = forgeNavigatorQuery.filterQuery.trim();
 
   // "@" hands the keyboard to the todo column the way "!" and "#" hand it to

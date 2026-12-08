@@ -10,6 +10,12 @@ import type { ForgePageInfo } from "@browser-deck/deck/features/forge/model/forg
 import { debugWarn } from "@browser-deck/core/debug";
 import { formatError } from "@browser-deck/deck/shared/log";
 import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import {
+  githubPullsApiUrl,
+  gitlabMergeRequestApiUrl,
+  targetBranchFromGithubPullJson,
+  targetBranchFromGitlabMrJson,
+} from "@browser-deck/deck/features/forge/model/target-branch";
 
 const LOG = "[chrome-deck]";
 
@@ -149,7 +155,35 @@ export function collectForgePageInfoFromDocument(
 
 export type ForgePageInfoDeps = {
   execute?: (tabId: number) => Promise<{ result?: ForgePageInfo }[]>;
+  fetchTargetBranch?: (url: string) => Promise<string | undefined>;
 };
+
+export async function fetchForgeTargetBranch(
+  url: string,
+  getJson: (href: string) => Promise<unknown> = defaultGetJson,
+): Promise<string | undefined> {
+  const github = githubPullsApiUrl(url);
+  if (github) {
+    try {
+      return targetBranchFromGithubPullJson(await getJson(github));
+    } catch {
+      return undefined;
+    }
+  }
+  const gitlab = gitlabMergeRequestApiUrl(url);
+  if (!gitlab) return undefined;
+  try {
+    return targetBranchFromGitlabMrJson(await getJson(gitlab));
+  } catch {
+    return undefined;
+  }
+}
+
+async function defaultGetJson(href: string): Promise<unknown> {
+  const response = await fetch(href);
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+}
 
 async function defaultExecute(tabId: number): Promise<{ result?: ForgePageInfo }[]> {
   return browser.scripting.executeScript({
@@ -163,15 +197,20 @@ export async function getForgePageInfo(
   url?: string,
   deps: ForgePageInfoDeps = {},
 ): Promise<ForgePageInfo> {
-  if (!isUsableTabId(tabId) || !isForgeInjectableUrl(url)) {
-    return {};
+  const fetchTarget = deps.fetchTargetBranch ?? fetchForgeTargetBranch;
+  let info: ForgePageInfo = {};
+  if (isUsableTabId(tabId) && isForgeInjectableUrl(url)) {
+    const execute = deps.execute ?? defaultExecute;
+    try {
+      const [result] = await execute(tabId);
+      info = result?.result ?? {};
+    } catch (error) {
+      debugWarn(`${LOG} Could not read forge page info:`, formatError(error));
+    }
   }
-  const execute = deps.execute ?? defaultExecute;
-  try {
-    const [result] = await execute(tabId);
-    return result?.result ?? {};
-  } catch (error) {
-    debugWarn(`${LOG} Could not read forge page info:`, formatError(error));
-    return {};
+  if (!info.targetBranch && url) {
+    const targetBranch = await fetchTarget(url);
+    if (targetBranch) info = { ...info, url: info.url ?? url, targetBranch };
   }
+  return info;
 }

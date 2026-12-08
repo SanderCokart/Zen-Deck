@@ -4,13 +4,15 @@ import {
 } from "../../search/model/ranking";
 import {
   forgeRowParts,
+  parseForgeUrl,
   relatedIssueIdFromLabel,
   forgeBranchFolderName,
   forgeRequestsFolderName,
+  forgeUnmatchedRequestsFolderName,
   type ForgeIssueEntry,
   type ForgePlatform,
 } from "./forge-label";
-import { ticketFolderName, ticketNumbersIn } from "./ticket-number";
+import { ticketNumbersIn } from "./ticket-number";
 import type { ZenFolderInfo } from "../../../shared/messaging/bridge-protocol";
 import { pluralize } from "../../../shared/text";
 import {
@@ -54,28 +56,188 @@ export function countMovableForgeTabs(entries: readonly ForgeIssueEntry[]): numb
 
 export function organizeForgeConfirmMessage(mode: ForgeOrganizeMode, tabCount: number): string {
   const tabs = pluralize(tabCount, "tab");
+  if (mode === "pin") {
+    return `Pin ${tabs} to the strip?`;
+  }
   if (mode === "byIssue") {
     return `Group issues with their MRs/PRs and move ${tabs} into folders?`;
   }
   return `Create folders matching this list and move ${tabs} into them?`;
 }
 
+/** Bookmark folder that owns every Chrome Deck stash. */
+export const CHROME_DECK_BOOKMARK_ROOT_TITLE = "Chrome Deck";
+
+export type ForgeBookmarkDraft = {
+  title: string;
+  url?: string;
+  children?: ForgeBookmarkDraft[];
+};
+
+export function uniqueChildTitle(desired: string, existing: readonly string[]): string {
+  const base = desired.trim().slice(0, 80) || "Stash";
+  const taken = new Set(existing);
+  if (!taken.has(base)) return base;
+  for (let n = 2; n < 1000; n += 1) {
+    const candidate = `${base} (${n})`.slice(0, 80);
+    if (!taken.has(candidate)) return candidate;
+  }
+  return `${base}-${Date.now()}`.slice(0, 80);
+}
+
+function isHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function folderPlanToBookmarkDraft(
+  plan: ForgeFolderPlan,
+  tabs: ReadonlyMap<number, Pick<TabInfo, "title" | "url" | "customLabel">>,
+): ForgeBookmarkDraft | undefined {
+  const children: ForgeBookmarkDraft[] = [];
+  for (const id of plan.tabIds) {
+    const tab = tabs.get(id);
+    const url = tab?.url ?? "";
+    if (!isHttpUrl(url)) continue;
+    children.push({
+      title: (tab?.customLabel?.trim() || tab?.title || url).slice(0, 120),
+      url,
+    });
+  }
+  for (const child of plan.children) {
+    const node = folderPlanToBookmarkDraft(child, tabs);
+    if (node) children.push(node);
+  }
+  if (children.length === 0) return undefined;
+  return { title: plan.name, children };
+}
+
+/** Nested bookmark folders matching the issue list, not Chrome's flattened groups. */
+export function forgeFolderPlansToBookmarkDrafts(
+  plans: readonly ForgeFolderPlan[],
+  tabs: ReadonlyMap<number, Pick<TabInfo, "title" | "url" | "customLabel">>,
+): ForgeBookmarkDraft[] {
+  const drafts: ForgeBookmarkDraft[] = [];
+  for (const plan of plans) {
+    const node = folderPlanToBookmarkDraft(plan, tabs);
+    if (node) drafts.push(node);
+  }
+  return drafts;
+}
+
+const BOOKMARK_TITLE_MAX = 200;
+const BOOKMARK_TARGET_MARK = " → ";
+const BOOKMARK_TARGET_SUFFIX = /\s+→\s+(\S.*?)\s*$/;
+
+export function parseForgeBookmarkTarget(title: string): {
+  title: string;
+  targetBranch?: string;
+} {
+  const match = title.match(BOOKMARK_TARGET_SUFFIX);
+  const branch = match?.[1]?.trim();
+  if (!branch || match?.index == null) return { title };
+  return { title: title.slice(0, match.index).trim(), targetBranch: branch };
+}
+
+/** Flat Chrome bookmarks cannot nest groups, so the MR/PR target lives in the title. */
+export function forgeBookmarkTitle(
+  title: string,
+  options: { kind?: ForgeIssueEntry["ref"]["kind"]; targetBranch?: string } = {},
+): string {
+  const base = parseForgeBookmarkTarget(title.trim() || "Untitled").title;
+  const branch = options.targetBranch?.trim();
+  if (!branch || options.kind === "issue") return base.slice(0, BOOKMARK_TITLE_MAX);
+  const suffix = `${BOOKMARK_TARGET_MARK}${branch}`;
+  const room = Math.max(BOOKMARK_TITLE_MAX - suffix.length, 8);
+  return `${base.slice(0, room).trimEnd()}${suffix}`;
+}
+
+export function forgeTabFromBookmark(
+  title: string,
+  url: string,
+): Pick<TabInfo, "customLabel" | "forgeTargetBranch"> {
+  const parsed = parseForgeBookmarkTarget(title);
+  const ref = parseForgeUrl(url);
+  if (ref && ref.kind !== "issue" && parsed.targetBranch) {
+    return { customLabel: parsed.title, forgeTargetBranch: parsed.targetBranch };
+  }
+  return { customLabel: title };
+}
+
+/** Issues and pull requests as bookmarks in one folder; bookmarks cannot nest groups. */
+export function forgeIssueBookmarksFlat(
+  entries: readonly ForgeIssueEntry[],
+  tabs: ReadonlyMap<number, Pick<TabInfo, "title" | "url" | "customLabel" | "forgeTargetBranch">>,
+): ForgeBookmarkDraft[] {
+  const drafts: ForgeBookmarkDraft[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const id = tabBrowserId(entry.tab);
+    if (id === undefined) continue;
+    const tab = tabs.get(id) ?? entry.tab;
+    const url = tab.url ?? "";
+    if (!isHttpUrl(url) || seen.has(url)) continue;
+    seen.add(url);
+    drafts.push({
+      title: forgeBookmarkTitle(tab.customLabel?.trim() || tab.title || url, {
+        kind: entry.ref.kind,
+        targetBranch: tab.forgeTargetBranch,
+      }),
+      url,
+    });
+  }
+  return drafts;
+}
+
 /** ASCII sketch of the folders that mode creates, for the organize menu hover card. */
-export function organizeForgePreviewTree(mode: ForgeOrganizeMode): string {
+export function organizeForgeBookmarkPreviewTree(): string {
+  return [
+    CHROME_DECK_BOOKMARK_ROOT_TITLE,
+    "└─ space name",
+    "   ├─ issue",
+    "   └─ MR / PR → target",
+  ].join("\n");
+}
+
+export const FORGE_LAYOUT_OPTIONS = [
+  {
+    mode: "tree" as const,
+    label: "As in this list",
+    hint: "Flattened tab groups, named like this list (project / Issues, project / MRs).",
+  },
+  {
+    mode: "byIssue" as const,
+    label: "Group with issues",
+    hint: "A tab group only when an issue has an MR/PR. Unmatched tabs sit in Issues or Merge requests / Pull requests.",
+  },
+  {
+    mode: "pin" as const,
+    label: "Pin everything",
+    hint: "Pin every issue and pull request. Pins cannot sit in a tab group.",
+  },
+] as const;
+
+export function organizeForgePreviewTree(mode: ForgeOrganizeMode | "bookmarks"): string {
+  if (mode === "bookmarks") {
+    return organizeForgeBookmarkPreviewTree();
+  }
+  if (mode === "pin") {
+    return ["pins", "├─ issue", "└─ MR / PR"].join("\n");
+  }
   if (mode === "byIssue") {
     return [
       "project",
       "├─ Issues",
-      "│  └─ issue",
-      "└─ MRs / PRs",
-      "   ├─ #12 Title",
-      "   │  ├─ issue",
-      "   │  └─ MR / PR",
-      "   ├─ #345715 Ticket",
-      "   │  ├─ ticket tab",
-      "   │  └─ MR / PR",
-      "   └─ branch",
-      "      └─ MR / PR",
+      "│  └─ unmatched issue",
+      "├─ Merge requests",
+      "│  └─ unmatched MR / PR",
+      "└─ #12 Title",
+      "   ├─ issue",
+      "   └─ MR / PR",
     ].join("\n");
   }
   return [
@@ -193,129 +355,66 @@ function byIssueChildren(
   project: ForgeIssueProjectGroup,
   tickets: TicketTabs,
 ): ForgeFolderPlan[] {
-  const issueById = new Map(project.issues.map((entry) => [entry.ref.id, entry]));
   const grouped = new Map<string, ForgeIssueEntry[]>();
   const placed = new Set<ForgeIssueEntry>();
 
   for (const branch of project.branches) {
     for (const request of branch.requests) {
       const related = relatedIssueIdFromLabel(request.tab.customLabel, request.ref.id);
-      if (related) {
-        const list = grouped.get(related) ?? [];
-        list.push(request);
-        grouped.set(related, list);
-        placed.add(request);
-      }
-    }
-  }
-  for (const id of grouped.keys()) {
-    const issue = issueById.get(id);
-    if (issue) {
-      placed.add(issue);
+      if (!related) continue;
+      const list = grouped.get(related) ?? [];
+      list.push(request);
+      grouped.set(related, list);
     }
   }
 
-  const orderedIssueIds: string[] = [];
+  const matched: ForgeFolderPlan[] = [];
   for (const issue of project.issues) {
-    if (grouped.has(issue.ref.id)) {
-      orderedIssueIds.push(issue.ref.id);
-    }
-  }
-  for (const id of grouped.keys()) {
-    if (!orderedIssueIds.includes(id)) {
-      orderedIssueIds.push(id);
-    }
-  }
-
-  const requestChildren: ForgeFolderPlan[] = [];
-  for (const id of orderedIssueIds) {
-    const requests = grouped.get(id) ?? [];
-    const issue = issueById.get(id);
-    const members = issue ? [issue, ...requests] : requests;
+    const requests = grouped.get(issue.ref.id) ?? [];
+    if (requests.length === 0) continue;
+    placed.add(issue);
+    for (const request of requests) placed.add(request);
+    const members = [issue, ...requests];
     const ticketIds = claimTicketTabs(
       tickets,
-      members.flatMap((entry) => entryTicketNumbers(entry, id)),
+      members.flatMap((entry) => entryTicketNumbers(entry, issue.ref.id)),
     );
-    const tabs = [...tabIdsOf(issue ? [issue] : []), ...ticketIds, ...tabIdsOf(requests)];
-    if (tabs.length === 0) {
-      continue;
-    }
-    requestChildren.push({
-      name: issueGroupFolderName(id, issue),
+    const tabs = [...tabIdsOf([issue]), ...ticketIds, ...tabIdsOf(requests)];
+    if (tabs.length === 0) continue;
+    matched.push({
+      name: issueGroupFolderName(issue.ref.id, issue),
       tabIds: tabs,
       children: [],
     });
   }
 
-  // Issues and requests not linked to each other may still share a ticket
-  // number with a tab from another tracker. A folder is only made when both a
-  // ticket tab and a forge tab end up in it; otherwise everything stays put.
-  const byTicket = new Map<string, { issues: ForgeIssueEntry[]; requests: ForgeIssueEntry[] }>();
-  const addCandidate = (entry: ForgeIssueEntry, kind: "issues" | "requests"): void => {
-    if (placed.has(entry) || movableForgeTabId(entry.tab) === undefined) {
-      return;
-    }
-    const ticket = entryTicketNumbers(entry).find((number) => tickets.byNumber.has(number));
-    if (!ticket) {
-      return;
-    }
-    const group = byTicket.get(ticket) ?? { issues: [], requests: [] };
-    group[kind].push(entry);
-    byTicket.set(ticket, group);
-  };
-  for (const issue of project.issues) {
-    addCandidate(issue, "issues");
-  }
-  for (const branch of project.branches) {
-    for (const request of branch.requests) {
-      addCandidate(request, "requests");
-    }
-  }
+  const leftoverIssues = project.issues.filter((issue) => !placed.has(issue));
+  const leftoverRequests = project.branches.flatMap((branch) =>
+    branch.requests.filter((request) => !placed.has(request)),
+  );
+  const leftoverIssueTickets = claimTicketTabs(
+    tickets,
+    leftoverIssues.flatMap((entry) => entryTicketNumbers(entry)),
+  );
+  const leftoverRequestTickets = claimTicketTabs(
+    tickets,
+    leftoverRequests.flatMap((entry) => entryTicketNumbers(entry)),
+  );
 
-  const issueTicketFolders: ForgeFolderPlan[] = [];
-  for (const [ticket, group] of byTicket) {
-    const ticketIds = claimTicketTabs(tickets, [ticket]);
-    if (ticketIds.length === 0) {
-      continue;
-    }
-    for (const entry of [...group.issues, ...group.requests]) {
-      placed.add(entry);
-    }
-    const ticketTab = tickets.byNumber.get(ticket)?.[0];
-    const folder: ForgeFolderPlan = {
-      name: ticketFolderName(ticket, ticketTab?.customLabel?.trim() || ticketTab?.title),
-      tabIds: [...tabIdsOf(group.issues), ...ticketIds, ...tabIdsOf(group.requests)],
-      children: [],
-    };
-    (group.requests.length > 0 ? requestChildren : issueTicketFolders).push(folder);
+  const unmatched: ForgeFolderPlan[] = [];
+  const leftoverIssueIds = [...tabIdsOf(leftoverIssues), ...leftoverIssueTickets];
+  if (leftoverIssueIds.length > 0) {
+    unmatched.push({ name: "Issues", tabIds: leftoverIssueIds, children: [] });
   }
-
-  const children: ForgeFolderPlan[] = [];
-  const unlinkedIds = tabIdsOf(project.issues.filter((issue) => !placed.has(issue)));
-  if (unlinkedIds.length > 0 || issueTicketFolders.length > 0) {
-    children.push({ name: "Issues", tabIds: unlinkedIds, children: issueTicketFolders });
-  }
-
-  for (const branch of project.branches) {
-    const ids = tabIdsOf(branch.requests.filter((request) => !placed.has(request)));
-    if (ids.length === 0) {
-      continue;
-    }
-    requestChildren.push({
-      name: forgeBranchFolderName(branch.targetBranch),
-      tabIds: ids,
+  const leftoverRequestIds = [...tabIdsOf(leftoverRequests), ...leftoverRequestTickets];
+  if (leftoverRequestIds.length > 0) {
+    unmatched.push({
+      name: forgeUnmatchedRequestsFolderName(platform),
+      tabIds: leftoverRequestIds,
       children: [],
     });
   }
-
-  if (requestChildren.length > 0) {
-    children.push({
-      name: forgeRequestsFolderName(platform),
-      tabIds: [],
-      children: requestChildren,
-    });
-  }
-  return children;
+  return [...unmatched, ...matched];
 }
 
 function plansForSpace(
@@ -349,12 +448,14 @@ function plansForSpace(
 }
 
 /**
- * Folder trees that match the Issues and requests column (`tree`) or group each
+ * Folder trees that match the Issues and requests column (`tree`) or group an
  * issue with the MRs/PRs that mention it (`byIssue`). One top-level project
  * folder per space the tabs already live in.
  *
- * In `byIssue` mode, `ticketTabs` (tabs from other trackers) join the folder of
- * an MR/PR in the same space whose title shares a ticket number with theirs.
+ * In `byIssue` mode a named group exists only when an open issue has a related
+ * request. Unmatched issues and requests sit in Issues and Merge requests /
+ * Pull requests, those two first and alphabetically. Ticket tabs from other
+ * trackers join the matching issue group, or the unmatched catch-all.
  */
 export function planForgeTabFolders(
   entries: readonly ForgeIssueEntry[],

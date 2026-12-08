@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { clearButtonClass, primaryButtonClass } from "../lib/styles";
 import { cn } from "@browser-deck/ui/cn";
@@ -8,6 +9,8 @@ export interface TextPromptDialogProps {
   title: string;
   /** The label above the field. */
   fieldLabel: string;
+  /** Extra copy under the title, before the field. */
+  description?: ComponentChildren;
   value: string;
   error: string | null;
   onChange: (value: string) => void;
@@ -20,6 +23,7 @@ export interface TextPromptDialogProps {
 export function TextPromptDialog({
   title,
   fieldLabel,
+  description,
   value,
   error,
   onChange,
@@ -56,6 +60,11 @@ export function TextPromptDialog({
         </>
       }
     >
+      {description !== undefined && (
+        <p class="text-zen-subtle m-0 mb-[var(--zen-space-3)] text-[length:var(--zen-text-sm)]">
+          {description}
+        </p>
+      )}
       <label class="flex flex-col gap-[var(--zen-space-2)] text-[length:var(--zen-text-md)]">
         {fieldLabel}
         <input

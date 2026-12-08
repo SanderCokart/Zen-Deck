@@ -22,29 +22,27 @@ import {
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
 import { openTimerPopup } from "@/features/timers/background/popup";
-import { tabValueHub } from "./tab-values";
 import { tabLabels } from "./tab-labels";
 import { tabStatuses } from "./tab-statuses";
 import { tabTags } from "./tab-tags";
 import { tabTimers } from "./tab-timers";
 import { tabTodos } from "./tab-todos";
-import { searchSnapshot, tabInfoAt, tabInfoByDeckId, toTabInfo } from "./snapshot";
-import { deckTabHub } from "./deck-tabs/hub";
-import { emptyWindowTree } from "./deck-tabs/reconcile";
+import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 import {
-  closableDeckTabIds,
-  createDeckFolder,
-  deleteDeckFolder,
-  findDeckTabByBrowserTabId,
-  moveDeckTabsToFolder,
-  removeDeckTabs,
-  renameDeckFolder,
-  reorderDeckTabs,
-  replaceWindowTree,
-  setDeckTabsPinned,
-} from "./deck-tabs/order";
-import { deckTabsToTabInfo, overlayFoldersFromTree } from "./deck-tabs/to-tab-info";
-import type { DeckWindowTree } from "./deck-tabs/schema";
+  type ChromeGroupBits,
+  chromeGroupTitles,
+  groupTabsByName,
+  moveTabGroupsInOrder,
+  overlayFoldersFromChromeGroups,
+} from "./tab-groups";
+import { fetchForgeTargetBranch } from "@/features/forge/background/page-info";
+import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
+import { switchChromeDeckSpace } from "@/features/forge/background/chrome-deck-spaces";
+import {
+  chromeBookmarkPort,
+  listChromeDeckSpaces,
+  stashForgeTabsInBookmarks,
+} from "@/features/forge/background/stash-forge-bookmarks";
 
 type Sender = Browser.runtime.MessageSender;
 
@@ -55,81 +53,68 @@ async function anchorTab(sender: Sender): Promise<Browser.tabs.Tab | undefined> 
   return tab;
 }
 
-async function treeForSender(sender: Sender): Promise<{ tree: DeckWindowTree; anchor?: Browser.tabs.Tab }> {
+/**
+ * The search lists Chrome tabs of the window it was opened in. Tab groups on
+ * that strip show as folders; there is no second Deck-owned tree.
+ */
+async function chromeWindowForSender(sender: Sender): Promise<{
+  windowId: number;
+  live: Browser.tabs.Tab[];
+  groups: ChromeGroupBits[];
+  anchor?: Browser.tabs.Tab;
+}> {
   const anchor = await anchorTab(sender);
   const windowId =
     anchor?.windowId ?? (await browser.windows.getLastFocused({ windowTypes: ["normal"] })).id;
-  if (windowId == null) return { tree: emptyWindowTree(-1), anchor };
-  let store = await deckTabHub.load();
-  if (store.windows.length === 0) store = await deckTabHub.reconcile();
+  if (windowId == null) return { windowId: -1, live: [], groups: [], anchor };
+  const [live, groups] = await Promise.all([
+    browser.tabs.query({ windowId }),
+    browser.tabGroups.query({ windowId }).catch(() => []),
+  ]);
+  return { windowId, live, groups, anchor };
+}
+
+async function getSnapshot(sender: Sender): Promise<SearchSnapshot> {
+  const { live, groups, anchor } = await chromeWindowForSender(sender);
+  const titles = chromeGroupTitles(groups);
+  return searchSnapshot.compose(live.map((tab) => toTabInfo(tab, anchor, titles)));
+}
+
+async function pinTabs(tabIds: number[]): Promise<number> {
+  const first = tabIds[0];
+  if (first === undefined) return 0;
+  await browser.tabs.ungroup([first, ...tabIds.slice(1)]).catch(() => undefined);
+  let pinned = 0;
+  for (const id of tabIds) {
+    await browser.tabs.update(id, { pinned: true });
+    pinned += 1;
+  }
+  return pinned;
+}
+
+function chromeSpaceTabPort() {
   return {
-    tree: store.windows.find((tree) => tree.windowId === windowId) ?? emptyWindowTree(windowId),
-    anchor,
+    query: (info: { windowId: number }) => browser.tabs.query(info),
+    create: (info: { windowId: number; url?: string; active?: boolean }) =>
+      browser.tabs.create(info),
+    remove: (ids: number[]) => browser.tabs.remove(ids).then(() => undefined),
+    ungroup: async (ids: number[]) => {
+      const first = ids[0];
+      if (first === undefined) return;
+      await browser.tabs.ungroup([first, ...ids.slice(1)]).catch(() => undefined);
+    },
+    unpin: async (ids: number[]) => {
+      for (const id of ids) {
+        await browser.tabs.update(id, { pinned: false }).catch(() => undefined);
+      }
+    },
   };
 }
 
-/**
- * Each window keeps its own state: the search only lists Deck tabs of the window
- * it was opened in, never the other windows.
- */
-async function getSnapshot(sender: Sender): Promise<SearchSnapshot> {
-  const { tree, anchor } = await treeForSender(sender);
-  const live =
-    tree.windowId >= 0 ? await browser.tabs.query({ windowId: tree.windowId }) : [];
-  return searchSnapshot.compose(deckTabsToTabInfo(tree, live, anchor));
-}
-
-async function switchTab(tabId: number | undefined, deckTabId?: string) {
-  if (tabId !== undefined) {
-    const tab = await browser.tabs.update(tabId, { active: true });
-    if (tab?.windowId != null) await browser.windows.update(tab.windowId, { focused: true });
-    return;
-  }
-  if (!deckTabId) throw new Error("Chrome Deck needs a tab ID to switch.");
-  const store = await deckTabHub.load();
-  const row = store.windows.flatMap((tree) => tree.tabs).find((tab) => tab.id === deckTabId);
-  if (!row) throw new Error("That Deck tab is gone.");
-  if (row.browserTabId !== undefined) {
-    await switchTab(row.browserTabId);
-    return;
-  }
-  if (!row.url) throw new Error("That Deck tab has no URL to open.");
-  const created = await browser.tabs.create({
-    url: row.url,
-    windowId: row.windowId >= 0 ? row.windowId : undefined,
-    active: true,
-  });
-  if (created.windowId != null) await browser.windows.update(created.windowId, { focused: true });
-}
-
-/**
- * `>group`: put tabs in a tab group named `name`, one group per window. An open
- * group with that title in the window is reused. Pinned tabs cannot join a group
- * in Chrome, so they are skipped.
- */
-async function groupTabsByName(tabIds: number[], name: string): Promise<void> {
-  const byWindow = new Map<number, number[]>();
-  for (const tabId of tabIds) {
-    const tab = await browser.tabs.get(tabId).catch(() => undefined);
-    if (!tab || tab.windowId == null || tab.pinned) continue;
-    const ids = byWindow.get(tab.windowId) ?? [];
-    ids.push(tabId);
-    byWindow.set(tab.windowId, ids);
-  }
-
-  for (const [windowId, ids] of byWindow) {
-    const tabIdList = ids as [number, ...number[]];
-    const [existing] = await browser.tabGroups.query({ windowId, title: name });
-    if (existing) {
-      await browser.tabs.group({ tabIds: tabIdList, groupId: existing.id });
-    } else {
-      const groupId = (await browser.tabs.group({
-        tabIds: tabIdList,
-        createProperties: { windowId },
-      })) as number;
-      await browser.tabGroups.update(groupId, { title: name });
-    }
-  }
+async function switchTab(tabId: number | undefined) {
+  if (tabId === undefined) throw new Error("Chrome Deck needs a tab ID to switch.");
+  const tab = await browser.tabs.update(tabId, { active: true });
+  if (tab?.windowId != null) await browser.windows.update(tab.windowId, { focused: true });
 }
 
 function updateStatus(): UpdateStatus {
@@ -163,13 +148,8 @@ async function handle(
     case "getTabs":
       return (await getSnapshot(sender)).tabs;
     case "getTab": {
-      const snapshot = await getSnapshot(sender);
-      if (message.deckTabId) {
-        const row = tabInfoByDeckId(snapshot.tabs, message.deckTabId);
-        if (row) return row;
-        throw new Error("That Deck tab is gone.");
-      }
       if (message.tabId === undefined) throw new Error("Chrome Deck needs a tab ID.");
+      const snapshot = await getSnapshot(sender);
       const row = tabInfoAt(snapshot.tabs, message.tabId);
       if (row) return row;
       const tab = await browser.tabs.get(message.tabId);
@@ -231,112 +211,52 @@ async function handle(
       await tabTags.removeTag(message.tagId);
       notifySnapshotChanged();
       return undefined;
-    case "getFolders":
-      return overlayFoldersFromTree((await treeForSender(sender)).tree);
-    case "createDeckFolder": {
-      const { tree } = await treeForSender(sender);
-      const id = crypto.randomUUID();
-      const next = createDeckFolder(tree, message.name, id);
-      if (!next) throw new Error("Enter a folder name.");
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(store.windows, next),
-      }));
-      return { id };
-    }
-    case "renameDeckFolder": {
-      const { tree } = await treeForSender(sender);
-      const next = renameDeckFolder(tree, message.id, message.name);
-      if (!next) throw new Error("Could not rename that folder.");
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(store.windows, next),
-      }));
-      return undefined;
-    }
-    case "deleteDeckFolder": {
-      const { tree } = await treeForSender(sender);
-      const next = deleteDeckFolder(tree, message.id);
-      if (!next) throw new Error("Could not delete that folder.");
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(store.windows, next),
-      }));
-      return undefined;
-    }
-    case "moveTabToFolder": {
-      const { tree } = await treeForSender(sender);
-      const row = findDeckTabByBrowserTabId([tree], message.tabId);
-      if (!row) throw new Error("That tab is not in this Deck.");
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(
-          store.windows,
-          moveDeckTabsToFolder(tree, [row.id], message.folderId),
-        ),
-      }));
-      return undefined;
-    }
-    case "removeTabFromFolder": {
-      const { tree } = await treeForSender(sender);
-      const row = findDeckTabByBrowserTabId([tree], message.tabId);
-      if (!row) throw new Error("That tab is not in this Deck.");
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(store.windows, moveDeckTabsToFolder(tree, [row.id], undefined)),
-      }));
-      return undefined;
+    case "getFolders": {
+      const { windowId, groups } = await chromeWindowForSender(sender);
+      return overlayFoldersFromChromeGroups(groups, windowId);
     }
     case "switchTab":
-      return switchTab(message.tabId, message.domId);
-    case "reorderDeckTabs": {
-      const { tree } = await treeForSender(sender);
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(store.windows, reorderDeckTabs(tree, message.ids)),
-      }));
-      return undefined;
-    }
-    case "moveDeckTabsToFolder": {
-      const { tree } = await treeForSender(sender);
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(
-          store.windows,
-          moveDeckTabsToFolder(tree, message.ids, message.folderId),
-        ),
-      }));
-      return undefined;
-    }
-    case "setDeckTabsPinned": {
-      const { tree } = await treeForSender(sender);
-      await deckTabHub.update((store) => ({
-        ...store,
-        windows: replaceWindowTree(
-          store.windows,
-          setDeckTabsPinned(tree, message.ids, message.pinned),
-        ),
-      }));
-      return undefined;
-    }
-    case "closeDeckTabs": {
-      const { tree } = await treeForSender(sender);
-      const requested = new Set(message.ids);
-      const liveIds = tree.tabs.flatMap((tab) =>
-        requested.has(tab.id) && tab.browserTabId !== undefined ? [tab.browserTabId] : [],
-      );
-      await Promise.all(liveIds.map((tabId) => handlers.closeTab(tabId)));
-      const dropping = closableDeckTabIds(tree, message.ids);
-      if (dropping.length === 0) return undefined;
-      await tabValueHub.forgetDeck(dropping);
-      await deckTabHub.update((store) => {
-        const current = store.windows.find((windowTree) => windowTree.windowId === tree.windowId) ?? tree;
-        return {
-          ...store,
-          windows: replaceWindowTree(store.windows, removeDeckTabs(current, dropping)),
-        };
+      return switchTab(message.tabId);
+    case "organizeForgeIssueTabs": {
+      const snapshot = await getSnapshot(sender);
+      const result = await organizeForgeIssueTabs({
+        tabs: snapshot.tabs,
+        mode: message.mode,
+        tabIds: message.tabIds,
+        groupTabs: groupTabsByName,
+        pinTabs,
+        moveGroups: moveTabGroupsInOrder,
       });
-      return undefined;
+      notifySnapshotChanged();
+      return result;
+    }
+    case "stashForgeTabsInBookmarks": {
+      const snapshot = await getSnapshot(sender);
+      return stashForgeTabsInBookmarks({
+        tabs: snapshot.tabs,
+        name: message.name,
+        tabIds: message.tabIds,
+        bookmarks: chromeBookmarkPort(),
+        fetchTargetBranch: fetchForgeTargetBranch,
+      });
+    }
+    case "listChromeDeckSpaces":
+      return listChromeDeckSpaces(chromeBookmarkPort());
+    case "switchChromeDeckSpace": {
+      const { windowId } = await chromeWindowForSender(sender);
+      const result = await switchChromeDeckSpace({
+        spaceId: message.spaceId,
+        mode: message.mode,
+        windowId,
+        bookmarks: chromeBookmarkPort(),
+        tabs: chromeSpaceTabPort(),
+        groupTabs: groupTabsByName,
+        pinTabs,
+        moveGroups: moveTabGroupsInOrder,
+        fetchTargetBranch: fetchForgeTargetBranch,
+      });
+      notifySnapshotChanged();
+      return result;
     }
     case "groupTabs":
       await groupTabsByName(message.tabIds, message.name);

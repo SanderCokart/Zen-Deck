@@ -29,7 +29,7 @@ import { useResolvedTheme } from "@browser-deck/ui/theme";
  * todos) is 3:2, and three (tabs, issues and todos) is 2:1.
  */
 export type OmnibarAspect = "1/1" | "3/2" | "2/1";
-export type OmnibarChassis = "spotlight" | "fullscreen" | "setup";
+export type OmnibarChassis = "spotlight" | "fullscreen" | "setup" | "sidepanel";
 
 export function SearchShell({
   layout,
@@ -67,7 +67,7 @@ export function SearchShell({
   const colors = themeColorStyle(theme, displaySettings);
   const backgroundPercent = Math.round(displaySettings.backgroundOpacity * 100);
   // Only the overlay needs the zoom: it holds its size on screen.
-  const zoom = usePageZoom(layout === "overlay");
+  const zoom = usePageZoom(layout === "overlay" || layout === "newtab");
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null);
   const [scrim, setScrim] = useState<HTMLDivElement | null>(null);
   const [chassisEl, setChassisEl] = useState<HTMLDivElement | null>(null);
@@ -82,7 +82,12 @@ export function SearchShell({
   const soundRef = useRef(sound);
   soundRef.current = sound;
   // Ctrl + wheel changes the font size on the overlay; the popup's size is fixed.
-  useCtrlWheelFontSize(overlay, displaySettings, layout === "overlay", sound);
+  useCtrlWheelFontSize(
+    overlay,
+    displaySettings,
+    layout === "overlay" || layout === "newtab",
+    sound,
+  );
 
   useEffect(() => () => controller.current?.dispose(), []);
 
@@ -99,11 +104,7 @@ export function SearchShell({
     }
     exiting.current = false;
     soundRef.current?.play(
-      openTransitionVoice(
-        displaySettings.openTransition,
-        displaySettings.openTransitionMs,
-        "in",
-      ),
+      openTransitionVoice(displaySettings.openTransition, displaySettings.openTransitionMs, "in"),
     );
     if (!isOpenMotionEnabled(displaySettings.openTransition, displaySettings.openTransitionMs)) {
       controller.current?.reset(scrim, chassisEl);
@@ -129,11 +130,7 @@ export function SearchShell({
     if (layout !== "overlay" || closeRequest === seenCloseRequest.current) return;
     seenCloseRequest.current = closeRequest;
     soundRef.current?.play(
-      openTransitionVoice(
-        displaySettings.openTransition,
-        displaySettings.openTransitionMs,
-        "out",
-      ),
+      openTransitionVoice(displaySettings.openTransition, displaySettings.openTransitionMs, "out"),
     );
     if (!isOpenMotionEnabled(displaySettings.openTransition, displaySettings.openTransitionMs)) {
       onCloseRef.current();
@@ -184,6 +181,30 @@ export function SearchShell({
         onContextMenu={(event) => event.preventDefault()}
         data-theme={theme}
         style={{ colorScheme: theme, ...colors }}
+      >
+        {children}
+      </div>,
+    );
+  }
+
+  if (layout === "sidepanel" || layout === "newtab") {
+    return frame(
+      <div
+        ref={layout === "newtab" ? setOverlay : undefined}
+        class="zs-chassis flex h-full min-h-0 cursor-text flex-col overflow-hidden p-[var(--zen-space-5)]"
+        data-zen-ui
+        data-omnibar
+        data-omnibar-layout={layout === "newtab" ? "fullscreen" : "sidepanel"}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onMouseDown={onMouseDown}
+        onContextMenu={(event) => event.preventDefault()}
+        data-theme={theme}
+        style={{
+          ...uiScaleStyle(displaySettings, "overlay", layout === "newtab" ? zoom : undefined),
+          colorScheme: theme,
+          ...colors,
+        }}
       >
         {children}
       </div>,

@@ -173,6 +173,12 @@ export function installBrowserMock(
         return DEMO_FOLDERS;
       case "organizeForgeIssueTabs":
         return { foldersCreated: 0, tabsMoved: 0, skipped: 0 };
+      case "stashForgeTabsInBookmarks":
+        return { foldersCreated: 0, bookmarksCreated: 0, skipped: 0 };
+      case "listChromeDeckSpaces":
+        return [];
+      case "switchChromeDeckSpace":
+        return { tabsOpened: 0, foldersCreated: 0, tabsMoved: 0 };
       case "getPinnedUrl":
         return snapshot.tabs.find((tab) => tab.id === message.tabId)?.url ?? "https://example.com/";
       default: {

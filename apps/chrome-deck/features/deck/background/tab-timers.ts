@@ -162,11 +162,7 @@ export function createTabTimerStore(
       const current = await values.entries();
       await Promise.all(
         current.map((row) =>
-          row.tabId !== undefined
-            ? values.set(row.tabId, undefined)
-            : row.deckTabId
-              ? values.setDeck(row.deckTabId, undefined)
-              : Promise.resolve(),
+          row.tabId !== undefined ? values.set(row.tabId, undefined) : Promise.resolve(),
         ),
       );
       return current.length;
@@ -175,7 +171,6 @@ export function createTabTimerStore(
       const match = (await values.entries()).find(({ value }) => value.timerId === timerId);
       if (!match) return false;
       if (match.tabId !== undefined) await values.set(match.tabId, undefined);
-      else if (match.deckTabId) await values.setDeck(match.deckTabId, undefined);
       return true;
     },
     async findByTimerId(timerId: string): Promise<TabTimer | undefined> {

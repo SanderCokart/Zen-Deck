@@ -41,6 +41,7 @@ export interface TabContextMenuActions {
   hosts?: boolean;
   reload?: boolean;
   deckFolders?: boolean;
+  rename?: boolean;
 }
 
 /** The quick-tag section, given only for tabs that can carry tags. */
@@ -260,7 +261,7 @@ export function TabContextMenu({
           Reload
         </button>
       )}
-      {!bulk && canRenameTab(tab) && (
+      {!bulk && actions.rename !== false && canRenameTab(tab) && (
         <button type="button" class={itemClass} role="menuitem" onClick={onRename}>
           <MenuIcon>
             <path d="M12 20h9" />

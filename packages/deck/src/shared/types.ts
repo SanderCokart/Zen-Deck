@@ -26,6 +26,9 @@ export type {
   BridgeStatus,
   ForgeOrganizeMode,
   OrganizeForgeIssueTabsResult,
+  StashForgeTabsInBookmarksResult,
+  ChromeDeckSpace,
+  SwitchChromeDeckSpaceResult,
 } from "./messaging/protocol";
 
 export type SearchItem = { kind: "tab"; data: TabInfo } | { kind: "space"; data: SpaceInfo };

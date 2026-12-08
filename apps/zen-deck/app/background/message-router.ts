@@ -259,6 +259,9 @@ function handleParsedRequest(
     case "createDeckFolder":
     case "renameDeckFolder":
     case "deleteDeckFolder":
+    case "stashForgeTabsInBookmarks":
+    case "listChromeDeckSpaces":
+    case "switchChromeDeckSpace":
       return Promise.reject(new Error(`Zen Deck does not support "${message.type}".`));
   }
 }

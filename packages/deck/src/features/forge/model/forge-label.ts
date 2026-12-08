@@ -285,6 +285,13 @@ export function forgeRequestsFolderName(platform: ForgePlatform): "PRs" | "MRs" 
   return platform === "github" ? "PRs" : "MRs";
 }
 
+/** Catch-all group for requests that did not match an open issue. */
+export function forgeUnmatchedRequestsFolderName(
+  platform: ForgePlatform,
+): "Pull requests" | "Merge requests" {
+  return platform === "github" ? "Pull requests" : "Merge requests";
+}
+
 /** The folder name for requests merging into `targetBranch`; unknown until the page was read. */
 export function forgeBranchFolderName(targetBranch?: string): string {
   return targetBranch ?? "target unknown";

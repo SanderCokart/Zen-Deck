@@ -29,6 +29,35 @@ export function forgeRequestKeyForUrl(url: string | undefined): string | undefin
   return ref ? forgeRequestKey(ref) : undefined;
 }
 
+/** GitHub REST URL for a pull request, so we can read `base.ref` without the page. */
+export function githubPullsApiUrl(url: string): string | undefined {
+  const ref = parseForgeUrl(url);
+  if (!ref || ref.kind !== "pull_request") return undefined;
+  const host = ref.host === "github.com" || ref.host === "www.github.com" ? "api.github.com" : ref.host;
+  const prefix = host === "api.github.com" ? "" : "/api/v3";
+  return `https://${host}${prefix}/repos/${ref.projectPath}/pulls/${ref.id}`;
+}
+
+/** GitLab REST URL for a merge request's `target_branch`. */
+export function gitlabMergeRequestApiUrl(url: string): string | undefined {
+  const ref = parseForgeUrl(url);
+  if (!ref || ref.kind !== "merge_request") return undefined;
+  const project = encodeURIComponent(ref.projectPath.replace(/^\//, ""));
+  return `https://${ref.host}/api/v4/projects/${project}/merge_requests/${ref.id}`;
+}
+
+export function targetBranchFromGithubPullJson(data: unknown): string | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const base = (data as { base?: { ref?: unknown } }).base?.ref;
+  return typeof base === "string" ? normalizeBranchName(base) : undefined;
+}
+
+export function targetBranchFromGitlabMrJson(data: unknown): string | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const branch = (data as { target_branch?: unknown }).target_branch;
+  return typeof branch === "string" ? normalizeBranchName(branch) : undefined;
+}
+
 /**
  * Cleans a branch name as a page shows it: GitHub writes a fork's base as
  * `owner:branch`, and git branch names cannot contain a colon.

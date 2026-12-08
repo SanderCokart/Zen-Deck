@@ -20,8 +20,9 @@ import {
   type StoredTargetBranches,
 } from "@browser-deck/deck/features/forge/model/target-branch";
 import { tabBrowserIds } from "@browser-deck/deck/shared/types";
+import { folderFromChromeGroup } from "./tab-groups";
 
-export type SnapshotLabel = { tabId?: number; deckTabId?: string; value: string };
+export type SnapshotLabel = { tabId?: number; value: string };
 
 export type SnapshotLists = {
   getTimers?: (tabIds: number[]) => Promise<TabTimer[]>;
@@ -45,16 +46,12 @@ export type ChromeTabBits = {
   windowId: number;
   pinned?: boolean;
   lastAccessed?: number;
+  groupId?: number;
 };
 
 /** The snapshot row for this tab id, so getTab matches getSnapshot including later fields. */
 export function tabInfoAt(tabs: readonly TabInfo[], tabId: number): TabInfo | undefined {
   return tabs.find((tab) => tab.id === tabId);
-}
-
-/** Deck-owned id lives on `domId`. */
-export function tabInfoByDeckId(tabs: readonly TabInfo[], deckTabId: string): TabInfo | undefined {
-  return tabs.find((tab) => tab.domId === deckTabId);
 }
 
 /** Overlay names from the per-tab store; empty lists leave the rows unchanged. */
@@ -63,24 +60,26 @@ export function withCustomLabels(tabs: TabInfo[], labels: SnapshotLabel[]): TabI
   const byId = new Map(
     labels.flatMap((row) => (row.tabId != null ? [[row.tabId, row.value] as const] : [])),
   );
-  const byDeck = new Map(
-    labels.flatMap((row) => (row.deckTabId ? [[row.deckTabId, row.value] as const] : [])),
-  );
   return tabs.map((tab) => {
-    const customLabel =
-      (tab.domId ? byDeck.get(tab.domId) : undefined) ??
-      (tab.id != null ? byId.get(tab.id) : undefined);
+    const customLabel = tab.id != null ? byId.get(tab.id) : undefined;
     return customLabel ? { ...tab, customLabel } : tab;
   });
 }
 
-export function toTabInfo(tab: ChromeTabBits, anchor?: { id?: number }): TabInfo {
+export function toTabInfo(
+  tab: ChromeTabBits,
+  anchor?: { id?: number },
+  groupTitles: ReadonlyMap<number, string> = new Map(),
+): TabInfo {
+  const folder = folderFromChromeGroup(tab.groupId, groupTitles);
   return {
     id: tab.id ?? null,
     title: tab.title || "Untitled",
     url: tab.url || tab.pendingUrl || "",
     favIconUrl: tab.favIconUrl ?? "",
     windowId: tab.windowId,
+    ...(folder?.folderId !== undefined ? { folderId: folder.folderId } : {}),
+    ...(folder?.folderName !== undefined ? { folderName: folder.folderName } : {}),
     pinned: tab.pinned,
     lastOpenedAt: tab.lastAccessed,
     active: anchor?.id != null && tab.id === anchor.id,

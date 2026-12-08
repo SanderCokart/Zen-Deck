@@ -35,6 +35,7 @@ function mount(
     timers?: boolean;
     statusColors?: boolean;
     hosts?: boolean;
+    rename?: boolean;
   },
   tags?: TabContextMenuTags,
 ) {
@@ -99,6 +100,22 @@ describe("TabContextMenu", () => {
     expect(menu.textContent).not.toContain("Timer");
     expect(menu.textContent).not.toContain("Host overrides");
     expect(menu.querySelector("[data-testid='zen-copy-link-menu']")).toBeNull();
+
+    unmount();
+  });
+
+  it("hides Rename when the host cannot name tabs", () => {
+    const { labels, unmount } = mount({
+      todos: false,
+      copyLink: false,
+      timers: false,
+      statusColors: false,
+      hosts: false,
+      rename: false,
+    });
+
+    expect(labels).not.toContain("Rename");
+    expect(labels).toEqual(["Close tab", "Move to folder"]);
 
     unmount();
   });

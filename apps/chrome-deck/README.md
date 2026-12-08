@@ -25,15 +25,17 @@ pnpm check        # tsc + eslint + vitest
 2. Open `chrome://extensions/shortcuts`:
    - **Open the tab search** should be `Alt+F`. Chrome sometimes keeps an old
      binding after the commands change; set it again if it is missing.
-   - **Rename the current tab** should be `Alt+R`.
+   - **Open the Chrome Deck side panel** should be `Alt+S`. Chrome does not
+     apply a new suggested key to an already-loaded extension; set it here if
+     it is blank.
    - Assign `Ctrl+W` to **Close tab (unloads Zen pins instead)**. Chrome does
      not let an extension claim Ctrl+W by default, so this step is manual.
 3. Pin the Chrome Deck icon to the toolbar, so the fallback popup (used on
    `chrome://` pages) hangs from it rather than the puzzle-piece menu.
 
-Chrome cannot put a menu on the tab strip. Rename a tab with **Alt+R**, or
-**Rename tab…** on the page / toolbar-icon right-click menu. Overlay
-right-click rename needs the Context menu flag (Enhanced and up).
+Chrome cannot rename tabs. Deck shows Chrome's title (plus ISSUE/MR/PR
+auto-labels on ticket pages). Overlay right-click needs the Context menu
+flag (Enhanced and up).
 
 Pin a tab with Chrome's own **Pin** or with **Zen pin this tab** in the page's
 right-click menu. Only the second remembers a pinned URL to go back to.
@@ -74,9 +76,12 @@ active tab:
   tab you left.
 
 **Where it cannot run:** Chrome blocks extension scripts on `chrome://` pages,
-the New Tab page and the Chrome Web Store. There the injection throws and the
-background calls `action.openPopup()`, so the same page opens as the 800×600
-toolbar popup instead.
+the stock New Tab page and the Chrome Web Store. There the injection throws
+and the background calls `action.openPopup()`, so the same page opens as the
+800×600 toolbar popup instead. Deck’s New Tab override already mounts the
+full search (`layout="newtab"`), so Alt+F does nothing there instead of
+opening the toolbar popup over it. Incognito has no override and still gets
+the popup.
 
 Nothing can draw over Chrome's own tab strip or toolbar; Zen can, because its
 experiment API attaches a panel to the browser window itself.
@@ -96,9 +101,11 @@ assigns Ctrl+W to it once. `closeOrUnloadActiveTab` then:
   navigates the tab back to its pinned URL if it moved away, waits for
   `status === "complete"`, then calls `tabs.discard`. Discarding a tab that is
   still loading fails silently, which is why it waits.
-- **Other tab:** closes it, but opens a new tab first if it was the window's
-  last unpinned tab, so Ctrl+W never closes the window. Chrome has no setting
-  for that either.
+- **Other tab:** closes it, then focuses another real tab (not New Tab).
+  Loaded tabs win; a sleeping unpinned tab is next. Unloaded pins are
+  skipped. Chrome often selects New Tab on its own after close, so we
+  activate the chosen tab _after_ `tabs.remove`. On New Tab with no other
+  live page, Ctrl+W stays there.
 
 ### Pins that survive a real close
 
@@ -113,10 +120,15 @@ Tab IDs change across restarts, so on startup pins are matched back to tabs by
 URL. That is fragile; bookmarks are the planned store for pins (a `Chrome Deck`
 bookmark folder whose structure mirrors Zen folders).
 
+Organize **In bookmarks** already writes a named space under that **Chrome Deck**
+folder (issues and pull requests together, flat). The Spaces dropdown opens a
+space and closes every other tab in the window.
+
 ## Folders and essentials
 
-Chrome is not Zen. There is no workspace API and no essential tabs. Each window keeps its own state: the search lists only the window it was opened in, and there are no spaces to switch between windows. Tab
-groups are not spaces. Edge is Chromium, so this build can run there, but
+Chrome is not Zen. There is no workspace API and no essential tabs. Each window keeps its own state: the search lists only the window it was opened in. Tab
+groups are not spaces. **Chrome Deck spaces** are bookmark folders, not Zen
+workspaces. Edge is Chromium, so this build can run there, but
 Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 
 | In the overlay                  | In Chrome                                                   |

@@ -106,9 +106,46 @@ describe("parseExtensionRequest", () => {
       type: "organizeForgeIssueTabs",
       mode: "byIssue",
     });
+    expect(
+      parseExtensionRequest({ type: "organizeForgeIssueTabs", mode: "pin" }),
+    ).toEqual({
+      type: "organizeForgeIssueTabs",
+      mode: "pin",
+    });
     expect(() =>
       parseExtensionRequest({ type: "organizeForgeIssueTabs", mode: "nested" }),
     ).toThrow();
+  });
+
+  it("accepts a named bookmark stash", () => {
+    expect(
+      parseExtensionRequest({
+        type: "stashForgeTabsInBookmarks",
+        name: "Sprint 12",
+        tabIds: [1, 2],
+      }),
+    ).toEqual({
+      type: "stashForgeTabsInBookmarks",
+      name: "Sprint 12",
+      tabIds: [1, 2],
+    });
+  });
+
+  it("accepts Chrome Deck bookmark space messages", () => {
+    expect(parseExtensionRequest({ type: "listChromeDeckSpaces" })).toEqual({
+      type: "listChromeDeckSpaces",
+    });
+    expect(
+      parseExtensionRequest({
+        type: "switchChromeDeckSpace",
+        spaceId: "folder-1",
+        mode: "byIssue",
+      }),
+    ).toEqual({
+      type: "switchChromeDeckSpace",
+      spaceId: "folder-1",
+      mode: "byIssue",
+    });
   });
 });
 

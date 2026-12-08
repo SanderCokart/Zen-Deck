@@ -1237,6 +1237,7 @@
   .zs-row:focus-within .zs-row-line,
   .zs-row[data-selected="true"]:not([data-current="true"]) .zs-row-line,
   .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-row-line,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-row-line,
   .zs-row[data-keep] .zs-row-line,
   .zs-row:has(.zs-acts[data-always]) .zs-row-line {
     padding-right: calc(var(--zen-row-line-end, 0px) + var(--zen-row-actions));
@@ -1295,6 +1296,7 @@
   .zs-row:focus-within .zs-todo-dot,
   .zs-row[data-selected="true"]:not([data-current="true"]) .zs-todo-dot,
   .zs-row[data-issue-selected="true"]:not([data-current="true"]) .zs-todo-dot,
+  .zs-row[data-todo-selected="true"]:not([data-current="true"]) .zs-todo-dot,
   .zs-row[data-keep] .zs-todo-dot,
   .zs-row:has(.zs-acts[data-always]) .zs-todo-dot {
     visibility: hidden;
@@ -1950,6 +1952,13 @@
     height: min(calc(var(--zen-font-size) * 36), 78%);
     max-height: 78%;
     border-radius: var(--zs-r-card);
+  }
+
+  [data-omnibar][data-omnibar-layout="sidepanel"] {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   /* First-run complexity card: large enough for every flag, independent of Spotlight. */

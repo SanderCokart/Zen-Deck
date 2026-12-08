@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   collectForgePageInfoFromDocument,
+  fetchForgeTargetBranch,
   getForgePageInfo,
   isForgeInjectableUrl,
 } from "./page-info";
@@ -119,17 +120,50 @@ describe("collectForgePageInfoFromDocument", () => {
   });
 });
 
+describe("fetchForgeTargetBranch", () => {
+  it("reads GitHub base.ref from the pulls API", async () => {
+    await expect(
+      fetchForgeTargetBranch("https://github.com/shadcn-ui/ui/pull/13076", async (href) => {
+        expect(href).toBe("https://api.github.com/repos/shadcn-ui/ui/pulls/13076");
+        return { base: { ref: "main" } };
+      }),
+    ).resolves.toBe("main");
+  });
+});
+
 describe("getForgePageInfo", () => {
   it("runs the collector on an http(s) tab", async () => {
     await expect(
       getForgePageInfo(4, "https://github.com/org/repo/pull/9", {
         execute: async () => [{ result: { title: "PR", url: "https://github.com/org/repo/pull/9" } }],
+        fetchTargetBranch: async () => undefined,
       }),
     ).resolves.toEqual({ title: "PR", url: "https://github.com/org/repo/pull/9" });
   });
 
+  it("fills the target branch from the GitHub API when the page has none", async () => {
+    await expect(
+      getForgePageInfo(4, "https://github.com/shadcn-ui/ui/pull/13076", {
+        execute: async () => [
+          { result: { title: "fix overflow", url: "https://github.com/shadcn-ui/ui/pull/13076" } },
+        ],
+        fetchTargetBranch: async () => "main",
+      }),
+    ).resolves.toEqual({
+      title: "fix overflow",
+      url: "https://github.com/shadcn-ui/ui/pull/13076",
+      targetBranch: "main",
+    });
+  });
+
   it("returns empty when the tab cannot be scripted", async () => {
-    await expect(getForgePageInfo(4, "chrome://extensions")).resolves.toEqual({});
-    await expect(getForgePageInfo(-1, "https://github.com/org/repo")).resolves.toEqual({});
+    await expect(
+      getForgePageInfo(4, "chrome://extensions", { fetchTargetBranch: async () => undefined }),
+    ).resolves.toEqual({});
+    await expect(
+      getForgePageInfo(-1, "https://github.com/org/repo", {
+        fetchTargetBranch: async () => undefined,
+      }),
+    ).resolves.toEqual({});
   });
 });

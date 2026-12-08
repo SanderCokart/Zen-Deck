@@ -33,7 +33,7 @@ import {
   isUnderCollapsedFolder,
 } from "../../model/tab-folder-collapse";
 import type { DisplaySettings } from "../../../settings/model/display-settings";
-import type { SearchLayout } from "../types";
+import { layoutHasIssueColumns, type SearchLayout } from "../types";
 import { applyTodoOrder, collectTodoTabs } from "../../../todos/model/todo";
 import {
   parseTagQuery,
@@ -202,7 +202,7 @@ export function useSearchResults({
     // Leave Tabs: a todo lives under Todos, not in the overlay tab list. A `>`
     // command still sees those tabs, or `>close *` could never reach them.
     if (
-      layout === "overlay" &&
+      layoutHasIssueColumns(layout) &&
       displaySettings.todos &&
       displaySettings.filterTodosFromTabs &&
       todos.size > 0 &&
@@ -212,7 +212,7 @@ export function useSearchResults({
     }
     // A `>` command acts on the Tabs pane, so issue and request tabs the tree
     // normally takes out of it stay in, or `>close *` could never reach them.
-    if (layout !== "overlay" || !displaySettings.forgeTree || command !== null) {
+    if (!layoutHasIssueColumns(layout) || !displaySettings.forgeTree || command !== null) {
       return taggedTabs;
     }
     const hiddenTabs = new Set(

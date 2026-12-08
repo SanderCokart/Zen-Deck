@@ -11,15 +11,19 @@ shared search UI, the app guides for app code (rows spanning both stay in the ap
 `.agents/chrome-deck-transfer.md`. One unchecked box per commit; check it off
 and point **Next** here at the following box.
 
-## Where things stand (branch `feature/custom-system`)
+**Chrome Deck companion trim:** `.agents/trim.md`. Custom tab system is
+abandoned (`.agents/custom-plan.md` only if the user says so). Chrome's tabs
+are the source of truth.
+
+## Where things stand (branch `feature/monorepo`)
 
 - Turborepo + pnpm 12 (`pnpm check` at the root runs typecheck, lint, tests for all).
 - `apps/zen-deck`: the shipping Firefox/Zen extension.
 - `packages/deck`: search UI (`SearchApp`), display settings, complexity presets,
   message protocol. Both apps render it.
-- `apps/chrome-deck`: Chrome MV3 port of that UI. Settings and overlay voices
-  match Zen. Feature flags can be turned on; most Deck messages still error
-  until the transfer checklist is worked.
+- `apps/chrome-deck`: Chrome MV3 developer companion (not a tab-strip replacement).
+  Settings and overlay voices match Zen. Feature flags can be turned on; most Deck
+  messages still error until the transfer checklist is worked.
 
 ## Chrome Deck, what works
 
@@ -27,8 +31,9 @@ and point **Next** here at the following box.
   iframe of `popup.html?overlay`. Esc/close posts `chrome-deck:close`. Close
   is two-phase (`chrome-deck:request-close`) so exit motion and whoosh play.
   Open/close voices match Zen (`openTransitionVoice` in the content script,
-  because Chrome suspends `AudioContext` in the iframe). On chrome://, New Tab
-  and the Web Store: toolbar popup (800×600).
+  because Chrome suspends `AudioContext` in the iframe). On chrome://, stock
+  NTP and the Web Store: toolbar popup (800×600). Deck New Tab (`newtab.html`)
+  already is the search; Alt+F is a no-op there.
 - **Settings**: gear → `openSettings` → 940×820 `windows.create` popup
   (`settings.html`). Same `DisplaySettingsApp` as Zen (`productName` Chrome
   Deck) with `CHROME_SETTINGS_CAPABILITIES`: no spaces/essentials, hosts,
@@ -47,42 +52,62 @@ and point **Next** here at the following box.
   paints snapshot `statuses`. `setTabTags` / `removeTagFromTabs` fill
   snapshot `tags`; names stay in `tagDefinitions`.
   `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
-  snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
+  snapshot row (or `tabs.get` if missing; Chrome tab id only). `hideOmnibar` uses the same
   overlay exit as Alt+F. `setTabLabel` writes the per-tab store. `getSpaces` /
-  `switchSpace` / `moveTabsToNamedSpace` are unsupported (spaces were dropped).
-  MR/PR rows get `forgeTargetBranch` from `forgeTargetBranches` storage.
-  Everything else throws `Chrome Deck does not support "…" yet.`
+  `switchSpace` / `moveTabsToNamedSpace` are unsupported (Zen spaces were dropped).
+  Chrome Deck **bookmark spaces** use `listChromeDeckSpaces` /
+  `switchChromeDeckSpace`. MR/PR rows get `forgeTargetBranch` from
+  `forgeTargetBranches` storage, GitHub/GitLab API fill, or bookmark
+  ` → branch` suffix. Everything else throws `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
   Chrome has no `sessions.getTabValue`. Values live in `storage.local` keyed by
-  Deck UUID (numeric keys migrate on rematch). Closing a Chrome tab keeps the
-  row; deleting the Deck row forgets it. Overlay names use namespace `labels`
+  Chrome tab id. Worker start rematches leftovers (including old Deck UUIDs)
+  by URL, then title. Closing a Chrome tab forgets the row. Overlay names use namespace `labels`
   (`tab-labels.ts`). Names are overlay-only;
   Chrome's tab strip keeps the page title. GitHub/GitLab issue and MR/PR
   tabs get `ISSUE:` / `MR:` / `PR:` overlay names on load (`auto-label.ts`);
   a hand-typed name is kept. The issue tree **strips** that prefix in the
   row (tag + `#n` / `!n` + title), so a working rename looks unchanged.
-  Rename: Alt+R, page **Rename tab…**. Overlay right-click needs Context menu
+  Chrome does not rename tabs. Overlay rename is off. Forge auto-labels
+  drop when the tab leaves a ticket URL. Overlay right-click needs Context menu
   (Enhanced).
 - **Forge page scrape**: `page-info.ts` injects a self-contained
   `executeScript` func (Chrome does not close over module helpers). GitHub's
-  React PR UI: `PullRequestBranchName` chips and `baseRefName`. Manifest
-  `host_permissions` http(s) so the worker can scrape without a click.
+  React PR UI: `PullRequestBranchName` chips and `baseRefName`. Missing
+  targets: `fetchForgeTargetBranch` (GitHub `base.ref`, GitLab `target_branch`).
+  Manifest `host_permissions` http(s) so the worker can scrape without a click.
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getTimers` share `searchSnapshot.compose`. Lists are empty
   until a service calls `searchSnapshot.provide`. `getLabels` paints
-  `customLabel` on tab rows. The tab list is the search window only.
-- **Layout mapping** (do not invent Zen APIs): no spaces (2.1 removed), tab
-  group = folder (1.8) until custom-plan F.5, no essentials (N.6), no
+  `customLabel` on tab rows. The tab list is `tabs.query` of the search
+  window. Chrome tab groups paint as folders. No Deck-owned tree.
+- **Layout mapping** (do not invent Zen APIs): no Zen spaces (2.1 removed), live
+  Chrome tab group = folder heading (display only), no essentials (N.6), no
   parked-window workspaces (N.7). No Edge sniffing for Workspaces (N.8).
   Saved tab groups are not queryable.
-- **New Tab** override → `displaySettings.searchEngine`.
+- **New Tab** is `SearchApp` `layout="newtab"` (`entrypoints/newtab/main.tsx`).
+  Not incognito. Alt+F skips the toolbar popup (`skipOmnibarToolbarPopup`).
+- **Side panel**: `entrypoints/sidepanel/` + `features/side-panel/` opens
+  SearchApp in Chrome's side panel.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
   start and after pin/unpin bursts (`scheduleSyncPins` → `reconcilePins` vs
-  `tabs.query({ pinned: true })`). Per-tab load/save on bulk unpin used to
-  leave leftover `zenPins` rows. Ctrl+W (`close-or-unload`, user binds at
-  chrome://extensions/shortcuts): pin off URL → back; pin on URL → neighbour
-  then discard. Closed pin respawns unloaded. Context menu: Reset / Set
-  current / Edit. Overlay pin protocol uses the same store.
+  `tabs.query({ pinned: true })`). Ctrl+W (`close-or-unload`, user binds at
+  chrome://extensions/shortcuts): last-used **live** (non-discarded) tab,
+  then discard; pin on NTP reuses that NTP. Closed pin respawns unloaded.
+  Context menu: Reset / Set current / Edit. Overlay pin protocol uses the same store.
+  Chrome session restore and Memory Saver keep pins live; there is no setting
+  to leave them discarded.
+- **Bookmark spaces**: folders under the **Chrome Deck** bookmarks root.
+  Header **Spaces** menu (`ChromeDeckSpacesMenu`) opposite the current-tab
+  chip. Switch reuses tabs already open at those URLs, closes extras, then
+  re-applies Organize (tree / byIssue / pin). Same-space switch must not wipe
+  first. Stash (`stashForgeTabsInBookmarks`) is **flat** bookmarks; titles
+  encode ` → target` (`forgeBookmarkTitle`, max 200, suffix must stay intact).
+- **Organize**: Chrome **In tabs** (flatten / byIssue / pin) and **In
+  bookmarks**. `byIssue` groups only when issue + PR match
+  (`relatedIssueIdFromLabel` needs `PR: #n - !`); unmatched Issues first,
+  then Pull/Merge requests, then issue groups. `tabGroups.move` after pins
+  (`moveTabGroupsInOrder`).
 - **Reuse external tab** (1.6): flag `reuseExternalTabs`. Chrome has no
   `consumeExternalTab`; a new tab with no `openerTabId` and an http(s) or
   blank URL is treated as external. On the first comparable URL, focus the
@@ -92,33 +117,27 @@ and point **Next** here at the following box.
 
 ## Not verified / known gaps
 
-- Overlay full height, two-step Ctrl+W, pin sync, settings window, and overlay
-  voices were type/lint-checked; try them in Chrome before treating them as
-  proven.
+- Overlay full height, two-step Ctrl+W, pin sync, settings window, overlay
+  voices, spaces switch, and organize were type/lint-checked; try them in
+  Chrome before treating them as proven.
 - After `host_permissions`, Chrome prompts to allow site access on reload.
 - WXT still injects `<all_urls>` for the web-accessible popup (item 4.4).
 - Releases: only Zen Deck. Tag prefixes before any Chrome GitHub release, or
   Zen's updater will see it (transfer item 4.1).
+- GitHub scrape can miss `base.ref` on some PR UIs; API fill covers stash
+  and space restore. `tabs.ungroup` needs a non-empty tuple for TS.
 
 ## Chrome Deck direction (2026-12-08)
 
-Chrome strip limits (pin + group, session group ids) pushed a **custom tab
-system**: Deck-owned tab tree in `storage.local`, bookmark-folder export for
-cross-device. Plan: `.agents/custom-plan.md`. Branch: `feature/custom-system`.
-Spaces handlers are gone; the overlay lists only the search window's tabs.
-Deck tab tree: `apps/chrome-deck/features/deck/background/deck-tabs/` (`deckTabStore`).
-Worker start and tab events ingest Chrome tabs; closed rows stay unattached.
-Snapshot order is Deck order (`domId` = Deck id, `id` = live Chrome id).
-Overlay: click opens the tab; Ctrl/Cmd and Shift pick a set; empty chrome
-clears the pick. Context menu bulk-pins (`deckPinned`) or bulk-closes unpinned
-rows. Closed ghosts can be Removed. Deck pins restore their frozen URL then
-unload (Ctrl+W `close-or-unload` and overlay Close). Drag reorders. Open key
-still focuses or creates. Pick lives in `list-multi-select`. Overlay can
-create/rename/delete one-level Deck folders and assign tabs (including ghosts)
-via `moveDeckTabsToFolder`. Wipe still `clear()`s all of `storage.local`.
+**Trim:** Deck-owned tab store is gone. Chrome's strip is the tab list.
+`.agents/trim.md` still lists other companion cuts. Custom-plan is abandoned.
+
+**This pass:** snapshot is `tabs.query`. Overlay rename is off. Forge
+auto-labels clear when a tab leaves a ticket URL. Bookmark spaces + Organize
+In tabs / In bookmarks landed on `feature/custom-system` and merged into
+`feature/monorepo`.
 
 ## Next
 
-**E.1 Export tree to bookmarks** in `.agents/custom-plan.md`. Then E.2 import,
-F.4 reuse, F.5 retire group mapping. Pause transfer folder/space/pin mapping
-until custom-plan phases C–F catch up.
+Remaining `.agents/trim.md` boxes the user still wants. Do not resume
+`.agents/custom-plan.md`. Overlay rename stays off.

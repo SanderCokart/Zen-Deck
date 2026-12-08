@@ -219,7 +219,7 @@ export const CHROME_SETTINGS_CAPABILITIES: SettingsCapabilities = {
   overlayPinnedSources: false,
 };
 
-/** Chrome Deck custom tab system: Deck order, Open key, bulk pin/close via Deck ids. */
+/** How a click or drag in the tab list talks to the browser. */
 export type SearchInteraction = {
   clickOpensTab: boolean;
   reorderTabs: boolean;
@@ -227,6 +227,12 @@ export type SearchInteraction = {
   preserveTabOrder: boolean;
   deckBulkTabActions: boolean;
   manageDeckFolders: boolean;
+  /** Overlay / context-menu rename. Chrome cannot name the tab strip. */
+  renameTabs: boolean;
+  /** Stash the issue tree under a Chrome Deck bookmark folder. */
+  stashForgeBookmarks: boolean;
+  /** Bookmark-backed spaces: switcher, In tabs / In bookmarks organize. */
+  chromeDeckSpaces: boolean;
 };
 
 export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
@@ -236,13 +242,20 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
   preserveTabOrder: false,
   deckBulkTabActions: false,
   manageDeckFolders: false,
+  renameTabs: true,
+  stashForgeBookmarks: false,
+  chromeDeckSpaces: false,
 };
 
+/** Chrome's strip is the tab list. No Deck-owned order, ghosts, folders, or rename. */
 export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   clickOpensTab: true,
-  reorderTabs: true,
-  openTabAction: true,
+  reorderTabs: false,
+  openTabAction: false,
   preserveTabOrder: true,
-  deckBulkTabActions: true,
-  manageDeckFolders: true,
+  deckBulkTabActions: false,
+  manageDeckFolders: false,
+  renameTabs: false,
+  stashForgeBookmarks: true,
+  chromeDeckSpaces: true,
 };

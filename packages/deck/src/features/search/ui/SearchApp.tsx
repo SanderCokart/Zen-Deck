@@ -19,15 +19,8 @@ import {
   parseTodoNavigatorQuery,
   type ForgeIssueSortMode,
 } from "../model/ranking";
-import {
-  planSearchCommand,
-  type SearchCommandPlan,
-} from "../model/plan-search-command";
-import {
-  commandPaneTitle,
-  parseSearchCommand,
-  uniqueCommandNames,
-} from "../model/search-command";
+import { planSearchCommand, type SearchCommandPlan } from "../model/plan-search-command";
+import { commandPaneTitle, parseSearchCommand, uniqueCommandNames } from "../model/search-command";
 import { pluralize } from "../../../shared/text";
 import { parseTodoPhrase } from "../../todos/model/todo-phrase";
 import { TodoNavigator } from "../../todos/ui/TodoNavigator";
@@ -40,6 +33,7 @@ import {
   TrafficLightMenu,
 } from "../../status/ui/TrafficLightMenu";
 import { CurrentTabStrip } from "./components/CurrentTabStrip";
+import { ChromeDeckSpacesMenu } from "./components/ChromeDeckSpacesMenu";
 import { ActiveTimersPanel } from "./components/ActiveTimersPanel";
 import { OmnibarViewPanel } from "./components/OmnibarViewPanel";
 import { StatusBar } from "./components/StatusBar";
@@ -55,22 +49,13 @@ import { useListMultiSelect } from "./hooks/useListMultiSelect";
 import { forgeListId, tabListId } from "../model/list-multi-select";
 import { SearchShell } from "./components/SearchShell";
 import { clickClearsListPick, handleEmptySpaceMouseDown } from "./lib/empty-space-focus";
-import {
-  OVERLAY_STACK_TODOS_QUERY,
-  overlayStacksTodos,
-} from "./lib/overlay-layout";
+import { OVERLAY_STACK_TODOS_QUERY, overlayStacksTodos } from "./lib/overlay-layout";
 import { useMediaQuery } from "@browser-deck/ui/hooks/useMediaQuery";
-import {
-  TabContextMenu,
-  type TabContextMenuTags,
-} from "./components/TabContextMenu";
+import { TabContextMenu, type TabContextMenuTags } from "./components/TabContextMenu";
 import { quickTags } from "../../tags/model/tags";
 import { TimerIcon } from "./components/TimerIcon";
 import { useCloseOnOutsideClick } from "@browser-deck/ui/hooks/useCloseOnOutsideClick";
-import {
-  useDisplaySettings,
-  type DisplaySettingsCache,
-} from "./hooks/useDisplaySettings";
+import { useDisplaySettings, type DisplaySettingsCache } from "./hooks/useDisplaySettings";
 import { saveDisplaySettings } from "../../settings/model/display-settings";
 import {
   applyPreset,
@@ -85,10 +70,7 @@ import { useOverlayEntrance } from "./hooks/useOverlayEntrance";
 import { useEssentialTabNames } from "./hooks/useEssentialTabNames";
 import { useSearchNavigation } from "./hooks/useSearchNavigation";
 import { useSearchResults } from "./hooks/useSearchResults";
-import {
-  useSearchSnapshot,
-  type SearchSnapshotCache,
-} from "./hooks/useSearchSnapshot";
+import { useSearchSnapshot, type SearchSnapshotCache } from "./hooks/useSearchSnapshot";
 import { useTabRename } from "./hooks/useTabRename";
 import { useTimerActions } from "./hooks/useTimerActions";
 import { useStatusActions } from "./hooks/useStatusActions";
@@ -96,22 +78,23 @@ import { useTodoActions } from "./hooks/useTodoActions";
 import { copyText } from "@browser-deck/ui/lib/copy-text";
 import { stripTimerPrefixFromTab } from "./lib/format";
 import { primaryButtonClass } from "./lib/styles";
-import type { SearchLayout } from "./types";
+import { layoutHasIssueColumns, layoutStaysOpen, type SearchLayout } from "./types";
 import { debugError } from "@browser-deck/core/debug";
-import { sendExtensionMessage } from "../../../shared/messaging/client";
+import {
+  sendExtensionMessage,
+  subscribeToSnapshotChanged,
+} from "../../../shared/messaging/client";
 import type { OmnibarView } from "../../../shared/messaging/protocol";
 import {
   isActivatableTab,
   isEssentialTab,
   tabBrowserId,
   tabBrowserIds,
+  type ChromeDeckSpace,
   type SearchItem,
   type TabInfo,
 } from "../../../shared/types";
-import {
-  tabMatchesForgeProjectHome,
-  type ForgeIssueEntry,
-} from "../../forge/model/forge-label";
+import { tabMatchesForgeProjectHome, type ForgeIssueEntry } from "../../forge/model/forge-label";
 import type { ForgeOrganizeMode } from "../../forge/model/forge-tab-organize";
 import { cn } from "@browser-deck/ui/cn";
 import { CollapseAllButton } from "@browser-deck/ui/primitives/CollapseAllButton";
@@ -164,9 +147,9 @@ export function createSearchSessionCache(): SearchSessionCache {
 }
 
 /**
- * The search surface, rendered both as the toolbar popup and as the in-page
- * overlay. State lives in the hooks under `hooks/`; this component wires them
- * to the presentational pieces under `components/`.
+ * The search surface: toolbar popup, in-page overlay, or Chrome side panel
+ * (issues, requests, todos, timers; no tab list). State lives in the hooks
+ * under `hooks/`; this component wires them to the pieces under `components/`.
  */
 export function SearchApp({
   onClose,
@@ -180,9 +163,12 @@ export function SearchApp({
   searchInteraction = ZEN_SEARCH_INTERACTION,
 }: SearchAppProps) {
   const compact = layout === "popup";
-  // The overlay has room to swap its columns for the timer and host override
-  // controls; the toolbar popup still opens those in their own windows.
-  const swapsViews = layout === "overlay";
+  const isSidePanel = layout === "sidepanel";
+  const isNewTab = layout === "newtab";
+  const staysOpen = layoutStaysOpen(layout);
+  const hasIssueColumns = layoutHasIssueColumns(layout);
+  // Overlay and side panel swap columns for the timer form; the popup opens a window.
+  const swapsViews = hasIssueColumns;
   // A search view is no panel: it only fills in the query.
   const initialQuery = initialView?.kind === "search" ? initialView.query : "";
   const [view, setView] = useState<PanelView | undefined>(
@@ -257,9 +243,37 @@ export function SearchApp({
     setTabTags,
   } = useSearchSnapshot(cache);
   const { displaySettings, loaded: settingsLoaded, setDisplaySettings } = useDisplaySettings(cache);
+  const surfaceSettings = useMemo(
+    () =>
+      isSidePanel
+        ? {
+            ...displaySettings,
+            detectForgeIssues: true,
+            forgeTree: true,
+            todos: true,
+            timers: true,
+          }
+        : displaySettings,
+    [displaySettings, isSidePanel],
+  );
   const { setupDone, completeSetup } = useComplexitySetup();
   const [setupDraft, setSetupDraft] = useState<ComplexityFlags>(() => applyPreset("simple"));
   const setupInProgress = layout === "overlay" && !setupDone;
+  const [deckSpaces, setDeckSpaces] = useState<ChromeDeckSpace[]>([]);
+
+  useEffect(() => {
+    if (!searchInteraction.chromeDeckSpaces) {
+      setDeckSpaces([]);
+      return;
+    }
+    const load = () => {
+      void sendExtensionMessage({ type: "listChromeDeckSpaces" })
+        .then(setDeckSpaces)
+        .catch((error) => debugError("Could not list Chrome Deck spaces:", error));
+    };
+    load();
+    return subscribeToSnapshotChanged(load);
+  }, [searchInteraction.chromeDeckSpaces]);
 
   const { essentialNames, setEssentialNames } = useEssentialTabNames();
   const sound = useSoundEngine({
@@ -294,7 +308,7 @@ export function SearchApp({
     spaces,
     essentialNames,
     todos,
-    displaySettings,
+    displaySettings: surfaceSettings,
     layout,
     query,
     forgeSortMode,
@@ -472,12 +486,7 @@ export function SearchApp({
       }
       openContextMenu(tab, event, pickedTabs);
     },
-    [
-      forgePick,
-      openContextMenu,
-      results.listedForgeIssueEntries,
-      results.navigatorEntries,
-    ],
+    [forgePick, openContextMenu, results.listedForgeIssueEntries, results.navigatorEntries],
   );
 
   const closeDeckRows = useCallback(
@@ -533,12 +542,13 @@ export function SearchApp({
   );
 
   const requestClose = useCallback(() => {
+    if (staysOpen) return;
     if (layout !== "overlay") {
       onClose();
       return;
     }
     setCloseRequest((current) => current + 1);
-  }, [layout, onClose]);
+  }, [layout, onClose, staysOpen]);
 
   const activateTab = useCallback(
     (tabId: number | undefined, domId: string | undefined, label: string) => {
@@ -650,34 +660,39 @@ export function SearchApp({
   // detection flag here reserved a second column before any issues existed,
   // so the panel jumped the moment the snapshot arrived.
   const narrowOverlay = useMediaQuery(OVERLAY_STACK_TODOS_QUERY);
-  const mergeTodosIntoForge = overlayStacksTodos({
-    overlay: layout === "overlay",
-    narrow: narrowOverlay,
-    todoColumn: displaySettings.overlayTodoColumn,
-  });
+  const mergeTodosIntoForge =
+    isSidePanel ||
+    overlayStacksTodos({
+      overlay: layout === "overlay" || isNewTab,
+      narrow: narrowOverlay,
+      todoColumn: displaySettings.overlayTodoColumn,
+    });
   // Keep the issues pane when every issue is a todo, so the stacked All /
   // Issues / Requests / Todos control does not collapse into the old column.
   const showForgeColumn =
-    displaySettings.forgeTree &&
-    (results.forgeIssueEntries.length > 0 ||
+    surfaceSettings.forgeTree &&
+    (isSidePanel ||
+      results.forgeIssueEntries.length > 0 ||
       (mergeTodosIntoForge && results.taggedForgeEntries.length > 0));
   // An empty column stays hidden so the overlay keeps its size; new todos come
   // from the search field (`@` then Shift+Enter).
   const showTodoColumn =
-    displaySettings.todos && (results.allTodoTabs.length > 0 || customTodos.todos.length > 0);
+    surfaceSettings.todos && (results.allTodoTabs.length > 0 || customTodos.todos.length > 0);
   const showCurrentTabStrip =
+    !isSidePanel &&
+    !isNewTab &&
     Boolean(results.currentTab) &&
     !(view?.kind === "timer" || view?.kind === "hosts") &&
     (layout !== "overlay" || displaySettings.fullscreen);
-  // Fullscreen has room for the soonest LCD and the next two. Spotlight keeps
-  // timers behind the header key so the card does not grow a third pane.
-  // Below 2400px, or with WQHD column off, those three sit in the NOW-row gap
+  // Fullscreen overlay: dock when there is a third column. Side panel: dock
+  // under the stacked issues/todos so timers stay visible in a narrow pane.
   const showTimersDock =
-    layout === "overlay" &&
-    displaySettings.fullscreen &&
-    displaySettings.timers &&
+    surfaceSettings.timers &&
     (timers.size > 0 || tablessTimers.timers.length > 0) &&
-    !mergeTodosIntoForge;
+    (isSidePanel ||
+      ((layout === "overlay" || isNewTab) &&
+        (layout === "newtab" || displaySettings.fullscreen) &&
+        !mergeTodosIntoForge));
   // Below 2400, todos share the issues pane so they do not eat a third of the
   // overlay. At 2400px and up they get a column when overlayTodoColumn is on.
   const stackTodosWithForge = mergeTodosIntoForge && showForgeColumn && showTodoColumn;
@@ -717,7 +732,20 @@ export function SearchApp({
     bestForgeIndex: results.bestForgeIndex,
     bestTabWordCount: results.bestTabWordCount,
     bestForgeWordCount: results.bestForgeWordCount,
-    onClose: requestClose,
+    onClose: () => {
+      if (!staysOpen) {
+        requestClose();
+        return;
+      }
+      if (view) {
+        setView(undefined);
+        return;
+      }
+      if (query) {
+        setQuery("");
+        setQueryRequest((current) => ({ value: "", id: (current?.id ?? 0) + 1 }));
+      }
+    },
     onActivateItem: activateItem,
     onActivateForgeEntry: activateForgeEntry,
     onActivateTodoTab: activateTodoTab,
@@ -1025,7 +1053,7 @@ export function SearchApp({
       : query;
   const paneTitle = results.command ? commandPaneTitle(results.command) : null;
   const showTabCollapse =
-    layout === "overlay" &&
+    (layout === "overlay" || isNewTab) &&
     paneTitle === null &&
     displaySettings.groupFolders &&
     tabFilter.trim() === "" &&
@@ -1051,7 +1079,8 @@ export function SearchApp({
 
   // Fullscreen is a full-bleed chassis with inner cards as panes. Spotlight is
   // already a card, so a nested Tabs card reads as glass on glass.
-  const nestedPanes = layout === "overlay" && displaySettings.fullscreen;
+  const nestedPanes =
+    (layout === "overlay" && displaySettings.fullscreen) || isSidePanel || isNewTab;
 
   const renderTodoNavigator = (embedded: boolean, fill = true) => (
     <TodoNavigator
@@ -1061,7 +1090,7 @@ export function SearchApp({
       allTabs={results.allTodoTabs}
       statuses={statuses}
       statusMenuTabId={statusMenu?.tabId ?? null}
-      truncate={displaySettings.truncateIssueTitles}
+      truncate={surfaceSettings.truncateIssueTitles}
       selectedIndex={navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1}
       onActivate={activateTodoTab}
       onSelect={navigation.setSelectedTodoIndex}
@@ -1099,7 +1128,7 @@ export function SearchApp({
       onOpenTimerPopup={openTimer}
       onSetTimer={timerActions.setTimer}
       onClearTimer={timerActions.clearTimer}
-      displaySettings={displaySettings}
+      displaySettings={surfaceSettings}
       onFilterRef={filterByRef}
       onReorder={
         results.todoNavigatorQuery.active
@@ -1118,6 +1147,21 @@ export function SearchApp({
     />
   );
 
+  const renderTimersDock = () => (
+    <TimersDock
+      timers={timers}
+      tablessTimers={tablessTimers.timers}
+      onClearTablessTimer={tablessTimers.remove}
+      onClearAll={timerActions.clearAllTimers}
+      onClearTimer={timerActions.clearTimer}
+      onActivateTimer={(tabId) => {
+        const tab = tabs.find((item) => tabBrowserId(item) === tabId);
+        activateTab(tabId, tab?.domId, "timer tab");
+      }}
+      onEditTimer={openTimer}
+    />
+  );
+
   return (
     <TagContext.Provider value={displaySettings.tags ? tagContext : null}>
       <QuickActionContext.Provider value={quickActionContext}>
@@ -1126,8 +1170,16 @@ export function SearchApp({
           onClose={onClose}
           onRequestClose={requestClose}
           displaySettings={displaySettings}
-          aspect={layout === "overlay" ? overlayAspect : "1/1"}
-          chassis={setupInProgress ? "setup" : undefined}
+          aspect={layout === "overlay" || isNewTab ? overlayAspect : "1/1"}
+          chassis={
+            setupInProgress
+              ? "setup"
+              : isSidePanel
+                ? "sidepanel"
+                : isNewTab
+                  ? "fullscreen"
+                  : undefined
+          }
           open={layout === "overlay" ? overlayOpen : true}
           shownGeneration={reveal}
           closeRequest={closeRequest + hideRequest}
@@ -1166,8 +1218,8 @@ export function SearchApp({
                   inert={view?.kind === "timer" || view?.kind === "hosts"}
                   searchEngine={displaySettings.searchEngine}
                   onSearchEngineChange={onSearchEngineChange}
-                  todos={displaySettings.todos}
-                  forge={displaySettings.detectForgeIssues}
+                  todos={surfaceSettings.todos}
+                  forge={surfaceSettings.detectForgeIssues}
                   onQueryChange={(next) => {
                     setQuery(next);
                     // Typing goes back to the search the input is for.
@@ -1192,7 +1244,7 @@ export function SearchApp({
                   tags={displaySettings.tags ? tagState.tags : undefined}
                   names={commandNames}
                 />
-                {displaySettings.timers && (
+                {surfaceSettings.timers && (
                   <TooltipButton
                     label={timersOpen ? "Close active timers" : "Show active timers"}
                     tooltip={timersOpen ? "Close timers" : "Timers"}
@@ -1248,35 +1300,55 @@ export function SearchApp({
                   </span>
                 </TooltipButton>
               </div>
-              {showCurrentTabStrip && results.currentTab && (
+              {(showCurrentTabStrip && results.currentTab) ||
+              searchInteraction.chromeDeckSpaces ? (
                 <div
                   class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
                   data-testid="zen-header-row"
                 >
-                  <CurrentTabStrip
-                    tab={results.currentTab}
-                    forgeEntry={results.currentTabForgeEntry}
-                    timer={timers.get(currentTabId ?? -1)}
-                    isTodo={todos.has(currentTabId ?? -1)}
-                    light={currentTabId === undefined ? undefined : statuses.get(currentTabId)}
-                    statusMenuOpen={
-                      currentTabId !== undefined && statusMenu?.tabId === currentTabId
-                    }
-                    truncate={
-                      results.currentTabForgeEntry
-                        ? displaySettings.truncateIssueTitles
-                        : displaySettings.truncateTabTitles
-                    }
-                    compact={compact}
-                    onContextMenu={openContextMenu}
-                    onToggleTodo={onToggleTodo}
-                    onOpenTimer={openTimer}
-                    onOpenStatusMenu={toggleStatusMenu}
-                    onClose={requestClose}
-                    displaySettings={displaySettings}
-                  />
+                  {showCurrentTabStrip && results.currentTab ? (
+                    <CurrentTabStrip
+                      tab={results.currentTab}
+                      forgeEntry={results.currentTabForgeEntry}
+                      timer={timers.get(currentTabId ?? -1)}
+                      isTodo={todos.has(currentTabId ?? -1)}
+                      light={currentTabId === undefined ? undefined : statuses.get(currentTabId)}
+                      statusMenuOpen={
+                        currentTabId !== undefined && statusMenu?.tabId === currentTabId
+                      }
+                      truncate={
+                        results.currentTabForgeEntry
+                          ? displaySettings.truncateIssueTitles
+                          : displaySettings.truncateTabTitles
+                      }
+                      compact={compact}
+                      onContextMenu={openContextMenu}
+                      onToggleTodo={onToggleTodo}
+                      onOpenTimer={openTimer}
+                      onOpenStatusMenu={toggleStatusMenu}
+                      onClose={requestClose}
+                      displaySettings={displaySettings}
+                    />
+                  ) : (
+                    <span />
+                  )}
+                  {searchInteraction.chromeDeckSpaces && (
+                    <ChromeDeckSpacesMenu
+                      spaces={deckSpaces}
+                      onSwitch={(spaceId, mode) => {
+                        sound.play("tick");
+                        void sendExtensionMessage({
+                          type: "switchChromeDeckSpace",
+                          spaceId,
+                          mode,
+                        }).catch((error) =>
+                          debugError("Could not switch Chrome Deck space:", error),
+                        );
+                      }}
+                    />
+                  )}
                 </div>
-              )}
+              ) : undefined}
 
               {view && (
                 <OmnibarViewPanel
@@ -1307,139 +1379,147 @@ export function SearchApp({
               <div
                 class={cn(
                   "flex min-h-0 min-w-0 flex-1",
-                  layout === "overlay" ? "gap-[var(--zen-space-6)]" : "flex-col",
+                  isSidePanel
+                    ? "flex-col gap-[var(--zen-space-6)]"
+                    : layout === "overlay" || isNewTab
+                      ? "gap-[var(--zen-space-6)]"
+                      : "flex-col",
                 )}
                 data-omnibar-columns
                 // Kept mounted under a view so the lists keep their scroll and selection.
                 style={view ? { display: "none" } : undefined}
               >
                 {/* Scrolls inside the frame, so the status bar stays in view under it. */}
-                <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-                  <div
-                    class={cn(
-                      "flex min-h-0 min-w-0 flex-1 flex-col",
-                      nestedPanes && "zs-card p-[var(--zen-space-5)]",
-                    )}
-                    data-testid="zen-tab-pane"
-                  >
-                    {(layout === "overlay" || paneTitle !== null) && (
-                      <div class="zs-head">
-                        <strong
-                          class="min-w-0 truncate font-[inherit] font-medium"
-                          data-testid="zen-tab-pane-title"
-                        >
-                          {paneTitle ?? "Tabs"}
-                        </strong>
-                        {showTabCollapse ? (
-                          <span class="zs-head-split">
+                {!isSidePanel && (
+                  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <div
+                      class={cn(
+                        "flex min-h-0 min-w-0 flex-1 flex-col",
+                        nestedPanes && "zs-card p-[var(--zen-space-5)]",
+                      )}
+                      data-testid="zen-tab-pane"
+                    >
+                      {(layout === "overlay" || isNewTab || paneTitle !== null) && (
+                        <div class="zs-head">
+                          <strong
+                            class="min-w-0 truncate font-[inherit] font-medium"
+                            data-testid="zen-tab-pane-title"
+                          >
+                            {paneTitle ?? "Tabs"}
+                          </strong>
+                          {showTabCollapse ? (
+                            <span class="zs-head-split">
+                              <span class="zs-head-rule" aria-hidden="true" />
+                              <CollapseAllButton
+                                collapsed={tabsAllCollapsed}
+                                onToggle={onToggleAllTabs}
+                                testId="zen-collapse-tabs"
+                              />
+                              <span class="zs-head-rule" aria-hidden="true" />
+                            </span>
+                          ) : (
                             <span class="zs-head-rule" aria-hidden="true" />
-                            <CollapseAllButton
-                              collapsed={tabsAllCollapsed}
-                              onToggle={onToggleAllTabs}
-                              testId="zen-collapse-tabs"
-                            />
-                            <span class="zs-head-rule" aria-hidden="true" />
-                          </span>
-                        ) : (
-                          <span class="zs-head-rule" aria-hidden="true" />
+                          )}
+                          <TipText
+                            label={pluralize(tabCount, "tab")}
+                            class="text-zen-danger shrink-0"
+                          >
+                            <span data-testid="zen-tab-count">{tabCount}</span>
+                          </TipText>
+                        </div>
+                      )}
+                      <ul
+                        class={cn(
+                          "zen-scroll zs-counter m-0 flex min-h-0 cursor-text list-none flex-col overflow-y-auto",
+                          "gap-[var(--zen-section-gap)]",
+                          // Each section takes its share of the section gap as padding.
+                          "[&>li]:py-[var(--zen-section-pad)] [&>section>li]:py-[var(--zen-section-pad)]",
+                          "flex-1",
+                          layout === "popup" && "zs-card p-[var(--zen-space-5)]",
+                          compact && "min-h-[60px]",
                         )}
-                        <TipText
-                          label={pluralize(tabCount, "tab")}
-                          class="text-zen-danger shrink-0"
-                        >
-                          <span data-testid="zen-tab-count">{tabCount}</span>
-                        </TipText>
+                        role="listbox"
+                      >
+                        <SearchResultsList
+                          groups={results.itemGroups}
+                          itemIndices={results.itemIndices}
+                          selectedIndex={navigation.selectedIndex}
+                          navigateForge={navigation.activePane !== "tabs"}
+                          displaySettings={displaySettings}
+                          collapsedFolders={results.collapsedFolders}
+                          onToggleFolder={tabFolderCollapse.toggle}
+                          timers={timers}
+                          todos={todos}
+                          statuses={statuses}
+                          timerTabId={timerTabId}
+                          statusMenuTabId={statusMenu?.tabId ?? null}
+                          registerOption={navigation.registerOption}
+                          onActivate={activateItem}
+                          onSelect={(index) => navigation.selectTabIndex(index)}
+                          clickOpensTab={searchInteraction.clickOpensTab}
+                          pickedIds={tabPick.selection.ids}
+                          onListClick={(tab, event) =>
+                            tabPick.click(tabPickOrder, tabListId(tab), event)
+                          }
+                          onReorder={
+                            searchInteraction.reorderTabs && !query.trim()
+                              ? (ids) => {
+                                  void sendExtensionMessage({ type: "reorderDeckTabs", ids }).catch(
+                                    (error) => debugError("Could not reorder tabs:", error),
+                                  );
+                                }
+                              : undefined
+                          }
+                          onOpenTab={
+                            searchInteraction.openTabAction
+                              ? (tab) => activateTab(tabBrowserId(tab), tab.domId, "tab")
+                              : undefined
+                          }
+                          onCloseTab={
+                            searchInteraction.deckBulkTabActions
+                              ? (tab) => closeDeckRows([tab])
+                              : undefined
+                          }
+                          onContextMenu={openTabContextMenu}
+                          onFolderContextMenu={
+                            searchInteraction.manageDeckFolders
+                              ? (folder, event) => {
+                                  setContextMenu(null);
+                                  setFolderMenu({
+                                    id: folder.id,
+                                    name: folder.name,
+                                    x: event.clientX,
+                                    y: event.clientY,
+                                  });
+                                  sound.play("open");
+                                }
+                              : undefined
+                          }
+                          onToggleTodo={onToggleTodo}
+                          onToggleTimerForm={onToggleTimerForm}
+                          onOpenTimerPopup={openTimer}
+                          onSetTimer={timerActions.setTimer}
+                          onClearTimer={timerActions.clearTimer}
+                          onOpenStatusMenu={toggleStatusMenu}
+                        />
+                      </ul>
+                    </div>
+                    {(loadError ||
+                      (results.matchedItems.length === 0 &&
+                        results.visibleTabs.length + spaces.length > 0)) && (
+                      <div class="text-zen-muted px-1 py-3 text-center text-xs">
+                        {loadError || "No tabs or spaces found."}
                       </div>
                     )}
-                    <ul
-                      class={cn(
-                        "zen-scroll zs-counter m-0 flex min-h-0 cursor-text list-none flex-col overflow-y-auto",
-                        "gap-[var(--zen-section-gap)]",
-                        // Each section takes its share of the section gap as padding.
-                        "[&>li]:py-[var(--zen-section-pad)] [&>section>li]:py-[var(--zen-section-pad)]",
-                        "flex-1",
-                        layout !== "overlay" && "zs-card p-[var(--zen-space-5)]",
-                        compact && "min-h-[60px]",
-                      )}
-                      role="listbox"
-                    >
-                      <SearchResultsList
-                        groups={results.itemGroups}
-                        itemIndices={results.itemIndices}
-                        selectedIndex={navigation.selectedIndex}
-                        navigateForge={navigation.activePane !== "tabs"}
-                        displaySettings={displaySettings}
-                        collapsedFolders={results.collapsedFolders}
-                        onToggleFolder={tabFolderCollapse.toggle}
-                        timers={timers}
-                        todos={todos}
-                        statuses={statuses}
-                        timerTabId={timerTabId}
-                        statusMenuTabId={statusMenu?.tabId ?? null}
-                        registerOption={navigation.registerOption}
-                        onActivate={activateItem}
-                        onSelect={(index) => navigation.selectTabIndex(index)}
-                        clickOpensTab={searchInteraction.clickOpensTab}
-                        pickedIds={tabPick.selection.ids}
-                        onListClick={(tab, event) => tabPick.click(tabPickOrder, tabListId(tab), event)}
-                        onReorder={
-                          searchInteraction.reorderTabs && !query.trim()
-                            ? (ids) => {
-                                void sendExtensionMessage({ type: "reorderDeckTabs", ids }).catch(
-                                  (error) => debugError("Could not reorder tabs:", error),
-                                );
-                              }
-                            : undefined
-                        }
-                        onOpenTab={
-                          searchInteraction.openTabAction
-                            ? (tab) => activateTab(tabBrowserId(tab), tab.domId, "tab")
-                            : undefined
-                        }
-                        onCloseTab={
-                          searchInteraction.deckBulkTabActions
-                            ? (tab) => closeDeckRows([tab])
-                            : undefined
-                        }
-                        onContextMenu={openTabContextMenu}
-                        onFolderContextMenu={
-                          searchInteraction.manageDeckFolders
-                            ? (folder, event) => {
-                                setContextMenu(null);
-                                setFolderMenu({
-                                  id: folder.id,
-                                  name: folder.name,
-                                  x: event.clientX,
-                                  y: event.clientY,
-                                });
-                                sound.play("open");
-                              }
-                            : undefined
-                        }
-                        onToggleTodo={onToggleTodo}
-                        onToggleTimerForm={onToggleTimerForm}
-                        onOpenTimerPopup={openTimer}
-                        onSetTimer={timerActions.setTimer}
-                        onClearTimer={timerActions.clearTimer}
-                        onOpenStatusMenu={toggleStatusMenu}
-                      />
-                    </ul>
+                    {!loadError && tabs.length + spaces.length === 0 && (
+                      <div class="text-zen-muted px-1 py-3 text-center text-xs">
+                        Loading tabs and spaces…
+                      </div>
+                    )}
                   </div>
-                  {(loadError ||
-                    (results.matchedItems.length === 0 &&
-                      results.visibleTabs.length + spaces.length > 0)) && (
-                    <div class="text-zen-muted px-1 py-3 text-center text-xs">
-                      {loadError || "No tabs or spaces found."}
-                    </div>
-                  )}
-                  {!loadError && tabs.length + spaces.length === 0 && (
-                    <div class="text-zen-muted px-1 py-3 text-center text-xs">
-                      Loading tabs and spaces…
-                    </div>
-                  )}
-                </div>
+                )}
 
-                {layout === "overlay" && showForgeColumn && (
+                {hasIssueColumns && showForgeColumn && (
                   <ForgeIssueNavigator
                     entries={results.listedForgeIssueEntries}
                     truncate={displaySettings.truncateIssueTitles}
@@ -1516,7 +1596,7 @@ export function SearchApp({
                     statuses={statuses}
                     statusMenuTabId={statusMenu?.tabId ?? null}
                     onOpenStatusMenu={toggleStatusMenu}
-                    displaySettings={displaySettings}
+                    displaySettings={surfaceSettings}
                     onFilterRef={filterByRef}
                     onOrganize={(mode: ForgeOrganizeMode) => {
                       sound.play("tick");
@@ -1529,6 +1609,30 @@ export function SearchApp({
                         tabIds,
                       }).catch((error) => debugError("Could not organize issue tabs:", error));
                     }}
+                    chromeLayout={searchInteraction.chromeDeckSpaces}
+                    onStashInBookmarks={
+                      searchInteraction.stashForgeBookmarks
+                        ? (name) => {
+                            sound.play("tick");
+                            const tabIds = tabBrowserIds(
+                              results.listedForgeIssueEntries.map((entry) => entry.tab),
+                            );
+                            void sendExtensionMessage({
+                              type: "stashForgeTabsInBookmarks",
+                              name,
+                              tabIds,
+                            })
+                              .then(() =>
+                                sendExtensionMessage({ type: "listChromeDeckSpaces" }).then(
+                                  setDeckSpaces,
+                                ),
+                              )
+                              .catch((error) =>
+                                debugError("Could not stash issue tabs in bookmarks:", error),
+                              );
+                          }
+                        : undefined
+                    }
                     onConfirmOrganizeChange={(confirm) => {
                       const next = { ...displaySettings, confirmOrganizeForgeTabs: confirm };
                       setDisplaySettings(next);
@@ -1538,25 +1642,13 @@ export function SearchApp({
                     }}
                   />
                 )}
-                {layout === "overlay" && showRightColumn && (
+                {(layout === "overlay" || isNewTab) && showRightColumn && (
                   <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-space-6)]">
                     {showTodoColumn && !stackTodosWithForge && renderTodoNavigator(false)}
-                    {showTimersDock && (
-                      <TimersDock
-                        timers={timers}
-                        tablessTimers={tablessTimers.timers}
-                        onClearTablessTimer={tablessTimers.remove}
-                        onClearAll={timerActions.clearAllTimers}
-                        onClearTimer={timerActions.clearTimer}
-                        onActivateTimer={(tabId) => {
-                          const tab = tabs.find((item) => tabBrowserId(item) === tabId);
-                          activateTab(tabId, tab?.domId, "timer tab");
-                        }}
-                        onEditTimer={openTimer}
-                      />
-                    )}
+                    {showTimersDock && renderTimersDock()}
                   </div>
                 )}
+                {isSidePanel && showTimersDock && renderTimersDock()}
               </div>
 
               <StatusBar always={displaySettings.statusBar} />
@@ -1630,6 +1722,7 @@ export function SearchApp({
                     hosts: displaySettings.hosts,
                     reload: quickActions.value.builtins.reload,
                     deckFolders: searchInteraction.manageDeckFolders,
+                    rename: searchInteraction.renameTabs,
                   }}
                   onRename={() => {
                     rename.open(contextMenu.tab, stripTimerPrefixFromTab(contextMenu.tab));

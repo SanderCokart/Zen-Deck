@@ -27,11 +27,8 @@ export function createTabTagStore(values: TabValues<string[]>) {
           .filter(({ value }) => value.includes(tagId))
           .map((row) => {
             const next = row.value.filter((id) => id !== tagId);
-            if (row.tabId !== undefined) return set(row.tabId, next);
-            if (row.deckTabId) {
-              return values.setDeck(row.deckTabId, next.length === 0 ? undefined : next);
-            }
-            return undefined;
+            if (row.tabId === undefined) return undefined;
+            return set(row.tabId, next);
           }),
       );
     },

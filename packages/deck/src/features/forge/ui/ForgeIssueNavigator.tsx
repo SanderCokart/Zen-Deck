@@ -90,6 +90,8 @@ export function ForgeIssueNavigator({
   onOpenStatusMenu,
   displaySettings,
   onOrganize,
+  onStashInBookmarks,
+  chromeLayout = false,
   onConfirmOrganizeChange,
   onFilterRef,
   showTodoTab = false,
@@ -141,6 +143,8 @@ export function ForgeIssueNavigator({
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   displaySettings?: DisplaySettings;
   onOrganize?: (mode: ForgeOrganizeMode) => void;
+  onStashInBookmarks?: (name: string) => void;
+  chromeLayout?: boolean;
   onConfirmOrganizeChange?: (confirm: boolean) => void;
   /** Right-click on an entry's number: filter strictly to it (`ref:`). */
   onFilterRef?: (ref: string) => void;
@@ -364,6 +368,8 @@ export function ForgeIssueNavigator({
                   tabCount={countMovableForgeTabs(entries)}
                   confirm={displaySettings?.confirmOrganizeForgeTabs !== false}
                   onOrganize={onOrganize}
+                  onStashInBookmarks={onStashInBookmarks}
+                  chromeLayout={chromeLayout}
                   onConfirmChange={onConfirmOrganizeChange}
                 />
               )}

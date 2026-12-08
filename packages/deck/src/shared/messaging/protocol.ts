@@ -209,12 +209,29 @@ export const overlayFolderInfoSchema = v.object({
   collapsed: v.fallback(v.boolean(), false),
 });
 
-export const forgeOrganizeModeSchema = v.picklist(["tree", "byIssue"]);
+export const forgeOrganizeModeSchema = v.picklist(["tree", "byIssue", "pin"]);
 
 export const organizeForgeIssueTabsResultSchema = v.object({
   foldersCreated: v.pipe(v.number(), v.integer(), v.minValue(0)),
   tabsMoved: v.pipe(v.number(), v.integer(), v.minValue(0)),
   skipped: v.pipe(v.number(), v.integer(), v.minValue(0)),
+});
+
+export const stashForgeTabsInBookmarksResultSchema = v.object({
+  foldersCreated: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  bookmarksCreated: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  skipped: v.pipe(v.number(), v.integer(), v.minValue(0)),
+});
+
+export const chromeDeckSpaceSchema = v.object({
+  id: v.pipe(v.string(), v.minLength(1)),
+  name: v.fallback(v.string(), ""),
+});
+
+export const switchChromeDeckSpaceResultSchema = v.object({
+  tabsOpened: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  foldersCreated: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  tabsMoved: v.pipe(v.number(), v.integer(), v.minValue(0)),
 });
 
 export const errorResponseSchema = v.object({
@@ -458,6 +475,19 @@ export const extensionRequestSchema = v.variant("type", [
     anchorTabId: optionalTabIdSchema,
   }),
   v.object({
+    type: v.literal("stashForgeTabsInBookmarks"),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+    tabIds: v.optional(v.array(tabIdSchema)),
+  }),
+  v.object({
+    type: v.literal("listChromeDeckSpaces"),
+  }),
+  v.object({
+    type: v.literal("switchChromeDeckSpace"),
+    spaceId: v.pipe(v.string(), v.minLength(1)),
+    mode: forgeOrganizeModeSchema,
+  }),
+  v.object({
     type: v.literal("getPinnedUrl"),
     tabId: tabIdSchema,
   }),
@@ -605,6 +635,9 @@ export const EXTENSION_REQUEST_TYPES = [
   "deleteDeckFolder",
   "removeTabFromFolder",
   "organizeForgeIssueTabs",
+  "stashForgeTabsInBookmarks",
+  "listChromeDeckSpaces",
+  "switchChromeDeckSpace",
   "getPinnedUrl",
   "setPinnedUrl",
   "replacePinnedUrlWithCurrent",
@@ -640,6 +673,11 @@ export type UpdateStatus = v.InferOutput<typeof updateStatusSchema>;
 export type BridgeStatus = v.InferOutput<typeof bridgeStatusSchema>;
 export type ForgeOrganizeMode = v.InferOutput<typeof forgeOrganizeModeSchema>;
 export type OrganizeForgeIssueTabsResult = v.InferOutput<typeof organizeForgeIssueTabsResultSchema>;
+export type StashForgeTabsInBookmarksResult = v.InferOutput<
+  typeof stashForgeTabsInBookmarksResultSchema
+>;
+export type ChromeDeckSpace = v.InferOutput<typeof chromeDeckSpaceSchema>;
+export type SwitchChromeDeckSpaceResult = v.InferOutput<typeof switchChromeDeckSpaceResultSchema>;
 
 export type ExtensionRequestType = (typeof EXTENSION_REQUEST_TYPES)[number];
 export type ExtensionRequest = v.InferOutput<typeof extensionRequestSchema>;
@@ -706,6 +744,9 @@ export type ExtensionSuccessMap = {
   deleteDeckFolder: void;
   removeTabFromFolder: void;
   organizeForgeIssueTabs: OrganizeForgeIssueTabsResult;
+  stashForgeTabsInBookmarks: StashForgeTabsInBookmarksResult;
+  listChromeDeckSpaces: ChromeDeckSpace[];
+  switchChromeDeckSpace: SwitchChromeDeckSpaceResult;
   getPinnedUrl: string;
   setPinnedUrl: void;
   replacePinnedUrlWithCurrent: void;
@@ -880,6 +921,12 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
       return v.parse(v.array(overlayFolderInfoSchema), value) as ExtensionSuccessMap[T];
     case "organizeForgeIssueTabs":
       return v.parse(organizeForgeIssueTabsResultSchema, value) as ExtensionSuccessMap[T];
+    case "stashForgeTabsInBookmarks":
+      return v.parse(stashForgeTabsInBookmarksResultSchema, value) as ExtensionSuccessMap[T];
+    case "listChromeDeckSpaces":
+      return v.parse(v.array(chromeDeckSpaceSchema), value) as ExtensionSuccessMap[T];
+    case "switchChromeDeckSpace":
+      return v.parse(switchChromeDeckSpaceResultSchema, value) as ExtensionSuccessMap[T];
     case "getPinnedUrl":
       return v.parse(v.string(), value) as ExtensionSuccessMap[T];
     default: {
@@ -892,6 +939,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
 export function invalidRequestMessage(type: ExtensionRequestType): string {
   switch (type) {
     case "switchSpace":
+    case "switchChromeDeckSpace":
       return "Invalid space ID.";
     case "getTab":
       return "No tab selected for the timer.";

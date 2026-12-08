@@ -7,6 +7,17 @@ import {
   CHROME_SEARCH_INTERACTION,
   type SearchInteraction,
 } from "../../settings/model/complexity";
+
+/** SearchApp still supports Deck-owned rows; Chrome Deck no longer uses this. */
+const DECK_OWNED_TAB_INTERACTION: SearchInteraction = {
+  ...CHROME_SEARCH_INTERACTION,
+  reorderTabs: true,
+  openTabAction: true,
+  deckBulkTabActions: true,
+  manageDeckFolders: true,
+  renameTabs: true,
+};
+import type { SearchLayout } from "./types";
 import type { OmnibarView } from "../../../shared/messaging/protocol";
 import type { SpaceInfo, TabInfo, TabStatus, TabTimer, TabTodo } from "../../../shared/types";
 
@@ -145,7 +156,7 @@ function mountSearchApp(
   // Tests supply partial tabs; the component receives them through the mocked
   // getSnapshot response exactly as the background script would send them.
   snapshotTabs: Partial<TabInfo>[] = tabs,
-  layout: "popup" | "overlay" = "popup",
+  layout: SearchLayout = "popup",
   displaySettings?: Record<string, unknown>,
   snapshotSpaces: Partial<SpaceInfo>[] = [],
   snapshotTodos: TabTodo[] = [],
@@ -854,7 +865,10 @@ describe("SearchApp", () => {
     await vi.waitFor(() => expect(root.textContent).toContain("Projects"));
     const section = root.querySelector("[data-testid='zen-folder-section']");
     expect(section?.textContent).toContain("First tab");
-    expect(section?.querySelector("[data-testid='zen-pin-badge']")).toBeTruthy();
+    const badge = section?.querySelector("[data-testid='zen-pin-badge']");
+    expect(badge).toBeTruthy();
+    expect(badge?.getAttribute("width")).toBe("16");
+    expect(badge?.getAttribute("height")).toBe("16");
     expect(root.querySelector("[data-testid='zen-essential-section']")).toBeNull();
     render(null, root);
     root.remove();
@@ -945,6 +959,97 @@ describe("SearchApp", () => {
       }),
     );
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("lists issues, todos and timers in the side panel without closing on switch", async () => {
+    const forgeTabs = [
+      {
+        ...tabs[0],
+        active: false,
+        title: "Fix search",
+        url: "https://github.com/acme/project/issues/42",
+      },
+      {
+        ...tabs[1],
+        title: "MR: !7 - Improve filters",
+        url: "https://gitlab.com/acme/project/-/merge_requests/7",
+        forgeTargetBranch: "main",
+      },
+    ];
+    const { root, onClose, sendMessage } = mountSearchApp(
+      vi.fn(),
+      forgeTabs,
+      "sidepanel",
+      undefined,
+      [],
+      [{ tabId: 1, status: "todo" }],
+      [],
+      undefined,
+      [
+        {
+          timerId: "soon",
+          tabId: 2,
+          endAt: Date.now() + 5 * 60 * 1000,
+          title: "Review",
+          originalLabel: "",
+          url: "",
+        },
+      ],
+    );
+
+    await vi.waitFor(() => expect(root.textContent).toContain("MRs → main"));
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-layout")).toBe(
+      "sidepanel",
+    );
+    expect(root.querySelector("[data-testid='zen-tab-pane']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-todo-list']")).toBeTruthy();
+    expect(root.querySelector("[data-testid='zen-timers-dock']")?.textContent).toContain("Review");
+
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-issue-activate']")?.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "switchTab",
+        tabId: 1,
+        domId: undefined,
+      }),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("shows the full search on New Tab and stays open after a switch", async () => {
+    const forgeTabs = [
+      {
+        ...tabs[0],
+        active: false,
+        title: "Fix search",
+        url: "https://github.com/acme/project/issues/42",
+      },
+      {
+        ...tabs[1],
+        title: "MR: !7 - Improve filters",
+        url: "https://gitlab.com/acme/project/-/merge_requests/7",
+        forgeTargetBranch: "main",
+      },
+    ];
+    const { root, onClose, sendMessage } = mountSearchApp(vi.fn(), forgeTabs, "newtab");
+
+    await vi.waitFor(() => expect(root.textContent).toContain("MRs → main"));
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-layout")).toBe(
+      "fullscreen",
+    );
+    expect(root.querySelector("[data-testid='zen-tab-pane']")).toBeTruthy();
+
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-issue-activate']")?.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" })),
+    );
+    expect(onClose).not.toHaveBeenCalled();
 
     render(null, root);
     root.remove();
@@ -2820,12 +2925,14 @@ describe("SearchApp", () => {
       false,
       undefined,
       undefined,
-      CHROME_SEARCH_INTERACTION,
+      DECK_OWNED_TAB_INTERACTION,
     );
     await vi.waitFor(() => expect(root.textContent).toContain("Closed Google"));
 
     const first = root.querySelector("[data-testid='zen-search-item']")!;
-    first.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }));
+    first.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }),
+    );
     await vi.waitFor(() => expect(first.getAttribute("data-picked")).toBe("true"));
     expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" }));
 
@@ -2833,7 +2940,9 @@ describe("SearchApp", () => {
       .querySelector("[data-omnibar]")!
       .dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
     await vi.waitFor(() => expect(first.getAttribute("data-picked")).toBeNull());
-    first.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }));
+    first.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }),
+    );
     await vi.waitFor(() => expect(first.getAttribute("data-picked")).toBe("true"));
 
     const closed = [...root.querySelectorAll("[data-testid='zen-search-item']")].find(
@@ -2894,7 +3003,7 @@ describe("SearchApp", () => {
       false,
       undefined,
       undefined,
-      CHROME_SEARCH_INTERACTION,
+      DECK_OWNED_TAB_INTERACTION,
     );
     await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
 
@@ -4098,12 +4207,16 @@ function mountOverlay({
   todos = [],
   displaySettings,
   stored = {},
+  searchInteraction,
+  chromeSpaces = [],
 }: {
   snapshotTabs: Partial<TabInfo>[];
   timers?: Record<string, unknown>[];
   todos?: TabTodo[];
   displaySettings?: Record<string, unknown>;
   stored?: Record<string, unknown>;
+  searchInteraction?: SearchInteraction;
+  chromeSpaces?: { id: string; name: string }[];
 }) {
   const set = vi.fn(async (_items: Record<string, unknown>) => undefined);
   const sendMessage = vi.fn(async ({ type }: { type: string }) => {
@@ -4112,6 +4225,15 @@ function mountOverlay({
     }
     if (type === "getTodos") {
       return todos;
+    }
+    if (type === "listChromeDeckSpaces") {
+      return chromeSpaces;
+    }
+    if (type === "stashForgeTabsInBookmarks") {
+      return { foldersCreated: 1, bookmarksCreated: 1, skipped: 0 };
+    }
+    if (type === "switchChromeDeckSpace") {
+      return { tabsOpened: 1, foldersCreated: 1, tabsMoved: 1 };
     }
     if (type === "organizeForgeIssueTabs") {
       return { foldersCreated: 1, tabsMoved: snapshotTabs.length, skipped: 0 };
@@ -4157,7 +4279,10 @@ function mountOverlay({
   const root = document.createElement("div");
   document.body.appendChild(root);
   const onClose = vi.fn();
-  render(<SearchApp onClose={onClose} layout="overlay" />, root);
+  render(
+    <SearchApp onClose={onClose} layout="overlay" searchInteraction={searchInteraction} />,
+    root,
+  );
   const input = () => root.querySelector<HTMLInputElement>("[data-testid='zen-search-input']")!;
   const press = (key: string, init: KeyboardEventInit = {}) =>
     input().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
@@ -4320,6 +4445,104 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
       }),
     );
     expect(root.querySelector("[data-testid='zen-organize-forge-confirm']")).toBeNull();
+    unmount();
+  });
+
+  it("opens a layout dialog from In tabs on Chrome Deck", async () => {
+    const { root, sendMessage, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      searchInteraction: CHROME_SEARCH_INTERACTION,
+    });
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-organize-forge']")).not.toBeNull(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge']")!.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-organize-forge-tabs']")).not.toBeNull(),
+    );
+    expect(root.querySelector("[data-testid='zen-organize-forge-tree']")).toBeNull();
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge-tabs']")!.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-organize-forge-tabs-dialog']")).not.toBeNull(),
+    );
+    root.querySelector<HTMLLabelElement>("[data-testid='zen-organize-forge-tabs-dialog-pin']")!.click();
+    await vi.waitFor(() =>
+      expect(
+        root.querySelector<HTMLInputElement>(
+          "[data-testid='zen-organize-forge-tabs-dialog-pin'] input",
+        )?.checked,
+      ).toBe(true),
+    );
+    root
+      .querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge-tabs-dialog-confirm']")!
+      .click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "organizeForgeIssueTabs",
+        mode: "pin",
+        tabIds: expect.any(Array),
+      }),
+    );
+    unmount();
+  });
+
+  it("switches a bookmark space after choosing a layout", async () => {
+    const { root, sendMessage, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      searchInteraction: CHROME_SEARCH_INTERACTION,
+      chromeSpaces: [{ id: "s1", name: "Sprint 12" }],
+    });
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-chrome-spaces']")).not.toBeNull(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-chrome-spaces']")!.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-chrome-spaces-item']")?.textContent).toBe(
+        "Sprint 12",
+      ),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-chrome-spaces-item']")!.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-chrome-spaces-dialog']")).not.toBeNull(),
+    );
+    root
+      .querySelector<HTMLButtonElement>("[data-testid='zen-chrome-spaces-dialog-confirm']")!
+      .click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "switchChromeDeckSpace",
+        spaceId: "s1",
+        mode: "tree",
+      }),
+    );
+    unmount();
+  });
+
+  it("asks for a name and stashes the issue tree in bookmarks", async () => {
+    const { root, sendMessage, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      searchInteraction: CHROME_SEARCH_INTERACTION,
+    });
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-organize-forge']")).not.toBeNull(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge']")!.click();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-organize-forge-bookmarks']")).not.toBeNull(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge-bookmarks']")!.click();
+    await vi.waitFor(() => expect(root.querySelector(".zs-dialog-field")).not.toBeNull());
+    const field = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
+    field.value = "Sprint 12";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "stashForgeTabsInBookmarks",
+        name: "Sprint 12",
+        tabIds: expect.any(Array),
+      }),
+    );
     unmount();
   });
 
@@ -4939,6 +5162,13 @@ describe("SearchApp current-tab strip and toolbar toggles", () => {
     );
     expect(strip(root)).toBeNull();
 
+    finish(root);
+  });
+
+  it("hides the NOW strip on New Tab", async () => {
+    const { root } = mountSearchApp(vi.fn(), tabs, "newtab");
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+    expect(strip(root)).toBeNull();
     finish(root);
   });
 
