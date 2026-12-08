@@ -171,7 +171,7 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       new `endAt` (storage re-arms). No session mark or click-to-find-tab
       (no `setLabel` / sessions API).
 
-- [ ] **1.4 `openTimerPopup`**
+- [x] **1.4 `openTimerPopup`**
       Blocked by: 1.2.
       Done when: the header/row timer control opens the Deck timer UI. Prefer
       the existing overlay (`SearchApp` already hosts timer view) over a new
@@ -179,6 +179,8 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       available (toolbar-popup fallback pages).
       Source: `apps/zen-deck/features/timers/background/popup.ts`,
       `entrypoints/timer-popup/`.
+      **Chrome:** overlay already `setView({ kind: "timer" })`. Toolbar popup
+      opens `timer-popup.html?tabId=` (920×720).
 
 - [ ] **1.5 Tabless timers**
       Blocked by: 1.2.

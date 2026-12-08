@@ -21,6 +21,7 @@ import {
   replacePinnedUrlWithCurrent,
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
+import { openTimerPopup } from "@/features/timers/background/popup";
 import { tabLabels } from "./tab-labels";
 import { tabStatuses } from "./tab-statuses";
 import { tabTags } from "./tab-tags";
@@ -180,6 +181,8 @@ async function handle(
       return updateStatus();
     case "getBridgeStatus":
       return { connected: false };
+    case "openTimerPopup":
+      return openTimerPopup(message.tabId);
     case "openSettings":
       return handlers.openSettings();
     case "resetExtensionData":

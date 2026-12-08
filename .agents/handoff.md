@@ -39,7 +39,8 @@ and point **Next** here at the following box.
   `getFolders` returns `[]`. `getTimers` / `setTimer` / `clearTimer` /
   `clearAllTimers` use the per-tab store; alarms `tab-timer:<timerId>`
   fire a notification and, when `repeat` is set, write the next `endAt`.
-  One-shot timers drop. `getTodos` / `setTodo` /
+  One-shot timers drop. Toolbar `openTimerPopup` opens `timer-popup.html`.
+  `getTodos` / `setTodo` /
   `clearTodos` use the per-tab store. Custom todos live in `customTodos`;
   alarms `custom-todo-timer:<id>` fire from the background. `setTabStatus`
   paints snapshot `statuses`. `setTabTags` / `removeTagFromTabs` fill
@@ -86,6 +87,6 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **1.4
-`openTimerPopup`**. Tabless timers are 1.5. Organize forge tabs (3.3)
-still needs tab groups (1.8). Target branch on rows is 3.4.
+First unchecked box in `.agents/chrome-deck-transfer.md`: **1.5 Tabless
+timers**. Organize forge tabs (3.3) still needs tab groups (1.8). Target
+branch on rows is 3.4.

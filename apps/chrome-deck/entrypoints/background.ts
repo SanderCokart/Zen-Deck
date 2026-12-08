@@ -23,6 +23,7 @@ import {
   forgetSettingsPopupWindow,
   openSettingsPopup,
 } from "@/features/settings/background/popup";
+import { forgetTimerPopupWindow } from "@/features/timers/background/popup";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
 import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
@@ -255,6 +256,7 @@ export default defineBackground(() => {
   void tabValueHub.rematch();
   browser.windows.onRemoved.addListener((windowId) => {
     forgetSettingsPopupWindow(windowId);
+    forgetTimerPopupWindow(windowId);
     void forgetWindowName(windowId);
   });
 
