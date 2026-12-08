@@ -466,7 +466,7 @@ function SettingsPage({
 
             <Module title="Size">
               <div class="flex flex-col gap-[var(--zen-space-2)]">
-                <FieldText
+                <HintCopy
                   label="Font size"
                   hint="The base text size everything else is derived from."
                 />
@@ -482,7 +482,7 @@ function SettingsPage({
                 />
               </div>
               <div class="flex flex-col gap-[var(--zen-space-2)]">
-                <FieldText
+                <HintCopy
                   label="Density"
                   hint="Padding, gaps, icons and the space and essential-tab tiles."
                 />
@@ -541,7 +541,7 @@ function SettingsPage({
                   checked={settings.soundEnabled}
                   onChange={(soundEnabled) => updateSettings({ soundEnabled })}
                 >
-                  <FieldText
+                  <HintCopy
                     label="Interface sounds"
                     hint="Key clicks, latches and chimes while you search, set todos and timers."
                   />
@@ -563,7 +563,7 @@ function SettingsPage({
               <div class="flex flex-wrap items-start gap-[var(--zen-space-5)]">
                 <div class="zs-mod-two min-w-0 flex-1">
                   {gapControls.map(({ key, label, scope, hint }) => (
-                    <TipHint key={key} text={hint}>
+                    <TipHint key={key} card text={hint}>
                       <div class="flex items-center gap-[var(--zen-space-3)]" key={key}>
                         <span
                           class={cn(monoLabelClass, "w-[calc(var(--zen-font-size)*7)] shrink-0")}
@@ -603,7 +603,10 @@ function SettingsPage({
                     </button>
                   </div>
                 </div>
-                <TipHint text="Padding to gap. Turn it down for more gap, up for more padding; at 1 each gap is split evenly.">
+                <TipHint
+                  card
+                  text="Padding to gap. Turn it down for more gap, up for more padding; at 1 each gap is split evenly."
+                >
                   <div class="flex w-fit flex-col items-center gap-[var(--zen-space-2)] text-center">
                     <Dial
                       label="Padding to gap ratio"

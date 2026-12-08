@@ -512,6 +512,43 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
+  it("explains a gap slider in a hover card instead of a printing tooltip", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({ displaySettings: {} })),
+            set: vi.fn(async () => undefined),
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    const spaces = await vi.waitFor(() => {
+      const slider = root.querySelector<HTMLInputElement>("[data-testid='zen-spaceGap']");
+      expect(slider).not.toBeNull();
+      return slider!;
+    });
+    const hint = spaces.closest("[tabindex='0']");
+    expect(hint).toBeTruthy();
+    hint!.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+
+    const card = await vi.waitFor(() => {
+      const element = root.querySelector("[data-testid='zen-hover-card']");
+      expect(element).not.toBeNull();
+      return element!;
+    });
+    expect(card.textContent).toContain("spaces grid");
+    expect(card.querySelector(".zs-tip-ch")).toBeNull();
+
+    render(null, root);
+    root.remove();
+  });
+
   it("turns Leave Tabs off when todos are on", async () => {
     const set = vi.fn(async () => undefined);
     Object.assign(globalThis, {
