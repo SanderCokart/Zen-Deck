@@ -71,6 +71,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `hideOmnibar` (same overlay exit as Alt+F)
 - [x] Copy link (`copyText` + `clipboardWrite` / iframe `clipboard-write`)
 - [x] Overlay `TabContextMenu` (shared UI; no tab-strip menu)
+- [x] Status bar (stubs for update + MCP)
 
 ## 0. Shared plumbing
 
@@ -291,11 +292,13 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       Source: `apps/zen-deck/features/forge/background/target-branch-service.ts`,
       `packages/deck` / zen `target-branch` model.
 
-- [ ] **3.5 Status bar**
+- [x] **3.5 Status bar**
       Done when: with the flag on, the overlay bottom bar shows version /
       MCP state from `getUpdateStatus` / `getBridgeStatus` (stubs are
       enough until 3.6 / 4.x). Mostly `packages/deck` UI; Chrome only
       supplies the two status messages.
+      **Chrome:** `StatusBar` is already in `SearchApp`. Stubs:
+      `latest: null`, `canInstall: false`, `connected: false`.
 
 - [ ] **3.6 MCP bridge**
       Done when: the Dev MCP flag shows a real pairing UI (not the

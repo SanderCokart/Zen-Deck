@@ -71,4 +71,4 @@ and point **Next** here at the following box.
 ## Next
 
 First unchecked box in `.agents/chrome-deck-transfer.md`: **1.10 Pin
-protocol**. Then **3.5 Status bar**. Timers wait on 0.5 (`alarms`).
+protocol**. Timers wait on 0.5 (`alarms`).
