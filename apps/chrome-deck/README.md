@@ -7,13 +7,31 @@ two things Chrome lacks:
 - **Zen-style pinned tabs**: closing a pin unloads it instead of closing it,
   and it goes back to its pinned URL.
 
-Part of the `browser-deck` monorepo; run `npm install` at the repo root.
+It lives at `apps/chrome-deck` in the browser-deck monorepo. Install once at
+the repository root, then work here:
 
 ```bash
-npm run build   # .output/chrome-mv3 → chrome://extensions → Load unpacked
-npm run dev     # live-reloading dev build
-npm run check   # tsc + eslint + vitest
+npm install          # at the repository root
+cd apps/chrome-deck
+npm run build        # .output/chrome-mv3 → chrome://extensions → Load unpacked
+npm run dev          # live-reloading dev build (or `npm run dev:chrome` at the root)
+npm run check        # tsc + eslint + vitest
 ```
+
+## Setup in Chrome
+
+1. Load `.output/chrome-mv3` with **Load unpacked** on `chrome://extensions`
+   (Developer mode on).
+2. Open `chrome://extensions/shortcuts`:
+   - **Open the tab search** should be `Alt+F`. Chrome sometimes keeps an old
+     binding after the commands change; set it again if it is missing.
+   - Assign `Ctrl+W` to **Close tab (unloads Zen pins instead)**. Chrome does
+     not let an extension claim Ctrl+W by default, so this step is manual.
+3. Pin the Chrome Deck icon to the toolbar, so the fallback popup (used on
+   `chrome://` pages) hangs from it rather than the puzzle-piece menu.
+
+Pin a tab with Chrome's own **Pin** or with **Zen pin this tab** in the page's
+right-click menu. Only the second remembers a pinned URL to go back to.
 
 ## How Chrome's limits were worked around
 
@@ -89,6 +107,16 @@ discarded once loaded. Chrome cannot create a tab that starts unloaded
 Tab IDs change across restarts, so on startup pins are matched back to tabs by
 URL. That is fragile; bookmarks are the planned store for pins (a `Chrome Deck`
 bookmark folder whose structure mirrors Zen folders).
+
+## Known gaps
+
+- Pins live in `storage.local` and are re-matched to tabs by URL after a
+  restart. Bookmarks are the planned store (see above).
+- The extension asks for access to all sites: WXT adds `<all_urls>` host
+  permissions for the runtime-registered overlay script. `activeTab` already
+  covers Alt+F, so this can be removed.
+- No settings page, complexity presets, timers or todos yet; only the Simple
+  search.
 
 ## Layout
 

@@ -1,0 +1,43 @@
+# Chrome Deck — agent guide
+
+Chrome (MV3) port of Zen Deck. WXT + Preact + Tailwind v4. Lives at
+`apps/chrome-deck` in the browser-deck monorepo; monorepo rules are in the root
+`AGENTS.md`. Read `README.md` first: it explains which Chrome limits shaped
+each feature, and those limits are easy to forget.
+
+## Before you commit
+
+```bash
+npm run check   # tsc + eslint + vitest, in apps/chrome-deck
+```
+
+Install with `npm install` at the repository root, never here.
+
+## Where things are
+
+| To change…                      | Edit                                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| Permissions, commands, manifest | `wxt.config.ts` → `manifest`                                                     |
+| What Alt+F / Ctrl+W do          | `entrypoints/background.ts` (`toggleOmnibar`, `closeOrUnloadActiveTab`)          |
+| The in-page overlay frame       | `entrypoints/overlay.content.ts` (injected on demand, `registration: "runtime"`) |
+| The search UI                   | `entrypoints/popup/` (one page: overlay frame with `?overlay`, else popup)       |
+| Tab ranking, URL detection      | `packages/core/src/search/ranking.ts` (shared, tested)                           |
+| Shared components               | `packages/ui/src/`                                                               |
+
+## Chrome gotchas
+
+- **Nothing can draw over Chrome's own UI.** Full-window UI is an iframe of an
+  extension page injected into the active page. It cannot run on `chrome://`
+  pages, the New Tab page or the Web Store; there the background falls back to
+  `action.openPopup()` (max 800×600).
+- **`tabs.discard` refuses the active tab and tabs still loading.** Activate a
+  neighbour first and wait for `status === "complete"` (`unloadWhenReady`).
+- **Chrome cannot create a tab that starts unloaded.** A respawned pin loads
+  briefly before it is discarded.
+- **Ctrl+W cannot be suggested in the manifest or cancelled by a page.** The
+  user binds it to `close-or-unload` at `chrome://extensions/shortcuts`; once
+  bound, Chrome no longer closes the tab itself. With it bound, the handler is
+  the only thing that closes tabs on Ctrl+W, so it must close normal tabs too.
+- **The MV3 service worker sleeps.** Keep state in `storage`, not module
+  variables, except for short-lived guards.
+- **Tab IDs change across restarts.** Never persist a tab ID as the only key.

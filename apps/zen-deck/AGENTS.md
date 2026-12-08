@@ -3,6 +3,10 @@
 A Firefox/Zen Browser extension (WXT + Preact + Tailwind v4 + valibot) that provides
 fuzzy tab search, tab timers and automatic GitLab/GitHub labels.
 
+It lives at `apps/zen-deck` in the **browser-deck** monorepo (Turborepo + npm
+workspaces), beside `apps/chrome-deck`. Monorepo rules are in the root
+`AGENTS.md`; this file covers the app. Paths below are relative to `apps/zen-deck`.
+
 ## Before you commit
 
 ```bash
@@ -10,10 +14,23 @@ npm run check
 ```
 
 Runs `tsc --noEmit`, ESLint and the full test suite. All three must pass — the repo
-is type-clean and lint-clean, so any error you see is one you introduced.
+is type-clean and lint-clean, so any error you see is one you introduced. Run it in
+`apps/zen-deck`, or `npm run check` at the root for every app and package.
+
+Install with `npm install` **at the monorepo root**: there is one lock file there,
+and packages are hoisted to the root `node_modules/`. Never hard-code a
+`node_modules/<pkg>` path in a script or config; resolve it
+(`createRequire(import.meta.url).resolve("<pkg>/package.json")`).
+
+Shared tooling comes from workspace packages, not local copies:
+`@browser-deck/eslint-config` (the layer rules below are `boundary()` calls),
+`@browser-deck/vitest-config`, `@browser-deck/tsconfig`,
+`@browser-deck/prettier-config` and `@browser-deck/screenshot-harness`
+(`screenshots/` keeps the mock, demo data and scenes; the server, Playwright config
+and capture loop come from the package).
 
 Other scripts: `npm run dev` (live-reloading dev build), `npm run build`,
-`npm run format`, `npm run lint:web-ext` (builds, then runs the Firefox
+`npm run format`, `npm run lint` (ESLint), `npm run lint:web-ext` (builds, then runs the Firefox
 add-on linter), `npm run mcp:build` (bundles the MCP server to
 `mcp/dist/zen-deck-mcp.mjs`), `npm run screenshots` (Playwright captures
 of the mocked UI harness into `docs/screenshots/`).
@@ -99,7 +116,7 @@ are stored in two places and must stay in step, because nothing checks them.
 | A context-menu entry                               | `features/<name>/background/context-menu.ts`, wired in `app/background/context-menus.ts`                                |
 | A background listener or service                   | `entrypoints/background.ts`                                                                                             |
 | A storage key                                      | A `*_STORAGE_KEY` constant beside the code that owns it (`grep -rn '_KEY = "' features shared`); user settings also go in `BACKED_UP_STORAGE_KEYS` (`features/settings/model/settings-backup.ts`) |
-| Which import directions are allowed                | `no-restricted-imports` in `eslint.config.js`                                                                           |
+| Which import directions are allowed                | `boundary()` calls in `eslint.config.js` (shared rules: `packages/eslint-config`)                                       |
 | Shipped fonts **⇄**                                | `FONT_FILES` in `wxt.config.ts`, `shared/ui/fonts.css`, `shared/ui/page-fonts.ts`                                       |
 | MCP server asset name **⇄**                        | `MCP_OUTFILE` in `scripts/build-mcp.mjs`, `mcpArtifact` in `scripts/release.mjs`, `MCP_SERVER_FILE_NAME` in `features/bridge/model/mcp-install.ts` (Settings downloads it from the matching release) |
 | Release asset name **⇄**                           | `zip.artifactTemplate` in `wxt.config.ts`, the upload in `scripts/release.mjs`, the `-firefox.zip` match in `features/updates/model/release.ts` |

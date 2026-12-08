@@ -56,7 +56,7 @@ features/      search · timers · forge · settings · zen
 shared/        wire protocol, domain types, logging, cn, global styles
 ```
 
-ESLint enforces the arrows (`no-restricted-imports` in [eslint.config.js](eslint.config.js)).
+ESLint enforces the arrows (`boundary()` rules in [eslint.config.js](eslint.config.js), built on the monorepo's `@browser-deck/eslint-config`).
 `shared/` may not import from `features/`, `app/` or `entrypoints/`. `features/` may
 not import from `app/` or `entrypoints/`. When one of those rules fires, the fix is
 almost always to move the code, not to add an exemption — every violation found so
@@ -557,7 +557,8 @@ npm run dev      # live-reloading dev build
 npm run build    # production build
 npm run check    # typecheck + eslint + tests — run this before committing
 npm run format   # prettier
-npm run lint     # builds, then runs the Firefox add-on linter
+npm run lint     # eslint
+npm run lint:web-ext  # builds, then runs the Firefox add-on linter
 npm run zip      # packaged artifact
 npm run release -- major --title "A new feel for Zen" --notes-file ./RELEASE.md
 ```

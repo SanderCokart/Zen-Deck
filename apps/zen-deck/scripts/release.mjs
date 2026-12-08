@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const packagePath = path.join(rootDir, "package.json");
-const packageLockPath = path.join(rootDir, "package-lock.json");
+// npm workspaces keep one lock file, at the monorepo root.
+const packageLockPath = path.join(rootDir, "..", "..", "package-lock.json");
 // Fixed name so `releases/latest/download/zen-deck-mcp.mjs` always
 // serves the MCP server that matches the latest extension.
 const mcpArtifact = path.join(rootDir, "mcp", "dist", "zen-deck-mcp.mjs");
@@ -351,7 +352,7 @@ function printRecovery(error) {
   console.error("");
   console.error("Recovery:");
   if (!versionCommitted) {
-    console.error("  git checkout -- package.json package-lock.json");
+    console.error("  git checkout -- package.json ../../package-lock.json");
   }
   if (tagCreated && currentTagName) {
     console.error(`  git tag -d ${currentTagName}`);

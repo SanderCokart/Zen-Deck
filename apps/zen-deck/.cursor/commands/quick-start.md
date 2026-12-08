@@ -11,13 +11,14 @@ Confirm:
 
 ## Step 1: Install dependencies
 
-From the repo root:
+This app is `apps/zen-deck` in the browser-deck monorepo. Install from the **repository root** (one lock file, packages hoisted there), then work in `apps/zen-deck`:
 
 ```bash
 npm install
+cd apps/zen-deck
 ```
 
-`prepare` installs Husky. `postinstall` runs `scripts/generate-icons.mjs` when `icon.png` exists. Leave `.env` as-is (`WXT_DEBUG=false`). Write `WXT_DEBUG=true` to gitignored `.env.local` only when the user asks for debug logs.
+The root `prepare` installs Husky. This app's `postinstall` runs `scripts/generate-icons.mjs` when `icon.png` exists, then `wxt prepare`. Leave `.env` as-is (`WXT_DEBUG=false`). Write `WXT_DEBUG=true` to gitignored `.env.local` only when the user asks for debug logs.
 
 ## Step 2: Verify
 
