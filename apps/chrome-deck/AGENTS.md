@@ -16,6 +16,10 @@ Install with `pnpm install` at the repository root, never here.
 Porting a Zen Deck feature: `.agents/chrome-deck-transfer.md` (one checkbox per
 commit; check it off when the Chrome handler exists).
 
+**Custom tab system** (Deck-owned tabs, folders, order — not Chrome’s strip):
+`.agents/custom-plan.md`. On branch `feature/custom-system`, work that checklist
+instead of transfer items that map folders/pins/spaces to Chrome tab APIs.
+
 ## Where things are
 
 | To change…                       | Edit                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -26,8 +30,7 @@ commit; check it off when the Chrome handler exists).
 | Overlay tab names                | `features/deck/background/tab-labels.ts`. Snapshot paints `customLabel`. Chrome's tab strip is left alone.                                                                                                                                                                                                                                                                                                       |
 | The search UI                    | `@browser-deck/deck` `SearchApp`, mounted by `entrypoints/popup/main.tsx` (`?overlay` = in-page frame, else toolbar popup)                                                                                                                                                                                                                                                                                       |
 | Messages the search UI sends     | `features/deck/background/message-router.ts` (answers the Deck protocol with `chrome.tabs`; unsupported types error)                                                                                                                                                                                                                                                                                             |
-| Snapshot lists                   | `features/deck/background/snapshot.ts`. `searchSnapshot.provide({ getTimers })` fills `getSnapshot`; do not copy `getSnapshot` in a feature. `getTab` uses `tabInfoAt` on that snapshot. Labels paint `customLabel`; windows paint `workspaceId` / `workspaceName`. Timers: `tab-timers.ts`. Todos: `tab-todos.ts`. Statuses: `tab-statuses.ts`. Tags: `tab-tags.ts`.                                            |
-| Windows as spaces                | `features/deck/background/window-spaces.ts`. `SpaceInfo.id` is `windowId`. Unnamed windows are "Window 1"…; `>space` names live in `storage.local` (`spaceNames`) until the window closes.                                                                                                                                                                                                                       |
+| Snapshot lists                   | `features/deck/background/snapshot.ts`. `searchSnapshot.provide({ getTimers })` fills `getSnapshot`; do not copy `getSnapshot` in a feature. `getTab` uses `tabInfoAt` on that snapshot. Labels paint `customLabel`; the list is only the search window's tabs (no spaces). Timers: `tab-timers.ts`. Todos: `tab-todos.ts`. Statuses: `tab-statuses.ts`. Tags: `tab-tags.ts`.                                    |
 | Per-tab values (no sessions API) | `features/deck/background/tab-values.ts`. `tabValueHub.of(name, schema)` writes `storage.local`. Worker start rematches by tab ID, then URL, then title. `tabs.onRemoved` drops a row unless the window is closing. Overlay names: `tab-labels.ts`. Timers: `tab-timers.ts` (`tab-timer:<timerId>` alarms, notify + `nextRepeatEndAt`). Todos: `tab-todos.ts`. Statuses: `tab-statuses.ts`. Tags: `tab-tags.ts`. |
 | Settings page                    | Gear sends `openSettings` → `features/settings/background/popup.ts` opens `settings.html` as a 940×820 popup window (`entrypoints/settings/`). `entrypoints/options/` is Chrome's Extensions Options dialog. Wipe is `features/settings/background/wipe.ts`. Mount with `CHROME_SETTINGS_CAPABILITIES` (no spaces/essentials, hosts, MCP, nested folders).                                                       |
 | Pins (sync, Ctrl+W, menus)       | `entrypoints/background.ts` (`syncPins` / `scheduleSyncPins` after pin bursts, `closeOrUnloadTab`, context menu). Overlay pin URL messages: `features/pins/background/pin-store.ts` (`reconcilePins`).                                                                                                                                                                                                           |
@@ -59,10 +62,4 @@ commit; check it off when the Chrome handler exists).
 - **The MV3 service worker sleeps.** Keep state in `storage`, not module
   variables, except for short-lived guards.
 - **Tab IDs change across restarts.** Never persist a tab ID as the only key.
-- **No spaces, workspaces, or essentials.** Chrome has tab **groups** (a
-  coloured chip on the same strip) and **windows**. Mapping is in
-  `.agents/chrome-deck-transfer.md`: window = space, tab group = folder,
-  `essential` stays unset. Do not park tabs in a hidden window to fake
-  workspaces; Chrome drops the group when a tab changes window. Saved tab
-  groups on the bookmarks bar are not in `tabGroups.query`. Do not sniff
-  Edge to enable Zen spaces: Edge Workspaces have no extension API (N.8).
+- **No spaces, workspaces, or essentials.** Chrome has tab **groups** (a coloured chip on the same strip) and **windows**. Windows are not spaces: each window keeps its own state, and the search lists only the window it was opened in. Tab groups are folders. essential stays unset. Do not park tabs in a hidden window to fake workspaces; Chrome drops the group when a tab changes window. Do not sniff Edge to enable Zen spaces: Edge Workspaces have no extension API (N.8).

@@ -74,7 +74,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Status bar (stubs for update + MCP)
 - [x] Pin protocol (`getPinnedUrl` / `setPinnedUrl` / `replacePinnedUrlWithCurrent`)
 - [x] `setTabLabel` (per-tab store → snapshot `customLabel`)
-- [x] Windows as spaces (`getSpaces` / `switchSpace` / `moveTabsToNamedSpace`)
+- [x] Spaces removed: no `getSpaces` / `switchSpace` / `moveTabsToNamedSpace`; the search lists one window's tabs
 - [x] Tab todos (`getTodos` / `setTodo` / `clearTodos`)
 - [x] Custom todos (`customTodos` + `custom-todo-timer:<id>` alarms)
 - [x] Status colours (`setTabStatus` / snapshot `statuses`)
@@ -259,20 +259,10 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
 
 Adds fullscreen (already the overlay), grids, todos, status colours.
 
-- [x] **2.1 Windows as spaces (grids)**
-      Done when: `getSpaces` / `switchSpace` treat **normal windows** as
-      spaces (`SpaceInfo.id` = `windowId`), snapshot tabs set `workspaceId`
-      / `workspaceName`, and the spaces grid + `space:` / `>space` commands
-      switch windows. `moveTabsToNamedSpace` moves tabs to a window of that
-      name (or creates one). Window title is the space name when Chrome
-      has one; otherwise a stable fallback (e.g. "Window 3").
-      Chrome: no workspaces, no essentials. Tab groups are folders (1.8),
-      not spaces. Leave `essential` unset. `hideEssentialsInOverlay` /
-      `hideSpacesInOverlay` stay stored flags (settings hide the switches).
-      The essentials grid is empty; the spaces grid is the window list.
-      **Chrome:** `features/deck/background/window-spaces.ts`. No window
-      title API; fallback is "Window N". A `>space` name is stored until
-      that window closes. Popup windows (settings) are not spaces.
+- [x] **2.1 Windows as spaces (grids)** (removed)
+      Chrome: spaces are not ported. No `getSpaces` / `switchSpace` / `moveTabsToNamedSpace`;
+      `SpaceInfo` lists stay `[]`. Each window keeps its own state: the search reads only its own window's tabs
+      (`getSnapshot` queries by `windowId`). Tab groups are still folders (1.8). Essentials stay unset.
 
 - [x] **2.2 Tab todos**
       Blocked by: 0.1, 0.2.

@@ -73,6 +73,11 @@ Porting Zen Deck into Chrome Deck: `.agents/chrome-deck-transfer.md`. After
 each transferred feature, check that item off and point handoff **Next** at
 the next unchecked box.
 
+Chrome Deck **custom tab system** (Deck-owned state instead of mirroring the
+strip): `.agents/custom-plan.md`. While that track is active, handoff **Next**
+follows that checklist; pause transfer items that assume Chrome tab groups or
+window-as-space until the matching custom-plan phase lands.
+
 ## Releases
 
 Only Zen Deck releases today (`apps/zen-deck/scripts/release.mjs`, tags

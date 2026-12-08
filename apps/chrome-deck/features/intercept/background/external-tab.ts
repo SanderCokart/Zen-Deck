@@ -18,6 +18,7 @@ const LOG = "[chrome-deck]";
 
 export type ChromeCreatedTab = {
   id?: number;
+  windowId?: number;
   openerTabId?: number;
   url?: string;
   pendingUrl?: string;
@@ -25,7 +26,8 @@ export type ChromeCreatedTab = {
 
 export type ChromeExternalTabReuseDeps = {
   isEnabled(): Promise<boolean>;
-  listTabs(): Promise<ReusableTab[]>;
+  /** Tabs of one window only; each window keeps its own state. */
+  listTabs(windowId: number): Promise<ReusableTab[]>;
   activateTab(tabId: number): Promise<void>;
   removeTab(tabId: number): Promise<void>;
 };
@@ -42,6 +44,7 @@ export async function reuseTabForUrl(
   openedTabId: number,
   url: string,
   deps: ChromeExternalTabReuseDeps,
+  windowId: number,
 ): Promise<void> {
   let enabled = false;
   try {
@@ -52,7 +55,7 @@ export async function reuseTabForUrl(
   if (!enabled) return;
 
   try {
-    const tabs = await deps.listTabs();
+    const tabs = await deps.listTabs(windowId);
     const match = findReusableTab(tabs, openedTabId, url);
     const tabId = isUsableTabId(match?.id) ? match.id : undefined;
     if (tabId === undefined) return;
@@ -65,19 +68,21 @@ export async function reuseTabForUrl(
 }
 
 export function createExternalTabReuse(deps: ChromeExternalTabReuseDeps) {
-  const pending = new Set<number>();
+  /** Tab IDs waiting for a URL, each with the window it was opened in. */
+  const pending = new Map<number, number>();
 
   const consider = (tabId: number, url: string | undefined) => {
-    if (!pending.has(tabId) || !url) return;
+    const windowId = pending.get(tabId);
+    if (windowId === undefined || !url) return;
     if (normalizeComparableUrl(url) == null) {
       if (url && url !== "about:blank") pending.delete(tabId);
       return;
     }
     void (async () => {
-      const settled = (await deps.listTabs()).filter(
+      const settled = (await deps.listTabs(windowId)).filter(
         (tab) => !isUsableTabId(tab.id) || !pending.has(tab.id),
       );
-      await reuseTabForUrl(tabId, url, { ...deps, listTabs: async () => settled });
+      await reuseTabForUrl(tabId, url, { ...deps, listTabs: async () => settled }, windowId);
       pending.delete(tabId);
     })();
   };
@@ -85,8 +90,8 @@ export function createExternalTabReuse(deps: ChromeExternalTabReuseDeps) {
   return {
     pending,
     onCreated(tab: ChromeCreatedTab) {
-      if (!isChromeExternalOpen(tab) || !isUsableTabId(tab.id)) return;
-      pending.add(tab.id);
+      if (!isChromeExternalOpen(tab) || !isUsableTabId(tab.id) || tab.windowId == null) return;
+      pending.set(tab.id, tab.windowId);
       consider(tab.id, tab.pendingUrl || tab.url);
     },
     onUpdated(tabId: number, change: { url?: string }, tab: ChromeCreatedTab) {
@@ -105,8 +110,8 @@ function liveUrl(tab: { url?: string; pendingUrl?: string }): string {
 export function registerChromeExternalTabReuse(): void {
   const reuse = createExternalTabReuse({
     isEnabled: async () => (await readDisplaySettings()).reuseExternalTabs,
-    async listTabs() {
-      const tabs = await browser.tabs.query({});
+    async listTabs(windowId) {
+      const tabs = await browser.tabs.query({ windowId });
       return tabs.flatMap((tab) => {
         if (!isUsableTabId(tab.id)) return [];
         const url = liveUrl(tab);

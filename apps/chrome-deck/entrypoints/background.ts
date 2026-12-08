@@ -15,7 +15,6 @@ import {
   broadcastSnapshotChanges,
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
-import { forgetWindowName } from "@/features/deck/background/window-spaces";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import { loadPins as load, reconcilePins, savePins as save } from "@/features/pins/background/pin-store";
@@ -245,7 +244,6 @@ export default defineBackground(() => {
   browser.windows.onRemoved.addListener((windowId) => {
     forgetSettingsPopupWindow(windowId);
     forgetTimerPopupWindow(windowId);
-    void forgetWindowName(windowId);
   });
 
   browser.commands.onCommand.addListener((command) => {

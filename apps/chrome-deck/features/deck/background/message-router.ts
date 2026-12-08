@@ -27,7 +27,6 @@ import { tabStatuses } from "./tab-statuses";
 import { tabTags } from "./tab-tags";
 import { tabTimers } from "./tab-timers";
 import { tabTodos } from "./tab-todos";
-import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
@@ -39,8 +38,15 @@ async function anchorTab(sender: Sender): Promise<Browser.tabs.Tab | undefined> 
   return tab;
 }
 
+/**
+ * Each window keeps its own state: the search only lists the tabs of the window
+ * it was opened in, never the other windows.
+ */
 async function getSnapshot(sender: Sender): Promise<SearchSnapshot> {
-  const [tabs, anchor] = await Promise.all([browser.tabs.query({}), anchorTab(sender)]);
+  const anchor = await anchorTab(sender);
+  const tabs = await browser.tabs.query(
+    anchor?.windowId != null ? { windowId: anchor.windowId } : { lastFocusedWindow: true },
+  );
   return searchSnapshot.compose(tabs.map((tab) => toTabInfo(tab, anchor)));
 }
 
@@ -48,6 +54,36 @@ async function switchTab(tabId: number | undefined) {
   if (tabId === undefined) throw new Error("Chrome Deck needs a tab ID to switch.");
   const tab = await browser.tabs.update(tabId, { active: true });
   if (tab?.windowId != null) await browser.windows.update(tab.windowId, { focused: true });
+}
+
+/**
+ * `>group`: put tabs in a tab group named `name`, one group per window. An open
+ * group with that title in the window is reused. Pinned tabs cannot join a group
+ * in Chrome, so they are skipped.
+ */
+async function groupTabsByName(tabIds: number[], name: string): Promise<void> {
+  const byWindow = new Map<number, number[]>();
+  for (const tabId of tabIds) {
+    const tab = await browser.tabs.get(tabId).catch(() => undefined);
+    if (!tab || tab.windowId == null || tab.pinned) continue;
+    const ids = byWindow.get(tab.windowId) ?? [];
+    ids.push(tabId);
+    byWindow.set(tab.windowId, ids);
+  }
+
+  for (const [windowId, ids] of byWindow) {
+    const tabIdList = ids as [number, ...number[]];
+    const [existing] = await browser.tabGroups.query({ windowId, title: name });
+    if (existing) {
+      await browser.tabs.group({ tabIds: tabIdList, groupId: existing.id });
+    } else {
+      const groupId = (await browser.tabs.group({
+        tabIds: tabIdList,
+        createProperties: { windowId },
+      })) as number;
+      await browser.tabGroups.update(groupId, { title: name });
+    }
+  }
 }
 
 function updateStatus(): UpdateStatus {
@@ -87,8 +123,6 @@ async function handle(
       const tab = await browser.tabs.get(message.tabId);
       return toTabInfo(tab, await anchorTab(sender));
     }
-    case "getSpaces":
-      return (await getSnapshot(sender)).spaces;
     case "getTimers":
       return (await getSnapshot(sender)).timers;
     case "setTimer": {
@@ -149,10 +183,10 @@ async function handle(
       return searchSnapshot.getFolders();
     case "switchTab":
       return switchTab(message.tabId);
-    case "switchSpace":
-      return switchSpace(message.spaceId);
-    case "moveTabsToNamedSpace":
-      return moveTabsToNamedSpace(message.tabIds, message.name);
+    case "groupTabs":
+      await groupTabsByName(message.tabIds, message.name);
+      notifySnapshotChanged();
+      return undefined;
     case "closeTab":
       return handlers.closeTab(message.tabId);
     case "reloadTabs":
@@ -161,7 +195,10 @@ async function handle(
     case "sleepTabs":
       return handlers.sleepTabs(message.tabIds);
     case "openUrl":
-      await browser.tabs.create({ url: message.url });
+      await browser.tabs.create({
+        url: message.url,
+        windowId: (await anchorTab(sender))?.windowId,
+      });
       return undefined;
     case "hideOmnibar":
       return hideOmnibarFromSender(sender);
@@ -229,7 +266,5 @@ export function broadcastSnapshotChanges(): void {
   browser.tabs.onActivated.addListener(changed);
   browser.tabs.onMoved.addListener(changed);
   browser.tabs.onReplaced.addListener(changed);
-  browser.windows.onCreated.addListener(changed);
-  browser.windows.onRemoved.addListener(changed);
   browser.windows.onFocusChanged.addListener(changed);
 }

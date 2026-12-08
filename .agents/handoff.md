@@ -11,7 +11,7 @@ shared search UI, the app guides for app code (rows spanning both stay in the ap
 `.agents/chrome-deck-transfer.md`. One unchecked box per commit; check it off
 and point **Next** here at the following box.
 
-## Where things stand (branch `feature/monorepo`)
+## Where things stand (branch `feature/custom-system`)
 
 - Turborepo + pnpm 12 (`pnpm check` at the root runs typecheck, lint, tests for all).
 - `apps/zen-deck`: the shipping Firefox/Zen extension.
@@ -49,7 +49,7 @@ and point **Next** here at the following box.
   `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
   snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
   overlay exit as Alt+F. `setTabLabel` writes the per-tab store. `getSpaces` /
-  `switchSpace` / `moveTabsToNamedSpace` treat normal windows as spaces.
+  `switchSpace` / `moveTabsToNamedSpace` are unsupported (spaces were dropped).
   MR/PR rows get `forgeTargetBranch` from `forgeTargetBranches` storage.
   Everything else throws `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
@@ -67,14 +67,13 @@ and point **Next** here at the following box.
   React PR UI: `PullRequestBranchName` chips and `baseRefName`. Manifest
   `host_permissions` http(s) so the worker can scrape without a click.
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
-  `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
-  are empty until a service calls `searchSnapshot.provide`. `getLabels`
-  paints `customLabel` on tab rows. `getSpaces` is the normal-window list;
-  compose stamps `workspaceId` / `workspaceName`.
-- **Layout mapping** (do not invent Zen APIs): window = space (2.1), tab
-  group = folder (1.8), no essentials (N.6), no parked-window workspaces
-  (N.7). No Edge sniffing for Workspaces (N.8, no extension API). Saved
-  tab groups are not queryable.
+  `getTabs` / `getTimers` share `searchSnapshot.compose`. Lists are empty
+  until a service calls `searchSnapshot.provide`. `getLabels` paints
+  `customLabel` on tab rows. The tab list is the search window only.
+- **Layout mapping** (do not invent Zen APIs): no spaces (2.1 removed), tab
+  group = folder (1.8) until custom-plan F.5, no essentials (N.6), no
+  parked-window workspaces (N.7). No Edge sniffing for Workspaces (N.8).
+  Saved tab groups are not queryable.
 - **New Tab** override → `displaySettings.searchEngine`.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
   start and after pin/unpin bursts (`scheduleSyncPins` → `reconcilePins` vs
@@ -100,8 +99,14 @@ and point **Next** here at the following box.
 - Releases: only Zen Deck. Tag prefixes before any Chrome GitHub release, or
   Zen's updater will see it (transfer item 4.1).
 
+## Chrome Deck direction (2026-12-08)
+
+Chrome strip limits (pin + group, session group ids) pushed a **custom tab
+system**: Deck-owned tab tree in `storage.local`, bookmark-folder export for
+cross-device. Plan: `.agents/custom-plan.md`. Branch: `feature/custom-system`.
+Spaces handlers are gone; the overlay lists only the search window's tabs.
+
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **1.7 Reuse an
-open tab (in-page link)**. Organize forge tabs (3.3) still needs tab groups
-(1.8).
+**C.1 Deck tab schema + storage** in `.agents/custom-plan.md`. Pause transfer
+folder/space/pin mapping until custom-plan phases C–F catch up.

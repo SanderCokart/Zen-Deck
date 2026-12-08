@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createSnapshotComposer,
-  tabInfoAt,
-  toTabInfo,
-  withCustomLabels,
-  withWorkspace,
-} from "./snapshot";
+import { createSnapshotComposer, tabInfoAt, toTabInfo, withCustomLabels } from "./snapshot";
 
 describe("toTabInfo", () => {
   it("marks the anchor tab active and fills empty title and pending url", () => {
@@ -33,21 +27,6 @@ describe("toTabInfo", () => {
   it("leaves other tabs inactive when the anchor is a different tab", () => {
     const tab = { id: 4, windowId: 1, title: "Docs", url: "https://docs.example" };
     expect(toTabInfo(tab, { id: 8 }).active).toBe(false);
-  });
-});
-
-describe("withWorkspace", () => {
-  it("stamps workspace id and name from the window list", () => {
-    const tab = {
-      id: 4,
-      title: "Docs",
-      url: "https://docs.example",
-      favIconUrl: "",
-      windowId: 10,
-    };
-    expect(
-      withWorkspace([tab], [{ id: "10", name: "Personal", isActive: true }]),
-    ).toEqual([{ ...tab, workspaceId: "10", workspaceName: "Personal" }]);
   });
 });
 
@@ -122,7 +101,6 @@ describe("createSnapshotComposer", () => {
     const getStatuses = vi.fn(async () => [{ tabId: 4, light: "red" as const }]);
     const getTags = vi.fn(async () => [{ tabId: 4, tagIds: ["later"] }]);
     const snapshot = createSnapshotComposer({
-      getSpaces: async () => [],
       getTimers,
       getStatuses,
       getTags,
@@ -141,14 +119,9 @@ describe("createSnapshotComposer", () => {
     expect(payload.tags).toEqual([{ tabId: 4, tagIds: ["later"] }]);
   });
 
-  it("stamps provided spaces onto the tab rows", async () => {
-    const snapshot = createSnapshotComposer({
-      getSpaces: async () => [{ id: "1", name: "Window 1", isActive: true }],
-    });
-    await expect(snapshot.compose([tab])).resolves.toMatchObject({
-      tabs: [{ id: 4, workspaceId: "1", workspaceName: "Window 1" }],
-      spaces: [{ id: "1", name: "Window 1" }],
-    });
+  it("always reports no spaces, even on a window with tabs", async () => {
+    const snapshot = createSnapshotComposer();
+    await expect(snapshot.compose([tab])).resolves.toMatchObject({ spaces: [] });
   });
 
   it("paints provided labels onto the tab rows", async () => {

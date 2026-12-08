@@ -1,13 +1,14 @@
 /**
  * One snapshot for getSnapshot / getTabs (and the list messages that share it).
- * Timers, statuses, tags, labels, spaces, todos and folders start empty; a
- * feature calls `searchSnapshot.provide({ getTimers })` instead of editing the
- * router. Labels paint onto tab.customLabel.
+ * The caller passes only the tabs of the window the search belongs to. Chrome
+ * has no spaces or essentials, so `spaces` is always empty. Timers, statuses,
+ * tags, labels, todos and folders start empty; a feature calls
+ * `searchSnapshot.provide({ getTimers })` instead of editing the router.
+ * Labels paint onto tab.customLabel.
  */
 import {
   type OverlayFolderInfo,
   type SearchSnapshot,
-  type SpaceInfo,
   type TabInfo,
   type TabStatus,
   type TabTags,
@@ -23,7 +24,6 @@ import { tabBrowserIds } from "@browser-deck/deck/shared/types";
 export type SnapshotLabel = { tabId: number; value: string };
 
 export type SnapshotLists = {
-  getSpaces?: (tabIds: number[]) => Promise<SpaceInfo[]>;
   getTimers?: (tabIds: number[]) => Promise<TabTimer[]>;
   getStatuses?: (tabIds: number[]) => Promise<TabStatus[]>;
   getTags?: (tabIds: number[]) => Promise<TabTags[]>;
@@ -49,17 +49,6 @@ export type ChromeTabBits = {
 /** The snapshot row for this tab id, so getTab matches getSnapshot including later fields. */
 export function tabInfoAt(tabs: readonly TabInfo[], tabId: number): TabInfo | undefined {
   return tabs.find((tab) => tab.id === tabId);
-}
-
-/** Windows-as-spaces: stamp workspaceId / workspaceName from the window list. */
-export function withWorkspace(tabs: TabInfo[], spaces: SpaceInfo[]): TabInfo[] {
-  if (spaces.length === 0) return tabs;
-  const names = new Map(spaces.map((space) => [space.id, space.name]));
-  return tabs.map((tab) => {
-    const workspaceId = String(tab.windowId);
-    const workspaceName = names.get(workspaceId);
-    return workspaceName ? { ...tab, workspaceId, workspaceName } : tab;
-  });
 }
 
 /** Overlay names from the per-tab store; empty lists leave the rows unchanged. */
@@ -91,8 +80,7 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
 
   async function compose(tabs: TabInfo[]): Promise<SearchSnapshot> {
     const tabIds = tabBrowserIds(tabs);
-    const [spaces, timers, statuses, tags, labels, targetBranches] = await Promise.all([
-      (lists.getSpaces ?? none)(tabIds),
+    const [timers, statuses, tags, labels, targetBranches] = await Promise.all([
       (lists.getTimers ?? none)(tabIds),
       (lists.getStatuses ?? none)(tabIds),
       (lists.getTags ?? none)(tabIds),
@@ -100,11 +88,8 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
       (lists.getTargetBranches ?? (async () => ({})))(),
     ]);
     return {
-      tabs: withWorkspace(
-        withCustomLabels(mergeTabTargetBranches(tabs, targetBranches), labels),
-        spaces,
-      ),
-      spaces,
+      tabs: withCustomLabels(mergeTabTargetBranches(tabs, targetBranches), labels),
+      spaces: [],
       timers,
       statuses,
       tags,
