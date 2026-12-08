@@ -70,6 +70,5 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **1.9 Overlay
-context menu** (shared UI). Then **1.10 Pin protocol**, **3.5 Status bar**.
-Timers wait on 0.5 (`alarms`).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **1.10 Pin
+protocol**. Then **3.5 Status bar**. Timers wait on 0.5 (`alarms`).

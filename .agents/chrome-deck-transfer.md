@@ -70,6 +70,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `getTab` (snapshot row; `tabs.get` if the tab is missing from the query)
 - [x] `hideOmnibar` (same overlay exit as Alt+F)
 - [x] Copy link (`copyText` + `clipboardWrite` / iframe `clipboard-write`)
+- [x] Overlay `TabContextMenu` (shared UI; no tab-strip menu)
 
 ## 0. Shared plumbing
 
@@ -201,11 +202,14 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       rematch by title inside the window if a restart is in play. Saved
       groups on the bookmarks bar are out of scope until Chrome exposes them.
 
-- [ ] **1.9 Overlay context menu**
+- [x] **1.9 Overlay context menu**
       Done when: with the Context menu flag on, right-click in the overlay
       offers the Deck menu (rename/move/copy/timer/todo as those flags and
       handlers exist). No Firefox `"tab"` strip menu.
       Source: `packages/deck` `TabContextMenu`. Pin page-menus already exist.
+      **Chrome:** `SearchApp` already mounts `TabContextMenu` in overlay and
+      toolbar popup when the flag is on. Items that need timers, labels, or
+      pin protocol still fail until those handlers land.
 
 - [ ] **1.10 Pin protocol**
       Done when: `getPinnedUrl`, `setPinnedUrl`, `replacePinnedUrlWithCurrent`
