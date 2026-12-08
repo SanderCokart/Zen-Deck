@@ -18,9 +18,20 @@ const inOverlay = new URLSearchParams(location.search).has("overlay");
 const REQUEST_CLOSE = "chrome-deck:request-close";
 
 // Inline scripts are blocked in extension pages, so size the frame here.
+// Chrome sizes a toolbar popup to its document, so without an explicit size the
+// popup shrinks to its content. 800×600 is Chrome's cap for action popups.
+const TOOLBAR_POPUP_WIDTH = "800px";
+const TOOLBAR_POPUP_HEIGHT = "600px";
+
 if (inOverlay) {
   for (const el of [document.documentElement, document.body, document.getElementById("app")!]) {
     el.style.height = "100%";
+    el.style.overflow = "hidden";
+  }
+} else {
+  for (const el of [document.documentElement, document.body, document.getElementById("app")!]) {
+    el.style.width = TOOLBAR_POPUP_WIDTH;
+    el.style.height = TOOLBAR_POPUP_HEIGHT;
     el.style.overflow = "hidden";
   }
 }
