@@ -9,7 +9,13 @@ import type { DisplaySettings } from "../../../settings/model/display-settings";
 import { tabActionFlags } from "../../../settings/model/complexity";
 import { NowTag } from "./NowTag";
 import type { TabInfo, TabTimer, TrafficLight } from "../../../../shared/types";
-import { formatTabDisplayTitle, isEssentialTab, tabBrowserId } from "../../../../shared/types";
+import {
+  formatTabDisplayTitle,
+  isEssentialTab,
+  isPinnedTab,
+  tabBrowserId,
+} from "../../../../shared/types";
+import { PinBadge } from "./PinBadge";
 import { cn } from "@browser-deck/ui/cn";
 import { Led } from "@browser-deck/ui/primitives/Led";
 import { TruncatedTip } from "@browser-deck/ui/primitives/Tooltip";
@@ -71,6 +77,7 @@ export const TabSearchRow = memo(function TabSearchRow({
             })
           }
         />
+        {isPinnedTab(tab) && !isEssentialTab(tab) && <PinBadge />}
         {tab.active === true && <NowTag />}
         {!isEssentialTab(tab) && (
           <span class="zs-meta">

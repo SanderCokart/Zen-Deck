@@ -119,6 +119,5 @@ via `moveDeckTabsToFolder`. Wipe still `clear()`s all of `storage.local`.
 
 ## Next
 
-**F.1 Deck pin (independent of Chrome pin)** in `.agents/custom-plan.md` (UI
-badge). Then **F.2** pin+folder. Pause transfer folder/space/pin mapping until
-custom-plan phases C–F catch up.
+**F.2 Pin + folder together** in `.agents/custom-plan.md`. Pause transfer
+folder/space/pin mapping until custom-plan phases C–F catch up.

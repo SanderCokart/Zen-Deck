@@ -189,9 +189,11 @@ Blocked by: C.1, D.2.
 
 Blocked by: D.3, D.5.
 
-- [ ] **F.1 Deck pin (independent of Chrome pin)**
+- [x] **F.1 Deck pin (independent of Chrome pin)**
       Done when: pin state in Deck; UI badge; optional mirror to Chrome pin
       behind a flag (default off).
+      **Chrome:** `deckPinned` already maps to `TabInfo.pinned`; overlay pin
+      badge; does not call `tabs.update({ pinned })`.
 
 - [ ] **F.2 Pin + folder together**
       Done when: Deck allows pinned rows inside folders; strip mirror best-effort

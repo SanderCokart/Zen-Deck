@@ -2841,6 +2841,14 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("shows a pin badge on a Deck-pinned tab", async () => {
+    const { root } = mountSearchApp(vi.fn(), [{ ...tabs[0], pinned: true }]);
+    await vi.waitFor(() => expect(root.textContent).toContain("First tab"));
+    expect(root.querySelector("[data-testid='zen-pin-badge']")).toBeTruthy();
+    render(null, root);
+    root.remove();
+  });
+
   it("creates, moves, and deletes Deck folders from the Chrome overlay", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const chromeTabs: Partial<TabInfo>[] = [
