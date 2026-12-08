@@ -31,6 +31,7 @@ export default defineConfig({
       // Tab timers (item 1.2) and custom todo timers (item 2.3).
       // Chrome drops sub-minute delays.
       "alarms",
+      // Tab timer fire (item 1.3) and custom todo timers (item 2.3).
       "notifications",
     ],
     // The overlay frames the search page inside web pages.

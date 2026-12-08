@@ -56,9 +56,50 @@ function installBrowser() {
       clear: vi.fn(async (_name: string) => true),
       create: vi.fn(async (_name: string, _info: { when: number }) => undefined),
     },
+    notifications: {
+      create: vi.fn(async (_id: string, _options: Record<string, unknown>) => "id"),
+    },
+    runtime: {
+      getURL: vi.fn((path: string) => `chrome-extension://chrome-deck${path}`),
+      sendMessage: vi.fn(async () => undefined),
+    },
   };
   Object.assign(globalThis, { browser: browserMock });
   return browserMock;
+}
+
+function timerRow(
+  timerId: string,
+  tabId: number,
+  endAt: number,
+  extra: Partial<{ originalLabel: string; title: string; url: string; repeat: { kind: "interval"; ms: number } }> = {},
+) {
+  return {
+    timerId,
+    tabId,
+    endAt,
+    originalLabel: extra.originalLabel ?? "",
+    title: extra.title ?? timerId,
+    url: extra.url ?? `https://${timerId}.example`,
+    ...(extra.repeat ? { repeat: extra.repeat } : {}),
+  };
+}
+
+function alarmsFor(timers: ReturnType<typeof timerRow>[]) {
+  return createTabTimerAlarms({
+    findByTimerId: async (timerId) => timers.find((timer) => timer.timerId === timerId),
+    dropByTimerId: vi.fn(async (timerId) => {
+      const index = timers.findIndex((timer) => timer.timerId === timerId);
+      if (index < 0) return false;
+      timers.splice(index, 1);
+      return true;
+    }),
+    reschedule: vi.fn(async (tabId, endAt) => {
+      const match = timers.find((timer) => timer.tabId === tabId);
+      if (match) match.endAt = endAt;
+    }),
+    now: () => NOW,
+  });
 }
 
 afterEach(() => {
@@ -129,26 +170,8 @@ describe("createTabTimerStore", () => {
 describe("createTabTimerAlarms", () => {
   it("re-arms changed timers and clears removed ones", async () => {
     const browserMock = installBrowser();
-    const dropByTimerId = vi.fn(async () => true);
-    const alarms = createTabTimerAlarms({ dropByTimerId, now: () => NOW });
-    const previous = [
-      {
-        timerId: "a",
-        tabId: 1,
-        endAt: NOW + 1000,
-        originalLabel: "",
-        title: "A",
-        url: "https://a.example",
-      },
-      {
-        timerId: "b",
-        tabId: 2,
-        endAt: NOW + 2000,
-        originalLabel: "",
-        title: "B",
-        url: "https://b.example",
-      },
-    ];
+    const previous = [timerRow("a", 1, NOW + 1000), timerRow("b", 2, NOW + 2000)];
+    const alarms = alarmsFor(previous);
 
     await alarms.sync(previous, [{ ...previous[0]!, endAt: NOW + 5000 }]);
 
@@ -163,41 +186,51 @@ describe("createTabTimerAlarms", () => {
     );
   });
 
-  it("drops the stored timer when its alarm fires", async () => {
-    installBrowser();
-    const dropByTimerId = vi.fn(async () => true);
-    const alarms = createTabTimerAlarms({ dropByTimerId, now: () => NOW });
+  it("notifies and drops a one-shot timer when its alarm fires", async () => {
+    const browserMock = installBrowser();
+    const rows = [timerRow("a", 1, NOW, { title: "Docs" })];
+    const alarms = alarmsFor(rows);
 
     await alarms.finish(tabTimerAlarmName("a"));
     await alarms.finish("custom-todo-timer:a");
 
-    expect(dropByTimerId).toHaveBeenCalledTimes(1);
-    expect(dropByTimerId).toHaveBeenCalledWith("a");
+    expect(rows).toEqual([]);
+    expect(browserMock.notifications.create).toHaveBeenCalledTimes(1);
+    expect(browserMock.notifications.create).toHaveBeenCalledWith(
+      "tab-timer-a",
+      expect.objectContaining({
+        type: "basic",
+        title: "Tab timer finished",
+        message: "Docs",
+      }),
+    );
   });
 
-  it("drops overdue timers on hydrate and re-arms the rest", async () => {
+  it("reschedules a repeating timer instead of dropping it", async () => {
     const browserMock = installBrowser();
-    const dropByTimerId = vi.fn(async () => true);
-    const alarms = createTabTimerAlarms({ dropByTimerId, now: () => NOW });
-    const past = {
-      timerId: "past",
-      tabId: 1,
-      endAt: NOW - 1000,
-      originalLabel: "",
-      title: "Past",
-      url: "https://past.example",
-    };
-    const future = {
-      timerId: "future",
-      tabId: 2,
-      endAt: NOW + 60_000,
-      originalLabel: "",
-      title: "Future",
-      url: "https://future.example",
-    };
+    const repeat = { kind: "interval" as const, ms: 25 * 60_000 };
+    const rows = [timerRow("a", 1, NOW, { title: "Standup", repeat })];
+    const alarms = alarmsFor(rows);
+
+    await alarms.finish(tabTimerAlarmName("a"));
+
+    expect(rows).toEqual([timerRow("a", 1, NOW + 25 * 60_000, { title: "Standup", repeat })]);
+    expect(browserMock.notifications.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops overdue timers on hydrate, notifies, and re-arms the rest", async () => {
+    const browserMock = installBrowser();
+    const past = timerRow("past", 1, NOW - 1000, { title: "Past" });
+    const future = timerRow("future", 2, NOW + 60_000, { title: "Future" });
+    const rows = [past, future];
+    const alarms = alarmsFor(rows);
 
     await expect(alarms.hydrate([past, future])).resolves.toEqual([future]);
-    expect(dropByTimerId).toHaveBeenCalledWith("past");
+    expect(rows.map((row) => row.timerId)).toEqual(["future"]);
+    expect(browserMock.notifications.create).toHaveBeenCalledWith(
+      "tab-timer-past",
+      expect.objectContaining({ title: "Tab timer finished", message: "Past" }),
+    );
     expect(browserMock.alarms.create).toHaveBeenCalledWith(tabTimerAlarmName("future"), {
       when: NOW + 60_000,
     });

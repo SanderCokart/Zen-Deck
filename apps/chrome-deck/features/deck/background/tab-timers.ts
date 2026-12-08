@@ -8,11 +8,13 @@ import * as v from "valibot";
 import { debugWarn } from "@browser-deck/core/debug";
 import { formatError } from "@browser-deck/deck/shared/log";
 import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { nextRepeatEndAt } from "@browser-deck/deck/features/timers/model/repeat";
 import {
   isAllowedTimerEnd,
   stripTimerPrefix,
 } from "@browser-deck/deck/features/timers/model/timer";
 import {
+  SNAPSHOT_CHANGED_TYPE,
   type TabTimer,
   type TimerRepeat,
   timerRepeatSchema,
@@ -163,22 +165,62 @@ export function createTabTimerStore(
       await values.set(match.tabId, undefined);
       return true;
     },
+    async findByTimerId(timerId: string): Promise<TabTimer | undefined> {
+      return (await list()).find((timer) => timer.timerId === timerId);
+    },
+    async reschedule(tabId: number, endAt: number): Promise<void> {
+      const [existing] = await values.get([tabId]);
+      if (!existing) return;
+      await values.set(tabId, { ...existing.value, endAt });
+    },
   };
 }
 
 export type TabTimerAlarmsDependencies = {
+  findByTimerId: (timerId: string) => Promise<TabTimer | undefined>;
   dropByTimerId: (timerId: string) => Promise<boolean>;
+  reschedule: (tabId: number, endAt: number) => Promise<void>;
   now?: () => number;
 };
 
+function timerName(timer: TabTimer): string {
+  return timer.originalLabel || timer.title || "Untitled tab";
+}
+
 export function createTabTimerAlarms({
+  findByTimerId,
   dropByTimerId,
+  reschedule,
   now = Date.now,
 }: TabTimerAlarmsDependencies) {
   async function arm(timerId: string, endAt: number): Promise<void> {
     const name = tabTimerAlarmName(timerId);
     await browser.alarms.clear(name);
     await browser.alarms.create(name, { when: endAt });
+  }
+
+  async function notifyFinished(timer: TabTimer): Promise<void> {
+    try {
+      await browser.notifications.create(`tab-timer-${timer.timerId}`, {
+        type: "basic",
+        iconUrl: browser.runtime.getURL("/icon/48.png"),
+        title: "Tab timer finished",
+        message: timerName(timer),
+      });
+    } catch (error) {
+      debugWarn(`${LOG} Could not send tab timer notification:`, formatError(error));
+    }
+  }
+
+  async function complete(timer: TabTimer): Promise<void> {
+    const repeatAt = timer.repeat ? nextRepeatEndAt(timer.repeat, new Date(now())) : null;
+    if (repeatAt !== null) {
+      await reschedule(timer.tabId, repeatAt);
+    } else {
+      await dropByTimerId(timer.timerId);
+    }
+    await notifyFinished(timer);
+    void browser.runtime.sendMessage({ type: SNAPSHOT_CHANGED_TYPE }).catch(() => {});
   }
 
   return {
@@ -195,7 +237,9 @@ export function createTabTimerAlarms({
     async finish(alarmName: string): Promise<void> {
       const timerId = tabTimerIdFromAlarm(alarmName);
       if (timerId === null) return;
-      await dropByTimerId(timerId);
+      const timer = await findByTimerId(timerId);
+      if (!timer) return;
+      await complete(timer);
     },
 
     async hydrate(timers: TabTimer[]): Promise<TabTimer[]> {
@@ -203,7 +247,7 @@ export function createTabTimerAlarms({
       const kept: TabTimer[] = [];
       for (const timer of timers) {
         if (timer.endAt <= current) {
-          await dropByTimerId(timer.timerId);
+          await complete(timer);
           continue;
         }
         kept.push(timer);
@@ -233,7 +277,9 @@ searchSnapshot.provide({
 
 export function registerTabTimers(): void {
   const alarms = createTabTimerAlarms({
+    findByTimerId: (timerId) => tabTimers.findByTimerId(timerId),
     dropByTimerId: (timerId) => tabTimers.dropByTimerId(timerId),
+    reschedule: (tabId, endAt) => tabTimers.reschedule(tabId, endAt),
   });
 
   browser.alarms.onAlarm.addListener((alarm) => {

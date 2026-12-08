@@ -162,11 +162,14 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       is overlay-only. `timer-match.ts` stayed in zen-deck; rematch is the
       per-tab store. Fired alarms drop the row (notify/repeat is 1.3).
 
-- [ ] **1.3 Timer notifications + repeat**
+- [x] **1.3 Timer notifications + repeat**
       Blocked by: 1.2, 0.5 (`notifications`).
       Done when: a fired alarm notifies; interval/weekly `repeat` reschedules
       (`packages/deck` `parseTimerSchedule` / `nextRepeatEndAt`).
       Source: `apps/zen-deck/features/timers/background/timer-notifications.ts`.
+      **Chrome:** `notifications.create` on fire; `nextRepeatEndAt` writes a
+      new `endAt` (storage re-arms). No session mark or click-to-find-tab
+      (no `setLabel` / sessions API).
 
 - [ ] **1.4 `openTimerPopup`**
       Blocked by: 1.2.
