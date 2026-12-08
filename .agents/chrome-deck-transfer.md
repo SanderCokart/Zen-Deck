@@ -79,6 +79,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Custom todos (`customTodos` + `custom-todo-timer:<id>` alarms)
 - [x] Status colours (`setTabStatus` / snapshot `statuses`)
 - [x] Tags (`setTabTags` / `removeTagFromTabs` / snapshot `tags`)
+- [x] Forge issue navigator (`parseForgeUrl` + `getForgePageInfo` via scripting)
 
 ## 0. Shared plumbing
 
@@ -301,12 +302,15 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       **Chrome:** `features/deck/background/tab-tags.ts` (`tabValues:tags`).
       Empty list forgets the row. `removeTag` walks every stored tab.
 
-- [ ] **3.2 Forge issue navigator**
+- [x] **3.2 Forge issue navigator**
       Done when: GitLab/GitHub tabs populate the issue tree (`forgeTree`
       flag) using models already in `packages/deck`
       (`forge-label`, `forge-ref-filter`). `getForgePageInfo` reads the
       tab (scripting / a content script), not a Zen experiment.
       Source: `apps/zen-deck/features/forge/background/page-info.ts`.
+      **Chrome:** the tree is `parseForgeUrl` on snapshot URLs (shared UI).
+      `features/forge/background/page-info.ts` reads title/body via
+      `scripting.executeScript`. Target branch on rows is 3.4.
 
 - [ ] **3.3 Organize forge tabs**
       Blocked by: 3.2, 1.8 (groups).

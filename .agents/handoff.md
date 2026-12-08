@@ -83,7 +83,5 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **3.2 Forge
-issue navigator**. Tab names are overlay-only. Windows as spaces use
-"Window N" unless `>space` stored a name. Tab timers wait on 0.5
-(`alarms` already in the manifest for custom todos).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **3.3 Organize
+forge tabs** (needs tab groups, 1.8). Target branch on rows is 3.4.

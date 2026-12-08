@@ -137,7 +137,7 @@ Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 - Settings (complexity flags, theme, size, sound, gaps) match Zen Deck. The
   flags can be turned on; tab timers, MCP and the rest still need Chrome
   message handlers before they work. Tab todos, custom todos, status
-  colours, and tags work.
+  colours, tags, and the issue navigator (from tab URLs) work.
 
 ## Layout
 
