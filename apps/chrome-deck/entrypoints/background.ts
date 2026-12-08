@@ -18,8 +18,10 @@ import {
 import { forgetWindowName } from "@/features/deck/background/window-spaces";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import {
+  pageOverwroteTabLabel,
   reapplyStoredTabLabel,
   registerTabLabelBridge,
+  tabLabels,
   titleIsCustomLabel,
 } from "@/features/deck/background/tab-labels";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
@@ -298,8 +300,12 @@ export default defineBackground(() => {
         (await titleIsCustomLabel(tabId, change.title));
       if (live && !titleEcho) void tabValueHub.touch(live);
     }
-    if (change.url != null || change.status === "complete") {
-      void reapplyStoredTabLabel(tabId);
+    // Discarded pins keep the custom title until they load. The page then
+    // writes its own title, often after status complete — put ours back.
+    if (change.status === "complete" || change.title != null) {
+      const stored = (await tabLabels.get([tabId]))[0]?.value;
+      if (change.status === "complete" && stored) void reapplyStoredTabLabel(tabId);
+      if (pageOverwroteTabLabel(stored, change.title)) void reapplyStoredTabLabel(tabId);
     }
     if (change.pinned === true) {
       await addPin(tab);

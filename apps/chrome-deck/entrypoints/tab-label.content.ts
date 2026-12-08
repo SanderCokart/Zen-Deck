@@ -22,9 +22,15 @@ export default defineContentScript({
       guard.setCustom(name || undefined, document.title, write);
     }
 
-    void browser.runtime.sendMessage({ type: TAB_LABEL_MESSAGE }).then((name: unknown) => {
-      apply(typeof name === "string" ? name : null);
-    });
+    function pullStoredName() {
+      void browser.runtime.sendMessage({ type: TAB_LABEL_MESSAGE }).then((name: unknown) => {
+        apply(typeof name === "string" ? name : null);
+      });
+    }
+
+    pullStoredName();
+    document.addEventListener("DOMContentLoaded", pullStoredName);
+    window.addEventListener("load", pullStoredName);
 
     browser.runtime.onMessage.addListener((raw) => {
       if (!isTabLabelMessage(raw)) return;
@@ -36,18 +42,12 @@ export default defineContentScript({
     });
 
     function watchTitleNode() {
-      const titleEl = document.querySelector("title");
-      if (titleEl) {
-        observer.observe(titleEl, { subtree: true, characterData: true, childList: true });
+      const root = document.head ?? document.documentElement;
+      if (!root) {
+        document.addEventListener("DOMContentLoaded", watchTitleNode, { once: true });
         return;
       }
-      if (document.head) {
-        observer.observe(document.head, { childList: true });
-        return;
-      }
-      if (document.documentElement) {
-        observer.observe(document.documentElement, { childList: true, subtree: true });
-      }
+      observer.observe(root, { subtree: true, childList: true, characterData: true });
     }
 
     watchTitleNode();

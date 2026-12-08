@@ -34,6 +34,11 @@ export async function titleIsCustomLabel(tabId: number, title: string): Promise<
   return rows[0]?.value === title;
 }
 
+/** True when Chrome reports the page title after we had already set the custom name. */
+export function pageOverwroteTabLabel(stored: string | undefined, reported: string | undefined): boolean {
+  return Boolean(stored && reported != null && reported !== stored);
+}
+
 export async function reapplyStoredTabLabel(tabId: number): Promise<void> {
   const rows = await tabLabels.get([tabId]);
   const name = rows[0]?.value;
