@@ -16,26 +16,16 @@ import {
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
+import { loadPins as load, savePins as save, type Pin, type Pins } from "@/features/pins/background/pin-store";
 import {
   forgetSettingsPopupWindow,
   openSettingsPopup,
 } from "@/features/settings/background/popup";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
 
-type Pin = { pinnedUrl: string; windowId: number; index: number };
-type Pins = Record<string, Pin>; // keyed by tabId
-
-const KEY = "zenPins";
 const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
 const MENU_EDIT = "zen-edit";
-
-async function load(): Promise<Pins> {
-  return ((await browser.storage.local.get(KEY))[KEY] as Pins) ?? {};
-}
-async function save(pins: Pins) {
-  await browser.storage.local.set({ [KEY]: pins });
-}
 
 /** Every Chrome pin is a Zen pin: remember the URL it was pinned at. */
 async function addPin(tab: Browser.tabs.Tab) {

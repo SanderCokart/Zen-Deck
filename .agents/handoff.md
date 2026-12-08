@@ -57,6 +57,8 @@ and point **Next** here at the following box.
   binds at chrome://extensions/shortcuts): pin off URL → back; pin on URL →
   neighbour then discard. Closed pin respawns unloaded. Context menu: Reset /
   Set current / Edit (`window.prompt` via `scripting`, not on chrome://).
+  Overlay pin actions use the same `zenPins` store (`getPinnedUrl` /
+  `setPinnedUrl` / `replacePinnedUrlWithCurrent`).
 
 ## Not verified / known gaps
 
@@ -70,5 +72,5 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **1.10 Pin
-protocol**. Timers wait on 0.5 (`alarms`).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **1.11 `setTabLabel`**
+(or close it: Chrome has no tab labels). Timers wait on 0.5 (`alarms`).

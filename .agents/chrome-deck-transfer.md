@@ -72,6 +72,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Copy link (`copyText` + `clipboardWrite` / iframe `clipboard-write`)
 - [x] Overlay `TabContextMenu` (shared UI; no tab-strip menu)
 - [x] Status bar (stubs for update + MCP)
+- [x] Pin protocol (`getPinnedUrl` / `setPinnedUrl` / `replacePinnedUrlWithCurrent`)
 
 ## 0. Shared plumbing
 
@@ -212,12 +213,14 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       toolbar popup when the flag is on. Items that need timers, labels, or
       pin protocol still fail until those handlers land.
 
-- [ ] **1.10 Pin protocol**
+- [x] **1.10 Pin protocol**
       Done when: `getPinnedUrl`, `setPinnedUrl`, `replacePinnedUrlWithCurrent`
       read and write the existing `zenPins` store (same URLs as the page
       context menus). Overlay pin actions then work.
       Source: zen handlers; dest: `entrypoints/background.ts` pin helpers
       exposed through the message router.
+      **Chrome:** `features/pins/background/pin-store.ts`. Set refuses an
+      unpinned tab. `getPinnedUrl` falls back to the live tab URL.
 
 - [ ] **1.11 `setTabLabel`**
       Done when: either Chrome can persist a display name the overlay shows

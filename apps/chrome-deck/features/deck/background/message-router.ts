@@ -15,6 +15,11 @@ import {
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
 import { hideOmnibarFromSender } from "@/features/search/overlay-hide";
+import {
+  getPinnedUrl,
+  replacePinnedUrlWithCurrent,
+  setPinnedUrl,
+} from "@/features/pins/background/pin-store";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
@@ -96,6 +101,12 @@ async function handle(
       return undefined;
     case "hideOmnibar":
       return hideOmnibarFromSender(sender);
+    case "getPinnedUrl":
+      return getPinnedUrl(message.tabId);
+    case "setPinnedUrl":
+      return setPinnedUrl(message.tabId, message.url);
+    case "replacePinnedUrlWithCurrent":
+      return replacePinnedUrlWithCurrent(message.tabId);
     case "getTabZoom":
       return sender.tab?.id != null ? browser.tabs.getZoom(sender.tab.id) : 1;
     case "getUpdateStatus":
