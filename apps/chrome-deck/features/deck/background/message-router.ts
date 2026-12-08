@@ -8,13 +8,13 @@
 import {
   type ExtensionRequest,
   type SearchSnapshot,
-  type TabInfo,
   type UpdateStatus,
   SNAPSHOT_CHANGED_TYPE,
   invalidRequestMessage,
   isExtensionRequestType,
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
+import { searchSnapshot, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
 
@@ -25,28 +25,9 @@ async function anchorTab(sender: Sender): Promise<Browser.tabs.Tab | undefined> 
   return tab;
 }
 
-function toTabInfo(tab: Browser.tabs.Tab, anchor: Browser.tabs.Tab | undefined): TabInfo {
-  return {
-    id: tab.id ?? null,
-    title: tab.title || "Untitled",
-    url: tab.url || tab.pendingUrl || "",
-    favIconUrl: tab.favIconUrl ?? "",
-    windowId: tab.windowId,
-    pinned: tab.pinned,
-    lastOpenedAt: tab.lastAccessed,
-    active: anchor?.id != null && tab.id === anchor.id,
-  };
-}
-
 async function getSnapshot(sender: Sender): Promise<SearchSnapshot> {
   const [tabs, anchor] = await Promise.all([browser.tabs.query({}), anchorTab(sender)]);
-  return {
-    tabs: tabs.map((tab) => toTabInfo(tab, anchor)),
-    spaces: [],
-    timers: [],
-    statuses: [],
-    tags: [],
-  };
+  return searchSnapshot.compose(tabs.map((tab) => toTabInfo(tab, anchor)));
 }
 
 async function switchTab(tabId: number | undefined) {
@@ -86,10 +67,13 @@ async function handle(
     case "getTabs":
       return (await getSnapshot(sender)).tabs;
     case "getSpaces":
+      return (await getSnapshot(sender)).spaces;
     case "getTimers":
+      return (await getSnapshot(sender)).timers;
     case "getTodos":
+      return searchSnapshot.getTodos();
     case "getFolders":
-      return [];
+      return searchSnapshot.getFolders();
     case "switchTab":
       return switchTab(message.tabId);
     case "closeTab":

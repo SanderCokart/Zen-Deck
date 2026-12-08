@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from "vitest";
+import { createSnapshotComposer, toTabInfo } from "./snapshot";
+
+describe("toTabInfo", () => {
+  it("marks the anchor tab active and fills empty title and pending url", () => {
+    const tab = {
+      id: 4,
+      windowId: 1,
+      title: "",
+      pendingUrl: "https://docs.example",
+      favIconUrl: undefined,
+      pinned: true,
+      lastAccessed: 99,
+    };
+    expect(toTabInfo(tab, tab)).toEqual({
+      id: 4,
+      title: "Untitled",
+      url: "https://docs.example",
+      favIconUrl: "",
+      windowId: 1,
+      pinned: true,
+      lastOpenedAt: 99,
+      active: true,
+    });
+  });
+
+  it("leaves other tabs inactive when the anchor is a different tab", () => {
+    const tab = { id: 4, windowId: 1, title: "Docs", url: "https://docs.example" };
+    expect(toTabInfo(tab, { id: 8 }).active).toBe(false);
+  });
+});
+
+describe("createSnapshotComposer", () => {
+  const tab = {
+    id: 4,
+    title: "Docs",
+    url: "https://docs.example",
+    favIconUrl: "",
+    windowId: 1,
+  };
+
+  it("returns tabs with empty lists when nothing has provided sources", async () => {
+    const snapshot = createSnapshotComposer();
+    await expect(snapshot.compose([tab])).resolves.toEqual({
+      tabs: [tab],
+      spaces: [],
+      timers: [],
+      statuses: [],
+      tags: [],
+    });
+    await expect(snapshot.getTodos()).resolves.toEqual([]);
+    await expect(snapshot.getFolders()).resolves.toEqual([]);
+  });
+
+  it("asks list sources for the usable tab ids, not a copied snapshot", async () => {
+    const getTimers = vi.fn(async () => [
+      { timerId: "t1", tabId: 4, endAt: 99, originalLabel: "", title: "Docs", url: "" },
+    ]);
+    const getStatuses = vi.fn(async () => [{ tabId: 4, light: "red" as const }]);
+    const getTags = vi.fn(async () => [{ tabId: 4, tagIds: ["later"] }]);
+    const snapshot = createSnapshotComposer({
+      getSpaces: async () => [],
+      getTimers,
+      getStatuses,
+      getTags,
+    });
+
+    const payload = await snapshot.compose([
+      tab,
+      { id: null, title: "Unknown", url: "", favIconUrl: "", windowId: 1 },
+    ]);
+
+    expect(getTimers).toHaveBeenCalledWith([4]);
+    expect(getStatuses).toHaveBeenCalledWith([4]);
+    expect(getTags).toHaveBeenCalledWith([4]);
+    expect(payload.timers).toHaveLength(1);
+    expect(payload.statuses).toEqual([{ tabId: 4, light: "red" }]);
+    expect(payload.tags).toEqual([{ tabId: 4, tagIds: ["later"] }]);
+  });
+
+  it("picks up lists provided after the composer exists", async () => {
+    const snapshot = createSnapshotComposer();
+    snapshot.provide({
+      getTimers: async () => [
+        { timerId: "t1", tabId: 4, endAt: 99, originalLabel: "", title: "Docs", url: "" },
+      ],
+      getTodos: async () => [{ tabId: 4, status: "todo" }],
+    });
+
+    await expect(snapshot.compose([tab])).resolves.toMatchObject({
+      timers: [{ timerId: "t1", tabId: 4 }],
+    });
+    await expect(snapshot.getTodos()).resolves.toEqual([{ tabId: 4, status: "todo" }]);
+  });
+});

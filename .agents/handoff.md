@@ -42,6 +42,9 @@ and point **Next** here at the following box.
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
   when a tab closes, and re-bind by URL then title after a restart. No feature
   writes into it yet.
+- **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
+  `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
+  are empty until a service calls `searchSnapshot.provide`.
 - **New Tab** override → `displaySettings.searchEngine`.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
   start; `tabs.onUpdated` `pinned` adds/drops. Ctrl+W (`close-or-unload`, user
@@ -61,7 +64,6 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **0.2 Snapshot
-composition**. Blocked until a service writes into the snapshot; the next
-unblocked boxes are **0.3 `getTab`**, **0.4 `hideOmnibar`**, and **1.1 Copy
-link**. Timers still wait on 0.2 and 0.5 (`alarms`).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **0.3 `getTab`**.
+After that, **0.4 `hideOmnibar`** and **1.1 Copy link**. Timers wait on 0.5
+(`alarms`).

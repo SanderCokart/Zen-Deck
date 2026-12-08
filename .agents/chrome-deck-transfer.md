@@ -77,7 +77,7 @@ Do these before Enhanced features that store per-tab state.
       `tabValueHub.of(name, schema)` then `tabValueHub.rematch()` after
       registering (worker start already rematches whatever is registered).
 
-- [ ] **0.2 Snapshot composition**
+- [x] **0.2 Snapshot composition**
       Blocked by: 0.1 (only once a service writes into the snapshot).
       Done when: `getSnapshot` / `getTabs` still work, and empty arrays for
       timers/statuses/tags/folders become the live lists as those services
@@ -85,6 +85,9 @@ Do these before Enhanced features that store per-tab state.
       feature.
       Source: `apps/zen-deck/features/search/background/snapshot.ts`.
       Dest: chrome message-router / a `snapshot.ts` beside it.
+      **Chrome:** `searchSnapshot.provide({ getTimers, getStatuses, … })`. Lists
+      stay `[]` until a service provides them. No snapshot cache (the worker
+      sleeps). No Zen last-opened / target-branch merge.
 
 - [ ] **0.3 `getTab`**
       Done when: `{ type: "getTab", tabId }` returns the same `TabInfo`
