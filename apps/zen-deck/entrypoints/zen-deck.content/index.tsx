@@ -3,7 +3,10 @@ import { debugLog } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { parseContentCommand, SNAPSHOT_CHANGED_TYPE } from "@browser-deck/deck/shared/messaging/protocol";
 import { SearchApp } from "@browser-deck/deck/features/search/ui/SearchApp";
-import { normalizeBranchName, parseTargetBranchText } from "@/features/forge/model/target-branch";
+import {
+  normalizeBranchName,
+  parseTargetBranchText,
+} from "@browser-deck/deck/features/forge/model/target-branch";
 import { watchNewTabLinkClicks } from "@/features/intercept/content/link-clicks";
 import { injectPageFonts } from "@browser-deck/ui/page-fonts";
 import "@browser-deck/deck/styles.css";

@@ -17,6 +17,7 @@
     "./features/forge/model/forge-label": "./src/features/forge/model/forge-label.ts",
     "./features/forge/model/forge-ref-filter": "./src/features/forge/model/forge-ref-filter.ts",
     "./features/forge/model/forge-tab-organize": "./src/features/forge/model/forge-tab-organize.ts",
+    "./features/forge/model/target-branch": "./src/features/forge/model/target-branch.ts",
     "./features/forge/model/ticket-number": "./src/features/forge/model/ticket-number.ts",
     "./features/forge/ui/ForgeIssueNavigator": "./src/features/forge/ui/ForgeIssueNavigator.tsx",
     "./features/forge/ui/components/ForgeRowLine": "./src/features/forge/ui/components/ForgeRowLine.tsx",

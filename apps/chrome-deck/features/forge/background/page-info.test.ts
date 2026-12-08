@@ -30,6 +30,33 @@ describe("collectForgePageInfoFromDocument", () => {
       url: "https://gitlab.example/a/b/-/issues/4",
     });
   });
+
+  it("reads a GitHub pull request title and base branch, not a stray h1", () => {
+    const doc = document.implementation.createHTMLDocument();
+    const skip = doc.createElement("h1");
+    skip.textContent = "Navigation menu";
+    const title = doc.createElement("bdi");
+    title.className = "js-issue-title";
+    title.textContent = "feat(registry): add @motionmart to the registry directory";
+    const meta = doc.createElement("div");
+    meta.className = "gh-header-meta";
+    Object.defineProperty(meta, "innerText", {
+      value: "HubbaishRana wants to merge 1 commit into main from HubbaishRana:feat/add-motionmart",
+    });
+    const base = doc.createElement("span");
+    base.className = "commit-ref base-ref";
+    base.textContent = "shadcn-ui:main";
+    doc.body.append(skip, title, meta, base);
+
+    expect(
+      collectForgePageInfoFromDocument(doc, "https://github.com/shadcn-ui/ui/pull/13069"),
+    ).toEqual({
+      title: "feat(registry): add @motionmart to the registry directory",
+      bodyText: "",
+      url: "https://github.com/shadcn-ui/ui/pull/13069",
+      targetBranch: "main",
+    });
+  });
 });
 
 describe("getForgePageInfo", () => {

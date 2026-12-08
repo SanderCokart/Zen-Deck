@@ -160,6 +160,22 @@ describe("createSnapshotComposer", () => {
     });
   });
 
+  it("paints remembered MR/PR target branches onto the tab rows", async () => {
+    const pr = {
+      ...tab,
+      title: "feat(registry): add @motionmart",
+      url: "https://github.com/shadcn-ui/ui/pull/13069",
+    };
+    const snapshot = createSnapshotComposer({
+      getTargetBranches: async () => ({
+        "github.com/shadcn-ui/ui/pull_request/13069": { branch: "main", savedAt: 1 },
+      }),
+    });
+    await expect(snapshot.compose([pr])).resolves.toMatchObject({
+      tabs: [{ id: 4, forgeTargetBranch: "main" }],
+    });
+  });
+
   it("picks up lists provided after the composer exists", async () => {
     const snapshot = createSnapshotComposer();
     snapshot.provide({

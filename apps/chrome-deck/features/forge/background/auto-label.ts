@@ -68,10 +68,20 @@ export async function applyForgeTabLabel(
 }
 
 export function registerForgeAutoLabels(): void {
-  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
-    if (change.status !== "complete" && change.title == null && change.url == null) return;
-    void applyForgeTabLabel({ ...tab, id: tabId }).catch((error) => {
+  const apply = (tab: ForgeLabelTab) => {
+    void applyForgeTabLabel(tab).catch((error) => {
       debugWarn(`${LOG} Could not auto-label forge tab:`, formatError(error));
     });
+  };
+
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.status !== "complete" && change.title == null && change.url == null) return;
+    apply({ ...tab, id: tabId });
   });
+  void browser.tabs
+    .query({})
+    .then((tabs) => tabs.forEach((tab) => apply(tab)))
+    .catch((error) => {
+      debugWarn(`${LOG} Could not list tabs for forge names:`, formatError(error));
+    });
 }

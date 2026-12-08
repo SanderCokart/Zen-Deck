@@ -8,7 +8,7 @@ import {
   FORGE_TARGET_BRANCHES_STORAGE_KEY,
   mergeTabTargetBranches,
   type StoredTargetBranches,
-} from "@/features/forge/model/target-branch";
+} from "@browser-deck/deck/features/forge/model/target-branch";
 
 export interface SearchSnapshotPayload {
   tabs: TabInfo[];

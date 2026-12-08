@@ -50,6 +50,7 @@ and point **Next** here at the following box.
   snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
   overlay exit as Alt+F. `setTabLabel` writes the per-tab store. `getSpaces` /
   `switchSpace` / `moveTabsToNamedSpace` treat normal windows as spaces.
+  MR/PR rows get `forgeTargetBranch` from `forgeTargetBranches` storage.
   Everything else throws `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
@@ -92,7 +93,7 @@ and point **Next** here at the following box.
 
 First unchecked box in `.agents/chrome-deck-transfer.md`: **1.6 Reuse an
 open tab (external)**. Organize forge tabs (3.3) still needs tab groups
-(1.8). Target branch on rows is 3.4.
+(1.8). Target branch on rows (3.4) is done.
 
-Detour (not a transfer box): overlay auto-names for GitHub/GitLab issues
-and MRs/PRs.
+Detour: overlay auto-names for GitHub/GitLab issues and MRs/PRs, including
+tabs that were already open.

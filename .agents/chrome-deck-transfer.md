@@ -329,11 +329,14 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       Zen does, using Chrome tab groups.
       Source: `apps/zen-deck/features/forge/background/forge-tab-organize-service.ts`.
 
-- [ ] **3.4 Forge target branch on rows**
+- [x] **3.4 Forge target branch on rows**
       Blocked by: 3.2.
       Done when: snapshot `forgeTargetBranch` is set from page info.
       Source: `apps/zen-deck/features/forge/background/target-branch-service.ts`,
       `packages/deck` / zen `target-branch` model.
+      **Chrome:** model is `packages/deck` `target-branch`. Page info reads
+      the base branch (retries). Snapshot merges `forgeTargetBranch`. Without
+      it the navigator shows "target unknown".
 
 - [x] **3.5 Status bar**
       Done when: with the flag on, the overlay bottom bar shows version /

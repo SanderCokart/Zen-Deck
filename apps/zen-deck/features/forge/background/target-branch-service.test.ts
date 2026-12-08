@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTargetBranchService } from "@/features/forge/background/target-branch-service";
-import { FORGE_TARGET_BRANCHES_STORAGE_KEY } from "@/features/forge/model/target-branch";
+import { FORGE_TARGET_BRANCHES_STORAGE_KEY } from "@browser-deck/deck/features/forge/model/target-branch";
 import type { ForgePageInfo } from "@browser-deck/deck/features/forge/model/forge-label";
 
 const MR_URL = "https://gitlab.com/acme/app/-/merge_requests/12";

@@ -7,8 +7,8 @@ import {
   parseStoredTargetBranches,
   parseTargetBranchText,
   rememberTargetBranch,
-} from "@/features/forge/model/target-branch";
-import type { TabInfo } from "@browser-deck/deck/shared/types";
+} from "./target-branch";
+import type { TabInfo } from "../../../shared/types";
 
 function tab(id: number, url: string): TabInfo {
   return { id, title: `Tab ${id}`, url, favIconUrl: "", windowId: 1 };

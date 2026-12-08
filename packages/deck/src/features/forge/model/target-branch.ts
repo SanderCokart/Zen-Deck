@@ -1,10 +1,10 @@
 import * as v from "valibot";
-import { parseForgeUrl, type ForgeRef } from "@browser-deck/deck/features/forge/model/forge-label";
-import type { TabInfo } from "@browser-deck/deck/shared/types";
+import { parseForgeUrl, type ForgeRef } from "./forge-label";
+import type { TabInfo } from "../../../shared/types";
 
 /**
- * MR/PR target branches the content script read off their pages. The URL does
- * not carry the branch, so it is remembered here per request, across restarts.
+ * MR/PR target branches read off their pages. The URL does not carry the
+ * branch, so it is remembered here per request, across restarts.
  */
 export const FORGE_TARGET_BRANCHES_STORAGE_KEY = "forgeTargetBranches";
 

@@ -3,6 +3,10 @@
  * on every tab; scripting.executeScript runs this on demand.
  */
 import type { ForgePageInfo } from "@browser-deck/deck/features/forge/model/forge-label";
+import {
+  normalizeBranchName,
+  parseTargetBranchText,
+} from "@browser-deck/deck/features/forge/model/target-branch";
 import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 export function isForgeInjectableUrl(url: string | undefined): boolean {
@@ -15,13 +19,46 @@ export function isForgeInjectableUrl(url: string | undefined): boolean {
   }
 }
 
-/** Title and body text as the issue tree and related-issue scan need them. */
+const FORGE_TITLE_SELECTORS = [
+  "[data-testid='issue-title']",
+  "[data-testid='work-item-title']",
+  "bdi.js-issue-title",
+  ".js-issue-title",
+  ".gh-header-title",
+  "h1",
+];
+
+/** An MR/PR page's target branch: its branch element, else its "into <branch>" header. */
+export function findForgeTargetBranch(doc: Document): string | undefined {
+  for (const selector of [".js-target-branch", ".commit-ref.base-ref", ".base-ref"]) {
+    const text = doc.querySelector(selector)?.textContent;
+    const branch = text ? normalizeBranchName(text) : undefined;
+    if (branch) return branch;
+  }
+  for (const selector of [
+    ".detail-page-description",
+    ".merge-request-details",
+    ".detail-page-header",
+    ".gh-header-meta",
+    "#partial-discussion-header",
+    "main",
+  ]) {
+    const element = doc.querySelector<HTMLElement>(selector);
+    const branch = element
+      ? parseTargetBranchText(element.innerText.slice(0, 4_000))
+      : undefined;
+    if (branch) return branch;
+  }
+  return undefined;
+}
+
+/** Title, body, and target branch as the issue tree and related-issue scan need them. */
 export function collectForgePageInfoFromDocument(
   doc: Document,
   href: string,
 ): ForgePageInfo {
-  const titleEl = doc.querySelector(
-    "h1, [data-testid='issue-title'], [data-testid='work-item-title'], .js-issue-title, bdi.js-issue-title",
+  const titleEl = FORGE_TITLE_SELECTORS.map((selector) => doc.querySelector(selector)).find(
+    (element) => element != null,
   );
   const bodyParts = [
     doc.querySelector("[data-testid='gfm-root']"),
@@ -39,10 +76,12 @@ export function collectForgePageInfoFromDocument(
       "innerText" in element ? String((element as HTMLElement).innerText) : "",
     );
 
+  const targetBranch = findForgeTargetBranch(doc);
   return {
     title: titleEl?.textContent?.replace(/\s+/g, " ").trim() || "",
     bodyText: bodyParts.join("\n"),
     url: href,
+    ...(targetBranch ? { targetBranch } : {}),
   };
 }
 

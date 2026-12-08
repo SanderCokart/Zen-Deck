@@ -28,6 +28,7 @@ import { registerTablessTimers } from "@/features/timers/background/tabless-time
 import { wipeExtensionData } from "@/features/settings/background/wipe";
 import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerForgeAutoLabels } from "@/features/forge/background/auto-label";
+import { registerTargetBranchCollection } from "@/features/forge/background/target-branch-service";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
 
 const MENU_RENAME = "zen-rename";
@@ -255,6 +256,7 @@ export default defineBackground(() => {
   registerTabTimers();
   registerTablessTimers();
   registerForgeAutoLabels();
+  registerTargetBranchCollection();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();

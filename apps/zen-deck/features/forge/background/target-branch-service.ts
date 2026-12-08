@@ -8,7 +8,7 @@ import {
   parseStoredTargetBranches,
   rememberTargetBranch,
   type StoredTargetBranches,
-} from "@/features/forge/model/target-branch";
+} from "@browser-deck/deck/features/forge/model/target-branch";
 
 /**
  * GitLab and GitHub render the MR/PR header after the page loads, so a page

@@ -14,6 +14,10 @@ import {
   type TabTimer,
   type TabTodo,
 } from "@browser-deck/deck/shared/messaging/protocol";
+import {
+  mergeTabTargetBranches,
+  type StoredTargetBranches,
+} from "@browser-deck/deck/features/forge/model/target-branch";
 import { tabBrowserIds } from "@browser-deck/deck/shared/types";
 
 export type SnapshotLabel = { tabId: number; value: string };
@@ -26,6 +30,7 @@ export type SnapshotLists = {
   getLabels?: (tabIds: number[]) => Promise<SnapshotLabel[]>;
   getTodos?: (tabIds: number[]) => Promise<TabTodo[]>;
   getFolders?: () => Promise<OverlayFolderInfo[]>;
+  getTargetBranches?: () => Promise<StoredTargetBranches>;
 };
 
 const none = async <T>(): Promise<T[]> => [];
@@ -86,15 +91,19 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
 
   async function compose(tabs: TabInfo[]): Promise<SearchSnapshot> {
     const tabIds = tabBrowserIds(tabs);
-    const [spaces, timers, statuses, tags, labels] = await Promise.all([
+    const [spaces, timers, statuses, tags, labels, targetBranches] = await Promise.all([
       (lists.getSpaces ?? none)(tabIds),
       (lists.getTimers ?? none)(tabIds),
       (lists.getStatuses ?? none)(tabIds),
       (lists.getTags ?? none)(tabIds),
       (lists.getLabels ?? none)(tabIds),
+      (lists.getTargetBranches ?? (async () => ({})))(),
     ]);
     return {
-      tabs: withWorkspace(withCustomLabels(tabs, labels), spaces),
+      tabs: withWorkspace(
+        withCustomLabels(mergeTabTargetBranches(tabs, targetBranches), labels),
+        spaces,
+      ),
       spaces,
       timers,
       statuses,
