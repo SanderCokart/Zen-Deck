@@ -2,8 +2,10 @@
  * Ask for a tab name with the page's prompt(), then write the per-tab store
  * for Deck's UI. Cancel (null) leaves the name; an empty OK clears it.
  */
+import { buildForgeLabel } from "@browser-deck/deck/features/forge/model/forge-label";
 import { tabLabels } from "@/features/deck/background/tab-labels";
 import { notifySnapshotChanged } from "@/features/deck/background/message-router";
+import { getForgePageInfo } from "@/features/forge/background/page-info";
 
 export type RenamePromptDeps = {
   prompt?: (tabId: number, current: string) => Promise<string | null>;
@@ -29,7 +31,9 @@ async function defaultCurrentTitle(tabId: number): Promise<string> {
   const stored = (await tabLabels.get([tabId]))[0]?.value;
   if (stored) return stored;
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
-  return tab?.title || "";
+  const url = tab?.url || tab?.pendingUrl || "";
+  const page = await getForgePageInfo(tabId, url);
+  return buildForgeLabel(url, tab?.title || "", page) || tab?.title || "";
 }
 
 export async function promptAndRenameTab(

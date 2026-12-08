@@ -55,9 +55,11 @@ and point **Next** here at the following box.
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
   when a tab closes, and re-bind by URL then title after a restart. Overlay
   names use namespace `labels` (`tab-labels.ts`). Names are overlay-only;
-  Chrome's tab strip keeps the page title. Rename: Alt+R, page **Rename
-  tab…** (Chrome has no tab-strip menu). Overlay right-click needs the
-  Context menu flag (Enhanced).
+  Chrome's tab strip keeps the page title. GitHub/GitLab issue and MR/PR
+  tabs get `ISSUE:` / `MR:` / `PR:` overlay names on load (`auto-label.ts`);
+  a hand-typed name is kept. Rename: Alt+R, page **Rename tab…** (Chrome
+  has no tab-strip menu). Overlay right-click needs the Context menu flag
+  (Enhanced).
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
   are empty until a service calls `searchSnapshot.provide`. `getLabels`
@@ -91,3 +93,6 @@ and point **Next** here at the following box.
 First unchecked box in `.agents/chrome-deck-transfer.md`: **1.6 Reuse an
 open tab (external)**. Organize forge tabs (3.3) still needs tab groups
 (1.8). Target branch on rows is 3.4.
+
+Detour (not a transfer box): overlay auto-names for GitHub/GitLab issues
+and MRs/PRs.

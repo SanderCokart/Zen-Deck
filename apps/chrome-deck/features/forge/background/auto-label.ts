@@ -1,0 +1,77 @@
+/**
+ * Overlay names for GitHub/GitLab issue and request tabs. Chrome cannot
+ * rename the tab strip, so this writes the per-tab store the snapshot paints.
+ * A name the user typed (anything that is not an ISSUE/MR/PR prefix) is left
+ * alone.
+ */
+import { debugWarn } from "@browser-deck/core/debug";
+import { formatError } from "@browser-deck/deck/shared/log";
+import {
+  buildForgeLabel,
+  parseForgeUrl,
+  stripForgeLabelPrefixes,
+} from "@browser-deck/deck/features/forge/model/forge-label";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { notifySnapshotChanged } from "@/features/deck/background/message-router";
+import { tabLabels } from "@/features/deck/background/tab-labels";
+import { getForgePageInfo } from "./page-info";
+
+const LOG = "[chrome-deck]";
+
+export type ForgeLabelTab = {
+  id?: number;
+  url?: string;
+  pendingUrl?: string;
+  title?: string;
+  status?: string;
+};
+
+export type ForgeAutoLabelDeps = {
+  getPageInfo?: typeof getForgePageInfo;
+  currentLabel?: (tabId: number) => Promise<string | undefined>;
+  setLabel?: (tabId: number, label: string) => Promise<string | undefined>;
+  notify?: () => void;
+};
+
+/** True when the name is one we (or Zen) generated from an issue/MR/PR. */
+export function isForgeAutoLabel(label: string): boolean {
+  const trimmed = label.replace(/\s+/g, " ").trim();
+  return trimmed !== "" && stripForgeLabelPrefixes(trimmed) !== trimmed;
+}
+
+function tabUrl(tab: ForgeLabelTab): string {
+  return tab.url || tab.pendingUrl || "";
+}
+
+export async function applyForgeTabLabel(
+  tab: ForgeLabelTab,
+  deps: ForgeAutoLabelDeps = {},
+): Promise<string | undefined> {
+  if (tab.status === "loading") return undefined;
+  const tabId = tab.id;
+  const url = tabUrl(tab);
+  if (!isUsableTabId(tabId) || !parseForgeUrl(url)) return undefined;
+
+  const currentLabel = deps.currentLabel ?? (async (id) => (await tabLabels.get([id]))[0]?.value);
+  const existing = await currentLabel(tabId);
+  if (existing && !isForgeAutoLabel(existing)) return undefined;
+
+  const getPageInfo = deps.getPageInfo ?? getForgePageInfo;
+  const pageInfo = await getPageInfo(tabId, url);
+  const label = buildForgeLabel(url, tab.title || "", pageInfo);
+  if (!label || label === existing) return existing;
+
+  const setLabel = deps.setLabel ?? ((id, value) => tabLabels.set(id, value));
+  const written = await setLabel(tabId, label);
+  (deps.notify ?? notifySnapshotChanged)();
+  return written;
+}
+
+export function registerForgeAutoLabels(): void {
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.status !== "complete" && change.title == null && change.url == null) return;
+    void applyForgeTabLabel({ ...tab, id: tabId }).catch((error) => {
+      debugWarn(`${LOG} Could not auto-label forge tab:`, formatError(error));
+    });
+  });
+}

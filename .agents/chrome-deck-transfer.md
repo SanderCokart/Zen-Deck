@@ -249,7 +249,8 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       **Chrome:** `features/deck/background/tab-labels.ts` (`tabValues:labels`).
       Empty label forgets the row. Snapshot `getLabels` paints `customLabel`.
       Names are overlay-only — Chrome has no tab-title API and we do not
-      rewrite `document.title`.
+      rewrite `document.title`. GitHub/GitLab issue and MR/PR tabs also get
+      an overlay name on load (`auto-label.ts`); a hand-typed name is kept.
 
 ## 2. Pro (`PRESETS.pro`)
 
