@@ -47,7 +47,8 @@ and point **Next** here at the following box.
   are empty until a service calls `searchSnapshot.provide`.
 - **Layout mapping** (do not invent Zen APIs): window = space (2.1), tab
   group = folder (1.8), no essentials (N.6), no parked-window workspaces
-  (N.7). Chrome has no workspace API; saved tab groups are not queryable.
+  (N.7). No Edge sniffing for Workspaces (N.8, no extension API). Saved
+  tab groups are not queryable.
 - **New Tab** override → `displaySettings.searchEngine`.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
   start; `tabs.onUpdated` `pinned` adds/drops. Ctrl+W (`close-or-unload`, user

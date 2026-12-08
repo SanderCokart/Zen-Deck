@@ -110,8 +110,9 @@ bookmark folder whose structure mirrors Zen folders).
 
 ## Spaces, folders, essentials
 
-Chrome is not Zen and it is not Edge. There is no workspace API, no essential
-tabs, and tab groups are not spaces.
+Chrome is not Zen. There is no workspace API, no essential tabs, and tab
+groups are not spaces. Edge is Chromium, so this build can run there, but
+Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 
 | In the overlay                  | In Chrome                                                   |
 | ------------------------------- | ----------------------------------------------------------- |

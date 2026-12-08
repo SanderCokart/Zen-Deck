@@ -54,4 +54,5 @@ commit; check it off when the Chrome handler exists).
   `.agents/chrome-deck-transfer.md`: window = space, tab group = folder,
   `essential` stays unset. Do not park tabs in a hidden window to fake
   workspaces; Chrome drops the group when a tab changes window. Saved tab
-  groups on the bookmarks bar are not in `tabGroups.query`.
+  groups on the bookmarks bar are not in `tabGroups.query`. Do not sniff
+  Edge to enable Zen spaces: Edge Workspaces have no extension API (N.8).
