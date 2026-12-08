@@ -7,55 +7,56 @@ Recap for the next agent. Updated at the end of every push (see root `AGENTS.md`
 Each AGENTS.md maps only its own folder: `packages/deck/AGENTS.md` for the
 shared search UI, the app guides for app code (rows spanning both stay in the app).
 
+**Chrome Deck port:** feature-by-feature checklist is
+`.agents/chrome-deck-transfer.md`. One unchecked box per commit; check it off
+and point **Next** here at the following box.
+
 ## Where things stand (branch `feature/monorepo`)
 
 - Turborepo + pnpm 12 (`pnpm check` at the root runs typecheck, lint, tests for all).
-- `apps/zen-deck`: the shipping Firefox/Zen extension. Its build output was
-  verified identical to `main` after every move (only diff: an unused `.italic`
-  CSS rule Tailwind used to pick up from `.cursor` docs).
-- `packages/deck`: Zen Deck's search UI (`SearchApp`) and its whole import
-  closure (187 files), moved verbatim. Both apps render it.
-- `apps/chrome-deck`: Chrome MV3 port running that same `SearchApp` in the
-  Simple preset.
+- `apps/zen-deck`: the shipping Firefox/Zen extension.
+- `packages/deck`: search UI (`SearchApp`), display settings, complexity presets,
+  message protocol. Both apps render it.
+- `apps/chrome-deck`: Chrome MV3 port of that UI. Settings and overlay voices
+  match Zen. Feature flags can be turned on; most Deck messages still error
+  until the transfer checklist is worked.
 
 ## Chrome Deck, what works
 
-- **Alt+F** injects `overlay.content.ts`: a closed shadow root holding a
-  full-viewport iframe of `popup.html?overlay`, which renders `SearchApp`
-  (layout `overlay`). Esc/close posts `chrome-deck:close` to the parent.
-  On chrome://, New Tab and the Web Store it falls back to the toolbar popup
-  (layout `popup`, 800×600 max).
-- **Message protocol**: `features/deck/background/message-router.ts` answers the
-  Deck protocol with `chrome.tabs`. Implemented: snapshot, switch, close (pin
-  aware), reload, sleep, openUrl, zoom, update/bridge stubs. Everything else
-  returns an error — add handlers there as Simple → Enhanced features land.
-- **Simple preset forced** at each service-worker start, and the first-run
-  complexity card is skipped (`simple-preset.ts`). Settings UI comes later.
-- **New Tab** override forwards to the engine picked in the search
-  (`displaySettings.searchEngine`). It cannot be switched off except by
-  disabling the extension.
-- **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` reconciles
-  stored pins with `tabs.query({ pinned: true })` at every start;
-  `tabs.onUpdated` `pinned` adds/drops them. Ctrl+W (user binds
-  `close-or-unload` at chrome://extensions/shortcuts): pin off its URL → back to
-  the pinned URL; pin on its URL → activate neighbour, then discard. A closed
-  pin respawns unloaded. Context menu: Reset to / Set current as / Edit
-  (`window.prompt` via `scripting`, so not on chrome:// pages) pinned URL.
+- **Alt+F** injects `overlay.content.ts`: closed shadow root, full-viewport
+  iframe of `popup.html?overlay`. Esc/close posts `chrome-deck:close`. Close
+  is two-phase (`chrome-deck:request-close`) so exit motion and whoosh play.
+  Open/close voices match Zen (`openTransitionVoice` in the content script,
+  because Chrome suspends `AudioContext` in the iframe). On chrome://, New Tab
+  and the Web Store: toolbar popup (800×600).
+- **Settings**: gear → `openSettings` → 940×820 `windows.create` popup
+  (`settings.html`). Same `DisplaySettingsApp` as Zen (`productName` Chrome
+  Deck; MCP module is a placeholder). Wipe implemented. Complexity first-run
+  card is the shared one; Simple is **not** forced.
+- **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
+  switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
+  `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`.
+  `getUpdateStatus` / `getBridgeStatus` are stubs. Everything else throws
+  `Chrome Deck does not support "…" yet.`
+- **New Tab** override → `displaySettings.searchEngine`.
+- **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
+  start; `tabs.onUpdated` `pinned` adds/drops. Ctrl+W (`close-or-unload`, user
+  binds at chrome://extensions/shortcuts): pin off URL → back; pin on URL →
+  neighbour then discard. Closed pin respawns unloaded. Context menu: Reset /
+  Set current / Edit (`window.prompt` via `scripting`, not on chrome://).
 
 ## Not verified / known gaps
 
-- The latest Chrome changes (overlay full height, two-step Ctrl+W, pin sync,
-  pin menu) were built and type/lint-checked but not yet tried in Chrome by an agent.
-- The full-viewport overlay frame covers the page; zoomed pages rely on
-  `getTabZoom` compensation in `SearchApp`.
-- WXT adds `<all_urls>` host permission for the web-accessible popup; remove it
-  if possible before publishing.
-- Releases: only Zen Deck releases. Give apps their own tag prefixes before a
-  Chrome release, or Zen's updater will see Chrome releases.
+- Overlay full height, two-step Ctrl+W, pin sync, settings window, and overlay
+  voices were type/lint-checked; try them in Chrome before treating them as
+  proven.
+- WXT adds `<all_urls>` for the web-accessible popup (transfer item 4.4).
+- Releases: only Zen Deck. Tag prefixes before any Chrome GitHub release, or
+  Zen's updater will see it (transfer item 4.1).
+- Handoff previously claimed Simple was still forced; that code is gone.
 
 ## Next
 
-- Chrome Deck: Enhanced-preset features (copy link, timers, context menu,
-  folders) need their messages in the Chrome router.
-- Chrome Deck settings page (complexity, theme) — then drop the forced preset.
-- Consider bookmarks as durable pin storage (idea from earlier discussion).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **0.1 Chrome per-tab
+store** (`storage.local` + URL rematch; Chrome has no `sessions.getTabValue`).
+Timers, todos, status, and tags all wait on that.

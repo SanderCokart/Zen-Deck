@@ -13,6 +13,9 @@ pnpm check   # tsc + eslint + vitest, in apps/chrome-deck
 
 Install with `pnpm install` at the repository root, never here.
 
+Porting a Zen Deck feature: `.agents/chrome-deck-transfer.md` (one checkbox per
+commit; check it off when the Chrome handler exists).
+
 ## Where things are
 
 | To change…                      | Edit                                                                                                                                                                                                                                                         |

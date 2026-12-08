@@ -1,0 +1,324 @@
+# Chrome Deck feature transfer
+
+Checklist for porting Zen Deck behaviour into Chrome Deck. The search UI already
+lives in `@browser-deck/deck`; almost every remaining item is a **background
+handler** (and Chrome-shaped persistence) so that UI can stop getting
+`Chrome Deck does not support "…" yet.`
+
+Work **one unchecked item**, then check it off. Do not start the next item in
+the same change. Skip a box only by marking it `[x]` and writing **Chrome:
+…** on the line under it (what was done instead, or why it is closed).
+
+## Session
+
+1. Read `apps/chrome-deck/AGENTS.md` and `apps/chrome-deck/README.md`.
+2. Take the first unchecked item whose **Blocked by** boxes are already `[x]`.
+3. Implement only that item. Source paths are under `apps/zen-deck/` unless
+   noted. Destination is `apps/chrome-deck/` unless the model already lives in
+   `packages/deck` — then write a Chrome service that **imports the model**,
+   do not copy the model.
+4. `pnpm check` in `apps/chrome-deck`. If `packages/` changed, `pnpm check` at
+   the repo root.
+5. Mark the item `[x]`. If Chrome’s shape differs from Zen, add a one-line
+   **Chrome:** note under the item.
+6. Point `.agents/handoff.md` **Next** at the next unchecked item.
+7. Commit that item.
+
+Done when: the box is `[x]`, `pnpm check` is green, and the matching
+`ExtensionRequest` type in `packages/deck/src/shared/messaging/protocol.ts`
+either has a Chrome handler or a written **Chrome:** close-out.
+
+## Rules
+
+- The UI talks only through `sendExtensionMessage`. Add or extend the handler
+  in `apps/chrome-deck/features/deck/background/message-router.ts`.
+- Browser-specific code stays in the app. Move a model into `packages/deck`
+  only when Chrome needs the **same** pure logic Zen already has there (or
+  still has under `apps/zen-deck/features/*/model`).
+- Persist in `storage.local` (and `chrome.alarms`). The MV3 worker sleeps;
+  tab IDs change across restarts — never store a tab ID as the only key.
+- Chrome has no `sessions.getTabValue`. Do not import
+  `apps/zen-deck/shared/tab-session-values.ts`.
+- Chrome has no `contextMenus` `"tab"` (tab-strip) context. Overlay
+  `TabContextMenu` is the Chrome menu; page/action menus are for pins.
+- Chrome has no Zen spaces, essentials, or experiment APIs. Map or close
+  those items; do not stub a fake Zen API.
+
+## Already in Chrome Deck
+
+- [x] Shared `SearchApp` + display settings + complexity flags (`packages/deck`)
+- [x] Floating settings window (`openSettings` → `settings.html` 940×820)
+- [x] Wipe (`resetExtensionData`)
+- [x] Forced Simple preset removed
+- [x] Alt+F overlay + toolbar-popup fallback + open/close voices
+- [x] Zen-style pins, Ctrl+W `close-or-unload`, pin context menus
+- [x] New Tab → `displaySettings.searchEngine`
+- [x] `getSnapshot` / `getTabs` (tabs only; spaces/timers/statuses/tags empty)
+- [x] `switchTab`, `closeTab`, `reloadTabs`, `sleepTabs`, `openUrl`, `getTabZoom`
+- [x] `getUpdateStatus` stub (`latest: null`, `canInstall: false`)
+- [x] `getBridgeStatus` stub (`connected: false`)
+- [x] `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`
+
+## 0. Shared plumbing
+
+Do these before Enhanced features that store per-tab state.
+
+- [ ] **0.1 Chrome per-tab store**
+      Done when: a small module can get/set/remove a valibot-parsed value keyed
+      by live `tabId`, persist to `storage.local`, drop entries on
+      `tabs.onRemoved`, and re-bind by URL (and title) after a restart the way
+      pins already re-bind.
+      Source: `apps/zen-deck/shared/tab-session-values.ts` (shape of the API
+      only). Dest: `apps/chrome-deck/features/deck/background/tab-values.ts`
+      (name may vary). Tests for bind / unbind / restart rematch.
+
+- [ ] **0.2 Snapshot composition**
+      Blocked by: 0.1 (only once a service writes into the snapshot).
+      Done when: `getSnapshot` / `getTabs` still work, and empty arrays for
+      timers/statuses/tags/folders become the live lists as those services
+      land — one composition function, not a copy-paste `getSnapshot` per
+      feature.
+      Source: `apps/zen-deck/features/search/background/snapshot.ts`.
+      Dest: chrome message-router / a `snapshot.ts` beside it.
+
+- [ ] **0.3 `getTab`**
+      Done when: `{ type: "getTab", tabId }` returns the same `TabInfo`
+      shape as a snapshot row (including fields later items add).
+      Source: zen `message-router` `getTab`.
+
+- [ ] **0.4 `hideOmnibar`**
+      Done when: the overlay content script tears down (exit motion + close
+      voice, same path as Alt+F toggle-off) when the search UI sends
+      `hideOmnibar`.
+      Chrome already has `chrome-deck:request-close` / `chrome-deck:close`.
+
+- [ ] **0.5 Manifest permissions as features need them**
+      Done when: this file’s later items that need `alarms`, `notifications`,
+      `tabGroups`, or `webNavigation` add that permission **in the same
+      commit as the feature**, and `wxt.config.ts` lists why.
+
+## 1. Enhanced (`PRESETS.enhanced`)
+
+Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
+
+- [ ] **1.1 Copy link**
+      Done when: with the Copy link flag on, the row action and overlay
+      context-menu item copy the tab URL in both overlay iframe and toolbar
+      popup. No new message type if the UI already writes the clipboard.
+      Source: `packages/deck` `TabActions` / `TabContextMenu` (`copyLink`).
+      If the overlay iframe blocks clipboard, grant what Chrome requires in
+      that same commit.
+
+- [ ] **1.2 Tab timers — storage + alarms**
+      Blocked by: 0.1, 0.2, 0.5 (`alarms`).
+      Done when: `getTimers`, `setTimer`, `clearTimer`, `clearAllTimers` work
+      across a service-worker sleep; `chrome.alarms` fires at `endAt`;
+      snapshot `timers` matches. Duration still 1 minute–31 days
+      (`isAllowedTimerEnd` in `packages/deck`).
+      Source: `apps/zen-deck/features/timers/background/timer-service.ts`
+      plus `packages/deck` timer model. **Do not** call Zen `setLabel`; Chrome
+      has no tab labels — keep countdown in snapshot/UI only.
+      Move `apps/zen-deck/features/timers/model/timer-match.ts` into
+      `packages/deck` in this commit if Chrome uses it.
+
+- [ ] **1.3 Timer notifications + repeat**
+      Blocked by: 1.2, 0.5 (`notifications`).
+      Done when: a fired alarm notifies; interval/weekly `repeat` reschedules
+      (`packages/deck` `parseTimerSchedule` / `nextRepeatEndAt`).
+      Source: `apps/zen-deck/features/timers/background/timer-notifications.ts`.
+
+- [ ] **1.4 `openTimerPopup`**
+      Blocked by: 1.2.
+      Done when: the header/row timer control opens the Deck timer UI. Prefer
+      the existing overlay (`SearchApp` already hosts timer view) over a new
+      window; a `windows.create` popup is acceptable if the overlay is not
+      available (toolbar-popup fallback pages).
+      Source: `apps/zen-deck/features/timers/background/popup.ts`,
+      `entrypoints/timer-popup/`.
+
+- [ ] **1.5 Tabless timers**
+      Blocked by: 1.2.
+      Done when: timers with no tab persist under the existing
+      `TABLESS_TIMERS_STORAGE_KEY` schema in `packages/deck` and fire alarms.
+      Source: `apps/zen-deck/features/timers/background/tabless-timers.ts`.
+
+- [ ] **1.6 Reuse an open tab (external)**
+      Done when: with the flag on, another app opening a URL Chrome already
+      has focuses the existing tab and closes the duplicate.
+      Source: `apps/zen-deck/features/intercept/background/external-tab.ts`
+      and `features/intercept/model/reuse-url.ts` (move the model to
+      `packages/deck` or `packages/core` if Chrome imports it).
+      Chrome: `tabs.onCreated` + `webNavigation` / `tabs.onUpdated` for the
+      URL; no Zen `consumeExternalTab` experiment.
+
+- [ ] **1.7 Reuse an open tab (in-page link)**
+      Blocked by: 1.6 (shared matcher).
+      Done when: `{ type: "linkOpensNewTab" }` from a content script, plus
+      the click interceptor, focus an existing tab instead of stacking
+      duplicates when the flag is on.
+      Source: `apps/zen-deck/features/intercept/background/page-link.ts`,
+      `features/intercept/content/link-clicks.ts`,
+      `features/intercept/model/link-claims.ts`.
+
+- [ ] **1.8 Chrome tab groups as folders**
+      Blocked by: 0.5 (`tabGroups`).
+      Done when: snapshot rows carry `folderId` / `folderName`; `getFolders`
+      lists `chrome.tabGroups`; `groupTabs`, `moveTabToFolder`,
+      `removeTabFromFolder` call `chrome.tabs.group` / `ungroup` and
+      `tabGroups.update({ title })`. Overlay folder grouping matches Zen’s
+      `groupFolders` flag.
+      Source: zen `workspace.groupTabs` / folder fields on `TabInfo`.
+      Chrome: a tab group is a folder. Nested Zen folder paths stay empty or
+      a single-element `folderPath`.
+
+- [ ] **1.9 Overlay context menu**
+      Done when: with the Context menu flag on, right-click in the overlay
+      offers the Deck menu (rename/move/copy/timer/todo as those flags and
+      handlers exist). No Firefox `"tab"` strip menu.
+      Source: `packages/deck` `TabContextMenu`. Pin page-menus already exist.
+
+- [ ] **1.10 Pin protocol**
+      Done when: `getPinnedUrl`, `setPinnedUrl`, `replacePinnedUrlWithCurrent`
+      read and write the existing `zenPins` store (same URLs as the page
+      context menus). Overlay pin actions then work.
+      Source: zen handlers; dest: `entrypoints/background.ts` pin helpers
+      exposed through the message router.
+
+- [ ] **1.11 `setTabLabel`**
+      Done when: either Chrome can persist a display name the overlay shows
+      as `customLabel`, or this box is closed with **Chrome: no tab labels**
+      and the overlay rename item is hidden or no-ops with the same error
+      the UI already displays.
+      Source: zen `workspace.setLabel` (experiment). Prefer a
+      `storage.local` map rematched like 0.1 over injecting a page title.
+
+## 2. Pro (`PRESETS.pro`)
+
+Adds fullscreen (already the overlay), grids, todos, status colours.
+
+- [ ] **2.1 Windows as spaces (grids)**
+      Done when: `getSpaces` / `switchSpace` treat **windows** as spaces
+      (`SpaceInfo.id` = `windowId`), snapshot tabs set `workspaceId` /
+      `workspaceName`, and the spaces grid + `space:` / `>space` commands
+      switch windows. `moveTabsToNamedSpace` moves tabs to a window of that
+      name (or creates one).
+      Chrome: no Zen spaces, no essentials. Leave `essential` unset.
+      `hideEssentialsInOverlay` stays a stored flag with nothing to hide
+      until a later Chrome essential exists.
+
+- [ ] **2.2 Tab todos**
+      Blocked by: 0.1, 0.2.
+      Done when: `getTodos`, `setTodo`, `clearTodos` persist via the per-tab
+      store; snapshot `todos` drive the todo column when the flag is on.
+      Source: `apps/zen-deck/features/todos/background/todo-service.ts`.
+      Model stays in `packages/deck`.
+
+- [ ] **2.3 Custom (tabless) todos**
+      Blocked by: 2.2.
+      Done when: `@` + Shift+Enter creates a custom todo; alarms named
+      `custom-todo-timer:<id>` fire; storage key `customTodos` matches Zen.
+      Source: `apps/zen-deck/features/todos/background/custom-todo-timers.ts`,
+      `packages/deck` custom-todo model.
+
+- [ ] **2.4 Status colours**
+      Blocked by: 0.1, 0.2.
+      Done when: `setTabStatus` persists; snapshot `statuses` paint traffic
+      lights when the flag is on.
+      Source: `apps/zen-deck/features/status/background/status-service.ts`.
+
+## 3. Dev (`PRESETS.dev`)
+
+- [ ] **3.1 Tags**
+      Blocked by: 0.1, 0.2. Tags in the UI are for issue/request rows, so
+      land with or immediately before 3.2.
+      Done when: `setTabTags` / `removeTagFromTabs` persist tag IDs; names
+      and colours stay in `tagDefinitions` (`packages/deck`); snapshot
+      `tags` fills; `tag:` search works on rows that have tags.
+      Source: `apps/zen-deck/features/tags/background/tag-service.ts`.
+
+- [ ] **3.2 Forge issue navigator**
+      Done when: GitLab/GitHub tabs populate the issue tree (`forgeTree`
+      flag) using models already in `packages/deck`
+      (`forge-label`, `forge-ref-filter`). `getForgePageInfo` reads the
+      tab (scripting / a content script), not a Zen experiment.
+      Source: `apps/zen-deck/features/forge/background/page-info.ts`.
+
+- [ ] **3.3 Organize forge tabs**
+      Blocked by: 3.2, 1.8 (groups).
+      Done when: `organizeForgeIssueTabs` groups issue/MR/PR tabs the way
+      Zen does, using Chrome tab groups.
+      Source: `apps/zen-deck/features/forge/background/forge-tab-organize-service.ts`.
+
+- [ ] **3.4 Forge target branch on rows**
+      Blocked by: 3.2.
+      Done when: snapshot `forgeTargetBranch` is set from page info.
+      Source: `apps/zen-deck/features/forge/background/target-branch-service.ts`,
+      `packages/deck` / zen `target-branch` model.
+
+- [ ] **3.5 Status bar**
+      Done when: with the flag on, the overlay bottom bar shows version /
+      MCP state from `getUpdateStatus` / `getBridgeStatus` (stubs are
+      enough until 3.6 / 4.x). Mostly `packages/deck` UI; Chrome only
+      supplies the two status messages.
+
+- [ ] **3.6 MCP bridge**
+      Done when: the Dev MCP flag shows a real pairing UI (not the
+      placeholder in `apps/chrome-deck/features/settings/ui/mount.tsx`);
+      `getBridgeStatus` reflects a live connection; tools that only need
+      `chrome.tabs` work.
+      Source: `apps/zen-deck/features/bridge/`, `apps/zen-deck/mcp/`.
+      Chrome: loopback WebSocket from the extension is the likely shape;
+      no Zen experiment. Ship a Chrome-specific MCP package or a second
+      binary — do not teach Zen’s updater to install it.
+
+## 4. Shipping / Chrome-only
+
+Not complexity flags. Do after the preset the user is targeting, or when
+publishing is the task.
+
+- [ ] **4.1 In-extension updates**
+      Done when: `getUpdateStatus` / `openUpdate` / `installUpdate` have a
+      written Chrome policy: Chrome Web Store (then `installUpdate` is
+      `false` and “open store listing”) **or** a GitHub zip with a tag
+      prefix that Zen’s updater skips (root `AGENTS.md` Releases).
+      Source: `apps/zen-deck/features/updates/`. Do not share Zen’s
+      `zenUpdate` experiment.
+
+- [ ] **4.2 `getDebugInfo`**
+      Done when: the overlay debug surface (Dev) prints Chrome tab/group
+      ids, not Zen experiment dumps.
+      Source: `apps/zen-deck/features/zen/debug.ts`.
+
+- [ ] **4.3 Pin store → bookmarks** (planned in `README.md`)
+      Done when: pins survive restart without URL-only rematch, via a
+      bookmark folder the README already names as the plan.
+
+- [ ] **4.4 Drop WXT `<all_urls>`** if `activeTab` + runtime injection is
+      enough for the overlay.
+
+- [ ] **4.5 Commands**
+      Done when: Chrome exposes the commands that still make sense:
+      `show-omnibar` (have), `close-or-unload` (have), timer
+      (`set-tab-timer` → 1.4), rename (`change-tab-label` → 1.11). Chrome
+      allows more than Firefox’s four suggested keys.
+
+## Closed: not porting
+
+Check these only to record the decision. Do not implement.
+
+- [ ] **N.1 Host overrides / `zenHosts` experiment**
+      Chrome: no privileged per-tab proxy. Keep the `hosts` flag in
+      settings so presets stay aligned; handlers stay unsupported until a
+      real Chrome design exists.
+
+- [ ] **N.2 Settings file backup / `zenBackup` experiment**
+      Chrome keeps `storage.local` on disable; wipe is enough.
+
+- [ ] **N.3 Omnibar attached to the browser chrome**
+      Chrome: in-page iframe + 800×600 popup fallback. Already shipped.
+
+- [ ] **N.4 Firefox `"tab"` context-menu on the tab strip**
+      Chrome: overlay menu + page/action pin menus.
+
+- [ ] **N.5 Creating a tab that starts discarded**
+      Chrome: respawned pins load, then `tabs.discard`. Already shipped.

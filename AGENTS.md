@@ -69,6 +69,10 @@ the work stands, what was just pushed, what is next, and the things a new agent
 must know before touching it (gotchas, decisions, unverified bits). Replace
 stale entries rather than appending a log; git history is the log.
 
+Porting Zen Deck into Chrome Deck: `.agents/chrome-deck-transfer.md`. After
+each transferred feature, check that item off and point handoff **Next** at
+the next unchecked box.
+
 ## Releases
 
 Only Zen Deck releases today (`apps/zen-deck/scripts/release.mjs`, tags
