@@ -34,6 +34,12 @@ export async function titleIsCustomLabel(tabId: number, title: string): Promise<
   return rows[0]?.value === title;
 }
 
+export async function reapplyStoredTabLabel(tabId: number): Promise<void> {
+  const rows = await tabLabels.get([tabId]);
+  const name = rows[0]?.value;
+  if (name) await applyTabLabelInPage(tabId, name);
+}
+
 export async function applyTabLabelInPage(
   tabId: number,
   name: string | undefined,

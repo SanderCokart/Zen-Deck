@@ -17,6 +17,7 @@ import {
 } from "@/features/deck/background/message-router";
 import { forgetWindowName } from "@/features/deck/background/window-spaces";
 import {
+  reapplyStoredTabLabel,
   registerTabLabelBridge,
   titleIsCustomLabel,
 } from "@/features/deck/background/tab-labels";
@@ -291,6 +292,9 @@ export default defineBackground(() => {
         change.url == null &&
         (await titleIsCustomLabel(tabId, change.title));
       if (live && !titleEcho) void tabValueHub.touch(live);
+    }
+    if (change.url != null || change.status === "complete") {
+      void reapplyStoredTabLabel(tabId);
     }
     if (change.pinned === true) {
       await addPin(tab);
