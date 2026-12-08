@@ -21,6 +21,7 @@ import {
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
 import { tabLabels } from "./tab-labels";
+import { tabStatuses } from "./tab-statuses";
 import { tabTodos } from "./tab-todos";
 import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
@@ -93,10 +94,19 @@ async function handle(
       notifySnapshotChanged();
       return undefined;
     case "clearTodos":
-      await Promise.all(message.tabIds.map((tabId) => tabTodos.set(tabId, "none")));
+      await Promise.all(
+        message.tabIds.flatMap((tabId) => [
+          tabTodos.set(tabId, "none"),
+          tabStatuses.set(tabId, "none"),
+        ]),
+      );
       if (message.close === true) {
         await Promise.all(message.tabIds.map((tabId) => handlers.closeTab(tabId)));
       }
+      notifySnapshotChanged();
+      return undefined;
+    case "setTabStatus":
+      await tabStatuses.set(message.tabId, message.light);
       notifySnapshotChanged();
       return undefined;
     case "getFolders":

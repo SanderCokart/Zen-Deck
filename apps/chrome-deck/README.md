@@ -135,8 +135,9 @@ Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 - Overlay rename is per tab, not per URL. Chrome has no tab-title API, so
   the browser tab strip keeps the page title. Deck shows `customLabel`.
 - Settings (complexity flags, theme, size, sound, gaps) match Zen Deck. The
-  flags can be turned on; tab timers, status colours, MCP and the rest still
-  need Chrome message handlers before they work. Tab and custom todos work.
+  flags can be turned on; tab timers, tags, MCP and the rest still need
+  Chrome message handlers before they work. Tab todos, custom todos, and
+  status colours work.
 
 ## Layout
 

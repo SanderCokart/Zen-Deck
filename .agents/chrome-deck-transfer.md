@@ -77,6 +77,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Windows as spaces (`getSpaces` / `switchSpace` / `moveTabsToNamedSpace`)
 - [x] Tab todos (`getTodos` / `setTodo` / `clearTodos`)
 - [x] Custom todos (`customTodos` + `custom-todo-timer:<id>` alarms)
+- [x] Status colours (`setTabStatus` / snapshot `statuses`)
 
 ## 0. Shared plumbing
 
@@ -278,11 +279,14 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       `features/todos/background/custom-todo-timers.ts` hydrates, syncs on
       storage change, finishes on alarm. Manifest: `alarms`, `notifications`.
 
-- [ ] **2.4 Status colours**
+- [x] **2.4 Status colours**
       Blocked by: 0.1, 0.2.
       Done when: `setTabStatus` persists; snapshot `statuses` paint traffic
       lights when the flag is on.
       Source: `apps/zen-deck/features/status/background/status-service.ts`.
+      **Chrome:** `features/deck/background/tab-statuses.ts` (`tabValues:statuses`).
+      `none` forgets the row. Snapshot `getStatuses` paints. `clearTodos`
+      also drops the colour.
 
 ## 3. Dev (`PRESETS.dev`)
 
