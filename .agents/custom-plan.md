@@ -118,9 +118,12 @@ Blocked by: B.2.
       and Chrome handlers persist order/parent. UI not required in this commit.
       **Chrome:** `reorderDeckTabs` / `moveDeckTabsToFolder` by Deck UUID.
 
-- [ ] **C.5 Key metadata by Deck tab id**
+- [x] **C.5 Key metadata by Deck tab id**
       Done when: labels/timers/todos/statuses/tags can bind to Deck id;
       migration from tab-id keys on upgrade. Blocked by: C.1.
+      **Chrome:** `tabValues:*` keys are Deck UUIDs; numeric keys migrate by
+      live Chrome id, then URL, then title. Ghosts keep labels. `closeDeckTabs`
+      forgets metadata.
 
 ## Phase D — Tab view UX (basics)
 

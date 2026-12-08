@@ -3,6 +3,7 @@ import * as v from "valibot";
 import {
   createTabValueHub,
   createTabValues,
+  migrateTabValuesToDeckIds,
   rematchStoredTabValues,
   type LiveTab,
   type TabValueStorage,
@@ -67,6 +68,48 @@ describe("createTabValues", () => {
     const values = createTabValues("todos", v.string(), { storage: memoryStorage() });
     await expect(values.set(-1, "nope")).rejects.toThrow("Invalid tab ID.");
   });
+
+  it("stores under the Deck id and still reads by Chrome id", async () => {
+    const storage = memoryStorage();
+    const values = createTabValues("todos", v.string(), {
+      storage,
+      lookupTab: async () => tabs.docs,
+      listDeckTabs: async () => [
+        { id: "deck-docs", browserTabId: 1, url: tabs.docs.url, title: tabs.docs.title },
+      ],
+    });
+    await values.set(1, "buy milk");
+    expect(storage.data["tabValues:todos"]).toEqual({
+      "deck-docs": { url: tabs.docs.url, title: tabs.docs.title, value: "buy milk" },
+    });
+    await expect(values.get([1])).resolves.toEqual([{ tabId: 1, value: "buy milk" }]);
+    await values.forgetDeck(["deck-docs"]);
+    await expect(values.get([1])).resolves.toEqual([]);
+  });
+});
+
+describe("migrateTabValuesToDeckIds", () => {
+  it("rewrites a Chrome-id key onto the matching Deck row", () => {
+    expect(
+      migrateTabValuesToDeckIds(
+        { "1": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" } },
+        [{ id: "deck-docs", browserTabId: 1, url: tabs.docs.url, title: tabs.docs.title }],
+      ),
+    ).toEqual({
+      "deck-docs": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
+    });
+  });
+
+  it("matches leftover Chrome keys by url when the live id changed", () => {
+    expect(
+      migrateTabValuesToDeckIds(
+        { "10": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" } },
+        [{ id: "deck-mail", url: tabs.mail.url, title: tabs.mail.title }],
+      ),
+    ).toEqual({
+      "deck-mail": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" },
+    });
+  });
 });
 
 describe("rematchStoredTabValues", () => {
@@ -113,6 +156,17 @@ describe("rematchStoredTabValues", () => {
       ),
     ).toEqual({
       "2": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" },
+    });
+  });
+
+  it("leaves Deck-keyed rows in place", () => {
+    expect(
+      rematchStoredTabValues(
+        { "deck-docs": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" } },
+        [tabs.mail],
+      ),
+    ).toEqual({
+      "deck-docs": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
     });
   });
 

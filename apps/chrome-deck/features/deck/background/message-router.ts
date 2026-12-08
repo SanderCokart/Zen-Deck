@@ -22,6 +22,7 @@ import {
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
 import { openTimerPopup } from "@/features/timers/background/popup";
+import { tabValueHub } from "./tab-values";
 import { tabLabels } from "./tab-labels";
 import { tabStatuses } from "./tab-statuses";
 import { tabTags } from "./tab-tags";
@@ -327,6 +328,7 @@ async function handle(
       await Promise.all(liveIds.map((tabId) => handlers.closeTab(tabId)));
       const dropping = closableDeckTabIds(tree, message.ids);
       if (dropping.length === 0) return undefined;
+      await tabValueHub.forgetDeck(dropping);
       await deckTabHub.update((store) => {
         const current = store.windows.find((windowTree) => windowTree.windowId === tree.windowId) ?? tree;
         return {

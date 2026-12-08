@@ -21,13 +21,14 @@ import {
 } from "@browser-deck/deck/features/forge/model/target-branch";
 import { tabBrowserIds } from "@browser-deck/deck/shared/types";
 
-export type SnapshotLabel = { tabId: number; value: string };
+export type SnapshotLabel = { tabId?: number; deckTabId?: string; value: string };
 
 export type SnapshotLists = {
   getTimers?: (tabIds: number[]) => Promise<TabTimer[]>;
   getStatuses?: (tabIds: number[]) => Promise<TabStatus[]>;
   getTags?: (tabIds: number[]) => Promise<TabTags[]>;
   getLabels?: (tabIds: number[]) => Promise<SnapshotLabel[]>;
+  getAllLabels?: () => Promise<SnapshotLabel[]>;
   getTodos?: (tabIds: number[]) => Promise<TabTodo[]>;
   getFolders?: () => Promise<OverlayFolderInfo[]>;
   getTargetBranches?: () => Promise<StoredTargetBranches>;
@@ -59,10 +60,16 @@ export function tabInfoByDeckId(tabs: readonly TabInfo[], deckTabId: string): Ta
 /** Overlay names from the per-tab store; empty lists leave the rows unchanged. */
 export function withCustomLabels(tabs: TabInfo[], labels: SnapshotLabel[]): TabInfo[] {
   if (labels.length === 0) return tabs;
-  const byId = new Map(labels.map((row) => [row.tabId, row.value]));
+  const byId = new Map(
+    labels.flatMap((row) => (row.tabId != null ? [[row.tabId, row.value] as const] : [])),
+  );
+  const byDeck = new Map(
+    labels.flatMap((row) => (row.deckTabId ? [[row.deckTabId, row.value] as const] : [])),
+  );
   return tabs.map((tab) => {
-    if (tab.id == null) return tab;
-    const customLabel = byId.get(tab.id);
+    const customLabel =
+      (tab.domId ? byDeck.get(tab.domId) : undefined) ??
+      (tab.id != null ? byId.get(tab.id) : undefined);
     return customLabel ? { ...tab, customLabel } : tab;
   });
 }
@@ -85,15 +92,19 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
 
   async function compose(tabs: TabInfo[]): Promise<SearchSnapshot> {
     const tabIds = tabBrowserIds(tabs);
-    const [timers, statuses, tags, labels, targetBranches] = await Promise.all([
+    const [timers, statuses, tags, labels, allLabels, targetBranches] = await Promise.all([
       (lists.getTimers ?? none)(tabIds),
       (lists.getStatuses ?? none)(tabIds),
       (lists.getTags ?? none)(tabIds),
       (lists.getLabels ?? none)(tabIds),
+      (lists.getAllLabels ?? none)(),
       (lists.getTargetBranches ?? (async () => ({})))(),
     ]);
     return {
-      tabs: withCustomLabels(mergeTabTargetBranches(tabs, targetBranches), labels),
+      tabs: withCustomLabels(mergeTabTargetBranches(tabs, targetBranches), [
+        ...allLabels,
+        ...labels,
+      ]),
       spaces: [],
       timers,
       statuses,

@@ -21,7 +21,11 @@ import { deckTabHub, setDeckTabHubListener } from "@/features/deck/background/de
 import { pinCloseAction } from "@/features/deck/background/deck-tabs/close-action";
 import { findDeckTabByBrowserTabId } from "@/features/deck/background/deck-tabs/order";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
-import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
+import {
+  liveTabFromBrowserTab,
+  setTabValueDeckTabs,
+  tabValueHub,
+} from "@/features/deck/background/tab-values";
 import { loadPins as load, reconcilePins, savePins as save } from "@/features/pins/background/pin-store";
 import {
   forgetSettingsPopupWindow,
@@ -249,6 +253,17 @@ export default defineBackground(() => {
   });
   setDeckTabHubListener(notifySnapshotChanged);
   registerDeckTabReconcile();
+  setTabValueDeckTabs(async () => {
+    const store = await deckTabHub.load();
+    return store.windows.flatMap((tree) =>
+      tree.tabs.map((tab) => ({
+        id: tab.id,
+        browserTabId: tab.browserTabId,
+        url: tab.url,
+        title: tab.title,
+      })),
+    );
+  });
   broadcastSnapshotChanges();
   registerCustomTodoTimers();
   registerTabTimers();
@@ -319,8 +334,7 @@ export default defineBackground(() => {
 
   // The core trick: a closed pin comes back, unloaded, at its pinned URL.
   browser.tabs.onRemoved.addListener(async (tabId, { isWindowClosing, windowId }) => {
-    // Window close keeps rows so a restored session can re-bind by URL/title.
-    if (!isWindowClosing) await tabValueHub.forget(tabId);
+    // Deck rows keep labels/timers after the Chrome tab closes; closeDeckTabs forgets.
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) {

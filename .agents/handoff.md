@@ -53,9 +53,10 @@ and point **Next** here at the following box.
   MR/PR rows get `forgeTargetBranch` from `forgeTargetBranches` storage.
   Everything else throws `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
-  Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
-  when a tab closes, and re-bind by URL then title after a restart. Overlay
-  names use namespace `labels` (`tab-labels.ts`). Names are overlay-only;
+  Chrome has no `sessions.getTabValue`. Values live in `storage.local` keyed by
+  Deck UUID (numeric keys migrate on rematch). Closing a Chrome tab keeps the
+  row; deleting the Deck row forgets it. Overlay names use namespace `labels`
+  (`tab-labels.ts`). Names are overlay-only;
   Chrome's tab strip keeps the page title. GitHub/GitLab issue and MR/PR
   tabs get `ISSUE:` / `MR:` / `PR:` overlay names on load (`auto-label.ts`);
   a hand-typed name is kept. The issue tree **strips** that prefix in the
@@ -118,6 +119,6 @@ via `moveDeckTabsToFolder`. Wipe still `clear()`s all of `storage.local`.
 
 ## Next
 
-**C.5 Key metadata by Deck tab id** in `.agents/custom-plan.md`. Then **F.1**
-pin badge, **F.2** pin+folder. Pause transfer folder/space/pin mapping until
+**F.1 Deck pin (independent of Chrome pin)** in `.agents/custom-plan.md` (UI
+badge). Then **F.2** pin+folder. Pause transfer folder/space/pin mapping until
 custom-plan phases C–F catch up.

@@ -50,6 +50,20 @@ describe("withCustomLabels", () => {
     ]);
   });
 
+  it("paints a Deck-keyed name onto an unattached row", () => {
+    const tab = {
+      id: null,
+      domId: "deck-docs",
+      title: "Docs",
+      url: "https://docs.example",
+      favIconUrl: "",
+      windowId: 1,
+    };
+    expect(withCustomLabels([tab], [{ deckTabId: "deck-docs", value: "Handbook" }])).toEqual([
+      { ...tab, customLabel: "Handbook" },
+    ]);
+  });
+
   it("leaves tabs without a stored name unchanged", () => {
     const tab = {
       id: 4,

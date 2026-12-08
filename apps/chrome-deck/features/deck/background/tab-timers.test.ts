@@ -270,4 +270,19 @@ describe("parseStoredTabTimers", () => {
       },
     ]);
   });
+
+  it("keeps a Deck-keyed timer for alarm sync", () => {
+    const stored: Record<string, { url: string; title: string; value: StoredChromeTabTimer }> = {
+      "deck-docs": {
+        url: "https://docs.example",
+        title: "Docs",
+        value: { timerId: "t7", endAt: NOW + 1000, originalLabel: "", title: "Docs", url: "" },
+      },
+    };
+    expect(parseStoredTabTimers(stored)[0]).toMatchObject({
+      timerId: "t7",
+      tabId: 0,
+      endAt: NOW + 1000,
+    });
+  });
 });

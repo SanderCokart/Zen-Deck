@@ -22,6 +22,7 @@ import {
 import { searchSnapshot } from "./snapshot";
 import { tabLabels } from "./tab-labels";
 import {
+  isChromeTabValueKey,
   liveTabFromBrowserTab,
   tabValueHub,
   type LiveTab,
@@ -69,8 +70,9 @@ export function parseStoredTabTimers(raw: unknown): TabTimer[] {
   if (raw == null || typeof raw !== "object") return [];
   const out: TabTimer[] = [];
   for (const [id, entry] of Object.entries(raw as Record<string, unknown>)) {
-    const tabId = Number(id);
-    if (!isUsableTabId(tabId)) continue;
+    if (id === "") continue;
+    const tabId = isChromeTabValueKey(id) ? Number(id) : 0;
+    if (isChromeTabValueKey(id) && !isUsableTabId(tabId)) continue;
     if (entry == null || typeof entry !== "object") continue;
     const parsed = v.safeParse(storedTimerSchema, (entry as { value?: unknown }).value);
     if (!parsed.success) continue;
@@ -118,7 +120,9 @@ export function createTabTimerStore(
   }: TabTimerStoreDependencies,
 ) {
   async function list(): Promise<TabTimer[]> {
-    return (await values.entries()).map(({ tabId, value }) => toTabTimer(tabId, value));
+    return (await values.entries()).map(({ tabId, value }) =>
+      toTabTimer(tabId ?? 0, value),
+    );
   }
 
   return {
@@ -156,13 +160,22 @@ export function createTabTimerStore(
     },
     async clearAll(): Promise<number> {
       const current = await values.entries();
-      await Promise.all(current.map(({ tabId }) => values.set(tabId, undefined)));
+      await Promise.all(
+        current.map((row) =>
+          row.tabId !== undefined
+            ? values.set(row.tabId, undefined)
+            : row.deckTabId
+              ? values.setDeck(row.deckTabId, undefined)
+              : Promise.resolve(),
+        ),
+      );
       return current.length;
     },
     async dropByTimerId(timerId: string): Promise<boolean> {
       const match = (await values.entries()).find(({ value }) => value.timerId === timerId);
       if (!match) return false;
-      await values.set(match.tabId, undefined);
+      if (match.tabId !== undefined) await values.set(match.tabId, undefined);
+      else if (match.deckTabId) await values.setDeck(match.deckTabId, undefined);
       return true;
     },
     async findByTimerId(timerId: string): Promise<TabTimer | undefined> {
