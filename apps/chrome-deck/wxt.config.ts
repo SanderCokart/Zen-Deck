@@ -28,7 +28,8 @@ export default defineConfig({
       // Copy link in the overlay iframe (item 1.1). The frame also sets
       // allow="clipboard-write"; this covers the toolbar popup.
       "clipboardWrite",
-      // Custom todo timers (item 2.3). Chrome drops sub-minute delays.
+      // Tab timers (item 1.2) and custom todo timers (item 2.3).
+      // Chrome drops sub-minute delays.
       "alarms",
       "notifications",
     ],

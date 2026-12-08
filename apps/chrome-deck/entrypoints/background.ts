@@ -24,6 +24,7 @@ import {
   openSettingsPopup,
 } from "@/features/settings/background/popup";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
+import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
 
 const MENU_RENAME = "zen-rename";
@@ -248,6 +249,7 @@ export default defineBackground(() => {
   });
   broadcastSnapshotChanges();
   registerCustomTodoTimers();
+  registerTabTimers();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();

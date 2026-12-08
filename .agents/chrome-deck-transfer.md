@@ -147,7 +147,7 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       `allow="clipboard-write"`; manifest has `clipboardWrite` for the
       toolbar popup. No message type.
 
-- [ ] **1.2 Tab timers — storage + alarms**
+- [x] **1.2 Tab timers — storage + alarms**
       Blocked by: 0.1, 0.2, 0.5 (`alarms`).
       Done when: `getTimers`, `setTimer`, `clearTimer`, `clearAllTimers` work
       across a service-worker sleep; `chrome.alarms` fires at `endAt`;
@@ -158,6 +158,9 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       has no tab labels — keep countdown in snapshot/UI only.
       Move `apps/zen-deck/features/timers/model/timer-match.ts` into
       `packages/deck` in this commit if Chrome uses it.
+      **Chrome:** `tabValues:timers` + `tab-timer:<timerId>` alarms. Countdown
+      is overlay-only. `timer-match.ts` stayed in zen-deck; rematch is the
+      per-tab store. Fired alarms drop the row (notify/repeat is 1.3).
 
 - [ ] **1.3 Timer notifications + repeat**
       Blocked by: 1.2, 0.5 (`notifications`).

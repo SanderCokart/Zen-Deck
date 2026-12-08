@@ -36,7 +36,9 @@ and point **Next** here at the following box.
   card uses the same hide list. Simple is **not** forced.
 - **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
   switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
-  `getTimers` / `getFolders` return `[]`. `getTodos` / `setTodo` /
+  `getFolders` returns `[]`. `getTimers` / `setTimer` / `clearTimer` /
+  `clearAllTimers` use the per-tab store; alarms `tab-timer:<timerId>`
+  drop the row when they fire (notify/repeat is 1.3). `getTodos` / `setTodo` /
   `clearTodos` use the per-tab store. Custom todos live in `customTodos`;
   alarms `custom-todo-timer:<id>` fire from the background. `setTabStatus`
   paints snapshot `statuses`. `setTabTags` / `removeTagFromTabs` fill
@@ -83,5 +85,7 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **3.3 Organize
-forge tabs** (needs tab groups, 1.8). Target branch on rows is 3.4.
+First unchecked box in `.agents/chrome-deck-transfer.md`: **1.3 Timer
+notifications + repeat**. `openTimerPopup` is 1.4; tabless timers 1.5.
+Organize forge tabs (3.3) still needs tab groups (1.8). Target branch on
+rows is 3.4.

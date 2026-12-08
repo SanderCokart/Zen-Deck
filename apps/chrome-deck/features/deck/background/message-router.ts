@@ -14,6 +14,7 @@ import {
   isExtensionRequestType,
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
+import { isAllowedTimerEnd } from "@browser-deck/deck/features/timers/model/timer";
 import { hideOmnibarFromSender } from "@/features/search/overlay-hide";
 import {
   getPinnedUrl,
@@ -23,6 +24,7 @@ import {
 import { tabLabels } from "./tab-labels";
 import { tabStatuses } from "./tab-statuses";
 import { tabTags } from "./tab-tags";
+import { tabTimers } from "./tab-timers";
 import { tabTodos } from "./tab-todos";
 import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
@@ -88,6 +90,30 @@ async function handle(
       return (await getSnapshot(sender)).spaces;
     case "getTimers":
       return (await getSnapshot(sender)).timers;
+    case "setTimer": {
+      const endAt =
+        typeof message.endAt === "number"
+          ? message.endAt
+          : typeof message.durationMinutes === "number"
+            ? Date.now() + message.durationMinutes * 60_000
+            : Number.NaN;
+      if (!isAllowedTimerEnd(endAt)) {
+        return { error: "Timer duration must be between 1 minute and 31 days." };
+      }
+      const timer = await tabTimers.set(message.tabId, endAt, message.repeat);
+      notifySnapshotChanged();
+      return timer;
+    }
+    case "clearTimer": {
+      const cleared = await tabTimers.clear(message.tabId);
+      notifySnapshotChanged();
+      return { success: true as const, cleared };
+    }
+    case "clearAllTimers": {
+      const cleared = await tabTimers.clearAll();
+      notifySnapshotChanged();
+      return { success: true as const, cleared };
+    }
     case "getTodos":
       return tabTodos.get(message.tabIds);
     case "setTodo":
