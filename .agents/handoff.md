@@ -38,15 +38,16 @@ and point **Next** here at the following box.
   `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`.
   `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
   snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
-  overlay exit as Alt+F. Everything else throws
-  `Chrome Deck does not support "…" yet.`
+  overlay exit as Alt+F. `setTabLabel` writes the per-tab store. Everything
+  else throws `Chrome Deck does not support "…" yet.`
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
-  when a tab closes, and re-bind by URL then title after a restart. No feature
-  writes into it yet.
+  when a tab closes, and re-bind by URL then title after a restart. Overlay
+  names use namespace `labels` (`tab-labels.ts`).
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
-  are empty until a service calls `searchSnapshot.provide`.
+  are empty until a service calls `searchSnapshot.provide`. `getLabels`
+  paints `customLabel` on tab rows.
 - **Layout mapping** (do not invent Zen APIs): window = space (2.1), tab
   group = folder (1.8), no essentials (N.6), no parked-window workspaces
   (N.7). No Edge sniffing for Workspaces (N.8, no extension API). Saved
@@ -72,5 +73,6 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **1.11 `setTabLabel`**
-(or close it: Chrome has no tab labels). Timers wait on 0.5 (`alarms`).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **2.1 Windows as
+spaces (grids)**. Timers wait on 0.5 (`alarms`). Overlay rename is overlay-only;
+the Chrome tab strip still shows the page title.

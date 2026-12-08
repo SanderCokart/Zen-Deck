@@ -1,7 +1,8 @@
 /**
  * One snapshot for getSnapshot / getTabs (and the list messages that share it).
- * Timers, statuses, tags, spaces, todos and folders start empty; a feature
- * calls `searchSnapshot.provide({ getTimers })` instead of editing the router.
+ * Timers, statuses, tags, labels, spaces, todos and folders start empty; a
+ * feature calls `searchSnapshot.provide({ getTimers })` instead of editing the
+ * router. Labels paint onto tab.customLabel.
  */
 import {
   type OverlayFolderInfo,
@@ -15,11 +16,14 @@ import {
 } from "@browser-deck/deck/shared/messaging/protocol";
 import { tabBrowserIds } from "@browser-deck/deck/shared/types";
 
+export type SnapshotLabel = { tabId: number; value: string };
+
 export type SnapshotLists = {
   getSpaces?: (tabIds: number[]) => Promise<SpaceInfo[]>;
   getTimers?: (tabIds: number[]) => Promise<TabTimer[]>;
   getStatuses?: (tabIds: number[]) => Promise<TabStatus[]>;
   getTags?: (tabIds: number[]) => Promise<TabTags[]>;
+  getLabels?: (tabIds: number[]) => Promise<SnapshotLabel[]>;
   getTodos?: () => Promise<TabTodo[]>;
   getFolders?: () => Promise<OverlayFolderInfo[]>;
 };
@@ -42,6 +46,17 @@ export function tabInfoAt(tabs: readonly TabInfo[], tabId: number): TabInfo | un
   return tabs.find((tab) => tab.id === tabId);
 }
 
+/** Overlay names from the per-tab store; empty lists leave the rows unchanged. */
+export function withCustomLabels(tabs: TabInfo[], labels: SnapshotLabel[]): TabInfo[] {
+  if (labels.length === 0) return tabs;
+  const byId = new Map(labels.map((row) => [row.tabId, row.value]));
+  return tabs.map((tab) => {
+    if (tab.id == null) return tab;
+    const customLabel = byId.get(tab.id);
+    return customLabel ? { ...tab, customLabel } : tab;
+  });
+}
+
 export function toTabInfo(tab: ChromeTabBits, anchor?: { id?: number }): TabInfo {
   return {
     id: tab.id ?? null,
@@ -60,13 +75,14 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
 
   async function compose(tabs: TabInfo[]): Promise<SearchSnapshot> {
     const tabIds = tabBrowserIds(tabs);
-    const [spaces, timers, statuses, tags] = await Promise.all([
+    const [spaces, timers, statuses, tags, labels] = await Promise.all([
       (lists.getSpaces ?? none)(tabIds),
       (lists.getTimers ?? none)(tabIds),
       (lists.getStatuses ?? none)(tabIds),
       (lists.getTags ?? none)(tabIds),
+      (lists.getLabels ?? none)(tabIds),
     ]);
-    return { tabs, spaces, timers, statuses, tags };
+    return { tabs: withCustomLabels(tabs, labels), spaces, timers, statuses, tags };
   }
 
   return {

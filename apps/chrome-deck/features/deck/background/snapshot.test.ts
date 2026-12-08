@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSnapshotComposer, tabInfoAt, toTabInfo } from "./snapshot";
+import { createSnapshotComposer, tabInfoAt, toTabInfo, withCustomLabels } from "./snapshot";
 
 describe("toTabInfo", () => {
   it("marks the anchor tab active and fills empty title and pending url", () => {
@@ -27,6 +27,32 @@ describe("toTabInfo", () => {
   it("leaves other tabs inactive when the anchor is a different tab", () => {
     const tab = { id: 4, windowId: 1, title: "Docs", url: "https://docs.example" };
     expect(toTabInfo(tab, { id: 8 }).active).toBe(false);
+  });
+});
+
+describe("withCustomLabels", () => {
+  it("paints stored names onto matching tab ids", () => {
+    const tab = {
+      id: 4,
+      title: "Docs",
+      url: "https://docs.example",
+      favIconUrl: "",
+      windowId: 1,
+    };
+    expect(withCustomLabels([tab], [{ tabId: 4, value: "Handbook" }])).toEqual([
+      { ...tab, customLabel: "Handbook" },
+    ]);
+  });
+
+  it("leaves tabs without a stored name unchanged", () => {
+    const tab = {
+      id: 4,
+      title: "Docs",
+      url: "https://docs.example",
+      favIconUrl: "",
+      windowId: 1,
+    };
+    expect(withCustomLabels([tab], [{ tabId: 9, value: "Other" }])).toEqual([tab]);
   });
 });
 
@@ -92,6 +118,15 @@ describe("createSnapshotComposer", () => {
     expect(payload.timers).toHaveLength(1);
     expect(payload.statuses).toEqual([{ tabId: 4, light: "red" }]);
     expect(payload.tags).toEqual([{ tabId: 4, tagIds: ["later"] }]);
+  });
+
+  it("paints provided labels onto the tab rows", async () => {
+    const snapshot = createSnapshotComposer({
+      getLabels: async () => [{ tabId: 4, value: "Handbook" }],
+    });
+    await expect(snapshot.compose([tab])).resolves.toMatchObject({
+      tabs: [{ id: 4, customLabel: "Handbook" }],
+    });
   });
 
   it("picks up lists provided after the composer exists", async () => {

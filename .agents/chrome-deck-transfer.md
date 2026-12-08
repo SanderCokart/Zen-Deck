@@ -73,6 +73,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Overlay `TabContextMenu` (shared UI; no tab-strip menu)
 - [x] Status bar (stubs for update + MCP)
 - [x] Pin protocol (`getPinnedUrl` / `setPinnedUrl` / `replacePinnedUrlWithCurrent`)
+- [x] `setTabLabel` (per-tab store → snapshot `customLabel`)
 
 ## 0. Shared plumbing
 
@@ -222,13 +223,16 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       **Chrome:** `features/pins/background/pin-store.ts`. Set refuses an
       unpinned tab. `getPinnedUrl` falls back to the live tab URL.
 
-- [ ] **1.11 `setTabLabel`**
+- [x] **1.11 `setTabLabel`**
       Done when: either Chrome can persist a display name the overlay shows
       as `customLabel`, or this box is closed with **Chrome: no tab labels**
       and the overlay rename item is hidden or no-ops with the same error
       the UI already displays.
       Source: zen `workspace.setLabel` (experiment). Prefer a
       `storage.local` map rematched like 0.1 over injecting a page title.
+      **Chrome:** `features/deck/background/tab-labels.ts` (`tabValues:labels`).
+      Empty label forgets the row. Snapshot `getLabels` paints `customLabel`.
+      The tab strip still shows Chrome's title.
 
 ## 2. Pro (`PRESETS.pro`)
 

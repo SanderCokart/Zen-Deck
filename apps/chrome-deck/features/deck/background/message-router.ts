@@ -20,6 +20,7 @@ import {
   replacePinnedUrlWithCurrent,
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
+import { tabLabels } from "./tab-labels";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
@@ -107,6 +108,10 @@ async function handle(
       return setPinnedUrl(message.tabId, message.url);
     case "replacePinnedUrlWithCurrent":
       return replacePinnedUrlWithCurrent(message.tabId);
+    case "setTabLabel":
+      await tabLabels.set(message.tabId, message.label);
+      notifySnapshotChanged();
+      return undefined;
     case "getTabZoom":
       return sender.tab?.id != null ? browser.tabs.getZoom(sender.tab.id) : 1;
     case "getUpdateStatus":
@@ -142,14 +147,16 @@ export function registerDeckMessageRouter(handlers: DeckHandlers): void {
   });
 }
 
+export function notifySnapshotChanged(): void {
+  void browser.runtime.sendMessage({ type: SNAPSHOT_CHANGED_TYPE }).catch(() => {});
+}
+
 /** Tells open search pages to re-fetch, once a burst of tab events settles. */
 export function broadcastSnapshotChanges(): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const changed = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      void browser.runtime.sendMessage({ type: SNAPSHOT_CHANGED_TYPE }).catch(() => {});
-    }, 50);
+    timer = setTimeout(notifySnapshotChanged, 50);
   };
   browser.tabs.onCreated.addListener(changed);
   browser.tabs.onRemoved.addListener(changed);
