@@ -22,6 +22,7 @@ import {
 } from "@/features/pins/background/pin-store";
 import { tabLabels } from "./tab-labels";
 import { tabStatuses } from "./tab-statuses";
+import { tabTags } from "./tab-tags";
 import { tabTodos } from "./tab-todos";
 import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
@@ -107,6 +108,14 @@ async function handle(
       return undefined;
     case "setTabStatus":
       await tabStatuses.set(message.tabId, message.light);
+      notifySnapshotChanged();
+      return undefined;
+    case "setTabTags":
+      await tabTags.set(message.tabId, message.tagIds);
+      notifySnapshotChanged();
+      return undefined;
+    case "removeTagFromTabs":
+      await tabTags.removeTag(message.tagId);
       notifySnapshotChanged();
       return undefined;
     case "getFolders":

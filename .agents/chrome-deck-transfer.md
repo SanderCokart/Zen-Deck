@@ -78,6 +78,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] Tab todos (`getTodos` / `setTodo` / `clearTodos`)
 - [x] Custom todos (`customTodos` + `custom-todo-timer:<id>` alarms)
 - [x] Status colours (`setTabStatus` / snapshot `statuses`)
+- [x] Tags (`setTabTags` / `removeTagFromTabs` / snapshot `tags`)
 
 ## 0. Shared plumbing
 
@@ -290,13 +291,15 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
 
 ## 3. Dev (`PRESETS.dev`)
 
-- [ ] **3.1 Tags**
+- [x] **3.1 Tags**
       Blocked by: 0.1, 0.2. Tags in the UI are for issue/request rows, so
       land with or immediately before 3.2.
       Done when: `setTabTags` / `removeTagFromTabs` persist tag IDs; names
       and colours stay in `tagDefinitions` (`packages/deck`); snapshot
       `tags` fills; `tag:` search works on rows that have tags.
       Source: `apps/zen-deck/features/tags/background/tag-service.ts`.
+      **Chrome:** `features/deck/background/tab-tags.ts` (`tabValues:tags`).
+      Empty list forgets the row. `removeTag` walks every stored tab.
 
 - [ ] **3.2 Forge issue navigator**
       Done when: GitLab/GitHub tabs populate the issue tree (`forgeTree`
