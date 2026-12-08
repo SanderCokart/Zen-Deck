@@ -462,6 +462,7 @@ describe("DisplaySettingsApp", () => {
     expect(headings).not.toContain("Links & issues");
     expect(root.textContent).toContain("Reuse tab");
     expect(root.textContent).toContain("WQHD column");
+    expect(root.textContent).toContain("Leave Tabs");
     expect(root.textContent).toContain("Leave Issues");
     expect(root.textContent).toContain("Issues off Tabs");
     expect(root.textContent).toContain("Requests off Tabs");
@@ -506,6 +507,47 @@ describe("DisplaySettingsApp", () => {
     });
     expect(card.textContent).toContain("issue navigator");
     expect(card.querySelector(".zs-tip-ch")).toBeNull();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("turns Leave Tabs off when todos are on", async () => {
+    const set = vi.fn(async () => undefined);
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("pro") },
+            })),
+            set,
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    const input = await vi.waitFor(() => {
+      const element = root.querySelector<HTMLInputElement>("[data-testid='zen-filterTodosFromTabs']");
+      expect(element?.disabled).toBe(false);
+      expect(element?.checked).toBe(true);
+      return element!;
+    });
+    input.click();
+
+    await vi.waitFor(() =>
+      expect(set).toHaveBeenCalledWith({
+        displaySettings: {
+          ...DEFAULT_DISPLAY_SETTINGS,
+          ...applyPreset("pro"),
+          filterTodosFromTabs: false,
+        },
+      }),
+    );
 
     render(null, root);
     root.remove();

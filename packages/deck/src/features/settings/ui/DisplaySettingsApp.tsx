@@ -732,6 +732,15 @@ function SettingsPage({
 
             <Module title="Todos">
               <HintSwitch
+                class={cn(!settings.todos && "opacity-50")}
+                testId="zen-filterTodosFromTabs"
+                checked={settings.filterTodosFromTabs}
+                disabled={!settings.todos}
+                label="Leave Tabs"
+                hint="When on, marking a tab as a todo takes it out of the overlay tab list and lists it only under Todos. When off, it stays in Tabs and is copied to Todos. Needs Todos. A > command still lists those tabs so it can act on them."
+                onChange={(filterTodosFromTabs) => updateSettings({ filterTodosFromTabs })}
+              />
+              <HintSwitch
                 class={cn((!settings.todos || !settings.forgeTree) && "opacity-50")}
                 testId="zen-filterTodosFromForgeTree"
                 checked={settings.filterTodosFromForgeTree}

@@ -181,14 +181,20 @@ describe("display settings", () => {
 
     await expect(readDisplaySettings()).resolves.toMatchObject({
       filterTodosFromForgeTree: true,
+      filterTodosFromTabs: true,
       overlayTodoColumn: true,
     });
 
     get.mockResolvedValueOnce({
-      displaySettings: { filterTodosFromForgeTree: false, overlayTodoColumn: false },
+      displaySettings: {
+        filterTodosFromForgeTree: false,
+        filterTodosFromTabs: false,
+        overlayTodoColumn: false,
+      },
     });
     await expect(readDisplaySettings()).resolves.toMatchObject({
       filterTodosFromForgeTree: false,
+      filterTodosFromTabs: false,
       overlayTodoColumn: false,
     });
   });

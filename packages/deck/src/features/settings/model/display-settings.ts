@@ -95,6 +95,12 @@ const DEFAULTS = {
    */
   filterTodosFromForgeTree: true,
   /**
+   * When on, marking a tab as a todo takes it out of the overlay tab list and
+   * lists it only under Todos. When off, it stays in Tabs and is copied to
+   * Todos. A `>` command still lists those tabs so it can act on them.
+   */
+  filterTodosFromTabs: true,
+  /**
    * Overlay at WQHD (1440p, about 2560px) and up: todos get their own column.
    * Off, they stay in the issues pane, the same as on a narrower overlay.
    * Below 2400px they always share that pane.
@@ -292,6 +298,7 @@ const displaySettingsSchema = v.pipe(
       contextMenu: boolean(DEFAULTS.contextMenu),
       todos: boolean(DEFAULTS.todos),
       filterTodosFromForgeTree: boolean(DEFAULTS.filterTodosFromForgeTree),
+      filterTodosFromTabs: boolean(DEFAULTS.filterTodosFromTabs),
       overlayTodoColumn: boolean(DEFAULTS.overlayTodoColumn),
       statusColors: boolean(DEFAULTS.statusColors),
       tags: boolean(DEFAULTS.tags),

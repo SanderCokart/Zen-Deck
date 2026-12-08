@@ -195,7 +195,18 @@ export function useSearchResults({
   }, [hideTodoForgeEntries, taggedForgeEntries, todos]);
 
   const visibleTabs = useMemo(() => {
-    const taggedTabs = passesTagFilter ? labeledTabs.filter(passesTagFilter) : labeledTabs;
+    let taggedTabs = passesTagFilter ? labeledTabs.filter(passesTagFilter) : labeledTabs;
+    // Leave Tabs: a todo lives under Todos, not in the overlay tab list. A `>`
+    // command still sees those tabs, or `>close *` could never reach them.
+    if (
+      layout === "overlay" &&
+      displaySettings.todos &&
+      displaySettings.filterTodosFromTabs &&
+      todos.size > 0 &&
+      command === null
+    ) {
+      taggedTabs = taggedTabs.filter((tab) => !todos.has(tabBrowserId(tab) ?? -1));
+    }
     // A `>` command acts on the Tabs pane, so issue and request tabs the tree
     // normally takes out of it stay in, or `>close *` could never reach them.
     if (layout !== "overlay" || !displaySettings.forgeTree || command !== null) {
@@ -207,7 +218,15 @@ export function useSearchResults({
         .map((entry) => entry.tab),
     );
     return hiddenTabs.size === 0 ? taggedTabs : taggedTabs.filter((tab) => !hiddenTabs.has(tab));
-  }, [allForgeEntries, command, displaySettings, labeledTabs, layout, passesTagFilter]);
+  }, [
+    allForgeEntries,
+    command,
+    displaySettings,
+    labeledTabs,
+    layout,
+    passesTagFilter,
+    todos,
+  ]);
 
   // "@" sends the keyboard to the todo column; the rest of the query still
   // filters the tab list and the issue navigator, as "!" and "#" do.

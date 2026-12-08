@@ -1280,7 +1280,35 @@ describe("SearchApp", () => {
     const column = root.querySelector("[data-testid='zen-todo-column']")!;
     expect(column.textContent).toContain("1 to do");
     expect(column.textContent).not.toContain("First tab");
+    expect(
+      [...root.querySelectorAll("[data-testid='zen-search-item']")].map((item) => item.textContent),
+    ).not.toEqual(expect.arrayContaining([expect.stringContaining("Second tab")]));
     expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("keeps a todo in the tab list when Leave Tabs is off", async () => {
+    const { root } = mountSearchApp(
+      vi.fn(),
+      tabs,
+      "overlay",
+      { detectForgeIssues: false, filterTodosFromTabs: false },
+      [],
+      [{ tabId: 2, status: "todo" }],
+    );
+
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-todo-column']")?.textContent).toContain(
+        "Second tab",
+      ),
+    );
+    expect(
+      [...root.querySelectorAll("[data-testid='zen-search-item']")].some((item) =>
+        item.textContent?.includes("Second tab"),
+      ),
+    ).toBe(true);
 
     render(null, root);
     root.remove();
@@ -1288,11 +1316,12 @@ describe("SearchApp", () => {
 
   it("moves arrow navigation to the todo column with Tab, then activates with Enter", async () => {
     // No tab is current here, so the tab list keeps the keyboard until Tab.
+    // Leave Tabs off so both rows stay in the tab list for that first selection.
     const { root, onClose, sendMessage } = mountSearchApp(
       vi.fn(),
       tabs.map((tab) => ({ ...tab, active: false })),
       "overlay",
-      undefined,
+      { filterTodosFromTabs: false },
       [],
       [
         { tabId: 1, status: "todo" },
@@ -1413,7 +1442,7 @@ describe("SearchApp", () => {
         { ...tabs[0], active: true },
       ],
       "overlay",
-      undefined,
+      { filterTodosFromTabs: false },
       [],
       [
         { tabId: 2, status: "todo" },
@@ -2532,7 +2561,7 @@ describe("SearchApp", () => {
         { ...tabs[1] },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      { detectForgeIssues: true, filterIssuesInOverlay: false, filterTodosFromTabs: false },
       [],
       [{ tabId: 2, status: "todo" }],
       [
@@ -2852,7 +2881,7 @@ describe("SearchApp", () => {
       vi.fn(),
       tabs,
       "overlay",
-      undefined,
+      { filterTodosFromTabs: false },
       [],
       [{ tabId: 1, status: "todo" }],
     );
