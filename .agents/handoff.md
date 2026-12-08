@@ -58,9 +58,14 @@ and point **Next** here at the following box.
   names use namespace `labels` (`tab-labels.ts`). Names are overlay-only;
   Chrome's tab strip keeps the page title. GitHub/GitLab issue and MR/PR
   tabs get `ISSUE:` / `MR:` / `PR:` overlay names on load (`auto-label.ts`);
-  a hand-typed name is kept. Rename: Alt+R, page **Rename tab…** (Chrome
-  has no tab-strip menu). Overlay right-click needs the Context menu flag
+  a hand-typed name is kept. The issue tree **strips** that prefix in the
+  row (tag + `#n` / `!n` + title), so a working rename looks unchanged.
+  Rename: Alt+R, page **Rename tab…**. Overlay right-click needs Context menu
   (Enhanced).
+- **Forge page scrape**: `page-info.ts` injects a self-contained
+  `executeScript` func (Chrome does not close over module helpers). GitHub's
+  React PR UI: `PullRequestBranchName` chips and `baseRefName`. Manifest
+  `host_permissions` http(s) so the worker can scrape without a click.
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
   are empty until a service calls `searchSnapshot.provide`. `getLabels`
@@ -72,28 +77,25 @@ and point **Next** here at the following box.
   tab groups are not queryable.
 - **New Tab** override → `displaySettings.searchEngine`.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
-  start; `tabs.onUpdated` `pinned` adds/drops. Ctrl+W (`close-or-unload`, user
-  binds at chrome://extensions/shortcuts): pin off URL → back; pin on URL →
-  neighbour then discard. Closed pin respawns unloaded. Context menu: Reset /
-  Set current / Edit (`window.prompt` via `scripting`, not on chrome://).
-  Overlay pin actions use the same `zenPins` store (`getPinnedUrl` /
-  `setPinnedUrl` / `replacePinnedUrlWithCurrent`).
+  start and after pin/unpin bursts (`scheduleSyncPins` → `reconcilePins` vs
+  `tabs.query({ pinned: true })`). Per-tab load/save on bulk unpin used to
+  leave leftover `zenPins` rows. Ctrl+W (`close-or-unload`, user binds at
+  chrome://extensions/shortcuts): pin off URL → back; pin on URL → neighbour
+  then discard. Closed pin respawns unloaded. Context menu: Reset / Set
+  current / Edit. Overlay pin protocol uses the same store.
 
 ## Not verified / known gaps
 
 - Overlay full height, two-step Ctrl+W, pin sync, settings window, and overlay
   voices were type/lint-checked; try them in Chrome before treating them as
   proven.
-- WXT adds `<all_urls>` for the web-accessible popup (transfer item 4.4).
+- After `host_permissions`, Chrome prompts to allow site access on reload.
+- WXT still injects `<all_urls>` for the web-accessible popup (item 4.4).
 - Releases: only Zen Deck. Tag prefixes before any Chrome GitHub release, or
   Zen's updater will see it (transfer item 4.1).
-- Handoff previously claimed Simple was still forced; that code is gone.
 
 ## Next
 
 First unchecked box in `.agents/chrome-deck-transfer.md`: **1.6 Reuse an
-open tab (external)**. Organize forge tabs (3.3) still needs tab groups
-(1.8). Target branch on rows (3.4) is done.
-
-Detour: overlay auto-names for GitHub/GitLab issues and MRs/PRs, including
-tabs that were already open.
+open tab (external)**. 1.7 (in-page links) needs that matcher. Organize forge
+tabs (3.3) still needs tab groups (1.8). Target branch on rows (3.4) is done.
