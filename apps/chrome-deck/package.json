@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check": "tsc --noEmit && eslint . && vitest run",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "generate-icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@browser-deck/core": "workspace:*",
@@ -29,6 +30,7 @@
     "@preact/preset-vite": "^2.10.6",
     "@tailwindcss/vite": "^4.3.3",
     "eslint": "^9.28.0",
+    "sharp": "^0.34.2",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.8.3",
     "vitest": "^3.2.1",
