@@ -1,5 +1,5 @@
-import type { ForgeIssueEntry } from "@/features/forge/model/forge-label";
-import { isEssentialTab, type SpaceInfo, type TabInfo } from "@/shared/types";
+import type { ForgeIssueEntry } from "@browser-deck/deck/features/forge/model/forge-label";
+import { isEssentialTab, type SpaceInfo, type TabInfo } from "@browser-deck/deck/shared/types";
 
 /** The counts the status bar shows under the search. */
 export interface SearchStats {

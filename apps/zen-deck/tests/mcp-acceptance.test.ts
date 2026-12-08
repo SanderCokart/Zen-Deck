@@ -15,7 +15,7 @@ import {
   createBridgeCommandHandler,
   type BridgeWorkspace,
 } from "@/features/bridge/background/zen-commands";
-import type { TabInfo } from "@/shared/types";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 import { ZenBridge } from "@/mcp/bridge-server";
 import { registerZenTools } from "@/mcp/tools";
 

@@ -4,7 +4,7 @@ import {
   type BridgeServices,
   type BridgeWorkspace,
 } from "@/features/bridge/background/zen-commands";
-import type { HostOverrideGroup, TabInfo } from "@/shared/types";
+import type { HostOverrideGroup, TabInfo } from "@browser-deck/deck/shared/types";
 
 function tab(partial: Partial<TabInfo> & Pick<TabInfo, "id">): TabInfo {
   return {

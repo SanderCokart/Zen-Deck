@@ -2,22 +2,22 @@ import { describe, expect, it } from "vitest";
 import {
   collapseCoveredHostnames,
   parseHostOverrideDraft,
-} from "@/features/hosts/model/host-override";
+} from "@browser-deck/deck/features/hosts/model/host-override";
 import {
   applyHostsImport,
   countImportable,
   parseHostsFile,
   planHostsImport,
-} from "@/features/hosts/model/hosts-file";
-import { summarizeProxyHealth } from "@/features/hosts/model/proxy-status";
+} from "@browser-deck/deck/features/hosts/model/hosts-file";
+import { summarizeProxyHealth } from "@browser-deck/deck/features/hosts/model/proxy-status";
 import {
   addHostname,
   applyRouteEdit,
   removeHostname,
   replaceGroup,
-} from "@/features/hosts/model/route-edit";
-import { sameSite, unroutedSeenHosts } from "@/features/hosts/model/seen-hosts";
-import type { HostOverrideGroup } from "@/shared/types";
+} from "@browser-deck/deck/features/hosts/model/route-edit";
+import { sameSite, unroutedSeenHosts } from "@browser-deck/deck/features/hosts/model/seen-hosts";
+import type { HostOverrideGroup } from "@browser-deck/deck/shared/types";
 
 function group(overrides: Partial<HostOverrideGroup> = {}): HostOverrideGroup {
   return {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
-import { customTodoAlarmName, type CustomTodo } from "@/features/todos/model/custom-todo";
+import { customTodoAlarmName, type CustomTodo } from "@browser-deck/deck/features/todos/model/custom-todo";
 
 const NOW = 1_700_000_000_000;
 

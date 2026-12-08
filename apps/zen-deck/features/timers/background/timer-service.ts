@@ -1,19 +1,19 @@
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import {
   parseStoredTimer,
   parseStoredTimers,
   type StoredTabTimer,
-} from "@/shared/messaging/protocol";
-import { isUsableTabId, type TabTimer } from "@/shared/types";
+} from "@browser-deck/deck/shared/messaging/protocol";
+import { isUsableTabId, type TabTimer } from "@browser-deck/deck/shared/types";
 import {
   composeTimerLabel,
   isAllowedTimerEnd,
   MAX_TIMER_MS,
   stripTimerPrefix,
   TIMER_PREFIX_RE,
-} from "@/features/timers/model/timer";
-import { nextRepeatEndAt, type TimerRepeat } from "@/features/timers/model/repeat";
+} from "@browser-deck/deck/features/timers/model/timer";
+import { nextRepeatEndAt, type TimerRepeat } from "@browser-deck/deck/features/timers/model/repeat";
 import { isSameTimer, matchTimersToTabs, type TabClues } from "@/features/timers/model/timer-match";
 import {
   readTabValue,

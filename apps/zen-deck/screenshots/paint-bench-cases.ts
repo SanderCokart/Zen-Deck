@@ -4,11 +4,11 @@ import {
   pickComplexityFlags,
   type ComplexityFlagKey,
   type ComplexityFlags,
-} from "@/features/settings/model/complexity";
+} from "@browser-deck/deck/features/settings/model/complexity";
 import {
   DEFAULT_DISPLAY_SETTINGS,
   type DisplaySettings,
-} from "@/features/settings/model/display-settings";
+} from "@browser-deck/deck/features/settings/model/display-settings";
 
 /**
  * One omnibar open in the screenshot harness.

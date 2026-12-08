@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { BRIDGE_PORT } from "@/shared/messaging/bridge-protocol";
+import { BRIDGE_PORT } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 import { ZenBridge } from "./bridge-server";
 import { registerZenTools } from "./tools";
 

@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import type { TabTags } from "@/shared/types";
+import type { TabTags } from "@browser-deck/deck/shared/types";
 import { createTabSessionValues } from "@/shared/tab-session-values";
 
 const tagIdsSchema = v.array(v.pipe(v.string(), v.minLength(1)));

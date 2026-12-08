@@ -4,8 +4,8 @@ import {
   type BridgeCommand,
   type TabSummary,
   type ZenFolderInfo,
-} from "@/shared/messaging/bridge-protocol";
-import type { SpaceInfo } from "@/shared/messaging/protocol";
+} from "@browser-deck/deck/shared/messaging/bridge-protocol";
+import type { SpaceInfo } from "@browser-deck/deck/shared/messaging/protocol";
 
 export type HostOverridePatch = {
   ip: string;

@@ -7,7 +7,7 @@ import {
   parseBridgeHello,
   type BridgeCommand,
   type BridgeResponse,
-} from "@/shared/messaging/bridge-protocol";
+} from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 const AUTH_TIMEOUT_MS = 5_000;
 const REQUEST_TIMEOUT_MS = 15_000;

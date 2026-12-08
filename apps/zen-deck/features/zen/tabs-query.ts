@@ -1,4 +1,4 @@
-import type { SpaceInfo, TabInfo } from "@/shared/types";
+import type { SpaceInfo, TabInfo } from "@browser-deck/deck/shared/types";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
 
 /** An open tab with what identifies it across a restart. */

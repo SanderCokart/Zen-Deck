@@ -1,6 +1,6 @@
 import * as v from "valibot";
-import type { TabStatus, TrafficLight } from "@/shared/types";
-import { TRAFFIC_LIGHTS } from "@/shared/messaging/protocol";
+import type { TabStatus, TrafficLight } from "@browser-deck/deck/shared/types";
+import { TRAFFIC_LIGHTS } from "@browser-deck/deck/shared/messaging/protocol";
 import { createTabSessionValues } from "@/shared/tab-session-values";
 
 /** Tab status colors, kept in each tab's session data. Any tab can have one. */

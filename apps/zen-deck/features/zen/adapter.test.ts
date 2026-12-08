@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createZenWorkspaceAdapter } from "@/features/zen/adapter";
-import type { TabInfo } from "@/shared/types";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 import { createTabQuery } from "@/features/zen/tabs-query";
 import { createTabSwitcher } from "@/features/zen/tabs-switch";
 

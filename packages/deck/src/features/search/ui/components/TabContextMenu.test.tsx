@@ -1,0 +1,275 @@
+import { render } from "preact";
+import { describe, expect, it, vi } from "vitest";
+import {
+  TabContextMenu,
+  type TabContextMenuTags,
+} from "./TabContextMenu";
+import type { TagDefinition } from "../../../tags/model/tags";
+import type { TabInfo } from "../../../../shared/types";
+
+const work: TagDefinition = { id: "a", name: "Work", color: "blue" };
+const urgent: TagDefinition = { id: "b", name: "Urgent", color: "red" };
+
+function tagSection(overrides: Partial<TabContextMenuTags> = {}): TabContextMenuTags {
+  return {
+    tags: [work, urgent],
+    assignedIds: ["b"],
+    onToggle: vi.fn(),
+    onOpenAll: vi.fn(),
+    ...overrides,
+  };
+}
+
+const tab: TabInfo = {
+  id: 1,
+  title: "First tab",
+  url: "https://example.com",
+  favIconUrl: "",
+  windowId: 1,
+};
+
+function mount(
+  actions?: {
+    todos?: boolean;
+    copyLink?: boolean;
+    timers?: boolean;
+    statusColors?: boolean;
+    hosts?: boolean;
+  },
+  tags?: TabContextMenuTags,
+) {
+  Object.assign(globalThis, {
+    browser: {
+      runtime: {
+        sendMessage: vi.fn(async ({ type }: { type: string }) =>
+          type === "getFolders" ? [] : undefined,
+        ),
+      },
+    },
+  });
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  render(
+    <TabContextMenu
+      tab={tab}
+      x={0}
+      y={0}
+      isTodo={false}
+      actions={actions}
+      onRename={vi.fn()}
+      onCopyLink={vi.fn()}
+      onOpenTimer={vi.fn()}
+      onOpenHostOverrides={vi.fn()}
+      onSetTodo={vi.fn()}
+      onSetLight={vi.fn()}
+      onCloseTab={vi.fn()}
+      onEditPinnedUrl={vi.fn()}
+      onReplacePinnedUrl={vi.fn()}
+      onMoveToFolder={vi.fn()}
+      onRemoveFromFolder={vi.fn()}
+      tags={tags}
+    />,
+    root,
+  );
+  const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+  const labels = [...menu.querySelectorAll("[role='menuitem']")].map((node) =>
+    node.textContent?.replace(/\s+/g, " ").trim(),
+  );
+  const unmount = () => {
+    render(null, root);
+    root.remove();
+  };
+  return { root, menu, labels, unmount };
+}
+
+describe("TabContextMenu", () => {
+  it("hides todo, status, timer, host and copy items when those features are off", () => {
+    const { menu, labels, unmount } = mount({
+      todos: false,
+      copyLink: false,
+      timers: false,
+      statusColors: false,
+      hosts: false,
+    });
+
+    expect(labels).toEqual(["Close tab", "Rename", "Move to folder"]);
+    expect(menu.querySelector("[data-testid='zen-reload-menu']")).toBeNull();
+    expect(menu.querySelector("[aria-label='Status']")).toBeNull();
+    expect(menu.textContent).not.toContain("Mark as todo");
+    expect(menu.textContent).not.toContain("Timer");
+    expect(menu.textContent).not.toContain("Host overrides");
+    expect(menu.querySelector("[data-testid='zen-copy-link-menu']")).toBeNull();
+
+    unmount();
+  });
+
+  it("shows those items when the flags stay on", () => {
+    const { menu, labels, unmount } = mount();
+
+    expect(labels).toContain("Mark as todo");
+    expect(labels).toContain("Copy link");
+    expect(labels).toContain("Timer");
+    expect(labels).toContain("⇄Host overrides…");
+    expect(menu.querySelector("[aria-label='Status']")).toBeTruthy();
+
+    unmount();
+  });
+
+  it("shows reload when that action is on", () => {
+    const onReloadTab = vi.fn();
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={tab}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ reload: true }}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onReloadTab={onReloadTab}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-reload-menu']")!.click();
+    expect(onReloadTab).toHaveBeenCalledWith(1);
+    render(null, root);
+    root.remove();
+  });
+
+  it("has no tag section unless it is given one", () => {
+    const { menu, unmount } = mount();
+    expect(menu.querySelector("[data-testid='zen-context-tags']")).toBeNull();
+    unmount();
+  });
+
+  it("lists the quick tags with the tab's own ticked, and toggles one in place", () => {
+    const tags = tagSection();
+    const { menu, unmount } = mount(undefined, tags);
+    const items = [...menu.querySelectorAll<HTMLElement>("[data-testid='zen-context-tag']")];
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual(["Work", "Urgent"]);
+    expect(items.map((item) => item.getAttribute("role"))).toEqual([
+      "menuitemcheckbox",
+      "menuitemcheckbox",
+    ]);
+    expect(items.map((item) => item.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+
+    items[0]!.click();
+    expect(tags.onToggle).toHaveBeenCalledWith("a");
+    // The menu stays open so several tags can go on in a row.
+    expect(menu.isConnected).toBe(true);
+
+    unmount();
+  });
+
+  it("opens the full tag menu from its last item", () => {
+    const tags = tagSection();
+    const { menu, unmount } = mount(undefined, tags);
+    const all = menu.querySelector<HTMLButtonElement>("[data-testid='zen-context-all-tags']")!;
+
+    expect(all.textContent).toContain("All tags…");
+    all.click();
+    expect(tags.onOpenAll).toHaveBeenCalledWith(
+      expect.objectContaining({ left: expect.any(Number) }),
+    );
+
+    unmount();
+  });
+
+  it("offers to add tags when there are none yet", () => {
+    const { menu, unmount } = mount(undefined, tagSection({ tags: [], assignedIds: [] }));
+    expect(menu.querySelectorAll("[data-testid='zen-context-tag']")).toHaveLength(0);
+    expect(menu.querySelector("[data-testid='zen-context-all-tags']")?.textContent).toContain(
+      "Add tags…",
+    );
+    unmount();
+  });
+
+  describe("tag find-or-create field", () => {
+    const backend: TagDefinition = { id: "c", name: "Backend", color: "green" };
+
+    function typeTag(menu: Element, value: string) {
+      const input = menu.querySelector<HTMLInputElement>("[data-testid='zen-context-tag-input']")!;
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      return input;
+    }
+
+    function enter(input: HTMLInputElement) {
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+      );
+    }
+
+    it("searches every tag, ignoring case, not just the quick ones", async () => {
+      const { menu, unmount } = mount(
+        undefined,
+        tagSection({ tags: [work], allTags: [work, urgent, backend], onCreate: vi.fn() }),
+      );
+      typeTag(menu, "BACK");
+      await vi.waitFor(() => {
+        const names = [...menu.querySelectorAll("[data-testid='zen-context-tag']")].map(
+          (node) => node.textContent,
+        );
+        expect(names).toEqual(["Backend"]);
+      });
+      unmount();
+    });
+
+    it("toggles an existing tag on Enter whatever its case, without creating one", () => {
+      const tags = tagSection({ allTags: [work, urgent], onCreate: vi.fn() });
+      const { menu, unmount } = mount(undefined, tags);
+      enter(typeTag(menu, "wOrK"));
+      expect(tags.onToggle).toHaveBeenCalledWith("a");
+      expect(tags.onCreate).not.toHaveBeenCalled();
+      unmount();
+    });
+
+    it("creates a tag on Enter when no tag has the name", async () => {
+      const tags = tagSection({ allTags: [work, urgent], onCreate: vi.fn() });
+      const { menu, unmount } = mount(undefined, tags);
+      const input = typeTag(menu, "  Frontend ");
+      await vi.waitFor(() =>
+        expect(menu.querySelector("[data-testid='zen-context-tag-create']")?.textContent).toContain(
+          "Frontend",
+        ),
+      );
+      enter(input);
+      expect(tags.onCreate).toHaveBeenCalledWith("Frontend");
+      unmount();
+    });
+
+    it("offers no create entry for a name that exists in another case", async () => {
+      const { menu, unmount } = mount(
+        undefined,
+        tagSection({ allTags: [work, urgent], onCreate: vi.fn() }),
+      );
+      typeTag(menu, "URGENT");
+      await vi.waitFor(() =>
+        expect(menu.querySelectorAll("[data-testid='zen-context-tag']")).toHaveLength(1),
+      );
+      expect(menu.querySelector("[data-testid='zen-context-tag-create']")).toBeNull();
+      unmount();
+    });
+  });
+});

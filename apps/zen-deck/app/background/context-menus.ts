@@ -18,7 +18,7 @@ import {
   createReloadContextMenuItems,
   handleReloadContextMenuClick,
 } from "@/features/search/background/reload-context-menu";
-import { isUsableTabId } from "@/shared/types";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 export interface ContextMenuServices {
   timers: ReturnType<typeof createTimerService>;

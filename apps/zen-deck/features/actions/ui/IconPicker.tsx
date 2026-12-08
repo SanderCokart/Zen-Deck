@@ -1,9 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
-import { searchActionIcons } from "@/features/actions/model/icons";
-import { QuickActionIcon } from "@/features/actions/ui/QuickActionIcon";
+import { searchActionIcons } from "@browser-deck/deck/features/actions/model/icons";
+import { QuickActionIcon } from "@browser-deck/deck/features/actions/ui/QuickActionIcon";
 import { useCloseOnOutsideClick } from "@browser-deck/ui/hooks/useCloseOnOutsideClick";
 import { TextField } from "@browser-deck/ui/primitives/TextField";
-import { miniKeyClass } from "@/features/search/ui/lib/styles";
+import { miniKeyClass } from "@browser-deck/deck/features/search/ui/lib/styles";
 import { cn } from "@browser-deck/ui/cn";
 
 const PANEL_SELECTOR = "[data-icon-picker]";

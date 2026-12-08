@@ -1,6 +1,6 @@
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { TAB_CONTEXT } from "@/shared/context-menus";
-import { isUsableTabId } from "@/shared/types";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 const RELOAD_MENU_ID = "tab-reload";
 

@@ -2,7 +2,7 @@ import {
   applyPreset,
   COMPLEXITY_FLAG_KEYS,
   pickComplexityFlags,
-} from "@/features/settings/model/complexity";
+} from "@browser-deck/deck/features/settings/model/complexity";
 import { describe, expect, it } from "vitest";
 import {
   formatPaintBenchReport,

@@ -1,9 +1,9 @@
 import * as v from "valibot";
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { tabTimerSchema } from "@/shared/messaging/protocol";
-import type { TabTimer } from "@/shared/types";
-import { stripTimerPrefix, TIMER_PREFIX_RE } from "@/features/timers/model/timer";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { tabTimerSchema } from "@browser-deck/deck/shared/messaging/protocol";
+import type { TabTimer } from "@browser-deck/deck/shared/types";
+import { stripTimerPrefix, TIMER_PREFIX_RE } from "@browser-deck/deck/features/timers/model/timer";
 import { CLUES_NEEDED, countTimerClues, type TabClues } from "@/features/timers/model/timer-match";
 import {
   readTabValue,

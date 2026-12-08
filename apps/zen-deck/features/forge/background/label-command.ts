@@ -3,10 +3,10 @@ import {
   buildForgeLabel,
   parseForgeUrl,
   type ForgePlatform,
-} from "@/features/forge/model/forge-label";
+} from "@browser-deck/deck/features/forge/model/forge-label";
 import { getForgePageInfo } from "@/features/forge/background/page-info";
-import { isUsableTabId, type TabInfo } from "@/shared/types";
-import { LOG_PREFIX } from "@/shared/log";
+import { isUsableTabId, type TabInfo } from "@browser-deck/deck/shared/types";
+import { LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
 
 /**

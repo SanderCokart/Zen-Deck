@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { isUsableTabId } from "@/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 interface TabSessionStore {
   getTabValue(tabId: number, key: string): Promise<unknown>;

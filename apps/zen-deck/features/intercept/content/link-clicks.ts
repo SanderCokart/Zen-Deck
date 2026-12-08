@@ -1,7 +1,7 @@
 import { newTabLinkUrl } from "@/features/intercept/model/link-claims";
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { sendExtensionMessage } from "@/shared/messaging/client";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { sendExtensionMessage } from "@browser-deck/deck/shared/messaging/client";
 
 function findLink(event: MouseEvent): HTMLAnchorElement | HTMLAreaElement | undefined {
   for (const node of event.composedPath()) {

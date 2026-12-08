@@ -1,5 +1,5 @@
-import type { TabSummary } from "@/shared/messaging/bridge-protocol";
-import type { SpaceInfo } from "@/shared/messaging/protocol";
+import type { TabSummary } from "@browser-deck/deck/shared/messaging/bridge-protocol";
+import type { SpaceInfo } from "@browser-deck/deck/shared/messaging/protocol";
 
 export const TAB_FIELDS = ["counts", "titles", "titles_urls", "full"] as const;
 export const TAB_GROUPINGS = ["none", "space", "folder"] as const;

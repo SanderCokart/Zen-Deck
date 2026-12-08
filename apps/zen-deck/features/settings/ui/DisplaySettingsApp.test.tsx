@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
-import { applyPreset } from "@/features/settings/model/complexity";
-import { DEFAULT_DISPLAY_SETTINGS } from "@/features/settings/model/display-settings";
+import { applyPreset } from "@browser-deck/deck/features/settings/model/complexity";
+import { DEFAULT_DISPLAY_SETTINGS } from "@browser-deck/deck/features/settings/model/display-settings";
 import { DisplaySettingsApp } from "@/features/settings/ui/DisplaySettingsApp";
 
 /** Accent, frame, panels, text — the last one is the text colour. */

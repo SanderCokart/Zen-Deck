@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mergeTabLastOpened, parseStoredLastOpened } from "@/features/zen/tab-last-opened";
-import type { TabInfo } from "@/shared/types";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 
 function tab(id: number, lastOpenedAt?: number): TabInfo {
   return {

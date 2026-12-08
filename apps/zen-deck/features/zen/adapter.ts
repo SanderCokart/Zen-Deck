@@ -5,8 +5,8 @@ import {
   tabBrowserId,
   type SpaceInfo,
   type TabInfo,
-} from "@/shared/types";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+} from "@browser-deck/deck/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import {
   isUsableWindowId,
   resolveAnchorTabId as resolveBrowserAnchorTabId,
@@ -14,7 +14,7 @@ import {
 } from "@/features/zen/anchor";
 import { getZenTabsApi, type RenameSelection, type ZenTabsApi } from "@/features/zen/api";
 import { applyFolderPaths } from "@/features/zen/folder-path";
-import type { ZenFolderInfo } from "@/shared/messaging/bridge-protocol";
+import type { ZenFolderInfo } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 export interface BrowserTabSnapshot {
   id?: number;

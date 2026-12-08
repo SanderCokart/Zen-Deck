@@ -1,13 +1,13 @@
-import { buildForgeIssueEntries } from "@/features/search/model/ranking";
+import { buildForgeIssueEntries } from "@browser-deck/deck/features/search/model/ranking";
 import {
   applyForgeFolderPlan,
   countMovableForgeTabs,
   planForgeTabFolders,
   type ForgeOrganizeMode,
-} from "@/features/forge/model/forge-tab-organize";
+} from "@browser-deck/deck/features/forge/model/forge-tab-organize";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
-import type { OrganizeForgeIssueTabsResult, TabInfo } from "@/shared/types";
-import { tabBrowserId } from "@/shared/types";
+import type { OrganizeForgeIssueTabsResult, TabInfo } from "@browser-deck/deck/shared/types";
+import { tabBrowserId } from "@browser-deck/deck/shared/types";
 
 export async function organizeForgeIssueTabs(options: {
   workspace: Pick<WorkspaceAdapter, "createFolder" | "moveTabsToFolder" | "listFolders"> &

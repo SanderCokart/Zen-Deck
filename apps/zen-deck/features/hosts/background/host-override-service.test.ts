@@ -4,7 +4,7 @@ import {
   parseHostOverrideNotificationTabId,
 } from "@/features/hosts/background/host-override-service";
 import type { HostProxyPorts } from "@/features/hosts/background/host-proxy";
-import type { HostOverrideGroup } from "@/shared/types";
+import type { HostOverrideGroup } from "@browser-deck/deck/shared/types";
 
 /** A stand-in for `browser.sessions`, holding whatever the service saves per tab. */
 function stubSessions(initial: Record<number, unknown> = {}) {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import type { TabSummary } from "@/shared/messaging/bridge-protocol";
-import type { SpaceInfo } from "@/shared/messaging/protocol";
+import type { TabSummary } from "@browser-deck/deck/shared/messaging/bridge-protocol";
+import type { SpaceInfo } from "@browser-deck/deck/shared/messaging/protocol";
 import { buildTabListView, ESSENTIALS_LABEL, type TabListOptions } from "./tab-view";
 
 const spaces: SpaceInfo[] = [

@@ -1,7 +1,7 @@
 import { render } from "preact";
-import { COMPLEXITY_SETUP_DONE_KEY } from "@/features/settings/model/complexity";
-import { DISPLAY_SETTINGS_STORAGE_KEY } from "@/features/settings/model/display-settings";
-import { SearchApp } from "@/features/search/ui/SearchApp";
+import { COMPLEXITY_SETUP_DONE_KEY } from "@browser-deck/deck/features/settings/model/complexity";
+import { DISPLAY_SETTINGS_STORAGE_KEY } from "@browser-deck/deck/features/settings/model/display-settings";
+import { SearchApp } from "@browser-deck/deck/features/search/ui/SearchApp";
 import {
   formatPaintBenchReport,
   median,

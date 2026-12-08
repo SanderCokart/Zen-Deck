@@ -1,4 +1,4 @@
-import type { ZenFolderInfo } from "@/shared/messaging/bridge-protocol";
+import type { ZenFolderInfo } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 /** Space name, then ancestor folders, then this folder: `Work / repo / master`. */
 export function folderPath(folders: ZenFolderInfo[], folder: ZenFolderInfo): string {

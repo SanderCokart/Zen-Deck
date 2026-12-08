@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toggleOmnibar } from "@/features/search/background/omnibar";
-import { sendTabMessage } from "@/shared/messaging/client";
+import { sendTabMessage } from "@browser-deck/deck/shared/messaging/client";
 import { resolveAnchorTabId } from "@/features/zen/anchor";
 import {
   hideOmnibarOverlay,
@@ -8,7 +8,7 @@ import {
   toggleOmnibarOverlay,
 } from "@/features/zen/omnibar-overlay";
 
-vi.mock("@/shared/messaging/client", () => ({
+vi.mock("@browser-deck/deck/shared/messaging/client", () => ({
   sendTabMessage: vi.fn(async () => undefined),
 }));
 

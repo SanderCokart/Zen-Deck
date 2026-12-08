@@ -1,7 +1,7 @@
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { isUsableTabId } from "@/shared/types";
-import type { ForgePageInfo } from "@/features/forge/model/forge-label";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import type { ForgePageInfo } from "@browser-deck/deck/features/forge/model/forge-label";
 import {
   FORGE_TARGET_BRANCHES_STORAGE_KEY,
   forgeRequestKeyForUrl,

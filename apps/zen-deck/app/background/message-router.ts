@@ -12,13 +12,13 @@ import {
   type UpdateStatus,
   type BridgeStatus,
   type TabTimer,
-} from "@/shared/types";
+} from "@browser-deck/deck/shared/types";
 import {
   type ExtensionRequest,
   invalidRequestMessage,
   isExtensionRequestType,
   parseExtensionRequest,
-} from "@/shared/messaging/protocol";
+} from "@browser-deck/deck/shared/messaging/protocol";
 
 export interface MessageRouterHandlers {
   queryTabs(anchorTabId?: number): Promise<unknown>;

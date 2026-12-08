@@ -4,10 +4,10 @@ import {
   OPEN_TRANSITIONS,
   type DisplaySettings,
   type OpenTransition,
-} from "@/features/settings/model/display-settings";
-import { applyPreset } from "@/features/settings/model/complexity";
-import type { OmnibarView } from "@/shared/messaging/protocol";
-import type { SearchLayout } from "@/features/search/ui/types";
+} from "@browser-deck/deck/features/settings/model/display-settings";
+import { applyPreset } from "@browser-deck/deck/features/settings/model/complexity";
+import type { OmnibarView } from "@browser-deck/deck/shared/messaging/protocol";
+import type { SearchLayout } from "@browser-deck/deck/features/search/ui/types";
 
 export type HarnessSurface = "search" | "settings" | "timer" | "hosts";
 

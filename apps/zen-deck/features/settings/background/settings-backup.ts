@@ -1,5 +1,5 @@
 import { debugLog, debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import {
   BACKED_UP_STORAGE_KEYS,
   parseSettingsBackup,

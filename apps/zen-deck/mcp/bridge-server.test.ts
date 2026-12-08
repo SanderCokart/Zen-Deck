@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
-import { BRIDGE_PROTOCOL_VERSION } from "@/shared/messaging/bridge-protocol";
+import { BRIDGE_PROTOCOL_VERSION } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 import { probePort, requestYield, ZenBridge } from "./bridge-server";
 
 const TOKEN = "test-token";

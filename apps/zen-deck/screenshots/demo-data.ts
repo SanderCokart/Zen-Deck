@@ -1,12 +1,12 @@
-import { CUSTOM_TODOS_STORAGE_KEY } from "@/features/todos/model/custom-todo";
-import { TABLESS_TIMERS_STORAGE_KEY } from "@/features/timers/model/tabless-timer";
-import { TAG_DEFINITIONS_STORAGE_KEY } from "@/features/tags/model/tags";
-import { DEFAULT_DISPLAY_SETTINGS } from "@/features/settings/model/display-settings";
-import type { DisplaySettings } from "@/features/settings/model/display-settings";
-import { ESSENTIAL_TAB_NAMES_KEY } from "@/features/search/ui/hooks/useEssentialTabNames";
-import { DISPLAY_SETTINGS_STORAGE_KEY } from "@/features/settings/model/display-settings";
-import { COMPLEXITY_SETUP_DONE_KEY } from "@/features/settings/model/complexity";
-import type { SearchSnapshot, TabTodo } from "@/shared/messaging/protocol";
+import { CUSTOM_TODOS_STORAGE_KEY } from "@browser-deck/deck/features/todos/model/custom-todo";
+import { TABLESS_TIMERS_STORAGE_KEY } from "@browser-deck/deck/features/timers/model/tabless-timer";
+import { TAG_DEFINITIONS_STORAGE_KEY } from "@browser-deck/deck/features/tags/model/tags";
+import { DEFAULT_DISPLAY_SETTINGS } from "@browser-deck/deck/features/settings/model/display-settings";
+import type { DisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
+import { ESSENTIAL_TAB_NAMES_KEY } from "@browser-deck/deck/features/search/ui/hooks/useEssentialTabNames";
+import { DISPLAY_SETTINGS_STORAGE_KEY } from "@browser-deck/deck/features/settings/model/display-settings";
+import { COMPLEXITY_SETUP_DONE_KEY } from "@browser-deck/deck/features/settings/model/complexity";
+import type { SearchSnapshot, TabTodo } from "@browser-deck/deck/shared/messaging/protocol";
 import type {
   HostOverrideGroup,
   HostProxyReport,
@@ -14,7 +14,7 @@ import type {
   TabHostOverrides,
   SpaceInfo,
   TabInfo,
-} from "@/shared/types";
+} from "@browser-deck/deck/shared/types";
 
 const MINUTE = 60_000;
 /** Fixed countdown lengths so screenshots do not depend on wall-clock time. */

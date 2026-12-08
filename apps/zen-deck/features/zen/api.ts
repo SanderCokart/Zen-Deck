@@ -1,5 +1,5 @@
-import type { SpaceInfo, TabInfo } from "@/shared/types";
-import type { ZenFolderInfo } from "@/shared/messaging/bridge-protocol";
+import type { SpaceInfo, TabInfo } from "@browser-deck/deck/shared/types";
+import type { ZenFolderInfo } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 export interface ZenDebugInfo {
   timestamp: string;

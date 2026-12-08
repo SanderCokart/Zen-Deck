@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { changeSelectedTabLabel } from "@/features/forge/background/label-command";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
-import type { TabInfo } from "@/shared/types";
-import { sendTabMessage } from "@/shared/messaging/client";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
+import { sendTabMessage } from "@browser-deck/deck/shared/messaging/client";
 
-vi.mock("@/shared/messaging/client", () => ({
+vi.mock("@browser-deck/deck/shared/messaging/client", () => ({
   sendTabMessage: vi.fn(async () => ({})),
 }));
 

@@ -1,0 +1,4 @@
+{
+  "extends": "@browser-deck/tsconfig/base.json",
+  "include": ["src", "../core/src/env.d.ts", "../ui/src/env.d.ts"]
+}

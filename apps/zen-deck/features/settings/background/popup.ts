@@ -1,5 +1,5 @@
-import { isUsableTabId } from "@/shared/types";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 
 let settingsPopupWindowId: number | undefined;
 

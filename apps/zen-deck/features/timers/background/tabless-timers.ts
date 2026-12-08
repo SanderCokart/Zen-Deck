@@ -1,13 +1,13 @@
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { nextRepeatEndAt } from "@/features/timers/model/repeat";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { nextRepeatEndAt } from "@browser-deck/deck/features/timers/model/repeat";
 import {
   removeTablessTimer,
   tablessAlarmChanges,
   tablessTimerAlarmName,
   tablessTimerIdFromAlarm,
   type TablessTimer,
-} from "@/features/timers/model/tabless-timer";
+} from "@browser-deck/deck/features/timers/model/tabless-timer";
 
 export interface TablessTimersDependencies {
   readTimers(): Promise<TablessTimer[]>;

@@ -14,8 +14,8 @@ import {
   OPEN_TRANSITION_OPTIONS,
   type DisplaySettings,
   type ThemeColorKey,
-} from "@/features/settings/model/display-settings";
-import { themeColorStyle } from "@/features/settings/model/theme-colors";
+} from "@browser-deck/deck/features/settings/model/display-settings";
+import { themeColorStyle } from "@browser-deck/deck/features/settings/model/theme-colors";
 import {
   GAP_PADDING_RATIO_STEP,
   GAP_STEP,
@@ -28,7 +28,7 @@ import {
   MIN_GAP_PADDING_RATIO,
   MIN_UI_SCALE,
   type GapSettingKey,
-} from "@/features/settings/model/ui-scale";
+} from "@browser-deck/deck/features/settings/model/ui-scale";
 import { settingsKeyClass } from "@browser-deck/ui/button-styles";
 import { cn } from "@browser-deck/ui/cn";
 import { Dial } from "@browser-deck/ui/primitives/Dial";
@@ -43,13 +43,13 @@ import { keyPressVoice } from "@browser-deck/ui/sound/key-press-voice";
 import { SoundProvider, useSoundEngine } from "@browser-deck/ui/sound/SoundContext";
 import { useResolvedTheme, type ThemePreference } from "@browser-deck/ui/theme";
 import { ColorPickerField } from "@/features/settings/ui/ColorPickerField";
-import { ComplexitySettings } from "@/features/settings/ui/ComplexitySettings";
+import { ComplexitySettings } from "@browser-deck/deck/features/settings/ui/ComplexitySettings";
 import { QuickActionsSettings } from "@/features/actions/ui/QuickActionsSettings";
 import { BridgeSettings } from "@/features/bridge/ui/BridgeSettings";
-import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
+import { TooltipButton } from "@browser-deck/deck/features/search/ui/components/TooltipButton";
 import { TipHint } from "@browser-deck/ui/primitives/Tooltip";
 import { debugError } from "@browser-deck/core/debug";
-import { sendExtensionMessage } from "@/shared/messaging/client";
+import { sendExtensionMessage } from "@browser-deck/deck/shared/messaging/client";
 
 const COLOR_SETTINGS: readonly [ThemeColorKey, string, string][] = [
   ["accentColor", "Accent color", "Accent"],

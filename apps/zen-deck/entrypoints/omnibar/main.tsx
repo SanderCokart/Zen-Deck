@@ -1,15 +1,15 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { createSearchSessionCache, SearchApp } from "@/features/search/ui/SearchApp";
+import { createSearchSessionCache, SearchApp } from "@browser-deck/deck/features/search/ui/SearchApp";
 import {
   sendExtensionMessage,
   subscribeToOmnibarHide,
   subscribeToOmnibarShown,
-} from "@/shared/messaging/client";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { parseOmnibarView, type OmnibarView } from "@/shared/messaging/protocol";
+} from "@browser-deck/deck/shared/messaging/client";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { parseOmnibarView, type OmnibarView } from "@browser-deck/deck/shared/messaging/protocol";
 import "@browser-deck/ui/fonts.css";
-import "@browser-deck/ui/styles.css";
+import "@browser-deck/deck/styles.css";
 
 const params = new URLSearchParams(window.location.search);
 const overlayId = params.get("overlay") ?? "";

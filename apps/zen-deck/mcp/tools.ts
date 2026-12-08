@@ -5,8 +5,8 @@ import {
   tabSummarySchema,
   zenFolderInfoSchema,
   type BridgeCommand,
-} from "@/shared/messaging/bridge-protocol";
-import { spaceInfoSchema, TRAFFIC_LIGHTS } from "@/shared/messaging/protocol";
+} from "@browser-deck/deck/shared/messaging/bridge-protocol";
+import { spaceInfoSchema, TRAFFIC_LIGHTS } from "@browser-deck/deck/shared/messaging/protocol";
 import type { ZenBridge } from "./bridge-server";
 import { folderPath } from "./folders";
 import { applyPatchTree, type PatchTreeNode } from "./patch-tree";

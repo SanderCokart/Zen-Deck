@@ -15,7 +15,7 @@ import { Lcd } from "@browser-deck/ui/primitives/Lcd";
 import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
 import { Switch } from "@browser-deck/ui/primitives/Switch";
 import { TooltipLegend, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
-import { BRIDGE_PORT, BRIDGE_TOKEN_STORAGE_KEY } from "@/shared/messaging/bridge-protocol";
+import { BRIDGE_PORT, BRIDGE_TOKEN_STORAGE_KEY } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 /**
  * Opt-in pairing for the local MCP server. Storing a token is what turns the

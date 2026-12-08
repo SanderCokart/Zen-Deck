@@ -1,7 +1,7 @@
-import { errorMessage, formatError, LOG_PREFIX } from "@/shared/log";
+import { errorMessage, formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { TAB_CONTEXT } from "@/shared/context-menus";
-import { isUsableTabId } from "@/shared/types";
-import { describeHostOverride } from "@/features/hosts/model/host-override";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { describeHostOverride } from "@browser-deck/deck/features/hosts/model/host-override";
 import { openHostOverridesPopup } from "@/features/hosts/background/popup";
 import {
   showNotification,

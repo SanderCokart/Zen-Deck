@@ -193,9 +193,18 @@ importers:
       '@browser-deck/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@browser-deck/deck':
+        specifier: workspace:*
+        version: link:../../packages/deck
       '@browser-deck/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@fontsource/ibm-plex-mono':
+        specifier: ^5.3.0
+        version: 5.3.0
+      '@fontsource/inter':
+        specifier: ^5.3.0
+        version: 5.3.0
       preact:
         specifier: ^10.29.8
         version: 10.29.8
@@ -236,6 +245,9 @@ importers:
       '@browser-deck/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@browser-deck/deck':
+        specifier: workspace:*
+        version: link:../../packages/deck
       '@browser-deck/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -351,6 +363,55 @@ importers:
       vitest:
         specifier: ^3.2.1
         version: 3.2.6(@types/node@25.9.1)(happy-dom@17.6.3)(jiti@2.7.0)(lightningcss@1.32.0)(supports-color@7.2.0)(yaml@2.9.0)
+
+  packages/deck:
+    dependencies:
+      '@browser-deck/core':
+        specifier: workspace:*
+        version: link:../core
+      '@browser-deck/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@timelang/parse':
+        specifier: ^0.1.1
+        version: 0.1.1
+      motion:
+        specifier: ^14.14.0
+        version: 14.14.0
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@5.9.3)
+    devDependencies:
+      '@browser-deck/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@browser-deck/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@browser-deck/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
+      eslint:
+        specifier: ^9.28.0
+        version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
+      happy-dom:
+        specifier: ^17.4.7
+        version: 17.6.3
+      preact:
+        specifier: ^10.29.8
+        version: 10.29.8
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.5
+        version: 7.3.5(@types/node@25.9.1)(jiti@2.7.0)(lightningcss@1.32.0)(yaml@2.9.0)
+      vitest:
+        specifier: ^3.2.1
+        version: 3.2.6(@types/node@25.9.1)(happy-dom@17.6.3)(jiti@2.7.0)(lightningcss@1.32.0)(supports-color@7.2.0)(yaml@2.9.0)
+      wxt:
+        specifier: ^0.20.7
+        version: 0.20.26(@types/node@25.9.1)(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.61.1)(supports-color@7.2.0)(yaml@2.9.0)
 
   packages/eslint-config:
     dependencies:

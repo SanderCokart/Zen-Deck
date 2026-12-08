@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
-import type { TabInfo } from "@/shared/types";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 
 function tab(partial: Partial<TabInfo> & Pick<TabInfo, "id" | "url">): TabInfo {
   return {

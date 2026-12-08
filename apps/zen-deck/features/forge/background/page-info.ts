@@ -1,8 +1,8 @@
 import { debugLog } from "@browser-deck/core/debug";
-import type { ForgePageInfo } from "@/features/forge/model/forge-label";
-import { sendTabMessage } from "@/shared/messaging/client";
-import { isUsableTabId } from "@/shared/types";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import type { ForgePageInfo } from "@browser-deck/deck/features/forge/model/forge-label";
+import { sendTabMessage } from "@browser-deck/deck/shared/messaging/client";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { isContentScriptInjectableUrl } from "@/shared/urls";
 
 /** Asks a tab's content script what its forge page shows; empty when it cannot answer. */

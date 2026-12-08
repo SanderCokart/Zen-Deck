@@ -4,7 +4,7 @@ import {
   type BridgeServices,
   type BridgeWorkspace,
 } from "@/features/bridge/background/zen-commands";
-import type { CustomTodo } from "@/features/todos/model/custom-todo";
+import type { CustomTodo } from "@browser-deck/deck/features/todos/model/custom-todo";
 import type {
   TabInfo,
   TabStatus,
@@ -12,7 +12,7 @@ import type {
   TabTodo,
   TodoStatus,
   TrafficLight,
-} from "@/shared/types";
+} from "@browser-deck/deck/shared/types";
 
 function workspace(tabs: TabInfo[] = []): BridgeWorkspace {
   return {

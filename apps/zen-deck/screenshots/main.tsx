@@ -1,12 +1,12 @@
 import { render } from "preact";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import { SearchApp } from "@/features/search/ui/SearchApp";
-import type { SearchLayout } from "@/features/search/ui/types";
+import { SearchApp } from "@browser-deck/deck/features/search/ui/SearchApp";
+import type { SearchLayout } from "@browser-deck/deck/features/search/ui/types";
 import { DisplaySettingsApp } from "@/features/settings/ui/DisplaySettingsApp";
-import type { OmnibarView } from "@/shared/messaging/protocol";
-import { TimerPopup } from "@/features/timers/ui/TimerPopup";
-import { HostOverridesPopup } from "@/features/hosts/ui/HostOverridesPopup";
+import type { OmnibarView } from "@browser-deck/deck/shared/messaging/protocol";
+import { TimerPopup } from "@browser-deck/deck/features/timers/ui/TimerPopup";
+import { HostOverridesPopup } from "@browser-deck/deck/features/hosts/ui/HostOverridesPopup";
 import { installBrowserMock } from "@/screenshots/browser-mock";
 import { startPaintBench } from "@/screenshots/paint-bench";
 import { paintBenchSettings } from "@/screenshots/paint-bench-cases";
@@ -15,7 +15,7 @@ import {
   sceneFromSearch,
   SPOTLIGHT_CONCEPT_SCENES,
 } from "@/screenshots/scenes";
-import "@browser-deck/ui/styles.css";
+import "@browser-deck/deck/styles.css";
 import "@/screenshots/harness.css";
 
 const scene = sceneFromSearch(window.location.search);

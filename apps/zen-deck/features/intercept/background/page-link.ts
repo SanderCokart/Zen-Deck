@@ -1,7 +1,7 @@
 import { reuseTabForUrl, type TabReuseDeps } from "@/features/intercept/background/external-tab";
 import { LinkOpenPairer, type LinkOpen } from "@/features/intercept/model/link-claims";
-import { readDisplaySettings } from "@/features/settings/model/display-settings";
-import { isUsableTabId } from "@/shared/types";
+import { readDisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 interface CreatedTabEvent {
   id?: number;

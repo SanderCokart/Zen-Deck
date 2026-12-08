@@ -1,16 +1,16 @@
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
 import type { ForgeDetection } from "@/features/forge/background/label-command";
-import { applyEssentialTabNames } from "@/features/search/model/essential-tab-names";
-import { parseTimerSchedule, type TimerRepeat } from "@/features/timers/model/repeat";
-import { isAllowedTimerEnd } from "@/features/timers/model/timer";
+import { applyEssentialTabNames } from "@browser-deck/deck/features/search/model/essential-tab-names";
+import { parseTimerSchedule, type TimerRepeat } from "@browser-deck/deck/features/timers/model/repeat";
+import { isAllowedTimerEnd } from "@browser-deck/deck/features/timers/model/timer";
 import {
   createCustomTodo,
   deleteCustomTodo,
   type CustomTodo,
-} from "@/features/todos/model/custom-todo";
-import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
-import type { BridgeCommand, TabSummary } from "@/shared/messaging/bridge-protocol";
-import type { HostOverrideGroup } from "@/shared/types";
+} from "@browser-deck/deck/features/todos/model/custom-todo";
+import { parseTodoPhrase } from "@browser-deck/deck/features/todos/model/todo-phrase";
+import type { BridgeCommand, TabSummary } from "@browser-deck/deck/shared/messaging/bridge-protocol";
+import type { HostOverrideGroup } from "@browser-deck/deck/shared/types";
 import {
   isEssentialTab,
   isPinnedTab,
@@ -21,7 +21,7 @@ import {
   type TabTodo,
   type TodoStatus,
   type TrafficLight,
-} from "@/shared/types";
+} from "@browser-deck/deck/shared/types";
 
 export type BridgeWorkspace = Pick<
   WorkspaceAdapter,

@@ -1,6 +1,6 @@
-import type { StoredTabTimer } from "@/shared/messaging/protocol";
-import type { TabTimer } from "@/shared/types";
-import { stripTimerPrefix, TIMER_PREFIX_RE } from "@/features/timers/model/timer";
+import type { StoredTabTimer } from "@browser-deck/deck/shared/messaging/protocol";
+import type { TabTimer } from "@browser-deck/deck/shared/types";
+import { stripTimerPrefix, TIMER_PREFIX_RE } from "@browser-deck/deck/features/timers/model/timer";
 
 /** What a tab offers for finding its timer after a restart. */
 export interface TabClues {

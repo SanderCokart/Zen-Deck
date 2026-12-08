@@ -1,6 +1,6 @@
 import * as v from "valibot";
-import type { TabTodo, TodoStatus } from "@/shared/types";
-import { TODO_STATUSES } from "@/shared/messaging/protocol";
+import type { TabTodo, TodoStatus } from "@browser-deck/deck/shared/types";
+import { TODO_STATUSES } from "@browser-deck/deck/shared/messaging/protocol";
 import { createTabSessionValues } from "@/shared/tab-session-values";
 
 const todoStatusSchema = v.picklist(TODO_STATUSES);

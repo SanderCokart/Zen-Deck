@@ -1,5 +1,5 @@
 import { debugLog } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { openCustomTimerPopup } from "@/features/timers/background/popup";
 import { openSettingsPopup } from "@/features/settings/background/popup";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";

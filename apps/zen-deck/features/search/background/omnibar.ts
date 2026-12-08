@@ -1,7 +1,7 @@
 import { debugLog } from "@browser-deck/core/debug";
-import { sendTabMessage } from "@/shared/messaging/client";
-import { isUsableTabId } from "@/shared/types";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { sendTabMessage } from "@browser-deck/deck/shared/messaging/client";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { isContentScriptInjectableUrl } from "@/shared/urls";
 import { resolveAnchorTabId } from "@/features/zen/anchor";
 import {
@@ -10,12 +10,12 @@ import {
   showOmnibarOverlay,
   toggleOmnibarOverlay,
 } from "@/features/zen/omnibar-overlay";
-import { readDisplaySettings } from "@/features/settings/model/display-settings";
+import { readDisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
 import {
   OMNIBAR_HIDE_TYPE,
   OMNIBAR_SHOWN_TYPE,
   type OmnibarView,
-} from "@/shared/messaging/protocol";
+} from "@browser-deck/deck/shared/messaging/protocol";
 
 export interface ToggleOmnibarOptions {
   /** The command tab's URL, which saves a `tabs.get` when it is the anchor. */

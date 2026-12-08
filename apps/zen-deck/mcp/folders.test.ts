@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ZenFolderInfo } from "@/shared/messaging/bridge-protocol";
+import type { ZenFolderInfo } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 import { folderPath } from "./folders";
 
 function folder(

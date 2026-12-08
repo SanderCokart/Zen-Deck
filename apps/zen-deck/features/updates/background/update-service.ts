@@ -1,10 +1,10 @@
 import * as v from "valibot";
 import { DEBUG, debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { latestReleaseSchema } from "@/shared/messaging/protocol";
-import type { LatestRelease, UpdateStatus } from "@/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { latestReleaseSchema } from "@browser-deck/deck/shared/messaging/protocol";
+import type { LatestRelease, UpdateStatus } from "@browser-deck/deck/shared/types";
 import { LATEST_RELEASE_API_URL, parseLatestRelease } from "@/features/updates/model/release";
-import { isNewerVersion } from "@/features/updates/model/version";
+import { isNewerVersion } from "@browser-deck/deck/features/updates/model/version";
 
 /** The last update check, kept so each omnibar open does not ask GitHub again. */
 export const UPDATE_CHECK_STORAGE_KEY = "updateCheck";

@@ -1,7 +1,7 @@
 import { render } from "preact";
-import { HostOverridesPopup } from "@/features/hosts/ui/HostOverridesPopup";
+import { HostOverridesPopup } from "@browser-deck/deck/features/hosts/ui/HostOverridesPopup";
 import "@browser-deck/ui/fonts.css";
-import "@browser-deck/ui/styles.css";
+import "@browser-deck/deck/styles.css";
 
 const root = document.getElementById("app");
 if (!root) {

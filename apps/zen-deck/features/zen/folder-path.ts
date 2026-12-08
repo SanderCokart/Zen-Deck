@@ -1,5 +1,5 @@
-import type { ZenFolderInfo } from "@/shared/messaging/bridge-protocol";
-import type { FolderInfo, TabInfo } from "@/shared/types";
+import type { ZenFolderInfo } from "@browser-deck/deck/shared/messaging/bridge-protocol";
+import type { FolderInfo, TabInfo } from "@browser-deck/deck/shared/types";
 
 /**
  * The folders a tab sits in, outermost first. Uses `folderPath` when it already

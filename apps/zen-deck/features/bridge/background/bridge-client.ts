@@ -1,5 +1,5 @@
 import { debugLog, debugWarn } from "@browser-deck/core/debug";
-import { LOG_PREFIX } from "@/shared/log";
+import { LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { normalizeBridgeToken } from "@/features/bridge/model/token";
 import {
   BRIDGE_PROTOCOL_VERSION,
@@ -8,7 +8,7 @@ import {
   parseBridgeRequest,
   type BridgeCommand,
   type BridgeResponse,
-} from "@/shared/messaging/bridge-protocol";
+} from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 const MIN_RECONNECT_DELAY_MS = 2_000;
 const MAX_RECONNECT_DELAY_MS = 60_000;

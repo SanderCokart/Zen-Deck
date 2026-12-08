@@ -1,9 +1,9 @@
 import { findReusableTab, type ReusableTab } from "@/features/intercept/model/reuse-url";
-import { readDisplaySettings } from "@/features/settings/model/display-settings";
+import { readDisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
 import { getZenTabsApi } from "@/features/zen/api";
 import { debugLog, debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { isUsableTabId } from "@/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 export interface ExternalTabReuseDeps {
   consumeExternalTab(tabId: number): Promise<string>;

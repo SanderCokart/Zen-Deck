@@ -4,7 +4,7 @@ import {
   DEFAULT_QUICK_ACTIONS,
   QUICK_ACTIONS_STORAGE_KEY,
   type QuickActionsConfig,
-} from "@/features/actions/model/quick-actions";
+} from "@browser-deck/deck/features/actions/model/quick-actions";
 import { QuickActionsSettings } from "@/features/actions/ui/QuickActionsSettings";
 
 function mockStorage(stored: Record<string, unknown> = {}) {

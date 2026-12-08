@@ -1,9 +1,9 @@
 import * as v from "valibot";
 import { debugLog, debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { hostOverrideListSchema, type HostProxyReport } from "@/shared/messaging/protocol";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { hostOverrideListSchema, type HostProxyReport } from "@browser-deck/deck/shared/messaging/protocol";
 import { createTabSessionValues } from "@/shared/tab-session-values";
-import { isUsableTabId, type HostOverrideGroup, type SeenHost } from "@/shared/types";
+import { isUsableTabId, type HostOverrideGroup, type SeenHost } from "@browser-deck/deck/shared/types";
 import {
   findHostOverride,
   formatHostOverrideNotice,
@@ -12,7 +12,7 @@ import {
   setGroupEnabled,
   validateHostOverrides,
   type HostOverrideScope,
-} from "@/features/hosts/model/host-override";
+} from "@browser-deck/deck/features/hosts/model/host-override";
 import { createHostProxyPorts, type HostProxyPorts } from "@/features/hosts/background/host-proxy";
 
 /** Firefox's `proxy.onRequest` result. Returning nothing keeps the browser's own proxy settings. */

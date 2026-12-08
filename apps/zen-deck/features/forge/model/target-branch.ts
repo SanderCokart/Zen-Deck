@@ -1,6 +1,6 @@
 import * as v from "valibot";
-import { parseForgeUrl, type ForgeRef } from "@/features/forge/model/forge-label";
-import type { TabInfo } from "@/shared/types";
+import { parseForgeUrl, type ForgeRef } from "@browser-deck/deck/features/forge/model/forge-label";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 
 /**
  * MR/PR target branches the content script read off their pages. The URL does

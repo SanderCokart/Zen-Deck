@@ -1,4 +1,4 @@
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { TAB_CONTEXT } from "@/shared/context-menus";
 import { openCustomTimerPopup } from "@/features/timers/background/popup";
 import type { createTimerService } from "@/features/timers/background/timer-service";

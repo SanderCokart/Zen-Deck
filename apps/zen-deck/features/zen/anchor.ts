@@ -1,5 +1,5 @@
 import { isExtensionPageUrl } from "@/shared/urls";
-import { isUsableTabId } from "@/shared/types";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 
 export function isUsableBrowserTabId(tabId: number | undefined, url?: string): boolean {
   return isUsableTabId(tabId) && !isExtensionPageUrl(url);

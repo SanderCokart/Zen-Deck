@@ -1,14 +1,14 @@
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { TAB_CONTEXT } from "@/shared/context-menus";
 import {
   CUSTOM_TODOS_STORAGE_KEY,
   createCustomTodo,
   parseCustomTodos,
   setCustomTodoTimer,
-} from "@/features/todos/model/custom-todo";
-import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
+} from "@browser-deck/deck/features/todos/model/custom-todo";
+import { parseTodoPhrase } from "@browser-deck/deck/features/todos/model/todo-phrase";
 import type { TodoService } from "@/features/todos/background/todo-service";
-import type { TodoStatus } from "@/shared/types";
+import type { TodoStatus } from "@browser-deck/deck/shared/types";
 
 /** Menu item ID to the status it sets. Marking a todo done removes it. */
 const TODO_MENU_ACTIONS: Record<string, TodoStatus | "none"> = {

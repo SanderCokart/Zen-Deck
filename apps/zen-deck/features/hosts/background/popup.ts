@@ -1,5 +1,5 @@
-import { formatError, LOG_PREFIX } from "@/shared/log";
-import { isUsableTabId } from "@/shared/types";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 import { openOmnibarView } from "@/features/search/background/omnibar";
 
 let hostsPopupWindowId: number | undefined;

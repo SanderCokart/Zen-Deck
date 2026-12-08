@@ -2,7 +2,7 @@ import { DEBUG, debugLog, debugWarn } from "@browser-deck/core/debug";
 import { registerCommands } from "@/app/background/commands";
 import { registerMessageRouter } from "@/app/background/message-router";
 import { registerContextMenus } from "@/app/background/context-menus";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { registerPopupWindowTracking } from "@/app/background/popup-tracking";
 import { openSettingsPopup } from "@/features/settings/background/popup";
 import {
@@ -28,7 +28,7 @@ import {
   BRIDGE_STATUS_CHANGED_TYPE,
   searchSnapshotSchema,
   TAB_ZOOM_CHANGED_TYPE,
-} from "@/shared/messaging/protocol";
+} from "@browser-deck/deck/shared/messaging/protocol";
 import * as v from "valibot";
 import { createTabQuery } from "@/features/zen/tabs-query";
 import { createTabSwitcher } from "@/features/zen/tabs-switch";
@@ -36,8 +36,8 @@ import { createTimerService } from "@/features/timers/background/timer-service";
 import { createZenWorkspaceAdapter } from "@/features/zen/adapter";
 import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
 import { logZenDebugInfo, warmUpZenTabsApi } from "@/features/zen/debug";
-import { isAllowedTimerEnd } from "@/features/timers/model/timer";
-import { isUsableTabId } from "@/shared/types";
+import { isAllowedTimerEnd } from "@browser-deck/deck/features/timers/model/timer";
+import { isUsableTabId } from "@browser-deck/deck/shared/types";
 import {
   readTabLastOpened,
   recordTabLastOpened,
@@ -50,8 +50,8 @@ import { createBridgeCommandHandler } from "@/features/bridge/background/zen-com
 import {
   ESSENTIAL_TAB_NAMES_KEY,
   parseEssentialTabNames,
-} from "@/features/search/model/essential-tab-names";
-import { BRIDGE_TOKEN_STORAGE_KEY } from "@/shared/messaging/bridge-protocol";
+} from "@browser-deck/deck/features/search/model/essential-tab-names";
+import { BRIDGE_TOKEN_STORAGE_KEY } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 import { createTodoService } from "@/features/todos/background/todo-service";
 import { createCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
 import { createTablessTimers } from "@/features/timers/background/tabless-timers";
@@ -59,12 +59,12 @@ import {
   TABLESS_TIMERS_STORAGE_KEY,
   parseTablessTimers,
   tablessTimerIdFromAlarm,
-} from "@/features/timers/model/tabless-timer";
+} from "@browser-deck/deck/features/timers/model/tabless-timer";
 import {
   CUSTOM_TODOS_STORAGE_KEY,
   customTodoIdFromAlarm,
   parseCustomTodos,
-} from "@/features/todos/model/custom-todo";
+} from "@browser-deck/deck/features/todos/model/custom-todo";
 import { createStatusService } from "@/features/status/background/status-service";
 import { createTagService } from "@/features/tags/background/tag-service";
 import { detectForgeLabels } from "@/features/forge/background/label-command";

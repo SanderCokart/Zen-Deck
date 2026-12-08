@@ -1,5 +1,5 @@
 import { DEBUG, debugError, debugLog, debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
 
 export async function logZenDebugInfo(

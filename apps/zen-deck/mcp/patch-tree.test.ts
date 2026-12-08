@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BridgeCommand } from "@/shared/messaging/bridge-protocol";
+import type { BridgeCommand } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 import { applyPatchTree, type PatchRequest, type PatchSnapshot } from "./patch-tree";
 
 const snapshot: PatchSnapshot = {

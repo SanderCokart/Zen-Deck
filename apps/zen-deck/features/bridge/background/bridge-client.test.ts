@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startBridgeClient } from "@/features/bridge/background/bridge-client";
-import { BRIDGE_PROTOCOL_VERSION, type BridgeCommand } from "@/shared/messaging/bridge-protocol";
+import { BRIDGE_PROTOCOL_VERSION, type BridgeCommand } from "@browser-deck/deck/shared/messaging/bridge-protocol";
 
 class FakeSocket {
   readyState = 0;

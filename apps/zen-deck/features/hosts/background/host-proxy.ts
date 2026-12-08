@@ -1,4 +1,4 @@
-import { errorMessage } from "@/shared/log";
+import { errorMessage } from "@browser-deck/deck/shared/log";
 
 /** What the `zenHosts` experiment reports about one running proxy. */
 export interface ExperimentProxyStatus {

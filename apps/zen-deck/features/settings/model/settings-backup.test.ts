@@ -5,8 +5,8 @@ import {
   serializeSettingsBackup,
   settingsToRestore,
 } from "@/features/settings/model/settings-backup";
-import { QUICK_ACTIONS_STORAGE_KEY } from "@/features/actions/model/quick-actions";
-import { CUSTOM_TODOS_STORAGE_KEY } from "@/features/todos/model/custom-todo";
+import { QUICK_ACTIONS_STORAGE_KEY } from "@browser-deck/deck/features/actions/model/quick-actions";
+import { CUSTOM_TODOS_STORAGE_KEY } from "@browser-deck/deck/features/todos/model/custom-todo";
 
 describe("settings backup", () => {
   it("round-trips the settings keys and drops everything else", () => {

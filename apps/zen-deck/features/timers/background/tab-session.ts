@@ -1,5 +1,5 @@
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 
 /**
  * Values Firefox keeps on a tab across restarts. Zen does not restore them for

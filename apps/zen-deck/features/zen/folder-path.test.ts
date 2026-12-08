@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyFolderPaths, resolveFolderPath } from "@/features/zen/folder-path";
-import type { TabInfo } from "@/shared/types";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 
 const docs = { id: "docs", name: "Docs", spaceId: "s", spaceName: "Work", collapsed: false };
 const infra = {

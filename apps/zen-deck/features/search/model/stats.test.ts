@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildForgeIssueEntries } from "@/features/search/model/ranking";
+import { buildForgeIssueEntries } from "@browser-deck/deck/features/search/model/ranking";
 import { summarizeSearch } from "@/features/search/model/stats";
-import { pluralize } from "@/shared/text";
-import type { TabInfo } from "@/shared/types";
+import { pluralize } from "@browser-deck/deck/shared/text";
+import type { TabInfo } from "@browser-deck/deck/shared/types";
 
 function tab(id: number, url: string, extra: Partial<TabInfo> = {}): TabInfo {
   return { id, title: `Tab ${id}`, url, favIconUrl: "", windowId: 1, ...extra };

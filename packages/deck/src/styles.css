@@ -1,0 +1,3 @@
+/* The Deck stylesheet: the design system plus a scan of this package's components. */
+@import "@browser-deck/ui/styles.css";
+@source "./";

@@ -1,8 +1,8 @@
-import type { SpaceInfo, TabInfo, TabStatus, TabTags, TabTimer } from "@/shared/types";
-import { tabBrowserIds } from "@/shared/types";
+import type { SpaceInfo, TabInfo, TabStatus, TabTags, TabTimer } from "@browser-deck/deck/shared/types";
+import { tabBrowserIds } from "@browser-deck/deck/shared/types";
 import { debugLog } from "@browser-deck/core/debug";
-import { LOG_PREFIX } from "@/shared/log";
-import { SNAPSHOT_CHANGED_TYPE } from "@/shared/messaging/protocol";
+import { LOG_PREFIX } from "@browser-deck/deck/shared/log";
+import { SNAPSHOT_CHANGED_TYPE } from "@browser-deck/deck/shared/messaging/protocol";
 import { mergeTabLastOpened, TAB_LAST_OPENED_STORAGE_KEY } from "@/features/zen/tab-last-opened";
 import {
   FORGE_TARGET_BRANCHES_STORAGE_KEY,

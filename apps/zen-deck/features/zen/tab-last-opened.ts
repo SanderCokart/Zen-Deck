@@ -1,4 +1,4 @@
-import { isUsableTabId, tabBrowserId, type TabInfo } from "@/shared/types";
+import { isUsableTabId, tabBrowserId, type TabInfo } from "@browser-deck/deck/shared/types";
 
 export const TAB_LAST_OPENED_STORAGE_KEY = "tabLastOpened";
 

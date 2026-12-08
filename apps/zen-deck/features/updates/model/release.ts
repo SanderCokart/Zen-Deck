@@ -1,6 +1,6 @@
 import * as v from "valibot";
-import { parseVersion } from "@/features/updates/model/version";
-import type { LatestRelease } from "@/shared/types";
+import { parseVersion } from "@browser-deck/deck/features/updates/model/version";
+import type { LatestRelease } from "@browser-deck/deck/shared/types";
 
 /** Where releases are published; `scripts/release.mjs` creates them with `gh release create`. */
 export const RELEASES_REPO = "SanderCokart/Zen-Deck";

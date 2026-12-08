@@ -1,7 +1,7 @@
 import packageJson from "@/package.json";
-import type { DisplaySettings } from "@/features/settings/model/display-settings";
-import type { ExtensionRequest, SearchSnapshot } from "@/shared/messaging/protocol";
-import type { HostOverrideGroup, TabInfo } from "@/shared/types";
+import type { DisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
+import type { ExtensionRequest, SearchSnapshot } from "@browser-deck/deck/shared/messaging/protocol";
+import type { HostOverrideGroup, TabInfo } from "@browser-deck/deck/shared/types";
 import {
   DEMO_FOLDERS,
   DEMO_GLOBAL_HOST_GROUPS,

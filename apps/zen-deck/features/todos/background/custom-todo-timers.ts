@@ -1,13 +1,13 @@
 import { debugWarn } from "@browser-deck/core/debug";
-import { formatError, LOG_PREFIX } from "@/shared/log";
+import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import {
   customTodoAlarmName,
   customTodoIdFromAlarm,
   finishCustomTodoTimer,
   timerAlarmChanges,
   type CustomTodo,
-} from "@/features/todos/model/custom-todo";
-import { nextRepeatEndAt } from "@/features/timers/model/repeat";
+} from "@browser-deck/deck/features/todos/model/custom-todo";
+import { nextRepeatEndAt } from "@browser-deck/deck/features/timers/model/repeat";
 
 export interface CustomTodoTimersDependencies {
   readTodos(): Promise<CustomTodo[]>;
