@@ -11,6 +11,7 @@
  * gesture here, and the iframe does not inherit it.
  */
 import { MAX_OPEN_TRANSITION_MS } from "@browser-deck/deck/features/settings/model/display-settings";
+import { isHideOmnibarMessage } from "@/features/search/overlay-hide";
 import {
   createGestureAudioContext,
   createOverlayTransitionEngine,
@@ -34,6 +35,26 @@ function unlockOverlayAudio(): void {
   transitionEngine = gestureContext ? createOverlayTransitionEngine(gestureContext) : undefined;
 }
 
+function requestOverlayClose(host: Element): void {
+  void playOverlayTransition(transitionEngine, gestureContext, "out");
+  host.dispatchEvent(new Event(REQUEST_CLOSE));
+  window.setTimeout(() => {
+    if (document.getElementById(HOST_ID) === host) host.remove();
+  }, MAX_OPEN_TRANSITION_MS + 100);
+}
+
+const overlayGlobal = globalThis as typeof globalThis & { __chromeDeckHideBound?: boolean };
+if (!overlayGlobal.__chromeDeckHideBound) {
+  overlayGlobal.__chromeDeckHideBound = true;
+  browser.runtime.onMessage.addListener((raw: unknown) => {
+    if (!isHideOmnibarMessage(raw)) return;
+    const host = document.getElementById(HOST_ID);
+    if (!host) return;
+    unlockOverlayAudio();
+    requestOverlayClose(host);
+  });
+}
+
 export default defineContentScript({
   matches: ["<all_urls>"],
   registration: "runtime",
@@ -42,11 +63,7 @@ export default defineContentScript({
 
     const existing = document.getElementById(HOST_ID);
     if (existing) {
-      void playOverlayTransition(transitionEngine, gestureContext, "out");
-      existing.dispatchEvent(new Event(REQUEST_CLOSE));
-      window.setTimeout(() => {
-        if (document.getElementById(HOST_ID) === existing) existing.remove();
-      }, MAX_OPEN_TRANSITION_MS + 100);
+      requestOverlayClose(existing);
       return;
     }
 

@@ -4,6 +4,7 @@ import {
   createSearchSessionCache,
   SearchApp,
 } from "@browser-deck/deck/features/search/ui/SearchApp";
+import { isHideOmnibarMessage } from "@/features/search/overlay-hide";
 import "@browser-deck/ui/fonts.css";
 import "@browser-deck/deck/styles.css";
 
@@ -31,12 +32,13 @@ function close() {
 function OverlaySearch() {
   const [hideRequest, setHideRequest] = useState(0);
   useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
+    const bumpHide = () => setHideRequest((current) => current + 1);
+    const onWindowMessage = (event: MessageEvent) => {
       if ((event.data as { type?: string } | null)?.type !== REQUEST_CLOSE) return;
-      setHideRequest((current) => current + 1);
+      bumpHide();
     };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    window.addEventListener("message", onWindowMessage);
+    return () => window.removeEventListener("message", onWindowMessage);
   }, []);
   return (
     <SearchApp
@@ -67,3 +69,9 @@ render(
   ),
   root,
 );
+
+if (!inOverlay) {
+  browser.runtime.onMessage.addListener((raw: unknown) => {
+    if (isHideOmnibarMessage(raw)) close();
+  });
+}

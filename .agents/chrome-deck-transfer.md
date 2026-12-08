@@ -68,6 +68,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `getBridgeStatus` stub (`connected: false`)
 - [x] `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`
 - [x] `getTab` (snapshot row; `tabs.get` if the tab is missing from the query)
+- [x] `hideOmnibar` (same overlay exit as Alt+F)
 
 ## 0. Shared plumbing
 
@@ -107,11 +108,13 @@ Do these before Enhanced features that store per-tab state.
       window fields land with 1.8 / 2.1. Falls back to `tabs.get` +
       `toTabInfo` if the query missed it.
 
-- [ ] **0.4 `hideOmnibar`**
+- [x] **0.4 `hideOmnibar`**
       Done when: the overlay content script tears down (exit motion + close
       voice, same path as Alt+F toggle-off) when the search UI sends
       `hideOmnibar`.
       Chrome already has `chrome-deck:request-close` / `chrome-deck:close`.
+      **Chrome:** background sends `chrome-deck:hide-omnibar` to the host
+      tab (overlay) or the toolbar popup. Overlay reuses Alt+F exit.
 
 - [ ] **0.5 Manifest permissions as features need them**
       Done when: this file’s later items that need `alarms`, `notifications`,

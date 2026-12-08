@@ -14,6 +14,7 @@ import {
   isExtensionRequestType,
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
+import { hideOmnibarFromSender } from "@/features/search/overlay-hide";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
 type Sender = Browser.runtime.MessageSender;
@@ -93,6 +94,8 @@ async function handle(
     case "openUrl":
       await browser.tabs.create({ url: message.url });
       return undefined;
+    case "hideOmnibar":
+      return hideOmnibarFromSender(sender);
     case "getTabZoom":
       return sender.tab?.id != null ? browser.tabs.getZoom(sender.tab.id) : 1;
     case "getUpdateStatus":
