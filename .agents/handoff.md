@@ -2,6 +2,11 @@
 
 Recap for the next agent. Updated at the end of every push (see root `AGENTS.md`).
 
+## Docs
+
+Each AGENTS.md maps only its own folder: `packages/deck/AGENTS.md` for the
+shared search UI, the app guides for app code (rows spanning both stay in the app).
+
 ## Where things stand (branch `feature/monorepo`)
 
 - Turborepo + pnpm 12 (`pnpm check` at the root runs typecheck, lint, tests for all).
@@ -47,8 +52,6 @@ Recap for the next agent. Updated at the end of every push (see root `AGENTS.md`
   if possible before publishing.
 - Releases: only Zen Deck releases. Give apps their own tag prefixes before a
   Chrome release, or Zen's updater will see Chrome releases.
-- `apps/zen-deck/AGENTS.md` code-map paths for moved files now live under
-  `packages/deck/src/` (a note at the top says so); the table itself is not rewritten.
 
 ## Next
 

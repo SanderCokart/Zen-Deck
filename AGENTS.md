@@ -44,6 +44,9 @@ so a missing dependency fails there even if another workspace has it. Consequenc
 | `@browser-deck/prettier-config`    | Prettier settings.                                                                                                                                                                                                                                                                                                                  |
 | `@browser-deck/screenshot-harness` | `harnessViteConfig`, `harnessPlaywrightConfig`, and `captureScenes` from `/capture`.                                                                                                                                                                                                                                                |
 
+`packages/deck/AGENTS.md` maps the shared search UI; each app's AGENTS.md maps
+only that app.
+
 Packages ship source (TypeScript, or JavaScript with `.d.ts`); there is no build
 step. App Vite builds compile them.
 
