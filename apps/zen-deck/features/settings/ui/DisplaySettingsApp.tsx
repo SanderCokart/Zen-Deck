@@ -29,26 +29,26 @@ import {
   MIN_UI_SCALE,
   type GapSettingKey,
 } from "@/features/settings/model/ui-scale";
-import { settingsKeyClass } from "@/shared/ui/button-styles";
-import { cn } from "@/shared/ui/cn";
-import { Dial } from "@/shared/ui/primitives/Dial";
-import { Lcd } from "@/shared/ui/primitives/Lcd";
-import { FieldText, Module } from "@/shared/ui/primitives/Module";
-import { Segmented } from "@/shared/ui/primitives/Segmented";
-import { Select } from "@/shared/ui/primitives/Select";
-import { Slider } from "@/shared/ui/primitives/Slider";
-import { Switch } from "@/shared/ui/primitives/Switch";
-import type { SoundVoice } from "@/shared/ui/sound/engine";
-import { keyPressVoice } from "@/shared/ui/sound/key-press-voice";
-import { SoundProvider, useSoundEngine } from "@/shared/ui/sound/SoundContext";
-import { useResolvedTheme, type ThemePreference } from "@/shared/ui/theme";
+import { settingsKeyClass } from "@browser-deck/ui/button-styles";
+import { cn } from "@browser-deck/ui/cn";
+import { Dial } from "@browser-deck/ui/primitives/Dial";
+import { Lcd } from "@browser-deck/ui/primitives/Lcd";
+import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
+import { Segmented } from "@browser-deck/ui/primitives/Segmented";
+import { Select } from "@browser-deck/ui/primitives/Select";
+import { Slider } from "@browser-deck/ui/primitives/Slider";
+import { Switch } from "@browser-deck/ui/primitives/Switch";
+import type { SoundVoice } from "@browser-deck/ui/sound/engine";
+import { keyPressVoice } from "@browser-deck/ui/sound/key-press-voice";
+import { SoundProvider, useSoundEngine } from "@browser-deck/ui/sound/SoundContext";
+import { useResolvedTheme, type ThemePreference } from "@browser-deck/ui/theme";
 import { ColorPickerField } from "@/features/settings/ui/ColorPickerField";
 import { ComplexitySettings } from "@/features/settings/ui/ComplexitySettings";
 import { QuickActionsSettings } from "@/features/actions/ui/QuickActionsSettings";
 import { BridgeSettings } from "@/features/bridge/ui/BridgeSettings";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
-import { TipHint } from "@/shared/ui/primitives/Tooltip";
-import { debugError } from "@/shared/debug";
+import { TipHint } from "@browser-deck/ui/primitives/Tooltip";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 
 const COLOR_SETTINGS: readonly [ThemeColorKey, string, string][] = [

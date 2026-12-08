@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import {
   DEFAULT_DISPLAY_SETTINGS,
   readDisplaySettings,
@@ -14,8 +14,8 @@ import type { TabInfo, TabTimer } from "@/shared/types";
 import { formatTabDisplayTitle } from "@/shared/types";
 import { TimerForm } from "@/features/timers/ui/TimerForm";
 import { TabSummary } from "@/shared/ui/TabSummary";
-import { useResolvedTheme } from "@/shared/ui/theme";
-import { cn } from "@/shared/ui/cn";
+import { useResolvedTheme } from "@browser-deck/ui/theme";
+import { cn } from "@browser-deck/ui/cn";
 
 export interface TimerPopupProps {
   tabId: number;

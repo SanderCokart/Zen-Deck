@@ -1,5 +1,5 @@
 import type { DisplaySettings } from "@/features/settings/model/display-settings";
-import { clamp, snapClamp } from "@/shared/number";
+import { clamp, snapClamp } from "@browser-deck/core/number";
 
 /** The surfaces the search UI is rendered on. */
 export type UiSurface = "popup" | "overlay";
@@ -30,7 +30,7 @@ const GAP_REFERENCE_PX = 14;
  * two neighbours; `gapPaddingRatio` splits it into a real gap
  * (`--zen-<name>-gap-ratio`) and padding on the neighbours themselves
  * (`--zen-<name>-pad-ratio`, per side), so the elements grow into part of it.
- * `shared/ui/styles.css` consumes the properties, the options page renders a
+ * `packages/ui/src/styles.css` consumes the properties, the options page renders a
  * slider per entry, and `uiScaleStyle` emits them.
  */
 export const GAP_SETTINGS = [
@@ -144,7 +144,7 @@ export function resolveBaseFontSize(
 
 /**
  * The custom properties that drive the whole size system. Everything else is
- * derived from these two in `shared/ui/styles.css`, under `[data-zen-ui]`.
+ * derived from these two in `packages/ui/src/styles.css`, under `[data-zen-ui]`.
  */
 export function uiScaleStyle(
   settings: DisplaySettings,

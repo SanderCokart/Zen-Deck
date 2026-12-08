@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage, subscribeToSnapshotChanged } from "@/shared/messaging/client";
 import {
   isActivatableTab,

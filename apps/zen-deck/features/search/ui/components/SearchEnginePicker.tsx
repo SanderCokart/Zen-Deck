@@ -3,10 +3,10 @@ import {
   searchEngineById,
   type SearchEngineId,
 } from "@/features/search/model/web-search";
-import { cn } from "@/shared/ui/cn";
-import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
-import { MenuPanel, useDropdown } from "@/shared/ui/primitives/Menu";
-import { useSound } from "@/shared/ui/sound/SoundContext";
+import { cn } from "@browser-deck/ui/cn";
+import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
+import { MenuPanel, useDropdown } from "@browser-deck/ui/primitives/Menu";
+import { useSound } from "@browser-deck/ui/sound/SoundContext";
 
 export interface SearchEnginePickerProps {
   engineId: SearchEngineId;

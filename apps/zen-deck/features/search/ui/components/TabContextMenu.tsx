@@ -16,10 +16,10 @@ import {
 import { TagIcon } from "@/features/tags/ui/TagButton";
 import { TRAFFIC_LIGHT_OPTIONS } from "@/features/status/model/status";
 import { trafficLightDotClass } from "@/features/status/ui/traffic-light";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 import type { OverlayFolderInfo } from "@/shared/messaging/protocol";
-import { MenuItem } from "@/shared/ui/primitives/Menu";
+import { MenuItem } from "@browser-deck/ui/primitives/Menu";
 import {
   canRenameTab,
   isEssentialTab,
@@ -28,9 +28,9 @@ import {
   type TabInfo,
   type TrafficLight,
 } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import "@/shared/ui/hardware/menu.css";
-import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
+import { cn } from "@browser-deck/ui/cn";
+import "@browser-deck/ui/hardware/menu.css";
+import { useTypingSound } from "@browser-deck/ui/sound/useTypingSound";
 
 export interface TabContextMenuActions {
   todos?: boolean;

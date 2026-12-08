@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import "@/shared/ui/hardware/field.css";
+import "@browser-deck/ui/hardware/field.css";
 import { generateBridgeToken, normalizeBridgeToken } from "@/features/bridge/model/token";
 import {
   cursorInstallUrl,
@@ -9,12 +9,12 @@ import {
   mcpServerDownloadUrl,
   mcpServerReleasePageUrl,
 } from "@/features/bridge/model/mcp-install";
-import { settingsKeyClass } from "@/shared/ui/button-styles";
-import { copyText } from "@/shared/ui/lib/copy-text";
-import { Lcd } from "@/shared/ui/primitives/Lcd";
-import { FieldText, Module } from "@/shared/ui/primitives/Module";
-import { Switch } from "@/shared/ui/primitives/Switch";
-import { TooltipLegend, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { settingsKeyClass } from "@browser-deck/ui/button-styles";
+import { copyText } from "@browser-deck/ui/lib/copy-text";
+import { Lcd } from "@browser-deck/ui/primitives/Lcd";
+import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
+import { Switch } from "@browser-deck/ui/primitives/Switch";
+import { TooltipLegend, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 import { BRIDGE_PORT, BRIDGE_TOKEN_STORAGE_KEY } from "@/shared/messaging/bridge-protocol";
 
 /**

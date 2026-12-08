@@ -1,6 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { formatTimerRepeat, type TimerRepeat } from "@/features/timers/model/repeat";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 /**
  * A clock inside a circling arrow, in the accent colour: this timer starts

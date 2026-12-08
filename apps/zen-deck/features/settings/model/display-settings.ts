@@ -6,9 +6,9 @@ import {
   clampGapPaddingRatio,
   clampUiScale,
 } from "@/features/settings/model/ui-scale";
-import { clampVolume, DEFAULT_SOUND_VOLUME } from "@/shared/ui/sound/engine";
-import { snapClamp } from "@/shared/number";
-import { THEME_PREFERENCES } from "@/shared/ui/theme";
+import { clampVolume, DEFAULT_SOUND_VOLUME } from "@browser-deck/ui/sound/engine";
+import { snapClamp } from "@browser-deck/core/number";
+import { THEME_PREFERENCES } from "@browser-deck/ui/theme";
 
 export const DISPLAY_SETTINGS_STORAGE_KEY = "displaySettings";
 

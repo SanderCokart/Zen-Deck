@@ -21,8 +21,8 @@ vi.mock("motion", () => ({
 }));
 
 // The real engine is silent in jsdom; this one records which voices are asked for.
-vi.mock("@/shared/ui/sound/engine", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/shared/ui/sound/engine")>()),
+vi.mock("@browser-deck/ui/sound/engine", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@browser-deck/ui/sound/engine")>()),
   createSoundEngine: () => ({ play, setVolume: vi.fn() }),
 }));
 

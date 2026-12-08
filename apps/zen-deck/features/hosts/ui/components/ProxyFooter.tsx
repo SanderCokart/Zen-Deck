@@ -1,8 +1,8 @@
 import { summarizeProxyHealth } from "@/features/hosts/model/proxy-status";
 import { dotClass, linkButtonClass } from "@/features/hosts/ui/lib/styles";
 import type { HostProxyReport } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { TooltipLegend, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { TooltipLegend, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 const LABELS = {
   running: "Proxy running",

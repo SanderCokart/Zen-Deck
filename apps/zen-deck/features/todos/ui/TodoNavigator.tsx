@@ -26,12 +26,12 @@ import {
   type TabTimer,
   type TrafficLight,
 } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
-import { ConfirmWell } from "@/shared/ui/primitives/ConfirmWell";
-import { MenuPanel, useDropdown } from "@/shared/ui/primitives/Menu";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
-import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
+import { cn } from "@browser-deck/ui/cn";
+import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
+import { ConfirmWell } from "@browser-deck/ui/primitives/ConfirmWell";
+import { MenuPanel, useDropdown } from "@browser-deck/ui/primitives/Menu";
+import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
+import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
 
 /**
  * The third overlay column: tabs marked as todo. A row looks like an issue row

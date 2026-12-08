@@ -11,16 +11,16 @@ import { useCtrlWheelFontSize } from "@/features/search/ui/hooks/useCtrlWheelFon
 import { themeColorStyle } from "@/features/settings/model/theme-colors";
 import { uiScaleStyle } from "@/features/settings/model/ui-scale";
 import type { SearchLayout } from "@/features/search/ui/types";
-import { SoundProvider, type SoundApi } from "@/shared/ui/sound/SoundContext";
-import { keyPressVoice } from "@/shared/ui/sound/key-press-voice";
+import { SoundProvider, type SoundApi } from "@browser-deck/ui/sound/SoundContext";
+import { keyPressVoice } from "@browser-deck/ui/sound/key-press-voice";
 import { usePageZoom } from "@/features/search/ui/hooks/usePageZoom";
-import { useResolvedTheme } from "@/shared/ui/theme";
+import { useResolvedTheme } from "@browser-deck/ui/theme";
 
 /**
  * The outer frame for both search surfaces.
  *
  * The overlay carries `data-zen-ui` and `uiScaleStyle`, so font size, density,
- * and the gap sliders drive the tokens in `shared/ui/styles.css`. The toolbar
+ * and the gap sliders drive the tokens in `packages/ui/src/styles.css`. The toolbar
  * popup carries `data-zen-ui="popup"`, which pins those tokens to a fixed
  * compact size and never reads the sliders. Custom colours still apply.
  */

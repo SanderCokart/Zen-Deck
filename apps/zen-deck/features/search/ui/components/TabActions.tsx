@@ -9,8 +9,8 @@ import { StatusButton } from "@/features/status/ui/StatusButton";
 import { TagButton } from "@/features/tags/ui/TagButton";
 import { useTagContext } from "@/features/tags/ui/TagContext";
 import { TodoIcon } from "@/features/todos/ui/TodoIcon";
-import { copyText } from "@/shared/ui/lib/copy-text";
-import { debugError } from "@/shared/debug";
+import { copyText } from "@browser-deck/ui/lib/copy-text";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 import { miniKeyClass } from "@/features/search/ui/lib/styles";
 import {
@@ -20,8 +20,8 @@ import {
   type TabTimer,
   type TrafficLight,
 } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Led } from "@/shared/ui/primitives/Led";
+import { cn } from "@browser-deck/ui/cn";
+import { Led } from "@browser-deck/ui/primitives/Led";
 
 /**
  * The todo, copy, timer and status buttons for a tab, shared by the result rows

@@ -1,8 +1,8 @@
 import { RepeatTimerIcon } from "@/features/timers/ui/RepeatTimerIcon";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import type { TablessTimer } from "@/features/timers/model/tabless-timer";
-import { clearButtonClass } from "@/shared/ui/button-styles";
-import { cn } from "@/shared/ui/cn";
+import { clearButtonClass } from "@browser-deck/ui/button-styles";
+import { cn } from "@browser-deck/ui/cn";
 
 /**
  * Timers that are not attached to a tab: the title, a short countdown and a

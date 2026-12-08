@@ -8,8 +8,8 @@ import {
 } from "@/shared/messaging/client";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { parseOmnibarView, type OmnibarView } from "@/shared/messaging/protocol";
-import "@/shared/ui/fonts.css";
-import "@/shared/ui/styles.css";
+import "@browser-deck/ui/fonts.css";
+import "@browser-deck/ui/styles.css";
 
 const params = new URLSearchParams(window.location.search);
 const overlayId = params.get("overlay") ?? "";

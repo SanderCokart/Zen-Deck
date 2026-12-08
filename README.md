@@ -22,15 +22,15 @@ npm run screenshots  # Playwright captures (apps with a screenshots/ harness)
 
 ## Packages
 
-| Package                            | Holds                                                                                                                                      |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@browser-deck/core`               | Browser-agnostic logic (no `browser.*`), with tests. Today: tab ranking.                                                                   |
-| `@browser-deck/ui`                 | Shared Preact components (`cn`, `Favicon`). Import `@browser-deck/ui/sources.css` in an app's Tailwind entry so its classes are generated. |
-| `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over an app's `.wxt/tsconfig.json`.                                                       |
-| `@browser-deck/eslint-config`      | `browserDeckConfig()` plus `boundary()` for import-direction rules.                                                                        |
-| `@browser-deck/vitest-config`      | `browserDeckVitest(rootUrl, { include })`: Preact, Tailwind, happy-dom, `@/` alias.                                                        |
-| `@browser-deck/prettier-config`    | Shared Prettier settings.                                                                                                                  |
-| `@browser-deck/screenshot-harness` | Vite + Playwright plumbing and `captureScenes` for README screenshots. Apps keep their own mock, demo data and scenes in `screenshots/`.   |
+| Package                            | Holds                                                                                                                                                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@browser-deck/core`               | Browser-agnostic logic (no `browser.*`), with tests: debug logging, number helpers, tab ranking.                                                                                                                       |
+| `@browser-deck/ui`                 | Zen Deck's design system: tokens (`styles.css`), primitives, hardware CSS, sounds, theme. `styles.css` makes Tailwind scan the package; an app that does not import it imports `@browser-deck/ui/sources.css` instead. |
+| `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over an app's `.wxt/tsconfig.json`.                                                                                                                                   |
+| `@browser-deck/eslint-config`      | `browserDeckConfig()` plus `boundary()` for import-direction rules.                                                                                                                                                    |
+| `@browser-deck/vitest-config`      | `browserDeckVitest(rootUrl, { include })`: Preact, Tailwind, happy-dom, `@/` alias.                                                                                                                                    |
+| `@browser-deck/prettier-config`    | Shared Prettier settings.                                                                                                                                                                                              |
+| `@browser-deck/screenshot-harness` | Vite + Playwright plumbing and `captureScenes` for README screenshots. Apps keep their own mock, demo data and scenes in `screenshots/`.                                                                               |
 
 Packages ship TypeScript source; the apps' Vite builds compile it, so there is no
 package build step.

@@ -1,4 +1,4 @@
-import { DEBUG, debugLog, debugWarn } from "@/shared/debug";
+import { DEBUG, debugLog, debugWarn } from "@browser-deck/core/debug";
 import { registerCommands } from "@/app/background/commands";
 import { registerMessageRouter } from "@/app/background/message-router";
 import { registerContextMenus } from "@/app/background/context-menus";

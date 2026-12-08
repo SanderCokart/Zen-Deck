@@ -3,7 +3,7 @@ import { hostnameOf } from "@/features/hosts/model/host-override";
 import { HostOverview } from "@/features/hosts/ui/components/HostOverview";
 import type { HostOverrideGroup, TabHostOverrides, TabInfo } from "@/shared/types";
 import { formatTabDisplayTitle } from "@/shared/types";
-import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
+import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
 
 /** The spring tab cards move on when the viewed tab changes, close to the todo reorder feel. */
 export const HOST_SWAP_TRANSITION: Transition = { type: "spring", stiffness: 380, damping: 36 };

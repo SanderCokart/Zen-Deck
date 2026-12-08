@@ -1,7 +1,7 @@
 import { clearButtonClass } from "@/features/search/ui/lib/styles";
 import { ActiveTimersList } from "@/features/timers/ui/ActiveTimersList";
 import type { TabTimer } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 export interface ActiveTimersPanelProps {
   timers: Map<number, TabTimer>;

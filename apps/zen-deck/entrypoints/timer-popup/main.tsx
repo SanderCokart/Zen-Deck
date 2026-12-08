@@ -1,7 +1,7 @@
 import { render } from "preact";
 import { TimerPopup } from "@/features/timers/ui/TimerPopup";
-import "@/shared/ui/fonts.css";
-import "@/shared/ui/styles.css";
+import "@browser-deck/ui/fonts.css";
+import "@browser-deck/ui/styles.css";
 
 const root = document.getElementById("app");
 if (!root) {

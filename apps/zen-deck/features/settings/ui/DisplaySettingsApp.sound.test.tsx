@@ -2,12 +2,12 @@ import { render } from "preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_DISPLAY_SETTINGS } from "@/features/settings/model/display-settings";
 import { DisplaySettingsApp } from "@/features/settings/ui/DisplaySettingsApp";
-import { resetSharedSoundEngine } from "@/shared/ui/sound/SoundContext";
+import { resetSharedSoundEngine } from "@browser-deck/ui/sound/SoundContext";
 
 const { play, setVolume } = vi.hoisted(() => ({ play: vi.fn(), setVolume: vi.fn() }));
 
-vi.mock("@/shared/ui/sound/engine", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/shared/ui/sound/engine")>()),
+vi.mock("@browser-deck/ui/sound/engine", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@browser-deck/ui/sound/engine")>()),
   createSoundEngine: () => ({ play, setVolume }),
 }));
 

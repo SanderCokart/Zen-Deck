@@ -9,10 +9,10 @@ import {
   type TimerDurationParts,
 } from "@/features/timers/model/timer";
 import type { TabTimer } from "@/shared/types";
-import { clearButtonClass } from "@/shared/ui/button-styles";
-import { cn } from "@/shared/ui/cn";
-import { TextField } from "@/shared/ui/primitives/TextField";
-import { useSound } from "@/shared/ui/sound/SoundContext";
+import { clearButtonClass } from "@browser-deck/ui/button-styles";
+import { cn } from "@browser-deck/ui/cn";
+import { TextField } from "@browser-deck/ui/primitives/TextField";
+import { useSound } from "@browser-deck/ui/sound/SoundContext";
 
 const presetButtonClass = "zs-key font-[inherit]";
 const primaryButtonClass = "zs-key font-[inherit]";

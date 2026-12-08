@@ -1,4 +1,4 @@
-import { DEBUG, debugError, debugLog, debugWarn } from "@/shared/debug";
+import { DEBUG, debugError, debugLog, debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import type { WorkspaceAdapter } from "@/features/zen/adapter";
 

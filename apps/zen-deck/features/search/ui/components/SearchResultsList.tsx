@@ -15,7 +15,7 @@ import {
   type TabTodo,
   type TrafficLight,
 } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 export interface SearchResultsListProps {
   groups: SearchItemGroup[];

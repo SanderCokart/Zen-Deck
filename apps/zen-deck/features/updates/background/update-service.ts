@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { DEBUG, debugWarn } from "@/shared/debug";
+import { DEBUG, debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { latestReleaseSchema } from "@/shared/messaging/protocol";
 import type { LatestRelease, UpdateStatus } from "@/shared/types";

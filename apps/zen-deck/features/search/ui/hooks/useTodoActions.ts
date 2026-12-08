@@ -1,5 +1,5 @@
 import { useCallback } from "preact/hooks";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 import type { TabTodo, TodoStatus, TrafficLight } from "@/shared/types";
 

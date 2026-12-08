@@ -6,7 +6,7 @@ import {
   parseCollapsedGroups,
   toggleCollapsedKey,
 } from "@/features/forge/model/forge-collapse";
-import { type StoredStateCache, useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
 export interface CollapseState {
   /** Keys of the collapsed groups. */

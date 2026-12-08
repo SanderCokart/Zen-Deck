@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { asUrl, rankTabs, type SearchTab } from "@browser-deck/core/search/ranking";
-import { Favicon } from "@browser-deck/ui/Favicon";
+import { Favicon } from "@/components/Favicon";
 
 /** The page runs in the toolbar popup, or framed by the in-page overlay. */
 export const IN_OVERLAY = new URLSearchParams(location.search).has("overlay");

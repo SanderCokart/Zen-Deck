@@ -1,4 +1,4 @@
-import { debugLog, debugWarn } from "@/shared/debug";
+import { debugLog, debugWarn } from "@browser-deck/core/debug";
 import { LOG_PREFIX } from "@/shared/log";
 import { normalizeBridgeToken } from "@/features/bridge/model/token";
 import {

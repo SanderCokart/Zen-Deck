@@ -407,7 +407,7 @@ folder, and space fills are dropped on the next read.
 Nothing in the search UI hard-codes a pixel size. Two settings —
 `fontSize` (px) and `uiScale` (a unitless density multiplier) — become the custom
 properties `--zen-font-size` and `--zen-scale`, and
-[shared/ui/styles.css](shared/ui/styles.css) derives every other size from those two
+[packages/ui/src/styles.css](../../packages/ui/src/styles.css) derives every other size from those two
 under a `[data-zen-ui]` rule: a type ramp (`--zen-text-xs` … `--zen-text-lg`), a
 spacing ramp (`--zen-space-1` … `--zen-space-4`), radii, icon and control sizes, and
 the `--zen-tile-space` / `--zen-tile-essential` widths for the two grids at the top of
@@ -596,7 +596,7 @@ hand-edit the version.** `scripts/generate-icons.mjs` regenerates icon sizes fro
 - **`noUncheckedIndexedAccess` is on.** `array[i]` is `T | undefined`. This is
   deliberate; handle it rather than asserting past it.
 - **Debug logging is compiled out** unless `WXT_DEBUG=true` in `.env.local`. Use
-  `debugLog`/`debugWarn`/`debugError` from `shared/debug.ts`, not bare `console.log`.
+  `debugLog`/`debugWarn`/`debugError` from `@browser-deck/core/debug`, not bare `console.log`.
 - **Essential tabs have no writable Zen label**, so their names live in extension
   storage under `essentialTabNames`, keyed by DOM id — which is why renaming has two
   separate code paths in `useTabRename`.

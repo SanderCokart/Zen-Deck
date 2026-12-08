@@ -6,8 +6,8 @@ import {
   overviewGridClass,
   overviewRowClass,
 } from "@/features/hosts/ui/lib/styles";
-import { cn } from "@/shared/ui/cn";
-import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
+import { cn } from "@browser-deck/ui/cn";
+import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
 
 export interface SeenHostsSectionProps {
   hosts: readonly UnroutedSeenHost[];

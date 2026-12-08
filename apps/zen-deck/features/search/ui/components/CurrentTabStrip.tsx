@@ -15,7 +15,7 @@ import {
   type TabTimer,
   type TrafficLight,
 } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 /**
  * The tab the search was opened over, in a full-width strip under the search

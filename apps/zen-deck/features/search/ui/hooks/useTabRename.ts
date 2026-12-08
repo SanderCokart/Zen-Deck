@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { ESSENTIAL_TAB_NAMES_KEY } from "@/features/search/model/essential-tab-names";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 import { isEssentialTab, tabBrowserId, type TabInfo } from "@/shared/types";
 

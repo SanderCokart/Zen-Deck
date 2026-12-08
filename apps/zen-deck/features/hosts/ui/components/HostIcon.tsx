@@ -1,6 +1,6 @@
 import { QuickActionIcon } from "@/features/actions/ui/QuickActionIcon";
-import { cn } from "@/shared/ui/cn";
-import { tooltipTriggerProps, TooltipFor, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { tooltipTriggerProps, TooltipFor, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 /** The icons the overview needs, by their ids in the shared icon set. */
 export type HostIconName =

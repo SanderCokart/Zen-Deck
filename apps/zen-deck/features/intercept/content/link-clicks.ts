@@ -1,5 +1,5 @@
 import { newTabLinkUrl } from "@/features/intercept/model/link-claims";
-import { debugWarn } from "@/shared/debug";
+import { debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 

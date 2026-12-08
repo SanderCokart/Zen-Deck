@@ -1,6 +1,6 @@
 import { trafficLightLampClass } from "@/features/status/ui/traffic-light";
 import type { TrafficLight } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 const LAMPS: { light: TrafficLight; cy: number }[] = [
   { light: "red", cy: 6.5 },

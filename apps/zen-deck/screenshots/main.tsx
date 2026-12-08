@@ -15,7 +15,7 @@ import {
   sceneFromSearch,
   SPOTLIGHT_CONCEPT_SCENES,
 } from "@/screenshots/scenes";
-import "@/shared/ui/styles.css";
+import "@browser-deck/ui/styles.css";
 import "@/screenshots/harness.css";
 
 const scene = sceneFromSearch(window.location.search);

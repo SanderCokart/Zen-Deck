@@ -4,7 +4,7 @@ import {
   type DisplaySettings,
 } from "@/features/settings/model/display-settings";
 import { stepFontSize } from "@/features/settings/model/ui-scale";
-import type { SoundApi } from "@/shared/ui/sound/SoundContext";
+import type { SoundApi } from "@browser-deck/ui/sound/SoundContext";
 
 /**
  * Ctrl + mouse wheel over the overlay grows or shrinks the font size, one pixel a

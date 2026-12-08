@@ -1,4 +1,4 @@
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 import {
   clearButtonClass,
   primaryButtonClass as basePrimaryButtonClass,

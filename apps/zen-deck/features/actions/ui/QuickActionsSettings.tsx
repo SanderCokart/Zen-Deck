@@ -1,4 +1,4 @@
-import "@/shared/ui/hardware/field.css";
+import "@browser-deck/ui/hardware/field.css";
 import {
   addCustomQuickAction,
   reorderCustomQuickActions,
@@ -22,12 +22,12 @@ import {
   TAG_DEFINITIONS_STORAGE_KEY,
   type TagDefinition,
 } from "@/features/tags/model/tags";
-import { settingsKeyClass } from "@/shared/ui/button-styles";
-import { FieldText, Module } from "@/shared/ui/primitives/Module";
-import { Select } from "@/shared/ui/primitives/Select";
-import { Switch } from "@/shared/ui/primitives/Switch";
-import { TextField } from "@/shared/ui/primitives/TextField";
-import { useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { settingsKeyClass } from "@browser-deck/ui/button-styles";
+import { FieldText, Module } from "@browser-deck/ui/primitives/Module";
+import { Select } from "@browser-deck/ui/primitives/Select";
+import { Switch } from "@browser-deck/ui/primitives/Switch";
+import { TextField } from "@browser-deck/ui/primitives/TextField";
+import { useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 import { TRAFFIC_LIGHTS } from "@/shared/messaging/protocol";
 
 const COMMAND_OPTIONS = QUICK_ACTION_COMMAND_TYPES.map((value) => ({

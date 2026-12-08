@@ -3,7 +3,7 @@ import {
   customColor,
   type DisplaySettings,
 } from "@/features/settings/model/display-settings";
-import type { ResolvedTheme } from "@/shared/ui/theme";
+import type { ResolvedTheme } from "@browser-deck/ui/theme";
 
 export type ThemeColorSettings = Pick<
   DisplaySettings,

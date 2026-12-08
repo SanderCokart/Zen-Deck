@@ -3,8 +3,8 @@ import { ActiveTimersList, SoonestTimerLcd } from "@/features/timers/ui/ActiveTi
 import { TablessTimerRows } from "@/features/timers/ui/TablessTimerRows";
 import type { TablessTimer } from "@/features/timers/model/tabless-timer";
 import type { TabTimer } from "@/shared/types";
-import { clearButtonClass } from "@/shared/ui/button-styles";
-import { cn } from "@/shared/ui/cn";
+import { clearButtonClass } from "@browser-deck/ui/button-styles";
+import { cn } from "@browser-deck/ui/cn";
 
 export interface TimersDockProps {
   timers: ReadonlyMap<number, TabTimer>;

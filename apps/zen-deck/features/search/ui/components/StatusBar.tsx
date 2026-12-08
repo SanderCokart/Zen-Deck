@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage, subscribeToBridgeStatusChanged } from "@/shared/messaging/client";
-import { cn } from "@/shared/ui/cn";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 import { UpdateNotice } from "@/features/updates/ui/UpdateNotice";
 import { useUpdateStatus } from "@/features/updates/ui/hooks/useUpdateStatus";
 

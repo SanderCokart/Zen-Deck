@@ -2,10 +2,10 @@ import { formatTimerEndTime } from "@/features/timers/model/timer";
 import { RepeatTimerIcon } from "@/features/timers/ui/RepeatTimerIcon";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import type { TabTimer } from "@/shared/types";
-import { clearButtonClass } from "@/shared/ui/button-styles";
-import { cn } from "@/shared/ui/cn";
-import { Lcd } from "@/shared/ui/primitives/Lcd";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { clearButtonClass } from "@browser-deck/ui/button-styles";
+import { cn } from "@browser-deck/ui/cn";
+import { Lcd } from "@browser-deck/ui/primitives/Lcd";
+import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 export interface ActiveTimersListProps {
   /** Already sorted by the caller (soonest `endAt` first). */

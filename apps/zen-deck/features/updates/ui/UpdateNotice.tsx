@@ -6,9 +6,9 @@ import {
   useUpdateStatus,
   type UpdateCheckState,
 } from "@/features/updates/ui/hooks/useUpdateStatus";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 type InstallState = { kind: "idle" } | { kind: "installing" } | { kind: "failed"; error: string };
 

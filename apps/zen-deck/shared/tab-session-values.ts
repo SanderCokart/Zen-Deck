@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { debugWarn } from "@/shared/debug";
+import { debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { isUsableTabId } from "@/shared/types";
 

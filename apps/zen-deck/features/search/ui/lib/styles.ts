@@ -4,7 +4,7 @@
 export const primaryButtonClass = "zs-key font-[inherit]";
 
 /** The secondary key: the same hardware with quieter text. */
-export { clearButtonClass } from "@/shared/ui/button-styles";
+export { clearButtonClass } from "@browser-deck/ui/button-styles";
 
 /** A small icon key, as on a tab row. */
 export const miniKeyClass =

@@ -1,4 +1,4 @@
-import { debugLog, debugWarn } from "@/shared/debug";
+import { debugLog, debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import {
   BACKED_UP_STORAGE_KEYS,

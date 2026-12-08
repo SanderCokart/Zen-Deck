@@ -3,9 +3,9 @@ import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { resolveTabTags, TAG_COLOR_SWATCH, type TagDefinition } from "@/features/tags/model/tags";
 import { useTagContext } from "@/features/tags/ui/TagContext";
 import { tabBrowserId, type TabInfo } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { TooltipFor, useTooltip } from "@/shared/ui/primitives/Tooltip";
-import { useSound } from "@/shared/ui/sound/SoundContext";
+import { cn } from "@browser-deck/ui/cn";
+import { TooltipFor, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
+import { useSound } from "@browser-deck/ui/sound/SoundContext";
 
 /** Matches the tag keys, so clicking one again closes the menu instead of reopening it. */
 export const TAG_MENU_TRIGGER_SELECTOR = "[data-tag-menu-trigger]";

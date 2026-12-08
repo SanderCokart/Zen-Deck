@@ -11,9 +11,9 @@ import {
   type TagColor,
   type TagDefinition,
 } from "@/features/tags/model/tags";
-import { cn } from "@/shared/ui/cn";
-import "@/shared/ui/hardware/menu.css";
-import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
+import { cn } from "@browser-deck/ui/cn";
+import "@browser-deck/ui/hardware/menu.css";
+import { useTypingSound } from "@browser-deck/ui/sound/useTypingSound";
 
 export const TAG_MENU_SELECTOR = "[data-testid='zen-tag-menu']";
 

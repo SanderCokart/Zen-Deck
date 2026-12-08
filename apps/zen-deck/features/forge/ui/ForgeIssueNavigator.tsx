@@ -38,12 +38,12 @@ import {
   type TabTodo,
   type TrafficLight,
 } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { CollapseAllButton } from "@/shared/ui/primitives/CollapseAllButton";
-import { TreeNode } from "@/shared/ui/primitives/TreeNode";
-import { Segmented } from "@/shared/ui/primitives/Segmented";
-import { ChevronDownIcon } from "@/shared/ui/primitives/ChevronDownIcon";
-import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
+import { cn } from "@browser-deck/ui/cn";
+import { CollapseAllButton } from "@browser-deck/ui/primitives/CollapseAllButton";
+import { TreeNode } from "@browser-deck/ui/primitives/TreeNode";
+import { Segmented } from "@browser-deck/ui/primitives/Segmented";
+import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
+import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
 import { OrganizeForgeMenu } from "@/features/forge/ui/components/OrganizeForgeMenu";
 
 /** What sets the sort select's width: its padding (room for the chevron) and type. */

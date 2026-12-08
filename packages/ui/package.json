@@ -4,24 +4,69 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./*.css": "./src/*.css",
-    "./*": "./src/*.tsx"
+    "./button-styles": "./src/button-styles.ts",
+    "./cn": "./src/cn.ts",
+    "./fonts.css": "./src/fonts.css",
+    "./hardware/checkbox.css": "./src/hardware/checkbox.css",
+    "./hardware/dialog.css": "./src/hardware/dialog.css",
+    "./hardware/field.css": "./src/hardware/field.css",
+    "./hardware/menu.css": "./src/hardware/menu.css",
+    "./hardware/pickr.css": "./src/hardware/pickr.css",
+    "./hardware/scroll.css": "./src/hardware/scroll.css",
+    "./hooks/useCloseOnOutsideClick": "./src/hooks/useCloseOnOutsideClick.ts",
+    "./hooks/useStoredValue": "./src/hooks/useStoredValue.ts",
+    "./lib/copy-text": "./src/lib/copy-text.ts",
+    "./lib/scroll-into-view": "./src/lib/scroll-into-view.ts",
+    "./page-fonts": "./src/page-fonts.ts",
+    "./primitives/ChevronDownIcon": "./src/primitives/ChevronDownIcon.tsx",
+    "./primitives/CollapseAllButton": "./src/primitives/CollapseAllButton.tsx",
+    "./primitives/ConfirmWell": "./src/primitives/ConfirmWell.tsx",
+    "./primitives/Dial": "./src/primitives/Dial.tsx",
+    "./primitives/Dialog": "./src/primitives/Dialog.tsx",
+    "./primitives/Lcd": "./src/primitives/Lcd.tsx",
+    "./primitives/Led": "./src/primitives/Led.tsx",
+    "./primitives/Menu": "./src/primitives/Menu.tsx",
+    "./primitives/Module": "./src/primitives/Module.tsx",
+    "./primitives/Segmented": "./src/primitives/Segmented.tsx",
+    "./primitives/Select": "./src/primitives/Select.tsx",
+    "./primitives/Slider": "./src/primitives/Slider.tsx",
+    "./primitives/Switch": "./src/primitives/Switch.tsx",
+    "./primitives/TextField": "./src/primitives/TextField.tsx",
+    "./primitives/Tooltip": "./src/primitives/Tooltip.tsx",
+    "./primitives/TreeNode": "./src/primitives/TreeNode.tsx",
+    "./primitives/dial-math": "./src/primitives/dial-math.ts",
+    "./primitives/slider-math": "./src/primitives/slider-math.ts",
+    "./primitives/tooltip-layout": "./src/primitives/tooltip-layout.ts",
+    "./sound/SoundContext": "./src/sound/SoundContext.tsx",
+    "./sound/engine": "./src/sound/engine.ts",
+    "./sound/key-press-voice": "./src/sound/key-press-voice.ts",
+    "./sound/tooltip-print": "./src/sound/tooltip-print.ts",
+    "./sound/useTypingSound": "./src/sound/useTypingSound.ts",
+    "./sources.css": "./src/sources.css",
+    "./styles.css": "./src/styles.css",
+    "./theme": "./src/theme.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@browser-deck/core": "*",
     "cn": "^0.3.0"
   },
   "peerDependencies": {
-    "preact": "^10.29.8"
+    "preact": "^10.29.8",
+    "wxt": "^0.20.7"
   },
   "devDependencies": {
     "@browser-deck/eslint-config": "*",
     "@browser-deck/tsconfig": "*",
     "eslint": "^9.28.0",
     "preact": "^10.29.8",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "@browser-deck/vitest-config": "*",
+    "vitest": "^3.2.1",
+    "wxt": "^0.20.7"
   }
 }

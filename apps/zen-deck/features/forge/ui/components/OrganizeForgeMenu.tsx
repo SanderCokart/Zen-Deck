@@ -5,10 +5,10 @@ import {
   type ForgeOrganizeMode,
 } from "@/features/forge/model/forge-tab-organize";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
-import { cn } from "@/shared/ui/cn";
-import { ConfirmWell } from "@/shared/ui/primitives/ConfirmWell";
-import { MenuPanel, useDropdown } from "@/shared/ui/primitives/Menu";
-import { TOOLTIP_DELAY_MS } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { ConfirmWell } from "@browser-deck/ui/primitives/ConfirmWell";
+import { MenuPanel, useDropdown } from "@browser-deck/ui/primitives/Menu";
+import { TOOLTIP_DELAY_MS } from "@browser-deck/ui/primitives/Tooltip";
 
 /** Lucide Boxes: stacked cartons, for folding tabs into folders. */
 function OrganizeBoxesIcon({ class: className }: { class?: string }) {

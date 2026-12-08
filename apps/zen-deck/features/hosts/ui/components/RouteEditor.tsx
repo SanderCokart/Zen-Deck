@@ -18,10 +18,10 @@ import {
 } from "@/features/hosts/ui/lib/styles";
 import { hostOverrideGroupSchema, hostPatternSchema } from "@/shared/messaging/protocol";
 import type { HostOverrideGroup } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Select } from "@/shared/ui/primitives/Select";
-import { Segmented } from "@/shared/ui/primitives/Segmented";
-import { TextField } from "@/shared/ui/primitives/TextField";
+import { cn } from "@browser-deck/ui/cn";
+import { Select } from "@browser-deck/ui/primitives/Select";
+import { Segmented } from "@browser-deck/ui/primitives/Segmented";
+import { TextField } from "@browser-deck/ui/primitives/TextField";
 import { SCOPE_OPTIONS } from "@/features/hosts/ui/lib/scope-options";
 
 const NEW_IP = "new";

@@ -1,5 +1,5 @@
 import { actionIconById, type IconPart } from "@/features/actions/model/icons";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 function IconPartEl({ part }: { part: IconPart }) {
   switch (part.type) {

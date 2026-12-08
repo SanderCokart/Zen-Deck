@@ -1,4 +1,4 @@
-import { debugLog, debugWarn } from "@/shared/debug";
+import { debugLog, debugWarn } from "@browser-deck/core/debug";
 import {
   isEssentialTab,
   isUsableTabId,

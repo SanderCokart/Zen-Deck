@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "preact/hooks";
 import { clearButtonClass, primaryButtonClass } from "@/features/search/ui/lib/styles";
-import { cn } from "@/shared/ui/cn";
-import { Dialog } from "@/shared/ui/primitives/Dialog";
-import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
+import { cn } from "@browser-deck/ui/cn";
+import { Dialog } from "@browser-deck/ui/primitives/Dialog";
+import { useTypingSound } from "@browser-deck/ui/sound/useTypingSound";
 
 export interface TextPromptDialogProps {
   title: string;

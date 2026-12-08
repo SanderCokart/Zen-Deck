@@ -1,7 +1,7 @@
 import { NowTag } from "@/features/search/ui/components/NowTag";
 import { TabSummary } from "@/shared/ui/TabSummary";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { errorMessage } from "@/shared/log";
 import { uiScaleStyle } from "@/features/settings/model/ui-scale";
 import { useDisplaySettings } from "@/features/search/ui/hooks/useDisplaySettings";
@@ -51,8 +51,8 @@ import {
   type TabHostOverrides,
   type TabInfo,
 } from "@/shared/types";
-import { useResolvedTheme } from "@/shared/ui/theme";
-import { cn } from "@/shared/ui/cn";
+import { useResolvedTheme } from "@browser-deck/ui/theme";
+import { cn } from "@browser-deck/ui/cn";
 import { themeColorStyle } from "@/features/settings/model/theme-colors";
 
 /** Which editor is open in the overview: none, one for a hostname, or one for a group. */

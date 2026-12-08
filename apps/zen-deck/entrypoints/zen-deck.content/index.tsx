@@ -1,12 +1,12 @@
 import { render } from "preact";
-import { debugLog } from "@/shared/debug";
+import { debugLog } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { parseContentCommand, SNAPSHOT_CHANGED_TYPE } from "@/shared/messaging/protocol";
 import { SearchApp } from "@/features/search/ui/SearchApp";
 import { normalizeBranchName, parseTargetBranchText } from "@/features/forge/model/target-branch";
 import { watchNewTabLinkClicks } from "@/features/intercept/content/link-clicks";
-import { injectPageFonts } from "@/shared/ui/page-fonts";
-import "@/shared/ui/styles.css";
+import { injectPageFonts } from "@browser-deck/ui/page-fonts";
+import "@browser-deck/ui/styles.css";
 
 const OMNIBAR_Z_INDEX = 2147483646;
 

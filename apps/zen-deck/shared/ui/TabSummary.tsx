@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { TabInfo } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 function hostname(url: string): string {
   try {

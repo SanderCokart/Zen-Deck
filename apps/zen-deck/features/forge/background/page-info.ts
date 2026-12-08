@@ -1,4 +1,4 @@
-import { debugLog } from "@/shared/debug";
+import { debugLog } from "@browser-deck/core/debug";
 import type { ForgePageInfo } from "@/features/forge/model/forge-label";
 import { sendTabMessage } from "@/shared/messaging/client";
 import { isUsableTabId } from "@/shared/types";

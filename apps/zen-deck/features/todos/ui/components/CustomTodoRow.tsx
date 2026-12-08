@@ -10,8 +10,8 @@ import { isAllowedTimerEnd } from "@/features/timers/model/timer";
 import type { CustomTodo } from "@/features/todos/model/custom-todo";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import { isTodoRowAction, useRowDrag } from "@/features/todos/ui/hooks/useRowDrag";
-import { cn } from "@/shared/ui/cn";
-import { scrollIntoViewWhen } from "@/shared/ui/lib/scroll-into-view";
+import { cn } from "@browser-deck/ui/cn";
+import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
 
 /** The quiet icon keys the status button uses on a tab todo. */
 const ICON_BUTTON_CLASS =

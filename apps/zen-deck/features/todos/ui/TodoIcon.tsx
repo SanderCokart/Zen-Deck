@@ -1,5 +1,5 @@
-import { cn } from "@/shared/ui/cn";
-import "@/shared/ui/hardware/checkbox.css";
+import { cn } from "@browser-deck/ui/cn";
+import "@browser-deck/ui/hardware/checkbox.css";
 
 /**
  * A small hardware checkbox key: a recessed square well with an indicator

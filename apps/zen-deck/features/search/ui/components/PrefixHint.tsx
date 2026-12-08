@@ -1,4 +1,4 @@
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 /**
  * The search prefixes that send the keyboard to a column, shown in bold ahead

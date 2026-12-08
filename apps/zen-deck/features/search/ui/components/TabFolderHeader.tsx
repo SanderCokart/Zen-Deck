@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { cn } from "@/shared/ui/cn";
-import { useSound } from "@/shared/ui/sound/SoundContext";
+import { cn } from "@browser-deck/ui/cn";
+import { useSound } from "@browser-deck/ui/sound/SoundContext";
 
 const chevronClass = "zen-icon h-[calc(var(--zen-icon-sm)*0.85)] w-[calc(var(--zen-icon-sm)*0.85)]";
 

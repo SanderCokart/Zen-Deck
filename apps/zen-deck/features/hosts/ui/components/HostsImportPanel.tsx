@@ -13,8 +13,8 @@ import {
   secondaryButtonClass,
 } from "@/features/hosts/ui/lib/styles";
 import type { HostOverrideGroup } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Segmented } from "@/shared/ui/primitives/Segmented";
+import { cn } from "@browser-deck/ui/cn";
+import { Segmented } from "@browser-deck/ui/primitives/Segmented";
 import { SCOPE_OPTIONS } from "@/features/hosts/ui/lib/scope-options";
 
 /** The icon and wording one preview row shows for its status. */

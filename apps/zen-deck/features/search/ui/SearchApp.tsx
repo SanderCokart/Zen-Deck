@@ -8,7 +8,7 @@ import {
 import type { ForgeKindFilter } from "@/features/forge/model/forge-filter";
 import { ForgeIssueNavigator } from "@/features/forge/ui/ForgeIssueNavigator";
 import { useForgeCollapse, useStoredCollapse } from "@/features/forge/ui/useForgeCollapse";
-import type { StoredStateCache } from "@/shared/ui/hooks/useStoredValue";
+import type { StoredStateCache } from "@browser-deck/ui/hooks/useStoredValue";
 import { useComplexitySetup } from "@/features/search/ui/hooks/useComplexitySetup";
 import {
   collectTabFolderKeys,
@@ -58,7 +58,7 @@ import {
 } from "@/features/search/ui/components/TabContextMenu";
 import { quickTags } from "@/features/tags/model/tags";
 import { TimerIcon } from "@/features/search/ui/components/TimerIcon";
-import { useCloseOnOutsideClick } from "@/shared/ui/hooks/useCloseOnOutsideClick";
+import { useCloseOnOutsideClick } from "@browser-deck/ui/hooks/useCloseOnOutsideClick";
 import {
   useDisplaySettings,
   type DisplaySettingsCache,
@@ -78,11 +78,11 @@ import { useTabRename } from "@/features/search/ui/hooks/useTabRename";
 import { useTimerActions } from "@/features/search/ui/hooks/useTimerActions";
 import { useStatusActions } from "@/features/search/ui/hooks/useStatusActions";
 import { useTodoActions } from "@/features/search/ui/hooks/useTodoActions";
-import { copyText } from "@/shared/ui/lib/copy-text";
+import { copyText } from "@browser-deck/ui/lib/copy-text";
 import { stripTimerPrefixFromTab } from "@/features/search/ui/lib/format";
 import { primaryButtonClass } from "@/features/search/ui/lib/styles";
 import type { SearchLayout } from "@/features/search/ui/types";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 import type { OmnibarView } from "@/shared/messaging/protocol";
 import {
@@ -98,12 +98,12 @@ import {
   type ForgeIssueEntry,
 } from "@/features/forge/model/forge-label";
 import type { ForgeOrganizeMode } from "@/features/forge/model/forge-tab-organize";
-import { cn } from "@/shared/ui/cn";
-import { CollapseAllButton } from "@/shared/ui/primitives/CollapseAllButton";
-import { Led } from "@/shared/ui/primitives/Led";
-import { TipText } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { CollapseAllButton } from "@browser-deck/ui/primitives/CollapseAllButton";
+import { Led } from "@browser-deck/ui/primitives/Led";
+import { TipText } from "@browser-deck/ui/primitives/Tooltip";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
-import { useSoundEngine } from "@/shared/ui/sound/SoundContext";
+import { useSoundEngine } from "@browser-deck/ui/sound/SoundContext";
 import { TagContext } from "@/features/tags/ui/TagContext";
 import { TAG_MENU_TRIGGER_SELECTOR } from "@/features/tags/ui/TagButton";
 import { TAG_MENU_SELECTOR, TagMenu } from "@/features/tags/ui/TagMenu";

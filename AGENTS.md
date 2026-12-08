@@ -31,15 +31,15 @@ packages are hoisted to the root `node_modules/`. Consequences:
 
 ## Packages
 
-| Package                            | Holds                                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `@browser-deck/core`               | Browser-agnostic logic with tests. No `browser.*`, no DOM.                                                          |
-| `@browser-deck/ui`                 | Preact components. Apps import `@browser-deck/ui/sources.css` in their Tailwind entry so its classes are generated. |
-| `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over `.wxt/tsconfig.json`.                                         |
-| `@browser-deck/eslint-config`      | `browserDeckConfig()` and `boundary(files, banned, message)`.                                                       |
-| `@browser-deck/vitest-config`      | `browserDeckVitest(new URL(".", import.meta.url), { include })`.                                                    |
-| `@browser-deck/prettier-config`    | Prettier settings.                                                                                                  |
-| `@browser-deck/screenshot-harness` | `harnessViteConfig`, `harnessPlaywrightConfig`, and `captureScenes` from `/capture`.                                |
+| Package                            | Holds                                                                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@browser-deck/core`               | Browser-agnostic logic with tests: `debug` (WXT_DEBUG logging), `number`, `search/ranking`. No `browser.*`, no DOM.                          |
+| `@browser-deck/ui`                 | Zen Deck's design system: `styles.css` tokens, `primitives/`, `hardware/*.css`, `sound/`, `theme`, `cn`. Each module is listed in `exports`. |
+| `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over `.wxt/tsconfig.json`.                                                                  |
+| `@browser-deck/eslint-config`      | `browserDeckConfig()` and `boundary(files, banned, message)`.                                                                                |
+| `@browser-deck/vitest-config`      | `browserDeckVitest(new URL(".", import.meta.url), { include })`.                                                                             |
+| `@browser-deck/prettier-config`    | Prettier settings.                                                                                                                           |
+| `@browser-deck/screenshot-harness` | `harnessViteConfig`, `harnessPlaywrightConfig`, and `captureScenes` from `/capture`.                                                         |
 
 Packages ship source (TypeScript, or JavaScript with `.d.ts`); there is no build
 step. App Vite builds compile them.

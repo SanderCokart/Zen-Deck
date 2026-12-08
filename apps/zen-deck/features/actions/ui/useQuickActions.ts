@@ -4,7 +4,7 @@ import {
   sameQuickActions,
   type QuickActionsConfig,
 } from "@/features/actions/model/quick-actions";
-import { type StoredStateCache, useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
 export function useQuickActions(cache?: StoredStateCache) {
   return useStoredValue<QuickActionsConfig>(QUICK_ACTIONS_STORAGE_KEY, parseQuickActions, cache, {

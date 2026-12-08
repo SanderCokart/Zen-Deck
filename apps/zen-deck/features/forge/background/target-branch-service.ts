@@ -1,4 +1,4 @@
-import { debugWarn } from "@/shared/debug";
+import { debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { isUsableTabId } from "@/shared/types";
 import type { ForgePageInfo } from "@/features/forge/model/forge-label";

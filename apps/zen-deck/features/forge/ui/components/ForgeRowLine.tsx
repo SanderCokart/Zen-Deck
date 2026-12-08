@@ -5,9 +5,9 @@ import { entryTextClass } from "@/features/search/ui/lib/styles";
 import { NowTag } from "@/features/search/ui/components/NowTag";
 import { TimerCountdown } from "@/features/timers/ui/TimerCountdown";
 import { formatTabDisplayTitle, type TabInfo, type TabTimer } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Led } from "@/shared/ui/primitives/Led";
-import { TipHint, TooltipFor, TruncatedTip, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { Led } from "@browser-deck/ui/primitives/Led";
+import { TipHint, TooltipFor, TruncatedTip, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 /** The outlined ISSUE / MR / PR tag; `TAG_CLASS` adds its colour. */
 export const TAG_BASE_CLASS =

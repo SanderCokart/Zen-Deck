@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { debugLog, debugWarn } from "@/shared/debug";
+import { debugLog, debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { hostOverrideListSchema, type HostProxyReport } from "@/shared/messaging/protocol";
 import { createTabSessionValues } from "@/shared/tab-session-values";

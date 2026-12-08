@@ -12,10 +12,10 @@ import {
   type TagDefinition,
 } from "@/features/tags/model/tags";
 import type { TagContextValue } from "@/features/tags/ui/TagContext";
-import { debugError } from "@/shared/debug";
+import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "@/shared/messaging/client";
 import { tabBrowserId, type TabInfo } from "@/shared/types";
-import { type StoredStateCache, useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
 type TabTagMap = Map<number, string[]>;
 

@@ -6,8 +6,8 @@ import {
   type OpenTransition,
 } from "@/features/settings/model/display-settings";
 import { ComplexitySettings } from "@/features/settings/ui/ComplexitySettings";
-import { cn } from "@/shared/ui/cn";
-import { Select } from "@/shared/ui/primitives/Select";
+import { cn } from "@browser-deck/ui/cn";
+import { Select } from "@browser-deck/ui/primitives/Select";
 
 export function ComplexitySetupCard({
   settings,

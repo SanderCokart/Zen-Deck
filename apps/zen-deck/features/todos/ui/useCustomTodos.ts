@@ -9,7 +9,7 @@ import {
   setCustomTodoTimer,
   type CustomTodo,
 } from "@/features/todos/model/custom-todo";
-import { type StoredStateCache, useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
 /**
  * The custom todos in storage.local, with the edits the column makes. Every

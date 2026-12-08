@@ -6,7 +6,7 @@ import {
   TABLESS_TIMERS_STORAGE_KEY,
   type TablessTimer,
 } from "@/features/timers/model/tabless-timer";
-import { type StoredStateCache, useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
 /**
  * The timers that are not on a tab, in storage.local. The background watches the

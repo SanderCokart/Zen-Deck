@@ -1,7 +1,7 @@
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import { TrafficLightIcon } from "@/features/status/ui/TrafficLightIcon";
 import { tabBrowserId, type TabInfo, type TrafficLight } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 /**
  * The traffic-light button that opens a tab's status color menu. Used on tab

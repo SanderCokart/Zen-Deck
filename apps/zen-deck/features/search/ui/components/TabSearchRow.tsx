@@ -10,9 +10,9 @@ import { tabActionFlags } from "@/features/settings/model/complexity";
 import { NowTag } from "@/features/search/ui/components/NowTag";
 import type { TabInfo, TabTimer, TrafficLight } from "@/shared/types";
 import { formatTabDisplayTitle, isEssentialTab, tabBrowserId } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Led } from "@/shared/ui/primitives/Led";
-import { TruncatedTip } from "@/shared/ui/primitives/Tooltip";
+import { cn } from "@browser-deck/ui/cn";
+import { Led } from "@browser-deck/ui/primitives/Led";
+import { TruncatedTip } from "@browser-deck/ui/primitives/Tooltip";
 
 export const TabSearchRow = memo(function TabSearchRow({
   tab,

@@ -1,6 +1,6 @@
 import type { SpaceInfo, TabInfo, TabStatus, TabTags, TabTimer } from "@/shared/types";
 import { tabBrowserIds } from "@/shared/types";
-import { debugLog } from "@/shared/debug";
+import { debugLog } from "@browser-deck/core/debug";
 import { LOG_PREFIX } from "@/shared/log";
 import { SNAPSHOT_CHANGED_TYPE } from "@/shared/messaging/protocol";
 import { mergeTabLastOpened, TAB_LAST_OPENED_STORAGE_KEY } from "@/features/zen/tab-last-opened";

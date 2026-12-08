@@ -3,9 +3,9 @@ import { useClampedPosition } from "@/features/search/ui/hooks/useClampedPositio
 import { TRAFFIC_LIGHT_OPTIONS } from "@/features/status/model/status";
 import { trafficLightDotClass } from "@/features/status/ui/traffic-light";
 import type { TrafficLight } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import "@/shared/ui/hardware/menu.css";
-import { MenuItem } from "@/shared/ui/primitives/Menu";
+import { cn } from "@browser-deck/ui/cn";
+import "@browser-deck/ui/hardware/menu.css";
+import { MenuItem } from "@browser-deck/ui/primitives/Menu";
 
 export const TRAFFIC_LIGHT_MENU_SELECTOR = "[data-testid='zen-traffic-light-menu']";
 /** Matches the buttons that open the menu, so clicking one again closes it instead of reopening it. */

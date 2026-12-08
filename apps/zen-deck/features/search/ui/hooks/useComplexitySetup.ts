@@ -1,5 +1,5 @@
 import { COMPLEXITY_SETUP_DONE_KEY } from "@/features/settings/model/complexity";
-import { useStoredValue } from "@/shared/ui/hooks/useStoredValue";
+import { useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
 /**
  * Whether the first-run complexity setup has been finished. Counts as done

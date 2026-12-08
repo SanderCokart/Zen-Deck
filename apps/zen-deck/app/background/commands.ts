@@ -1,4 +1,4 @@
-import { debugLog } from "@/shared/debug";
+import { debugLog } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@/shared/log";
 import { openCustomTimerPopup } from "@/features/timers/background/popup";
 import { openSettingsPopup } from "@/features/settings/background/popup";

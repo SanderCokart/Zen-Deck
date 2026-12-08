@@ -13,10 +13,10 @@ import {
   type ComplexityMatch,
   type ComplexityPresetId,
 } from "@/features/settings/model/complexity";
-import { Switch } from "@/shared/ui/primitives/Switch";
-import { Slider } from "@/shared/ui/primitives/Slider";
-import { Module } from "@/shared/ui/primitives/Module";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { Switch } from "@browser-deck/ui/primitives/Switch";
+import { Slider } from "@browser-deck/ui/primitives/Slider";
+import { Module } from "@browser-deck/ui/primitives/Module";
+import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 const PRESET_LABELS: Record<ComplexityMatch, string> = {
   simple: "Simple",

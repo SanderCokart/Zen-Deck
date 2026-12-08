@@ -29,9 +29,9 @@ import {
 import { TAG_COLOR_SWATCH, type TagDefinition } from "@/features/tags/model/tags";
 import { formatHumanDuration, formatTimerEndShort } from "@/features/timers/model/timer";
 import { parseTodoPhrase } from "@/features/todos/model/todo-phrase";
-import { cn } from "@/shared/ui/cn";
-import { Lcd } from "@/shared/ui/primitives/Lcd";
-import { useTypingSound } from "@/shared/ui/sound/useTypingSound";
+import { cn } from "@browser-deck/ui/cn";
+import { Lcd } from "@browser-deck/ui/primitives/Lcd";
+import { useTypingSound } from "@browser-deck/ui/sound/useTypingSound";
 
 const MINUTE = 60_000;
 

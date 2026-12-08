@@ -1,4 +1,4 @@
-import { cn } from "@/shared/ui/cn";
+import { cn } from "@browser-deck/ui/cn";
 
 export function TimerIcon({
   close = false,

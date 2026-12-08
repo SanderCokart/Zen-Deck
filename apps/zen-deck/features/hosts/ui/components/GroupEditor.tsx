@@ -5,9 +5,9 @@ import {
 } from "@/features/hosts/model/host-override";
 import { primaryButtonClass, secondaryButtonClass } from "@/features/hosts/ui/lib/styles";
 import type { HostOverrideGroup } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Segmented } from "@/shared/ui/primitives/Segmented";
-import { TextField } from "@/shared/ui/primitives/TextField";
+import { cn } from "@browser-deck/ui/cn";
+import { Segmented } from "@browser-deck/ui/primitives/Segmented";
+import { TextField } from "@browser-deck/ui/primitives/TextField";
 import { SCOPE_OPTIONS } from "@/features/hosts/ui/lib/scope-options";
 
 export interface GroupEditorProps {

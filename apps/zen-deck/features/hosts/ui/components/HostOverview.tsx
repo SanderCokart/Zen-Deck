@@ -5,8 +5,8 @@ import { HostIcon, ScopeMark } from "@/features/hosts/ui/components/HostIcon";
 import { dotClass, overviewGridClass, overviewRowClass } from "@/features/hosts/ui/lib/styles";
 import { TooltipButton } from "@/features/search/ui/components/TooltipButton";
 import type { HostOverrideGroup } from "@/shared/types";
-import { cn } from "@/shared/ui/cn";
-import { Switch } from "@/shared/ui/primitives/Switch";
+import { cn } from "@browser-deck/ui/cn";
+import { Switch } from "@browser-deck/ui/primitives/Switch";
 
 export interface HostOverviewProps {
   tabGroups: readonly HostOverrideGroup[];

@@ -1,4 +1,4 @@
-import { debugLog } from "@/shared/debug";
+import { debugLog } from "@browser-deck/core/debug";
 import { sendTabMessage } from "@/shared/messaging/client";
 import { isUsableTabId } from "@/shared/types";
 import { formatError, LOG_PREFIX } from "@/shared/log";

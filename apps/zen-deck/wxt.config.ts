@@ -10,8 +10,8 @@ import { injectExperimentDebugAsset } from "./scripts/experiment-debug.mjs";
 const require = createRequire(import.meta.url);
 const packageDir = (name: string) => dirname(require.resolve(`${name}/package.json`));
 
-// The overlay's fonts, shipped as plain files (see shared/ui/page-fonts.ts for why).
-// Only the weights the UI uses; keep in step with shared/ui/fonts.css and page-fonts.ts.
+// The overlay's fonts, shipped as plain files (see packages/ui/src/page-fonts.ts for why).
+// Only the weights the UI uses; keep in step with packages/ui/src/fonts.css and page-fonts.ts.
 const FONT_FILES = [
   { file: "ibm-plex-mono", weights: [400, 500, 600] },
   { file: "inter", weights: [400, 500] },

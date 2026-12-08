@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { TooltipLegend, useTooltip } from "@/shared/ui/primitives/Tooltip";
+import { TooltipLegend, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 export type TooltipButtonProps = Omit<
   JSX.ButtonHTMLAttributes<HTMLButtonElement>,
