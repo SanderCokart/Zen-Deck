@@ -8,10 +8,15 @@ README and AGENTS.md.
 pnpm install          # at the root; installs every app and package
 pnpm check        # typecheck + lint + test, everywhere
 pnpm build        # builds both extensions
+pnpm build:chrome-beta  # unpacked Chrome beta at ./chrome-deck (this branch)
 pnpm dev:zen      # Zen/Firefox dev build
 pnpm dev:chrome   # Chrome dev build
 pnpm screenshots  # Playwright captures (apps with a screenshots/ harness)
 ```
+
+On `feature/monorepo`, Chrome Deck beta is already built at the repo root:
+`chrome-deck/` (Load unpacked) and `chrome-deck.zip` (unzip first). Developer
+mode must stay on.
 
 ## Apps
 

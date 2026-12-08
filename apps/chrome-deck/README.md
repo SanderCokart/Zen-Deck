@@ -18,10 +18,16 @@ pnpm dev          # live-reloading dev build (or `pnpm dev:chrome` at the root)
 pnpm check        # tsc + eslint + vitest
 ```
 
+A **beta** people can load without building lives at the repo root on
+`feature/monorepo` only: `chrome-deck/` (unpacked) and `chrome-deck.zip`.
+Rebuild it with `pnpm build:chrome-beta` at the root.
+
 ## Setup in Chrome
 
-1. Load `.output/chrome-mv3` with **Load unpacked** on `chrome://extensions`
-   (Developer mode on).
+1. Load the repo-root `chrome-deck/` folder (or, after a local build,
+   `apps/chrome-deck/.output/chrome-mv3`) with **Load unpacked** on
+   `chrome://extensions` (Developer mode on). Chrome does not load a `.zip`
+   directly: unzip `chrome-deck.zip` first, then pick that folder.
 2. Open `chrome://extensions/shortcuts`:
    - **Open the tab search** should be `Alt+F`. Chrome sometimes keeps an old
      binding after the commands change; set it again if it is missing.

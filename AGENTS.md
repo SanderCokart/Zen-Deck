@@ -84,3 +84,7 @@ Only Zen Deck releases today (`apps/zen-deck/scripts/release.mjs`, tags
 release and its `-firefox.zip` asset. Before Chrome Deck publishes releases here,
 give each app its own tag prefix and teach the Zen updater to skip Chrome
 releases.
+
+Chrome Deck **beta** (unpacked, `feature/monorepo` only): `pnpm build:chrome-beta`
+writes `chrome-deck/` (Load unpacked) and `chrome-deck.zip` at the repo root.
+Do not land those artifacts on `main`.

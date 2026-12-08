@@ -5,6 +5,7 @@
   "packageManager": "pnpm@12.16.1",
   "scripts": {
     "build": "turbo run build",
+    "build:chrome-beta": "node scripts/build-chrome-beta.mjs",
     "dev:zen": "turbo run dev --filter=zen-deck",
     "dev:chrome": "turbo run dev --filter=chrome-deck",
     "typecheck": "turbo run typecheck",

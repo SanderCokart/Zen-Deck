@@ -124,6 +124,8 @@ are the source of truth.
 - WXT still injects `<all_urls>` for the web-accessible popup (item 4.4).
 - Releases: only Zen Deck. Tag prefixes before any Chrome GitHub release, or
   Zen's updater will see it (transfer item 4.1).
+- Chrome Deck beta on this branch: `pnpm build:chrome-beta` writes root
+  `chrome-deck/` and `chrome-deck.zip`. Do not merge those artifacts to `main`.
 - GitHub scrape can miss `base.ref` on some PR UIs; API fill covers stash
   and space restore. `tabs.ungroup` needs a non-empty tuple for TS.
 
@@ -140,4 +142,5 @@ In tabs / In bookmarks landed on `feature/custom-system` and merged into
 ## Next
 
 Remaining `.agents/trim.md` boxes the user still wants. Do not resume
-`.agents/custom-plan.md`. Overlay rename stays off.
+`.agents/custom-plan.md`. Overlay rename stays off. Rebuild `chrome-deck/`
+after Chrome Deck source changes (`pnpm build:chrome-beta`).

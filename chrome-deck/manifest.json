@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "Chrome Deck (Beta)",
+  "description": "Zen-style tab search and persistent pinned tabs for Chrome.",
+  "version": "0.0.1",
+  "icons": {
+    "16": "icon/16.png",
+    "32": "icon/32.png",
+    "48": "icon/48.png",
+    "96": "icon/96.png",
+    "128": "icon/128.png"
+  },
+  "permissions": [
+    "tabs",
+    "storage",
+    "contextMenus",
+    "search",
+    "activeTab",
+    "scripting",
+    "clipboardWrite",
+    "tabGroups",
+    "bookmarks",
+    "alarms",
+    "notifications",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*",
+    "<all_urls>"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "popup.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "commands": {
+    "show-omnibar": {
+      "suggested_key": {
+        "default": "Alt+F"
+      },
+      "description": "Open the tab search"
+    },
+    "close-or-unload": {
+      "description": "Close tab (unloads Zen pins instead)"
+    },
+    "open-side-panel": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Open the Chrome Deck side panel"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "action": {
+    "default_title": "Chrome Deck",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "open_in_tab": false,
+    "page": "options.html"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": []
+}
