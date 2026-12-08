@@ -33,15 +33,16 @@ so a missing dependency fails there even if another workspace has it. Consequenc
 
 ## Packages
 
-| Package                            | Holds                                                                                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@browser-deck/core`               | Browser-agnostic logic with tests: `debug` (WXT_DEBUG logging), `number`, `search/ranking`. No `browser.*`, no DOM.                          |
-| `@browser-deck/ui`                 | Zen Deck's design system: `styles.css` tokens, `primitives/`, `hardware/*.css`, `sound/`, `theme`, `cn`. Each module is listed in `exports`. |
-| `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over `.wxt/tsconfig.json`.                                                                  |
-| `@browser-deck/eslint-config`      | `browserDeckConfig()` and `boundary(files, banned, message)`.                                                                                |
-| `@browser-deck/vitest-config`      | `browserDeckVitest(new URL(".", import.meta.url), { include })`.                                                                             |
-| `@browser-deck/prettier-config`    | Prettier settings.                                                                                                                           |
-| `@browser-deck/screenshot-harness` | `harnessViteConfig`, `harnessPlaywrightConfig`, and `captureScenes` from `/capture`.                                                         |
+| Package                            | Holds                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@browser-deck/core`               | Browser-agnostic logic with tests: `debug` (WXT_DEBUG logging), `number`, `search/ranking`, `search/web-search` (engines, `searchEngineHome`). No `browser.*`, no DOM.                                                                                                                                                              |
+| `@browser-deck/deck`               | The Deck search UI both apps render (`features/search/ui/SearchApp`) and everything it imports: the message protocol (`shared/messaging/protocol`), display settings, complexity presets, parts of timers/tags/todos/forge/hosts. Paths mirror zen-deck's old ones under `src/`. `styles.css` = ui styles + a scan of this package. |
+| `@browser-deck/ui`                 | Zen Deck's design system: `styles.css` tokens, `primitives/`, `hardware/*.css`, `sound/`, `theme`, `cn`. Each module is listed in `exports`.                                                                                                                                                                                        |
+| `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over `.wxt/tsconfig.json`.                                                                                                                                                                                                                                                         |
+| `@browser-deck/eslint-config`      | `browserDeckConfig()` and `boundary(files, banned, message)`.                                                                                                                                                                                                                                                                       |
+| `@browser-deck/vitest-config`      | `browserDeckVitest(new URL(".", import.meta.url), { include })`.                                                                                                                                                                                                                                                                    |
+| `@browser-deck/prettier-config`    | Prettier settings.                                                                                                                                                                                                                                                                                                                  |
+| `@browser-deck/screenshot-harness` | `harnessViteConfig`, `harnessPlaywrightConfig`, and `captureScenes` from `/capture`.                                                                                                                                                                                                                                                |
 
 Packages ship source (TypeScript, or JavaScript with `.d.ts`); there is no build
 step. App Vite builds compile them.
@@ -57,6 +58,13 @@ step. App Vite builds compile them.
 - **Tooling config lives in packages.** An app's `eslint.config.js`,
   `vitest.config.*`, `tsconfig.json` and `prettier.config.js` should be a few
   lines on top of the shared package.
+
+## Handoff
+
+At the end of every push, update `.agents/handoff.md`: a short recap of where
+the work stands, what was just pushed, what is next, and the things a new agent
+must know before touching it (gotchas, decisions, unverified bits). Replace
+stale entries rather than appending a log; git history is the log.
 
 ## Releases
 

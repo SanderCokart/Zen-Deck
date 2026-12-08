@@ -15,14 +15,17 @@ Install with `pnpm install` at the repository root, never here.
 
 ## Where things are
 
-| To change…                      | Edit                                                                             |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| Permissions, commands, manifest | `wxt.config.ts` → `manifest`                                                     |
-| What Alt+F / Ctrl+W do          | `entrypoints/background.ts` (`toggleOmnibar`, `closeOrUnloadActiveTab`)          |
-| The in-page overlay frame       | `entrypoints/overlay.content.ts` (injected on demand, `registration: "runtime"`) |
-| The search UI                   | `entrypoints/popup/` (one page: overlay frame with `?overlay`, else popup)       |
-| Tab ranking, URL detection      | `packages/core/src/search/ranking.ts` (shared, tested)                           |
-| Shared components               | `packages/ui/src/`                                                               |
+| To change…                      | Edit                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Permissions, commands, manifest | `wxt.config.ts` → `manifest`                                                                                               |
+| What Alt+F / Ctrl+W do          | `entrypoints/background.ts` (`toggleOmnibar`, `closeOrUnloadActiveTab`)                                                    |
+| The in-page overlay frame       | `entrypoints/overlay.content.ts` (injected on demand, `registration: "runtime"`)                                           |
+| The search UI                   | `@browser-deck/deck` `SearchApp`, mounted by `entrypoints/popup/main.tsx` (`?overlay` = in-page frame, else toolbar popup) |
+| Messages the search UI sends    | `features/deck/background/message-router.ts` (answers the Deck protocol with `chrome.tabs`; unsupported types error)       |
+| Forced Simple preset            | `features/deck/background/simple-preset.ts` (until settings exist)                                                         |
+| Pins (sync, Ctrl+W, menus)      | `entrypoints/background.ts` (`syncPins`, `closeOrUnloadTab`, context menu)                                                 |
+| New Tab → search engine         | `entrypoints/newtab/` (reads `displaySettings.searchEngine`)                                                               |
+| Tab ranking, URL detection      | `packages/core/src/search/ranking.ts` (shared, tested)                                                                     |
 
 ## Chrome gotchas
 

@@ -42,6 +42,14 @@ add-on linter), `pnpm mcp:build` (bundles the MCP server to
 `mcp/dist/zen-deck-mcp.mjs`), `pnpm screenshots` (Playwright captures
 of the mocked UI harness into `docs/screenshots/`).
 
+## Moved to `@browser-deck/deck`
+
+The search UI and everything it imports moved to `packages/deck/src/` at the
+same relative path (e.g. `features/search/ui/SearchApp.tsx`,
+`shared/messaging/protocol.ts`, `features/settings/model/display-settings.ts`).
+Import them as `@browser-deck/deck/<path>`. Paths below that no longer exist
+here are in that package.
+
 ## Layout
 
 Code is organised by **feature**, not by layer. Dependencies point one way:
