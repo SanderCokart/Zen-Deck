@@ -3,6 +3,8 @@ name: repo-git-and-release
 description: Always apply. Enforces LF line endings, Windows format:check diagnosis, merge into main, GitHub release flags, and branch cleanup anti-patterns for this Firefox extension repo.
 ---
 
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+
 # Git, format, and release
 
 ## Line endings

@@ -3,6 +3,8 @@ name: release-announce
 description: Announce a Zen Deck GitHub release as a copy-paste kit — X launch thread, LinkedIn post, Discord message — from docs/releases/vX.Y.Z.md plus captured GIFs and screenshots. Use when asked to announce a version, write an X thread, LinkedIn or Discord copy, or social posts from release notes.
 ---
 
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+
 # Release announce
 
 Turn existing GitHub release notes into a kit the user pastes into X, LinkedIn, and Discord. Produce copy only: no network posts, no API tokens, no edits to `scripts/release.mjs`.
@@ -19,18 +21,18 @@ Skip (say so in one sentence) when: patch, unless they asked; canary or draft; n
 
 Open `docs/releases/vX.Y.Z.md`. Collect:
 
-| Field | Where |
-| --- | --- |
-| Version display | `Zen Deck X.Y` from the `<h1>` (drop `.0`) |
-| Tagline | Centre `<strong>` under the title |
-| Highlights | `## Highlights` bullets: lead phrase plus the rest of the bullet |
-| Features | Each `<summary>` plus the body inside `<details>` |
-| Bug fixes | Same, under `## Bug fixes` |
-| Install | `## Install or update` |
-| Upgrade callout | `> [!IMPORTANT]` if present |
-| Reveal card | `docs/releases/vX.Y.Z-reveal.png`: logo, `Zen Deck X.Y`, tagline |
-| First feature still | First image after the Highlights list (`docs/screenshots/dark/…`) |
-| Per-feature media | GIF then still from that feature's section; else a matching file under `docs/gifs/` or `docs/screenshots/dark/` |
+| Field               | Where                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Version display     | `Zen Deck X.Y` from the `<h1>` (drop `.0`)                                                                      |
+| Tagline             | Centre `<strong>` under the title                                                                               |
+| Highlights          | `## Highlights` bullets: lead phrase plus the rest of the bullet                                                |
+| Features            | Each `<summary>` plus the body inside `<details>`                                                               |
+| Bug fixes           | Same, under `## Bug fixes`                                                                                      |
+| Install             | `## Install or update`                                                                                          |
+| Upgrade callout     | `> [!IMPORTANT]` if present                                                                                     |
+| Reveal card         | `docs/releases/vX.Y.Z-reveal.png`: logo, `Zen Deck X.Y`, tagline                                                |
+| First feature still | First image after the Highlights list (`docs/screenshots/dark/…`)                                               |
+| Per-feature media   | GIF then still from that feature's section; else a matching file under `docs/gifs/` or `docs/screenshots/dark/` |
 
 Cosmetic, Removed, and MCP stay in the GitHub notes.
 
@@ -46,11 +48,11 @@ Done when every Highlights feature, remaining Feature, and Fix has a body in you
 
 Same voice as the notes: plain, second person, short sentences, named keys and labels. No hype, no emoji, no hashtag dump.
 
-| Surface | Limit | URL |
-| --- | --- | --- |
-| X | 280 per post, including the `k/N` suffix | Count each URL as 23 (`t.co`) |
-| LinkedIn | One post. Hook in the first 210 characters | Real URL |
-| Discord | 2000 per message | Real URL |
+| Surface  | Limit                                      | URL                           |
+| -------- | ------------------------------------------ | ----------------------------- |
+| X        | 280 per post, including the `k/N` suffix   | Count each URL as 23 (`t.co`) |
+| LinkedIn | One post. Hook in the first 210 characters | Real URL                      |
+| Discord  | 2000 per message                           | Real URL                      |
 
 X length: substitute each `http://` or `https://` token with 23 characters, then take the string length (the `k/N` suffix counts). Rewrite until every X post is ≤280. Split a feature onto the next tweet when 280 is not enough. Keep the same feature; no “cont.”
 
@@ -75,9 +77,9 @@ Same order, one post each when it fits: hook (highlights), release URL, then a s
 Raw URL shape (after the tag exists):
 
 ```
-https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/docs/releases/vX.Y.Z-reveal.png
-https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/docs/screenshots/dark/<file>.png
-https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/docs/gifs/<file>.gif
+https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/apps/zen-deck/docs/releases/vX.Y.Z-reveal.png
+https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/apps/zen-deck/docs/screenshots/dark/<file>.png
+https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/apps/zen-deck/docs/gifs/<file>.gif
 ```
 
 If `git rev-parse vX.Y.Z` fails, Discord lists local files and says to paste after the GitHub release is up.

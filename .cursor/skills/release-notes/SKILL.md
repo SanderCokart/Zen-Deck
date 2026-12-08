@@ -3,6 +3,8 @@ name: release-notes
 description: Write Zen Deck GitHub release notes for a minor or major release (x.y.0) in the house style of 5.0.0, 5.1.0 and 5.2.0. Diffs against the previous release, captures screenshots or GIFs for highlights, and writes docs/releases/vX.Y.Z.md. Use when asked for release notes, a changelog, or before `npm run release -- minor|major`.
 ---
 
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+
 # Release notes
 
 Source of truth for style: `gh release view v5.0.0|v5.1.0|v5.2.0 --json body -q .body`. `docs/releases/v5.2.0.md` is the checked-in model. Read at least one before writing.
@@ -30,6 +32,7 @@ git diff $PREV..HEAD -- shared/messaging/protocol.ts   # new/removed messages = 
 One visual per highlight, plus one hero image under the Highlights list. Use the mocked UI harness, never the real browser (no personal data, reproducible).
 
 **Screenshots** (fastest, default):
+
 - Add a `Capture` to `screenshots/capture.spec.ts` (scene in `screenshots/scenes.ts`), then `npm run screenshots`.
 - Output lands in `docs/screenshots/` (light) and `docs/screenshots/dark/` (dark). Release notes use the **dark** variants. Use `highlight()` in `capture.spec.ts` to outline a control that is hard to find.
 
@@ -38,6 +41,7 @@ Use `scripts/record-gif.mjs`: add a flow to `FLOWS`, run `node scripts/record-gi
 `ffmpeg -i x.gif -vf "fps=1/1.2,scale=480:-1,tile=3x2" -frames:v 1 sheet.png` and read the sheet.
 
 What the script does, if you need a one-off:
+
 1. Record the harness with Playwright (`recordVideo: { dir, size: { width: 960, height: 600 } }`, dark colour scheme), drive it with real `page.keyboard`/`click` calls and `waitForTimeout` pauses so the result is readable. Aim for 3 to 8 seconds.
 2. Convert with ffmpeg (on PATH):
 
@@ -72,13 +76,14 @@ Order of sections. Drop a section if empty; do not reorder.
 
 ```html
 <details>
-<summary><strong>Lead phrase.</strong> One sentence of what changed for the user.</summary>
+  <summary><strong>Lead phrase.</strong> One sentence of what changed for the user.</summary>
 
-Two or three sentences of detail: when it applies, what it replaces, what stays the same.
+  Two or three sentences of detail: when it applies, what it replaces, what stays the same.
 </details>
 ```
 
 Rules:
+
 - Use `<code>` inside `<summary>` (markdown does not render there). Markdown is fine in the body.
 - The summary alone must be enough to understand the entry. The body is optional extra.
 - Fixes say what the user saw and what happens now. "A leftover popup URL could swallow the click. It is cleared." Not "fixed regression".
@@ -90,7 +95,7 @@ Rules:
 Pin to the tag so images never change under old notes:
 
 ```
-![Alt text describing the screen](https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/docs/screenshots/dark/<file>.png)
+![Alt text describing the screen](https://raw.githubusercontent.com/SanderCokart/Zen-Deck/vX.Y.Z/apps/zen-deck/docs/screenshots/dark/<file>.png)
 ```
 
 GIFs: same URL shape with `docs/gifs/<file>.gif`. Alt text says what is shown. Always add the italic caption line beneath.
@@ -104,7 +109,7 @@ The user must be able to read the first draft exactly as it will look on the rel
 
 ```bash
 SHA=$(git rev-parse HEAD)
-sed "s#/Zen-Deck/vX.Y.Z/#/Zen-Deck/$SHA/#g" docs/releases/vX.Y.Z.md > "$TMPDIR/preview.md"
+sed "s#/Zen-Deck/vX.Y.Z/#/Zen-Deck/$SHA/#g" apps/zen-deck/docs/releases/vX.Y.Z.md > "$TMPDIR/preview.md"
 ```
 
 3. Publish it as a **draft** release under a throwaway tag name. A draft does not create a tag, is visible only to repo maintainers, and does not touch Latest:
@@ -127,7 +132,7 @@ Learned from the three releases:
 - Short sentences. One idea each. Say what it does before why it matters.
 - Compare to the previous version when it clarifies ("5.1 showed every surface at once. That deck is still here.").
 - No hype words, no "seamless", "powerful", "leverage", "enhanced experience". No emoji. No filler intros. Em dashes only in the title. Apply the `unslop` skill.
-- Say what is *not* changing when users might worry (theme, colours and sound stay put).
+- Say what is _not_ changing when users might worry (theme, colours and sound stay put).
 - Always give the upgrade path for the person on the previous version.
 
 ## 6. Ship

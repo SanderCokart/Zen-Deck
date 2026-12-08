@@ -4,9 +4,11 @@ description: Build the Zen Deck Firefox extension zip for testing or installatio
 disable-model-invocation: true
 ---
 
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+
 # Zip
 
-Run the package command immediately from the project root:
+Run the package command immediately from `apps/zen-deck`:
 
 ```bash
 npm run zip

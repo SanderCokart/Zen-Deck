@@ -1,3 +1,5 @@
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `npm install` only at the repository root.
+
 Upgrade project dependencies to their latest compatible versions. Run commands yourself and fix breakages before finishing.
 
 ## Step 1: Baseline
@@ -61,7 +63,7 @@ npm run lint:js
 npm run format:check
 npm test
 npm run build
-npm run lint
+npm run lint:web-ext
 ```
 
 Fix TypeScript, ESLint, Vitest, WXT, or web-ext issues caused by the upgrades. Keep fixes minimal and scoped to what the upgrade broke.
@@ -70,14 +72,14 @@ Fix TypeScript, ESLint, Vitest, WXT, or web-ext issues caused by the upgrades. K
 
 Pay extra attention after major bumps:
 
-| Area | What to check |
-|------|----------------|
-| `wxt` | `wxt.config.ts`, entrypoints, manifest output |
-| `eslint` / `typescript-eslint` | `eslint.config.js` flat-config compatibility |
-| `vitest` / `happy-dom` | `vitest.config.ts`, DOM test APIs |
-| `web-ext` | lint CLI flags and generated extension output |
-| `sharp` | `scripts/generate-icons.mjs` |
-| `@types/chrome` | Extension API typings in `lib/` and `entrypoints/` |
+| Area                           | What to check                                      |
+| ------------------------------ | -------------------------------------------------- |
+| `wxt`                          | `wxt.config.ts`, entrypoints, manifest output      |
+| `eslint` / `typescript-eslint` | `eslint.config.js` flat-config compatibility       |
+| `vitest` / `happy-dom`         | `vitest.config.ts`, DOM test APIs                  |
+| `web-ext`                      | lint CLI flags and generated extension output      |
+| `sharp`                        | `scripts/generate-icons.mjs`                       |
+| `@types/chrome`                | Extension API typings in `lib/` and `entrypoints/` |
 
 ## Step 6: Report
 
