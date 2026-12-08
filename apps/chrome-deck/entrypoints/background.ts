@@ -17,13 +17,6 @@ import {
 } from "@/features/deck/background/message-router";
 import { forgetWindowName } from "@/features/deck/background/window-spaces";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
-import {
-  pageOverwroteTabLabel,
-  reapplyStoredTabLabel,
-  registerTabLabelBridge,
-  tabLabels,
-  titleIsCustomLabel,
-} from "@/features/deck/background/tab-labels";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import { loadPins as load, savePins as save, type Pin, type Pins } from "@/features/pins/background/pin-store";
 import {
@@ -252,7 +245,6 @@ export default defineBackground(() => {
     openSettings: openSettingsPopup,
     resetExtensionData: wipeExtensionData,
   });
-  registerTabLabelBridge();
   broadcastSnapshotChanges();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
@@ -294,19 +286,7 @@ export default defineBackground(() => {
   browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
     if (change.url != null || change.title != null) {
       const live = liveTabFromBrowserTab(tab);
-      const titleEcho =
-        live &&
-        change.title != null &&
-        change.url == null &&
-        (await titleIsCustomLabel(tabId, change.title));
-      if (live && !titleEcho) void tabValueHub.touch(live);
-    }
-    // Discarded pins keep the custom title until they load. The page then
-    // writes its own title, often after status complete — put ours back.
-    if (change.status === "complete" || change.title != null) {
-      const stored = (await tabLabels.get([tabId]))[0]?.value;
-      if (change.status === "complete" && stored) void reapplyStoredTabLabel(tabId);
-      if (pageOverwroteTabLabel(stored, change.title)) void reapplyStoredTabLabel(tabId);
+      if (live) void tabValueHub.touch(live);
     }
     if (change.pinned === true) {
       await addPin(tab);

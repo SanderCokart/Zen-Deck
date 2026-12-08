@@ -1,18 +1,14 @@
 /**
  * Ask for a tab name with the page's prompt(), then write the per-tab store
- * and document.title. Cancel (null) leaves the name; an empty OK clears it.
+ * for Deck's UI. Cancel (null) leaves the name; an empty OK clears it.
  */
-import {
-  applyTabLabelInPage,
-  tabLabels,
-} from "@/features/deck/background/tab-labels";
+import { tabLabels } from "@/features/deck/background/tab-labels";
 import { notifySnapshotChanged } from "@/features/deck/background/message-router";
 
 export type RenamePromptDeps = {
   prompt?: (tabId: number, current: string) => Promise<string | null>;
   currentTitle?: (tabId: number) => Promise<string>;
   set?: (tabId: number, label: string) => Promise<string | undefined>;
-  apply?: (tabId: number, name: string | undefined) => Promise<void>;
   notify?: () => void;
 };
 
@@ -43,13 +39,11 @@ export async function promptAndRenameTab(
   const prompt = deps.prompt ?? defaultPrompt;
   const currentTitle = deps.currentTitle ?? defaultCurrentTitle;
   const set = deps.set ?? ((id, label) => tabLabels.set(id, label));
-  const apply = deps.apply ?? applyTabLabelInPage;
   const notify = deps.notify ?? notifySnapshotChanged;
 
   const answer = await prompt(tabId, await currentTitle(tabId));
   if (answer === null) return;
-  const name = await set(tabId, answer);
-  await apply(tabId, name);
+  await set(tabId, answer);
   notify();
 }
 

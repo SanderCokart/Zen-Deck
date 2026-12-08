@@ -20,7 +20,7 @@ import {
   replacePinnedUrlWithCurrent,
   setPinnedUrl,
 } from "@/features/pins/background/pin-store";
-import { applyTabLabelInPage, tabLabels } from "./tab-labels";
+import { tabLabels } from "./tab-labels";
 import { moveTabsToNamedSpace, switchSpace } from "./window-spaces";
 import { searchSnapshot, tabInfoAt, toTabInfo } from "./snapshot";
 
@@ -113,12 +113,10 @@ async function handle(
       return setPinnedUrl(message.tabId, message.url);
     case "replacePinnedUrlWithCurrent":
       return replacePinnedUrlWithCurrent(message.tabId);
-    case "setTabLabel": {
-      const name = await tabLabels.set(message.tabId, message.label);
-      await applyTabLabelInPage(message.tabId, name);
+    case "setTabLabel":
+      await tabLabels.set(message.tabId, message.label);
       notifySnapshotChanged();
       return undefined;
-    }
     case "getTabZoom":
       return sender.tab?.id != null ? browser.tabs.getZoom(sender.tab.id) : 1;
     case "getUpdateStatus":
