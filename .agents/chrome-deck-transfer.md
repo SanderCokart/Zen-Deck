@@ -360,6 +360,8 @@ Check these only to record the decision. Do not implement.
       browser UI; Microsoft's extension API list has `tabs`, `windows`,
       and `tabGroups` only, and Microsoft said workspace name/id is not
       available to JS (Q&A, Dec 2024). Essentials are still Zen-only.
-      A third app (`apps/edge-deck`) waits until Edge actually ships a
-      workspaces extension API. Until then Chrome Deck on Edge is
-      windows-as-spaces, groups-as-folders, same as Chrome.
+      Folders are the same `chrome.tabGroups` call on Edge as on Chrome.
+      Edge Collections are saved pages, not live-tab folders. Do not split
+      a folder adapter per browser. A third app (`apps/edge-deck`) waits
+      until Edge ships a workspaces extension API. Until then Chrome Deck
+      on Edge is windows-as-spaces, groups-as-folders, same as Chrome.
