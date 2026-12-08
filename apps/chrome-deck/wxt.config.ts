@@ -18,7 +18,17 @@ export default defineConfig({
   manifest: {
     name: "Chrome Deck",
     description: "Zen-style tab search and persistent pinned tabs for Chrome.",
-    permissions: ["tabs", "storage", "contextMenus", "search", "activeTab", "scripting"],
+    permissions: [
+      "tabs",
+      "storage",
+      "contextMenus",
+      "search",
+      "activeTab",
+      "scripting",
+      // Copy link in the overlay iframe (item 1.1). The frame also sets
+      // allow="clipboard-write"; this covers the toolbar popup.
+      "clipboardWrite",
+    ],
     // The overlay frames the search page inside web pages.
     web_accessible_resources: [{ resources: ["popup.html"], matches: ["<all_urls>"] }],
     commands: {

@@ -69,6 +69,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `getSpaces` / `getTimers` / `getTodos` / `getFolders` return `[]`
 - [x] `getTab` (snapshot row; `tabs.get` if the tab is missing from the query)
 - [x] `hideOmnibar` (same overlay exit as Alt+F)
+- [x] Copy link (`copyText` + `clipboardWrite` / iframe `clipboard-write`)
 
 ## 0. Shared plumbing
 
@@ -125,13 +126,16 @@ Do these before Enhanced features that store per-tab state.
 
 Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
 
-- [ ] **1.1 Copy link**
+- [x] **1.1 Copy link**
       Done when: with the Copy link flag on, the row action and overlay
       context-menu item copy the tab URL in both overlay iframe and toolbar
       popup. No new message type if the UI already writes the clipboard.
       Source: `packages/deck` `TabActions` / `TabContextMenu` (`copyLink`).
       If the overlay iframe blocks clipboard, grant what Chrome requires in
       that same commit.
+      **Chrome:** UI already calls `copyText`. Overlay iframe has
+      `allow="clipboard-write"`; manifest has `clipboardWrite` for the
+      toolbar popup. No message type.
 
 - [ ] **1.2 Tab timers — storage + alarms**
       Blocked by: 0.1, 0.2, 0.5 (`alarms`).
