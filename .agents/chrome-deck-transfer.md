@@ -76,6 +76,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - [x] `setTabLabel` (per-tab store → snapshot `customLabel`)
 - [x] Windows as spaces (`getSpaces` / `switchSpace` / `moveTabsToNamedSpace`)
 - [x] Tab todos (`getTodos` / `setTodo` / `clearTodos`)
+- [x] Custom todos (`customTodos` + `custom-todo-timer:<id>` alarms)
 
 ## 0. Shared plumbing
 
@@ -267,12 +268,15 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       closer. Overlay `getTodos` is a separate request; a late empty list
       must not wipe a todo just marked (`useSearchSnapshot`).
 
-- [ ] **2.3 Custom (tabless) todos**
+- [x] **2.3 Custom (tabless) todos**
       Blocked by: 2.2.
       Done when: `@` + Shift+Enter creates a custom todo; alarms named
       `custom-todo-timer:<id>` fire; storage key `customTodos` matches Zen.
       Source: `apps/zen-deck/features/todos/background/custom-todo-timers.ts`,
       `packages/deck` custom-todo model.
+      **Chrome:** overlay already writes `customTodos`. Background
+      `features/todos/background/custom-todo-timers.ts` hydrates, syncs on
+      storage change, finishes on alarm. Manifest: `alarms`, `notifications`.
 
 - [ ] **2.4 Status colours**
       Blocked by: 0.1, 0.2.

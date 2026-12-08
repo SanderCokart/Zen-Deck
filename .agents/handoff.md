@@ -37,7 +37,8 @@ and point **Next** here at the following box.
 - **Message protocol**: `features/deck/background/message-router.ts`. Snapshot,
   switch, close (pin-aware), reload, sleep, openUrl, zoom, openSettings, wipe.
   `getTimers` / `getFolders` return `[]`. `getTodos` / `setTodo` /
-  `clearTodos` use the per-tab store.
+  `clearTodos` use the per-tab store. Custom todos live in `customTodos`;
+  alarms `custom-todo-timer:<id>` fire from the background.
   `getUpdateStatus` / `getBridgeStatus` are stubs. `getTab` returns the
   snapshot row (or `tabs.get` if missing). `hideOmnibar` uses the same
   overlay exit as Alt+F. `setTabLabel` writes the per-tab store. `getSpaces` /
@@ -80,6 +81,7 @@ and point **Next** here at the following box.
 
 ## Next
 
-First unchecked box in `.agents/chrome-deck-transfer.md`: **2.3 Custom
-(tabless) todos**. Tab names are overlay-only. Windows as spaces use
-"Window N" unless `>space` stored a name. Timers wait on 0.5 (`alarms`).
+First unchecked box in `.agents/chrome-deck-transfer.md`: **2.4 Status
+colours**. Tab names are overlay-only. Windows as spaces use "Window N"
+unless `>space` stored a name. Tab timers wait on 0.5 (`alarms` already
+in the manifest for custom todos).

@@ -28,6 +28,9 @@ export default defineConfig({
       // Copy link in the overlay iframe (item 1.1). The frame also sets
       // allow="clipboard-write"; this covers the toolbar popup.
       "clipboardWrite",
+      // Custom todo timers (item 2.3). Chrome drops sub-minute delays.
+      "alarms",
+      "notifications",
     ],
     // The overlay frames the search page inside web pages.
     web_accessible_resources: [{ resources: ["popup.html"], matches: ["<all_urls>"] }],

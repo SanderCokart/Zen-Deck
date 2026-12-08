@@ -24,6 +24,7 @@ import {
   openSettingsPopup,
 } from "@/features/settings/background/popup";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
+import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
 
 const MENU_RENAME = "zen-rename";
 const MENU_RESET = "zen-reset";
@@ -246,6 +247,7 @@ export default defineBackground(() => {
     resetExtensionData: wipeExtensionData,
   });
   broadcastSnapshotChanges();
+  registerCustomTodoTimers();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();
