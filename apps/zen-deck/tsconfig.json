@@ -1,0 +1,5 @@
+{
+  "extends": ["./.wxt/tsconfig.json", "@browser-deck/tsconfig/wxt-app.json"],
+  "include": ["./**/*", "./.wxt/**/*.d.ts"],
+  "exclude": ["node_modules", ".output"]
+}

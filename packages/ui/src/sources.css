@@ -1,0 +1,2 @@
+/* Import from an app's Tailwind entry so Tailwind scans these components. */
+@source "./";

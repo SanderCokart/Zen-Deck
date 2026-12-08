@@ -1,0 +1,100 @@
+# Chrome Deck
+
+A Chrome (MV3) port of Zen Deck, built with WXT + Preact + Tailwind v4. It adds
+two things Chrome lacks:
+
+- **Alt+F tab search** that fills the browser window.
+- **Zen-style pinned tabs**: closing a pin unloads it instead of closing it,
+  and it goes back to its pinned URL.
+
+Part of the `browser-deck` monorepo; run `npm install` at the repo root.
+
+```bash
+npm run build   # .output/chrome-mv3 → chrome://extensions → Load unpacked
+npm run dev     # live-reloading dev build
+npm run check   # tsc + eslint + vitest
+```
+
+## How Chrome's limits were worked around
+
+Chrome gives extensions far less control over the browser than Zen's
+privileged experiment APIs. Each feature below is built around a specific
+limit.
+
+### A search overlay as big as the window
+
+Chrome has three places an extension can show UI. Only one can be that big:
+
+| Surface                                 | Limit                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `chrome.windows.create({type:"popup"})` | Always a separate top-level window with its own frame. First attempt; dropped.      |
+| Toolbar popup (`action.default_popup`)  | Frameless and over the browser, but capped at **800×600** and anchored to the icon. |
+| **Frame injected into the page**        | Any size. Covers the whole page area — everything below the tab strip and toolbar.  |
+
+So Alt+F (`show-omnibar` command → `toggleOmnibar` in
+`entrypoints/background.ts`) injects `entrypoints/overlay.content.ts` into the
+active tab:
+
+- The script is **not declared** in the manifest (`registration: "runtime"`).
+  The background injects it with `scripting.executeScript`, using the
+  `activeTab` grant that a keyboard command gives. Running it again removes the
+  overlay, so Alt+F toggles.
+- It appends a `position:fixed; inset:0` **iframe of `popup.html?overlay`**
+  inside a closed shadow root at the maximum z-index. The frame keeps the
+  page's CSS out, and because it is an extension page it has full extension API
+  access (tabs, search). `popup.html` is in `web_accessible_resources` so pages
+  may frame it.
+- The search page detects `?overlay` and fills the frame. Closing it posts
+  `chrome-deck:close` to the parent; the content script only accepts that from
+  its own frame (`event.source`), then removes it and restores focus.
+- Before switching tabs the overlay closes itself, or it would stay open in the
+  tab you left.
+
+**Where it cannot run:** Chrome blocks extension scripts on `chrome://` pages,
+the New Tab page and the Chrome Web Store. There the injection throws and the
+background calls `action.openPopup()`, so the same page opens as the 800×600
+toolbar popup instead.
+
+Nothing can draw over Chrome's own tab strip or toolbar; Zen can, because its
+experiment API attaches a panel to the browser window itself.
+
+### Ctrl+W that unloads a pin instead of closing it
+
+- A page cannot cancel Ctrl+W: `preventDefault()` in a `keydown` listener has
+  no effect, because Chrome handles the shortcut before the page sees it.
+- `chrome.commands` refuses Ctrl+W as a `suggested_key`.
+- **But the user can bind it by hand** at `chrome://extensions/shortcuts`. Once
+  an extension command owns Ctrl+W, Chrome no longer closes the tab itself.
+
+So the manifest declares `close-or-unload` with no default key, and the user
+assigns Ctrl+W to it once. `closeOrUnloadActiveTab` then:
+
+- **Pinned tab:** activates a neighbour (Chrome cannot unload the active tab),
+  navigates the tab back to its pinned URL if it moved away, waits for
+  `status === "complete"`, then calls `tabs.discard`. Discarding a tab that is
+  still loading fails silently, which is why it waits.
+- **Other tab:** closes it, but opens a new tab first if it was the window's
+  last unpinned tab, so Ctrl+W never closes the window. Chrome has no setting
+  for that either.
+
+### Pins that survive a real close
+
+Clicking × or middle-clicking still closes a pin, and `tabs.onRemoved` cannot
+cancel it. So pins made with the **Zen pin this tab** context-menu item are
+stored in `storage.local` (the MV3 service worker sleeps between events), and a
+closed pin is recreated in the same slot, pinned, at its pinned URL and then
+discarded once loaded. Chrome cannot create a tab that starts unloaded
+(Firefox's `discarded: true`), so the new tab briefly loads first.
+
+Tab IDs change across restarts, so on startup pins are matched back to tabs by
+URL. That is fragile; bookmarks are the planned store for pins (a `Chrome Deck`
+bookmark folder whose structure mirrors Zen folders).
+
+## Layout
+
+| Path                                | Holds                                                    |
+| ----------------------------------- | -------------------------------------------------------- |
+| `entrypoints/background.ts`         | Commands, pins, context menu, overlay injection          |
+| `entrypoints/overlay.content.ts`    | The in-page overlay frame (injected on demand)           |
+| `entrypoints/popup/`                | The search page, used as the overlay frame and the popup |
+| `@browser-deck/core/search/ranking` | Tab matching and ranking, with tests (`packages/core`)   |

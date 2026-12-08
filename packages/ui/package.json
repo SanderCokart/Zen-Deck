@@ -1,0 +1,27 @@
+{
+  "name": "@browser-deck/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.css": "./src/*.css",
+    "./*": "./src/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "cn": "^0.3.0"
+  },
+  "peerDependencies": {
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "@browser-deck/eslint-config": "*",
+    "@browser-deck/tsconfig": "*",
+    "eslint": "^9.28.0",
+    "preact": "^10.29.8",
+    "typescript": "^5.8.3"
+  }
+}

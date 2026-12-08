@@ -1,0 +1,22 @@
+{
+  "name": "@browser-deck/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@browser-deck/eslint-config": "*",
+    "@browser-deck/tsconfig": "*",
+    "@browser-deck/vitest-config": "*",
+    "eslint": "^9.28.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.1"
+  }
+}

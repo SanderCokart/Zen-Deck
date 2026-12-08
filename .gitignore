@@ -1,20 +1,12 @@
-# Upstream clone kept locally for reference (code lives in entrypoints/)
-Zen-Tab-Search/
-
 node_modules/
+.turbo/
 .output/
 .wxt/
-web-ext-artifacts/
 dist/
+web-ext-artifacts/
 playwright-report/
 test-results/
-
-# Accidental non-Firefox build output
-.output/chrome-mv3/
-
 .env.local
 .env.*.local
-
-# Claude Code: local worktrees and personal settings
 .claude/worktrees/
 .claude/settings.local.json
