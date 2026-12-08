@@ -268,6 +268,8 @@ export function TodoNavigator({
   onClearTimer = noop,
   displaySettings,
   onFilterRef,
+  embedded = false,
+  fill = true,
 }: {
   /** The rows to list: every todo, or the ones an "@" query matches. */
   tabs: TabInfo[];
@@ -318,6 +320,16 @@ export function TodoNavigator({
   displaySettings?: DisplaySettings;
   /** Right-click on an issue or request number: filter strictly to it (`ref:`). */
   onFilterRef?: (ref: string) => void;
+  /**
+   * Nested in the issues pane: skip the card chrome and the `@ Todos` title,
+   * because those already live on the shared header.
+   */
+  embedded?: boolean;
+  /**
+   * Grow and scroll inside the pane. Off when the list sits at the top of
+   * All, so the shared issues scroll owns the column.
+   */
+  fill?: boolean;
 }) {
   // The omnibar is a <browser> in Zen's chrome, not a tab, so `window.confirm`
   // has nowhere to show and returns false: the confirmation lives in the column.
@@ -357,8 +369,10 @@ export function TodoNavigator({
   };
   const canReorder = onReorder !== undefined && reorderIds.length === tabs.length;
 
-  const listClass =
-    "zen-scroll cursor-text flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-todo-gap)] overflow-x-hidden overflow-y-auto";
+  const listClass = cn(
+    "cursor-text flex min-h-0 min-w-0 flex-col gap-[var(--zen-todo-gap)] overflow-x-hidden",
+    fill && "zen-scroll flex-1 overflow-y-auto",
+  );
   const groupClass = "flex min-w-0 shrink-0 flex-col gap-[var(--zen-todo-gap)]";
 
   const rows = tabs.map((tab, index) => {
@@ -412,12 +426,15 @@ export function TodoNavigator({
   return (
     <aside
       class={cn(
-        "zs-card flex min-h-0 min-w-0 flex-1 flex-col p-[var(--zen-space-5)]",
+        "flex min-h-0 min-w-0 flex-col",
+        fill && "flex-1",
+        !embedded && "zs-card p-[var(--zen-space-5)]",
         dragging && "select-none",
       )}
       data-testid="zen-todo-column"
       data-dragging={dragging ? "true" : undefined}
     >
+      {!embedded && (
       <div class="zs-head">
         <PrefixHint prefixes={TODO_NAVIGATOR_PREFIXES} column="todos" />
         <strong class="min-w-0 truncate font-[inherit] font-medium">Todos</strong>
@@ -488,6 +505,7 @@ export function TodoNavigator({
           </>
         </span>
       </div>
+      )}
       {pendingClear !== null && pendingCount > 0 && (
         <ConfirmWell
           layout="row"

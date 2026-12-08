@@ -435,6 +435,123 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
+  it("splits overlay switches into Issues and Todos", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("dev") },
+            })),
+            set: vi.fn(async () => undefined),
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    await vi.waitFor(() => {
+      expect(root.querySelector("[data-testid='zen-overlayTodoColumn']")).not.toBeNull();
+    });
+    const headings = [...root.querySelectorAll("h2")].map((heading) => heading.textContent);
+    expect(headings).toContain("Issues");
+    expect(headings).toContain("Todos");
+    expect(headings).not.toContain("Links & issues");
+    expect(root.textContent).toContain("Reuse tab");
+    expect(root.textContent).toContain("WQHD column");
+    expect(root.textContent).toContain("Leave Issues");
+    expect(root.textContent).toContain("Issues off Tabs");
+    expect(root.textContent).toContain("Requests off Tabs");
+    expect(root.textContent).toContain("Confirm organize");
+    expect(root.textContent).toContain("Auto-detect");
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("explains an issue switch in a hover card instead of a printing tooltip", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("dev") },
+            })),
+            set: vi.fn(async () => undefined),
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    const detect = await vi.waitFor(() => {
+      const input = root.querySelector<HTMLInputElement>("[data-testid='zen-detectForgeIssues']");
+      expect(input).not.toBeNull();
+      return input!;
+    });
+    const hint = detect.closest("label")?.querySelector<HTMLElement>("[tabindex='0']");
+    expect(hint).toBeTruthy();
+    hint!.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+
+    const card = await vi.waitFor(() => {
+      const element = root.querySelector("[data-testid='zen-hover-card']");
+      expect(element).not.toBeNull();
+      return element!;
+    });
+    expect(card.textContent).toContain("issue navigator");
+    expect(card.querySelector(".zs-tip-ch")).toBeNull();
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("turns the WQHD todo column off when todos and the issue tree are on", async () => {
+    const set = vi.fn(async () => undefined);
+    Object.assign(globalThis, {
+      browser: {
+        storage: {
+          local: {
+            get: vi.fn(async () => ({
+              displaySettings: { ...DEFAULT_DISPLAY_SETTINGS, ...applyPreset("dev") },
+            })),
+            set,
+          },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<DisplaySettingsApp />, root);
+
+    const input = await vi.waitFor(() => {
+      const element = root.querySelector<HTMLInputElement>("[data-testid='zen-overlayTodoColumn']");
+      expect(element?.disabled).toBe(false);
+      expect(element?.checked).toBe(true);
+      return element!;
+    });
+    input.click();
+
+    await vi.waitFor(() =>
+      expect(set).toHaveBeenCalledWith({
+        displaySettings: {
+          ...DEFAULT_DISPLAY_SETTINGS,
+          ...applyPreset("dev"),
+          overlayTodoColumn: false,
+        },
+      }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
   it("hides spaces, essentials, nested folders, hosts and MCP on Chrome", async () => {
     Object.assign(globalThis, {
       browser: {
@@ -456,6 +573,7 @@ describe("DisplaySettingsApp", () => {
     });
     expect(root.querySelector("[data-testid='zen-hideSpacesInOverlay']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-hideEssentialsInOverlay']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-reuseExternalTabs']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-groupSubfolders']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-complexity-grids']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-complexity-hosts']")).toBeNull();

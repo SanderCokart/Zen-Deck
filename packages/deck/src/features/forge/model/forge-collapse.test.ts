@@ -5,6 +5,7 @@ import {
   forgeIssuesKey,
   forgeProjectKey,
   forgeTreeKeys,
+  FORGE_TODOS_GROUP_KEY,
   groupToCollapse,
   groupToExpand,
   MAX_COLLAPSED_GROUPS,
@@ -71,6 +72,9 @@ describe("group keys", () => {
       forgeProjectKey("gitlab", "c/d"),
       forgeIssuesKey("gitlab", "c/d"),
     ]);
+    expect(forgeTreeKeys(groupForgeIssueEntries(all, "recent"), true)[0]).toBe(
+      FORGE_TODOS_GROUP_KEY,
+    );
   });
 
   it("finds the project and folder an entry sits under", () => {

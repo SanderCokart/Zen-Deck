@@ -50,6 +50,14 @@ describe("countForgeEntriesByKind", () => {
     expect(countForgeEntriesByKind(entries)).toEqual({ all: 5, issues: 3, requests: 2 });
     expect(countForgeEntriesByKind([])).toEqual({ all: 0, issues: 0, requests: 0 });
   });
+
+  it("keeps hidden todos in All and omits them from Issues and Requests", () => {
+    expect(countForgeEntriesByKind(entries, (item) => item.ref.id === "1")).toEqual({
+      all: 5,
+      issues: 2,
+      requests: 2,
+    });
+  });
 });
 
 describe("hidesForgeEntryInOverlay", () => {

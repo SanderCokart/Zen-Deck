@@ -40,9 +40,15 @@ export function forgeIssuesKey(platform: string, projectLabel: string): string {
   return `issues:${platform}:${projectLabel}`;
 }
 
+/** The Todos folder at the top of All on a stacked overlay. */
+export const FORGE_TODOS_GROUP_KEY = "todos";
+
 /** Every project, Issues folder and branch folder, in the order the tree draws them. */
-export function forgeTreeKeys(providers: readonly ForgeIssueProviderGroup[]): string[] {
-  const keys: string[] = [];
+export function forgeTreeKeys(
+  providers: readonly ForgeIssueProviderGroup[],
+  includeTodos = false,
+): string[] {
+  const keys: string[] = includeTodos ? [FORGE_TODOS_GROUP_KEY] : [];
   for (const provider of providers) {
     for (const project of provider.projects) {
       keys.push(forgeProjectKey(provider.platform, project.projectLabel));

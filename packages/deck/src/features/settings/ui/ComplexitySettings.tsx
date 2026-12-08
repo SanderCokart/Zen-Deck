@@ -231,7 +231,7 @@ function FlagSwitch({
           {label}
         </span>
       </Switch>
-      <TooltipFor tooltip={tooltip} content={hint} />
+      <TooltipFor card tooltip={tooltip} content={hint} />
     </>
   );
 }

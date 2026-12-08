@@ -1,11 +1,14 @@
+import type { ComponentChildren } from "preact";
 import { useMemo } from "preact/hooks";
 import {
   FORGE_NAVIGATOR_PREFIXES,
   FORGE_ISSUE_SORT_OPTIONS,
+  TODO_NAVIGATOR_PREFIXES,
   groupForgeIssueEntries,
   type ForgeIssueSortMode,
 } from "../../search/model/ranking";
 import {
+  FORGE_TODOS_GROUP_KEY,
   forgeBranchKey,
   forgeIssuesKey,
   forgeProjectKey,
@@ -45,6 +48,7 @@ import { Segmented } from "@browser-deck/ui/primitives/Segmented";
 import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
 import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
 import { OrganizeForgeMenu } from "./components/OrganizeForgeMenu";
+import { tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 
 /** What sets the sort select's width: its padding (room for the chevron) and type. */
 const SORT_TEXT_CLASS =
@@ -85,6 +89,12 @@ export function ForgeIssueNavigator({
   onOrganize,
   onConfirmOrganizeChange,
   onFilterRef,
+  showTodoTab = false,
+  todoCount = 0,
+  todoPane = false,
+  onShowTodos,
+  todosPane,
+  todoClear,
 }: {
   entries: ForgeIssueEntry[];
   truncate: boolean;
@@ -128,14 +138,39 @@ export function ForgeIssueNavigator({
   onConfirmOrganizeChange?: (confirm: boolean) => void;
   /** Right-click on an entry's number: filter strictly to it (`ref:`). */
   onFilterRef?: (ref: string) => void;
+  /**
+   * Stacked overlay: All / Issues / Requests / Todos share this pane, todos
+   * with `!` / `#` in the header. All shows todos above the tree. The Todos
+   * tab is only the list.
+   */
+  showTodoTab?: boolean;
+  todoCount?: number;
+  todoPane?: boolean;
+  onShowTodos?: () => void;
+  todosPane?: ComponentChildren;
+  /** Clear., pinned next to Organize on a stacked overlay so the toolbar does not jump. */
+  todoClear?: ComponentChildren;
 }) {
   const providers = useMemo(() => groupForgeIssueEntries(entries, sortMode), [entries, sortMode]);
+  const showTodosInAll = showTodoTab && kindFilter === "all" && Boolean(todosPane);
+  const headTools = useTooltip();
+  const headToolsDisabled = todoPane;
   // Index once instead of an indexOf scan per rendered row.
   const entryIndices = useMemo(
     () => new Map(keyboardEntries.map((entry, index) => [entry, index])),
     [keyboardEntries],
   );
-  const count = entries.length;
+  const count =
+    kindFilter === "issues"
+      ? kindCounts.issues
+      : kindFilter === "requests"
+        ? kindCounts.requests
+        : kindCounts.all;
+  const prefixes = showTodoTab
+    ? ([...FORGE_NAVIGATOR_PREFIXES, ...TODO_NAVIGATOR_PREFIXES] as const)
+    : FORGE_NAVIGATOR_PREFIXES;
+  type SideTab = ForgeKindFilter | "todos";
+  const sideTab: SideTab = todoPane ? "todos" : kindFilter;
 
   const renderEntries = (groupEntries: readonly ForgeIssueEntry[]) => (
     <div class="flex min-w-0 flex-col gap-[var(--zen-issue-gap)]">
@@ -213,21 +248,40 @@ export function ForgeIssueNavigator({
     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
       <aside class="zs-card flex min-h-0 min-w-0 flex-1 flex-col p-[var(--zen-space-5)]">
         <div class="zs-head">
-          <PrefixHint prefixes={FORGE_NAVIGATOR_PREFIXES} column="issues and requests" />
+          <PrefixHint
+            prefixes={prefixes}
+            column={showTodoTab ? "issues, requests and todos" : "issues and requests"}
+          />
           <strong class="min-w-0 truncate font-[inherit] font-medium">Issues and requests</strong>
-          {onToggleAll ? (
-            <span class="zs-head-split">
-              <span class="zs-head-rule" aria-hidden="true" />
-              <CollapseAllButton
-                collapsed={allCollapsed}
-                onToggle={onToggleAll}
-                testId="zen-collapse-issues"
-              />
-              <span class="zs-head-rule" aria-hidden="true" />
+          <span
+            class={cn(
+              "flex min-w-0 flex-1 items-center gap-[var(--zen-space-3)]",
+              headToolsDisabled && "opacity-40",
+            )}
+            data-testid="zen-forge-head-tools"
+            {...(headToolsDisabled ? tooltipTriggerProps(headTools) : {})}
+          >
+            <span
+              class={cn(
+                "flex min-w-0 flex-1 items-center",
+                headToolsDisabled && "pointer-events-none",
+              )}
+            >
+              {onToggleAll || todoPane ? (
+                <span class="zs-head-split">
+                  <span class="zs-head-rule" aria-hidden="true" />
+                  <CollapseAllButton
+                    collapsed={allCollapsed}
+                    onToggle={onToggleAll ?? (() => undefined)}
+                    disabled={headToolsDisabled}
+                    testId="zen-collapse-issues"
+                  />
+                  <span class="zs-head-rule" aria-hidden="true" />
+                </span>
+              ) : (
+                <span class="zs-head-rule" aria-hidden="true" />
+              )}
             </span>
-          ) : (
-            <span class="zs-head-rule" aria-hidden="true" />
-          )}
           <span class="text-zen-danger flex shrink-0 items-center gap-[var(--zen-space-1)]">
             {/* The hidden labels share the select's grid cell, so it is as wide as the longest. */}
             <span class="relative inline-grid items-center">
@@ -263,33 +317,66 @@ export function ForgeIssueNavigator({
             </span>
             <span aria-hidden="true">· {count}</span>
           </span>
+          </span>
         </div>
         <div class="mb-[var(--zen-space-5)] grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-[var(--zen-space-2)]">
-          <Segmented<ForgeKindFilter>
+          <Segmented<SideTab>
             class="min-w-0"
             label="Show"
-            value={kindFilter}
-            onChange={onKindFilterChange}
+            value={sideTab}
+            onChange={(value) => {
+              if (value === "todos") {
+                onShowTodos?.();
+                return;
+              }
+              onKindFilterChange(value);
+            }}
             options={[
               { value: "all", label: "All", count: kindCounts.all },
               { value: "issues", label: "Issues", count: kindCounts.issues },
               { value: "requests", label: "Requests", count: kindCounts.requests },
+              ...(showTodoTab
+                ? ([{ value: "todos" as const, label: "Todos", count: todoCount }] as const)
+                : []),
             ]}
           />
-          {onOrganize && (
-            <OrganizeForgeMenu
-              tabCount={countMovableForgeTabs(entries)}
-              confirm={displaySettings?.confirmOrganizeForgeTabs !== false}
-              onOrganize={onOrganize}
-              onConfirmChange={onConfirmOrganizeChange}
-            />
+          {(todoClear || onOrganize) && (
+            <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
+              {todoClear}
+              {onOrganize && (
+                <OrganizeForgeMenu
+                  tabCount={countMovableForgeTabs(entries)}
+                  confirm={displaySettings?.confirmOrganizeForgeTabs !== false}
+                  onOrganize={onOrganize}
+                  onConfirmChange={onConfirmOrganizeChange}
+                />
+              )}
+            </span>
           )}
         </div>
+        {todoPane ? (
+          todosPane
+        ) : (
         <div class="zen-scroll min-h-0 min-w-0 flex-1 cursor-text overflow-x-hidden overflow-y-auto">
+          {showTodosInAll ? (
+            <div class="mb-[var(--zen-space-5)] min-w-0 shrink-0">
+              <TreeNode
+                data-testid="zen-all-todos"
+                label="Todos"
+                open={!collapsed.has(FORGE_TODOS_GROUP_KEY)}
+                onToggle={() => onToggleGroup(FORGE_TODOS_GROUP_KEY)}
+                count={todoCount}
+              >
+                {todosPane}
+              </TreeNode>
+            </div>
+          ) : undefined}
           {providers.length === 0 ? (
+            showTodosInAll ? undefined : (
             <p class="text-zen-muted m-0 py-[var(--zen-space-3)] text-center text-[length:var(--zen-text-sm)]">
               No matching issues or requests.
             </p>
+            )
           ) : (
             <div class="flex min-w-0 flex-col gap-[var(--zen-space-5)]">
               {providers.map(({ platform, projects }) => {
@@ -390,6 +477,7 @@ export function ForgeIssueNavigator({
             </div>
           )}
         </div>
+        )}
       </aside>
     </div>
   );

@@ -6,6 +6,12 @@ import { applyPreset } from "../../settings/model/complexity";
 import type { OmnibarView } from "../../../shared/messaging/protocol";
 import type { SpaceInfo, TabInfo, TabStatus, TabTimer, TabTodo } from "../../../shared/types";
 
+const overlayNarrow = vi.hoisted(() => ({ value: false }));
+
+vi.mock("@browser-deck/ui/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => overlayNarrow.value,
+}));
+
 const play = vi.hoisted(() => vi.fn());
 const motionReorder = vi.hoisted(() => ({
   onReorder: undefined as ((ids: number[]) => void) | undefined,
@@ -231,6 +237,7 @@ function resolvedMotion() {
 }
 
 beforeEach(() => {
+  overlayNarrow.value = false;
   motionAnimate.mockReset();
   motionAnimate.mockImplementation(resolvedMotion);
 });
@@ -4089,6 +4096,60 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     radios(root)[2]!.click();
     await vi.waitFor(() => expect(entryUrls(root)).toHaveLength(3));
     expect(entryUrls(root).every((url) => url.includes("/merge_requests/"))).toBe(true);
+    unmount();
+  });
+
+  it("stacks todos into the issues pane below 2400", async () => {
+    overlayNarrow.value = true;
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+    });
+    await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
+    expect(radios(root).map((tab) => tab.textContent)).toEqual([
+      "All5",
+      "Issues1",
+      "Requests3",
+      "Todos1",
+    ]);
+    expect(root.querySelector("[data-testid='zen-all-todos']")).not.toBeNull();
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
+    unmount();
+  });
+
+  it("keeps todo issues in the tree when they are copied instead of moved", async () => {
+    overlayNarrow.value = true;
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+      displaySettings: { filterTodosFromForgeTree: false },
+    });
+    await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
+    expect(radios(root).map((tab) => tab.textContent)).toEqual([
+      "All5",
+      "Issues2",
+      "Requests3",
+      "Todos1",
+    ]);
+    unmount();
+  });
+
+  it("merges todos into the issues pane on WQHD when the todo column is off", async () => {
+    overlayNarrow.value = false;
+    const { root, unmount } = mountOverlay({
+      snapshotTabs: forgeSnapshotTabs(),
+      todos: [{ tabId: 10, status: "todo" }],
+      displaySettings: { overlayTodoColumn: false },
+    });
+    await vi.waitFor(() => expect(entryUrls(root).length).toBeGreaterThan(0));
+    expect(radios(root).map((tab) => tab.textContent)).toEqual([
+      "All5",
+      "Issues1",
+      "Requests3",
+      "Todos1",
+    ]);
+    expect(root.querySelector("[data-testid='zen-all-todos']")).not.toBeNull();
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
     unmount();
   });
 

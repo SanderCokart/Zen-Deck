@@ -53,6 +53,11 @@ import { SearchResultsList } from "./components/SearchResultsList";
 import { SearchShell } from "./components/SearchShell";
 import { handleEmptySpaceMouseDown } from "./lib/empty-space-focus";
 import {
+  OVERLAY_STACK_TODOS_QUERY,
+  overlayStacksTodos,
+} from "./lib/overlay-layout";
+import { useMediaQuery } from "@browser-deck/ui/hooks/useMediaQuery";
+import {
   TabContextMenu,
   type TabContextMenuTags,
 } from "./components/TabContextMenu";
@@ -185,6 +190,7 @@ export function SearchApp({
   const [forgeSortMode, setForgeSortMode] = useState<ForgeIssueSortMode>("asc");
   const todoOrder = useTodoOrder(cache);
   const [forgeKindFilter, setForgeKindFilter] = useState<ForgeKindFilter>("all");
+  const [forgeTodosOnly, setForgeTodosOnly] = useState(false);
   // All, Issues and Requests each remember their own collapsed groups.
   const forgeCollapse = useForgeCollapse(forgeKindFilter, cache);
   const tabFolderCollapse = useStoredCollapse(TAB_FOLDER_COLLAPSED_STORAGE_KEY, cache);
@@ -524,7 +530,18 @@ export function SearchApp({
   // Size the overlay to the columns that are actually on screen. Using the
   // detection flag here reserved a second column before any issues existed,
   // so the panel jumped the moment the snapshot arrived.
-  const showForgeColumn = displaySettings.forgeTree && results.forgeIssueEntries.length > 0;
+  const narrowOverlay = useMediaQuery(OVERLAY_STACK_TODOS_QUERY);
+  const mergeTodosIntoForge = overlayStacksTodos({
+    overlay: layout === "overlay",
+    narrow: narrowOverlay,
+    todoColumn: displaySettings.overlayTodoColumn,
+  });
+  // Keep the issues pane when every issue is a todo, so the stacked All /
+  // Issues / Requests / Todos control does not collapse into the old column.
+  const showForgeColumn =
+    displaySettings.forgeTree &&
+    (results.forgeIssueEntries.length > 0 ||
+      (mergeTodosIntoForge && results.taggedForgeEntries.length > 0));
   // An empty column stays hidden so the overlay keeps its size; new todos come
   // from the search field (`@` then Shift+Enter).
   const showTodoColumn =
@@ -535,12 +552,25 @@ export function SearchApp({
     (layout !== "overlay" || displaySettings.fullscreen);
   // Fullscreen has room for the soonest LCD and the next two. Spotlight keeps
   // timers behind the header key so the card does not grow a third pane.
+  // Below 2400px, or with WQHD column off, those three sit in the NOW-row gap
   const showTimersDock =
     layout === "overlay" &&
     displaySettings.fullscreen &&
     displaySettings.timers &&
-    (timers.size > 0 || tablessTimers.timers.length > 0);
-  const showRightColumn = showTodoColumn || showTimersDock;
+    (timers.size > 0 || tablessTimers.timers.length > 0) &&
+    !mergeTodosIntoForge;
+  // Below 2400, todos share the issues pane so they do not eat a third of the
+  // overlay. At 2400px and up they get a column when overlayTodoColumn is on.
+  const stackTodosWithForge = mergeTodosIntoForge && showForgeColumn && showTodoColumn;
+  // All is the default stacked view and lists todos on top. The Todos tab (or
+  // an `@` query) is the only way the tree hides.
+  const todosOnly =
+    stackTodosWithForge &&
+    (results.todoNavigatorQuery.active || forgeTodosOnly) &&
+    !results.forgeNavigatorQuery.active;
+  const includeTodosGroup =
+    stackTodosWithForge && results.effectiveKindFilter === "all" && !todosOnly;
+  const showRightColumn = (showTodoColumn && !stackTodosWithForge) || showTimersDock;
   const overlayColumns = 1 + (showForgeColumn ? 1 : 0) + (showRightColumn ? 1 : 0);
   const overlayAspect = overlayColumns === 3 ? "2/1" : overlayColumns === 2 ? "3/2" : "1/1";
   const overlayOpen = useOverlayEntrance(
@@ -689,7 +719,7 @@ export function SearchApp({
     }
     if (plan.type === "fold") {
       tabFolderCollapse.setKeys(collectTabFolderKeys(results.itemGroups));
-      forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups));
+      forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup));
       finish("tick");
       return;
     }
@@ -886,8 +916,8 @@ export function SearchApp({
   };
 
   const forgeKeys = useMemo(
-    () => forgeTreeKeys(results.forgeProviderGroups),
-    [results.forgeProviderGroups],
+    () => forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup),
+    [includeTodosGroup, results.forgeProviderGroups],
   );
   const showForgeCollapse = forgeKeys.length > 0 && !results.forgeNavigatorQuery.active;
   const forgeAllCollapsed =
@@ -899,6 +929,71 @@ export function SearchApp({
   // Fullscreen is a full-bleed chassis with inner cards as panes. Spotlight is
   // already a card, so a nested Tabs card reads as glass on glass.
   const nestedPanes = layout === "overlay" && displaySettings.fullscreen;
+
+  const renderTodoNavigator = (embedded: boolean, fill = true) => (
+    <TodoNavigator
+      embedded={embedded}
+      fill={fill}
+      tabs={todoTabs}
+      allTabs={results.allTodoTabs}
+      statuses={statuses}
+      statusMenuTabId={statusMenu?.tabId ?? null}
+      truncate={displaySettings.truncateIssueTitles}
+      selectedIndex={navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1}
+      onActivate={activateTodoTab}
+      onSelect={navigation.setSelectedTodoIndex}
+      onDone={(tab) => {
+        const tabId = tabBrowserId(tab);
+        if (tabId !== undefined) {
+          sound.play("success");
+          todoActions.setTodo(tabId, "none");
+        }
+      }}
+      onClear={(tabIds, close) => {
+        sound.play("success");
+        todoActions.clearTodos(tabIds, close);
+      }}
+      onOpenStatusMenu={toggleStatusMenu}
+      onContextMenu={openContextMenu}
+      customTodos={listedCustomTodos}
+      allCustomTodos={customTodos.todos}
+      renameCustomId={renameCustomId}
+      onRenameCustomTodo={(id, title) => {
+        setRenameCustomId(null);
+        customTodos.rename(id, title);
+      }}
+      onSetCustomTodoTimer={customTodos.setTimer}
+      onDeleteCustomTodo={(id) => {
+        sound.play("success");
+        customTodos.remove(id);
+      }}
+      onReorderCustomTodos={customTodos.reorder}
+      customStatusMenuId={statusMenu?.customId ?? null}
+      onOpenCustomStatusMenu={toggleCustomStatusMenu}
+      timers={timers}
+      timerTabId={timerTabId}
+      onToggleTimerForm={onToggleTimerForm}
+      onOpenTimerPopup={openTimer}
+      onSetTimer={timerActions.setTimer}
+      onClearTimer={timerActions.clearTimer}
+      displaySettings={displaySettings}
+      onFilterRef={filterByRef}
+      onReorder={
+        results.todoNavigatorQuery.active
+          ? undefined
+          : (ids) => {
+              todoOrder.setOrder(ids);
+              const selected = todoTabs[navigation.selectedTodoIndex];
+              const selectedId = selected ? tabBrowserId(selected) : undefined;
+              if (selectedId === undefined) return;
+              const nextIndex = ids.indexOf(selectedId);
+              if (nextIndex >= 0) {
+                navigation.setSelectedTodoIndex(nextIndex);
+              }
+            }
+      }
+    />
+  );
 
   return (
     <TagContext.Provider value={displaySettings.tags ? tagContext : null}>
@@ -1193,9 +1288,21 @@ export function SearchApp({
                     kindFilter={results.effectiveKindFilter}
                     kindCounts={results.forgeKindCounts}
                     onKindFilterChange={(filter) => {
+                      setForgeTodosOnly(false);
                       setForgeKindFilter(filter);
+                      navigation.focusPane("forge");
                       navigation.setSelectedForgeIndex(0);
                     }}
+                    showTodoTab={stackTodosWithForge}
+                    todoCount={todoTabs.length + listedCustomTodos.length}
+                    todoPane={todosOnly}
+                    onShowTodos={() => {
+                      setForgeTodosOnly(true);
+                      navigation.focusPane("todos");
+                    }}
+                    todosPane={
+                      stackTodosWithForge ? renderTodoNavigator(true, todosOnly) : undefined
+                    }
                     collapsed={results.forgeTreeCollapsed}
                     onToggleGroup={forgeCollapse.toggle}
                     allCollapsed={forgeAllCollapsed}
@@ -1224,7 +1331,20 @@ export function SearchApp({
                     timers={timers}
                     todos={todos}
                     timerTabId={timerTabId}
-                    onToggleTodo={onToggleTodo}
+                    onToggleTodo={(tabId) => {
+                      const onlyForge = results.listedForgeIssueEntries[0];
+                      const lastForge =
+                        stackTodosWithForge &&
+                        results.listedForgeIssueEntries.length === 1 &&
+                        onlyForge !== undefined &&
+                        tabBrowserId(onlyForge.tab) === tabId;
+                      onToggleTodo(tabId);
+                      if (lastForge) {
+                        setForgeTodosOnly(false);
+                        setForgeKindFilter("all");
+                        navigation.focusPane("todos");
+                      }
+                    }}
                     onToggleTimerForm={onToggleTimerForm}
                     onOpenTimerPopup={openTimer}
                     onSetTimer={timerActions.setTimer}
@@ -1256,70 +1376,7 @@ export function SearchApp({
                 )}
                 {layout === "overlay" && showRightColumn && (
                   <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--zen-space-6)]">
-                    {showTodoColumn && (
-                      <TodoNavigator
-                        tabs={todoTabs}
-                        allTabs={results.allTodoTabs}
-                        statuses={statuses}
-                        statusMenuTabId={statusMenu?.tabId ?? null}
-                        truncate={displaySettings.truncateIssueTitles}
-                        selectedIndex={
-                          navigation.activePane === "todos" ? navigation.selectedTodoIndex : -1
-                        }
-                        onActivate={activateTodoTab}
-                        onSelect={navigation.setSelectedTodoIndex}
-                        onDone={(tab) => {
-                          const tabId = tabBrowserId(tab);
-                          if (tabId !== undefined) {
-                            sound.play("success");
-                            todoActions.setTodo(tabId, "none");
-                          }
-                        }}
-                        onClear={(tabIds, close) => {
-                          sound.play("success");
-                          todoActions.clearTodos(tabIds, close);
-                        }}
-                        onOpenStatusMenu={toggleStatusMenu}
-                        onContextMenu={openContextMenu}
-                        customTodos={listedCustomTodos}
-                        allCustomTodos={customTodos.todos}
-                        renameCustomId={renameCustomId}
-                        onRenameCustomTodo={(id, title) => {
-                          setRenameCustomId(null);
-                          customTodos.rename(id, title);
-                        }}
-                        onSetCustomTodoTimer={customTodos.setTimer}
-                        onDeleteCustomTodo={(id) => {
-                          sound.play("success");
-                          customTodos.remove(id);
-                        }}
-                        onReorderCustomTodos={customTodos.reorder}
-                        customStatusMenuId={statusMenu?.customId ?? null}
-                        onOpenCustomStatusMenu={toggleCustomStatusMenu}
-                        timers={timers}
-                        timerTabId={timerTabId}
-                        onToggleTimerForm={onToggleTimerForm}
-                        onOpenTimerPopup={openTimer}
-                        onSetTimer={timerActions.setTimer}
-                        onClearTimer={timerActions.clearTimer}
-                        displaySettings={displaySettings}
-                        onFilterRef={filterByRef}
-                        onReorder={
-                          results.todoNavigatorQuery.active
-                            ? undefined
-                            : (ids) => {
-                                todoOrder.setOrder(ids);
-                                const selected = todoTabs[navigation.selectedTodoIndex];
-                                const selectedId = selected ? tabBrowserId(selected) : undefined;
-                                if (selectedId === undefined) return;
-                                const nextIndex = ids.indexOf(selectedId);
-                                if (nextIndex >= 0) {
-                                  navigation.setSelectedTodoIndex(nextIndex);
-                                }
-                              }
-                        }
-                      />
-                    )}
+                    {showTodoColumn && !stackTodosWithForge && renderTodoNavigator(false)}
                     {showTimersDock && (
                       <TimersDock
                         timers={timers}

@@ -123,11 +123,15 @@ export function tooltipTriggerProps(
 export function TooltipFor({
   tooltip,
   content,
+  card = false,
 }: {
   tooltip: Pick<TooltipState, "anchor">;
   content: ComponentChildren;
+  card?: boolean;
 }) {
-  return tooltip.anchor ? <TooltipLegend content={content} anchor={tooltip.anchor} /> : null;
+  return tooltip.anchor ? (
+    <TooltipLegend card={card} content={content} anchor={tooltip.anchor} />
+  ) : null;
 }
 
 /**
@@ -267,11 +271,13 @@ export function TipHint({
   text,
   label,
   class: className,
+  card = false,
   children,
 }: {
   text: string;
   label?: string;
   class?: string;
+  card?: boolean;
   children: ComponentChildren;
 }) {
   const tooltip = useTooltip();
@@ -285,7 +291,9 @@ export function TipHint({
       >
         {children}
       </span>
-      <TooltipFor tooltip={tooltip} content={text} />
+      {tooltip.anchor ? (
+        <TooltipLegend card={card} content={text} anchor={tooltip.anchor} />
+      ) : null}
     </>
   );
 }

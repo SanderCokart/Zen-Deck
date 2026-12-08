@@ -8,21 +8,24 @@ export function CollapseAllButton({
   collapsed,
   onToggle,
   testId,
+  disabled = false,
 }: {
   /** True when every group in the column is already collapsed. */
   collapsed: boolean;
   onToggle: () => void;
   testId: string;
+  disabled?: boolean;
 }) {
   const { play } = useSound();
   const label = collapsed ? "Expand all" : "Collapse all";
 
   return (
     <button
-      class="text-zen-subtle hover:text-zen-text shrink-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] whitespace-nowrap uppercase"
+      class="text-zen-subtle hover:text-zen-text shrink-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] whitespace-nowrap uppercase disabled:cursor-not-allowed disabled:opacity-40"
       data-testid={testId}
       aria-label={label}
       aria-pressed={collapsed}
+      disabled={disabled}
       onClick={() => {
         play("tick");
         onToggle();

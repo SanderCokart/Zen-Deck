@@ -88,6 +88,18 @@ const DEFAULTS = {
   contextMenu: false,
   /** Todo column, row actions, and `@` prefix. Requires fullscreen. */
   todos: false,
+  /**
+   * When on, marking an issue or request as a todo takes it out of Issues
+   * and Requests and lists only under Todos. When off, it stays in the tree
+   * and is copied to Todos. All's count always includes them.
+   */
+  filterTodosFromForgeTree: true,
+  /**
+   * Overlay at WQHD (1440p, about 2560px) and up: todos get their own column.
+   * Off, they stay in the issues pane, the same as on a narrower overlay.
+   * Below 2400px they always share that pane.
+   */
+  overlayTodoColumn: true,
   /** Traffic-light status colours on rows. */
   statusColors: false,
   /** Coloured tags on issue and request rows, from the tag key on those rows. */
@@ -279,6 +291,8 @@ const displaySettingsSchema = v.pipe(
       copyLink: boolean(DEFAULTS.copyLink),
       contextMenu: boolean(DEFAULTS.contextMenu),
       todos: boolean(DEFAULTS.todos),
+      filterTodosFromForgeTree: boolean(DEFAULTS.filterTodosFromForgeTree),
+      overlayTodoColumn: boolean(DEFAULTS.overlayTodoColumn),
       statusColors: boolean(DEFAULTS.statusColors),
       tags: boolean(DEFAULTS.tags),
       mcp: boolean(DEFAULTS.mcp),

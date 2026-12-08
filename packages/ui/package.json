@@ -14,6 +14,7 @@
     "./hardware/pickr.css": "./src/hardware/pickr.css",
     "./hardware/scroll.css": "./src/hardware/scroll.css",
     "./hooks/useCloseOnOutsideClick": "./src/hooks/useCloseOnOutsideClick.ts",
+    "./hooks/useMediaQuery": "./src/hooks/useMediaQuery.ts",
     "./hooks/useStoredValue": "./src/hooks/useStoredValue.ts",
     "./lib/copy-text": "./src/lib/copy-text.ts",
     "./lib/scroll-into-view": "./src/lib/scroll-into-view.ts",
