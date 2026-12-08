@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getPinnedUrl, replacePinnedUrlWithCurrent, setPinnedUrl, type Pins } from "./pin-store";
+import {
+  getPinnedUrl,
+  reconcilePins,
+  replacePinnedUrlWithCurrent,
+  setPinnedUrl,
+  type Pins,
+} from "./pin-store";
 
 function store(initial: Pins = {}) {
   let pins = { ...initial };
@@ -60,6 +66,42 @@ describe("setPinnedUrl", () => {
         getTab: async () => ({ ...pinnedTab, pinned: false }),
       }),
     ).rejects.toThrow("That tab is not pinned.");
+  });
+});
+
+describe("reconcilePins", () => {
+  it("drops every stored pin when Chrome has none pinned (bulk unpin)", () => {
+    expect(
+      reconcilePins(
+        {
+          "1": { pinnedUrl: "https://a.example/", windowId: 1, index: 0 },
+          "2": { pinnedUrl: "https://b.example/", windowId: 1, index: 1 },
+        },
+        [],
+      ),
+    ).toEqual({});
+  });
+
+  it("forgets a pin whose tab was unpinned, even when that tab still shows the pin url", () => {
+    expect(
+      reconcilePins(
+        { "1": { pinnedUrl: "https://a.example/", windowId: 1, index: 0 } },
+        [{ id: 2, url: "https://other.example/", windowId: 1, index: 0 }],
+      ),
+    ).toEqual({
+      "2": { pinnedUrl: "https://other.example/", windowId: 1, index: 0 },
+    });
+  });
+
+  it("re-binds a leftover pin onto a still-pinned tab after a restart", () => {
+    expect(
+      reconcilePins(
+        { "99": { pinnedUrl: "https://mail.example/", windowId: 1, index: 0 } },
+        [{ id: 4, url: "https://mail.example/", windowId: 2, index: 0 }],
+      ),
+    ).toEqual({
+      "4": { pinnedUrl: "https://mail.example/", windowId: 2, index: 0 },
+    });
   });
 });
 

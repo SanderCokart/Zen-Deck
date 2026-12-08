@@ -59,6 +59,50 @@ export async function setPinnedUrl(tabId: number, url: string, deps: PinStoreDep
   await save(pins);
 }
 
+export type LivePinTab = {
+  id?: number;
+  url?: string;
+  pendingUrl?: string;
+  windowId: number;
+  index: number;
+};
+
+/**
+ * The pin map that matches the tabs Chrome has pinned now. Rows whose tab
+ * IDs are gone re-bind by pinned URL onto a still-pinned tab (restart).
+ * Unpinned tabs never pick a leftover row up, so a bulk unpin clears storage.
+ */
+export function reconcilePins(stored: Pins, pinnedTabs: LivePinTab[]): Pins {
+  const pins: Pins = {};
+  const left: Pin[] = [];
+  for (const [id, pin] of Object.entries(stored)) {
+    const tab = pinnedTabs.find((candidate) => String(candidate.id) === id);
+    if (tab?.id != null) {
+      pins[tab.id] = { ...pin, windowId: tab.windowId, index: tab.index };
+    } else {
+      left.push(pin);
+    }
+  }
+  for (const pin of left) {
+    const match = pinnedTabs.find(
+      (tab) =>
+        tab.id != null &&
+        !pins[tab.id] &&
+        (tab.url === pin.pinnedUrl || tab.pendingUrl === pin.pinnedUrl),
+    );
+    if (match?.id != null) {
+      pins[match.id] = { ...pin, windowId: match.windowId, index: match.index };
+    }
+  }
+  for (const tab of pinnedTabs) {
+    const url = tab.pendingUrl ?? tab.url;
+    if (tab.id != null && !pins[tab.id] && url) {
+      pins[tab.id] = { pinnedUrl: url, windowId: tab.windowId, index: tab.index };
+    }
+  }
+  return pins;
+}
+
 export async function replacePinnedUrlWithCurrent(
   tabId: number,
   deps: PinStoreDeps = {},

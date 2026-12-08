@@ -7,8 +7,8 @@
  * unloaded Zen pin.
  *
  * State lives in storage.local because the MV3 service worker sleeps between
- * events. syncPins() reads Chrome's pinned tabs at every start; onUpdated's
- * pinned flag keeps pins in step after that.
+ * events. syncPins() reads Chrome's pinned tabs at every start and after
+ * pin/unpin bursts (Chrome fires one onUpdated per tab; those used to race).
  */
 
 import {
@@ -18,7 +18,7 @@ import {
 import { forgetWindowName } from "@/features/deck/background/window-spaces";
 import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
-import { loadPins as load, savePins as save, type Pin, type Pins } from "@/features/pins/background/pin-store";
+import { loadPins as load, reconcilePins, savePins as save } from "@/features/pins/background/pin-store";
 import {
   forgetSettingsPopupWindow,
   openSettingsPopup,
@@ -35,16 +35,6 @@ const MENU_RENAME = "zen-rename";
 const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
 const MENU_EDIT = "zen-edit";
-
-/** Every Chrome pin is a Zen pin: remember the URL it was pinned at. */
-async function addPin(tab: Browser.tabs.Tab) {
-  const url = tab.pendingUrl ?? tab.url;
-  if (tab.id == null || !url) return;
-  const pins = await load();
-  if (pins[tab.id]) return;
-  pins[tab.id] = { pinnedUrl: url, windowId: tab.windowId, index: tab.index };
-  await save(pins);
-}
 
 async function resetToPinnedUrl(tabId: number) {
   const pin = (await load())[tabId];
@@ -93,29 +83,19 @@ async function editPinnedUrl(tab: Browser.tabs.Tab) {
  *    was off) becomes one at the URL it shows now.
  */
 async function syncPins() {
-  const old = await load();
-  const tabs = await browser.tabs.query({ pinned: true });
-  const pins: Pins = {};
-  const left: Pin[] = [];
-  for (const [id, pin] of Object.entries(old)) {
-    const tab = tabs.find((t) => String(t.id) === id);
-    if (tab?.id != null) pins[tab.id] = { ...pin, windowId: tab.windowId, index: tab.index };
-    else left.push(pin);
-  }
-  for (const pin of left) {
-    const match = tabs.find(
-      (t) =>
-        t.id != null && !pins[t.id] && (t.url === pin.pinnedUrl || t.pendingUrl === pin.pinnedUrl),
-    );
-    if (match?.id != null)
-      pins[match.id] = { ...pin, windowId: match.windowId, index: match.index };
-  }
-  for (const t of tabs) {
-    const url = t.pendingUrl ?? t.url;
-    if (t.id != null && !pins[t.id] && url)
-      pins[t.id] = { pinnedUrl: url, windowId: t.windowId, index: t.index };
-  }
-  await save(pins);
+  const [old, tabs] = await Promise.all([load(), browser.tabs.query({ pinned: true })]);
+  await save(reconcilePins(old, tabs));
+}
+
+let pinSyncTimer: ReturnType<typeof setTimeout> | undefined;
+let pinSyncChain = Promise.resolve();
+
+/** One reconcile after a burst of pin/unpin events, so bulk unpin cannot lose updates. */
+function scheduleSyncPins() {
+  clearTimeout(pinSyncTimer);
+  pinSyncTimer = setTimeout(() => {
+    pinSyncChain = pinSyncChain.then(syncPins, syncPins);
+  }, 50);
 }
 
 /**
@@ -300,20 +280,16 @@ export default defineBackground(() => {
       const live = liveTabFromBrowserTab(tab);
       if (live) void tabValueHub.touch(live);
     }
-    if (change.pinned === true) {
-      await addPin(tab);
-      await ensureUnpinnedTab(tab.windowId);
+    if (change.pinned !== undefined) {
+      scheduleSyncPins();
+      if (change.pinned === true) void ensureUnpinnedTab(tab.windowId);
       return;
     }
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) return;
-    if (change.pinned === false) {
-      delete pins[tabId];
-    } else {
-      pin.index = tab.index;
-      pin.windowId = tab.windowId;
-    }
+    pin.index = tab.index;
+    pin.windowId = tab.windowId;
     await save(pins);
   });
   browser.tabs.onMoved.addListener(async (tabId, { toIndex, windowId }) => {
