@@ -67,9 +67,21 @@ export async function applyForgeTabLabel(
   return written;
 }
 
+/** GitHub paints the PR title after `status: complete`; ask again a few times. */
+const RETRY_DELAYS_MS = [0, 1_500, 4_000];
+
 export function registerForgeAutoLabels(): void {
   const apply = (tab: ForgeLabelTab) => {
-    void applyForgeTabLabel(tab).catch((error) => {
+    void (async () => {
+      for (const delay of RETRY_DELAYS_MS) {
+        if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+        const tabId = tab.id;
+        if (!isUsableTabId(tabId)) return;
+        const live = await browser.tabs.get(tabId).catch(() => undefined);
+        if (!live) return;
+        await applyForgeTabLabel({ ...live, id: tabId });
+      }
+    })().catch((error) => {
       debugWarn(`${LOG} Could not auto-label forge tab:`, formatError(error));
     });
   };

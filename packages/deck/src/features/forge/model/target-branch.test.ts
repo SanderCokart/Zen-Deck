@@ -45,6 +45,7 @@ describe("parseTargetBranchText", () => {
       "main",
     );
     expect(parseTargetBranchText("jane merged 1 commit into develop from fix")).toBe("develop");
+    expect(parseTargetBranchText("into main from GregorGabric:preskok")).toBe("main");
   });
 
   it("drops the owner GitHub shows on a fork's base", () => {

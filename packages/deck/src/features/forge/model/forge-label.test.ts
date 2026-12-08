@@ -183,6 +183,16 @@ describe("buildForgeLabel", () => {
       ),
     ).toBe("PR: #999993 - !999994 - Example pull request");
   });
+
+  it("keeps GitHub's tab-title author when the page title is the same heading", () => {
+    expect(
+      buildForgeLabel(
+        "https://github.com/shadcn-ui/ui/pull/13070",
+        "Update @preskok registry URL by GregorGabric · Pull Request #13070 · shadcn-ui/ui",
+        { title: "Update @preskok registry URL" },
+      ),
+    ).toBe("PR: !13070 - Update @preskok registry URL by GregorGabric");
+  });
 });
 
 describe("forgeRowParts", () => {

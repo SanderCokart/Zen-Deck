@@ -1,13 +1,17 @@
 /**
  * Reads GitHub/GitLab issue and request pages. Chrome has no content script
  * on every tab; scripting.executeScript runs this on demand.
+ *
+ * collectForgePageInfoFromDocument is injected as executeScript `func`.
+ * Chrome serializes only that function, so every helper it uses must be
+ * nested inside it — module imports are not in the tab.
  */
 import type { ForgePageInfo } from "@browser-deck/deck/features/forge/model/forge-label";
-import {
-  normalizeBranchName,
-  parseTargetBranchText,
-} from "@browser-deck/deck/features/forge/model/target-branch";
+import { debugWarn } from "@browser-deck/core/debug";
+import { formatError } from "@browser-deck/deck/shared/log";
 import { isUsableTabId } from "@browser-deck/deck/shared/types";
+
+const LOG = "[chrome-deck]";
 
 export function isForgeInjectableUrl(url: string | undefined): boolean {
   if (!url) return false;
@@ -19,47 +23,105 @@ export function isForgeInjectableUrl(url: string | undefined): boolean {
   }
 }
 
-const FORGE_TITLE_SELECTORS = [
-  "[data-testid='issue-title']",
-  "[data-testid='work-item-title']",
-  "bdi.js-issue-title",
-  ".js-issue-title",
-  ".gh-header-title",
-  "h1",
-];
-
-/** An MR/PR page's target branch: its branch element, else its "into <branch>" header. */
-export function findForgeTargetBranch(doc: Document): string | undefined {
-  for (const selector of [".js-target-branch", ".commit-ref.base-ref", ".base-ref"]) {
-    const text = doc.querySelector(selector)?.textContent;
-    const branch = text ? normalizeBranchName(text) : undefined;
-    if (branch) return branch;
-  }
-  for (const selector of [
-    ".detail-page-description",
-    ".merge-request-details",
-    ".detail-page-header",
-    ".gh-header-meta",
-    "#partial-discussion-header",
-    "main",
-  ]) {
-    const element = doc.querySelector<HTMLElement>(selector);
-    const branch = element
-      ? parseTargetBranchText(element.innerText.slice(0, 4_000))
-      : undefined;
-    if (branch) return branch;
-  }
-  return undefined;
-}
-
-/** Title, body, and target branch as the issue tree and related-issue scan need them. */
+/**
+ * Title, body, and target branch as the issue tree and related-issue scan need them.
+ * Defaults read the page this runs in, so executeScript can call it with no args.
+ */
 export function collectForgePageInfoFromDocument(
-  doc: Document,
-  href: string,
+  doc: Document = document,
+  href: string = typeof location !== "undefined" ? location.href : "",
 ): ForgePageInfo {
-  const titleEl = FORGE_TITLE_SELECTORS.map((selector) => doc.querySelector(selector)).find(
-    (element) => element != null,
-  );
+  const titleSelectors = [
+    "[data-testid='issue-title']",
+    "[data-testid='work-item-title']",
+    "bdi.js-issue-title",
+    ".js-issue-title",
+    ".gh-header-title",
+    "h1 bdi",
+    "h1",
+  ];
+
+  const normalizeBranchName = (raw: string): string | undefined => {
+    const branch = (raw.split(":").pop() ?? "").trim().replace(/^["'`]+|["'`.,;)]+$/g, "");
+    return branch && branch.length <= 255 && !/[\s~^?*[\\]/.test(branch) ? branch : undefined;
+  };
+
+  const parseTargetBranchText = (text: string): string | undefined => {
+    const patterns = [
+      /requested to merge\s+\S+\s+into\s+(\S+)/i,
+      /\b(?:wants to merge|merged)\s+\d+\s+commits?\s+into\s+(\S+)\s+from\s+\S+/i,
+      /\binto\s+(\S+)\s+from\s+\S+/i,
+    ];
+    for (const pattern of patterns) {
+      const raw = text.match(pattern)?.[1];
+      const branch = raw ? normalizeBranchName(raw) : undefined;
+      if (branch) return branch;
+    }
+    return undefined;
+  };
+
+  const branchFromEmbeddedJson = (root: Document): string | undefined => {
+    for (const script of root.querySelectorAll("script")) {
+      const text = script.textContent ?? "";
+      if (!text.includes("baseRefName")) continue;
+      try {
+        const data = JSON.parse(text) as {
+          payload?: {
+            pullRequestsLayoutRoute?: { pullRequest?: { baseRefName?: string } };
+          };
+        };
+        const nested = data.payload?.pullRequestsLayoutRoute?.pullRequest?.baseRefName;
+        if (nested) {
+          const branch = normalizeBranchName(nested);
+          if (branch) return branch;
+        }
+      } catch {
+        /* not a single JSON blob */
+      }
+      const match = text.match(/"baseRefName"\s*:\s*"([^"]+)"/);
+      const branch = match?.[1] ? normalizeBranchName(match[1]) : undefined;
+      if (branch) return branch;
+    }
+    return undefined;
+  };
+
+  const findForgeTargetBranch = (root: Document): string | undefined => {
+    const reactBranches = root.querySelectorAll(
+      '[class^="PullRequestBranchName"], [class*=" PullRequestBranchName"]',
+    );
+    if (reactBranches.length > 0) {
+      const branch = normalizeBranchName(reactBranches[0]?.textContent ?? "");
+      if (branch) return branch;
+    }
+    for (const selector of [".js-target-branch", ".commit-ref.base-ref", ".base-ref"]) {
+      const text = root.querySelector(selector)?.textContent;
+      const branch = text ? normalizeBranchName(text) : undefined;
+      if (branch) return branch;
+    }
+    const fromJson = branchFromEmbeddedJson(root);
+    if (fromJson) return fromJson;
+    for (const selector of [
+      ".detail-page-description",
+      ".merge-request-details",
+      ".detail-page-header",
+      ".gh-header-meta",
+      "#partial-discussion-header",
+      '[class*="PullRequestHeader"]',
+      "main",
+    ]) {
+      const element = root.querySelector<HTMLElement>(selector);
+      const branch = element
+        ? parseTargetBranchText(element.innerText.slice(0, 4_000))
+        : undefined;
+      if (branch) return branch;
+    }
+    return undefined;
+  };
+
+  const titleEl = titleSelectors.map((selector) => doc.querySelector(selector)).find((element) => {
+    const text = element?.textContent?.replace(/\s+/g, " ").trim();
+    return element != null && !!text;
+  });
   const bodyParts = [
     doc.querySelector("[data-testid='gfm-root']"),
     doc.querySelector(".description"),
@@ -85,20 +147,14 @@ export function collectForgePageInfoFromDocument(
   };
 }
 
-function collectForgePageInfoInPage(): ForgePageInfo {
-  return collectForgePageInfoFromDocument(document, location.href);
-}
-
 export type ForgePageInfoDeps = {
-  execute?: (
-    tabId: number,
-  ) => Promise<{ result?: ForgePageInfo }[]>;
+  execute?: (tabId: number) => Promise<{ result?: ForgePageInfo }[]>;
 };
 
 async function defaultExecute(tabId: number): Promise<{ result?: ForgePageInfo }[]> {
   return browser.scripting.executeScript({
     target: { tabId },
-    func: collectForgePageInfoInPage,
+    func: collectForgePageInfoFromDocument,
   }) as Promise<{ result?: ForgePageInfo }[]>;
 }
 
@@ -114,7 +170,8 @@ export async function getForgePageInfo(
   try {
     const [result] = await execute(tabId);
     return result?.result ?? {};
-  } catch {
+  } catch (error) {
+    debugWarn(`${LOG} Could not read forge page info:`, formatError(error));
     return {};
   }
 }

@@ -129,9 +129,10 @@ Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 
 - Pins live in `storage.local` and are re-matched to tabs by URL after a
   restart. Bookmarks are the planned store (see above).
-- The extension asks for access to all sites. Overlay injection can use
-  `activeTab`; WXT still injects `<all_urls>` for the web-accessible popup
-  (transfer item 4.4).
+- The extension asks for access to all sites (`host_permissions` http(s) so
+  the worker can scrape GitHub/GitLab without a click). Overlay injection
+  can use `activeTab`; WXT still injects `<all_urls>` for the web-accessible
+  popup (transfer item 4.4).
 - Overlay rename is per tab, not per URL. Chrome has no tab-title API, so
   the browser tab strip keeps the page title. Deck shows `customLabel`.
 - Settings (complexity flags, theme, size, sound, gaps) match Zen Deck. The

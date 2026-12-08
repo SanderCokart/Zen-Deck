@@ -43,6 +43,8 @@ const TARGET_BRANCH_PATTERNS = [
   /requested to merge\s+\S+\s+into\s+(\S+)/i,
   // GitHub: "jane wants to merge 3 commits into main from feature", or "merged" once merged
   /\b(?:wants to merge|merged)\s+\d+\s+commits?\s+into\s+(\S+)\s+from\s+\S+/i,
+  // GitHub's React PR header: "into main from feature" without the commit count
+  /\binto\s+(\S+)\s+from\s+\S+/i,
 ];
 
 /** The target branch named in an MR/PR page's header text, if it names one. */

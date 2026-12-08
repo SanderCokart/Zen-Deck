@@ -57,6 +57,66 @@ describe("collectForgePageInfoFromDocument", () => {
       targetBranch: "main",
     });
   });
+
+  it("reads GitHub's React PR header branch chips and skips an empty nav h1", () => {
+    const doc = document.implementation.createHTMLDocument();
+    const nav = doc.createElement("h1");
+    nav.textContent = "   ";
+    const heading = doc.createElement("h1");
+    const title = doc.createElement("bdi");
+    title.textContent = "Update @preskok registry URL";
+    heading.append(title);
+    const base = doc.createElement("span");
+    base.className = "PullRequestBranchName-module__name__x";
+    base.textContent = "shadcn-ui:main";
+    const head = doc.createElement("span");
+    head.className = "PullRequestBranchName-module__name__x";
+    head.textContent = "GregorGabric:preskok";
+    doc.body.append(nav, heading, base, head);
+
+    expect(
+      collectForgePageInfoFromDocument(doc, "https://github.com/shadcn-ui/ui/pull/13070"),
+    ).toEqual({
+      title: "Update @preskok registry URL",
+      bodyText: "",
+      url: "https://github.com/shadcn-ui/ui/pull/13070",
+      targetBranch: "main",
+    });
+  });
+
+  it("reads baseRefName from GitHub's embedded React payload", () => {
+    const doc = document.implementation.createHTMLDocument();
+    const script = doc.createElement("script");
+    script.type = "application/json";
+    script.setAttribute("data-target", "react-app.embeddedData");
+    script.textContent = JSON.stringify({
+      payload: { pullRequestsLayoutRoute: { pullRequest: { baseRefName: "main" } } },
+    });
+    doc.body.append(script);
+
+    expect(
+      collectForgePageInfoFromDocument(doc, "https://github.com/shadcn-ui/ui/pull/13070").targetBranch,
+    ).toBe("main");
+  });
+
+  it("serializes without closing over the module, so executeScript can run it", () => {
+    const doc = document.implementation.createHTMLDocument();
+    const title = doc.createElement("bdi");
+    title.className = "js-issue-title";
+    title.textContent = "Fix scrape";
+    const base = doc.createElement("span");
+    base.className = "commit-ref base-ref";
+    base.textContent = "main";
+    doc.body.append(title, base);
+    const url = "https://github.com/acme/app/pull/1";
+    const collect = new Function(
+      "doc",
+      "href",
+      `"use strict"; return (${collectForgePageInfoFromDocument.toString()})(doc, href);`,
+    ) as typeof collectForgePageInfoFromDocument;
+
+    expect(collect(doc, url)).toEqual(collectForgePageInfoFromDocument(doc, url));
+  });
 });
 
 describe("getForgePageInfo", () => {

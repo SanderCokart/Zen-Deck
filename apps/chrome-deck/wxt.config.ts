@@ -34,6 +34,10 @@ export default defineConfig({
       // Tab timer fire (item 1.3) and custom todo timers (item 2.3).
       "notifications",
     ],
+    // Worker-side scripting.executeScript on GitHub/GitLab (auto names +
+    // target branch) has no user gesture, so activeTab is not enough.
+    // Overlay injection stays runtime-registered.
+    host_permissions: ["http://*/*", "https://*/*"],
     // The overlay frames the search page inside web pages.
     web_accessible_resources: [{ resources: ["popup.html"], matches: ["<all_urls>"] }],
     commands: {

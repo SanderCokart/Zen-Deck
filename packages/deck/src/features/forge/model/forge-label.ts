@@ -197,7 +197,10 @@ export function buildForgeLabel(url: string, tabTitle = "", page?: ForgePageInfo
     return null;
   }
 
-  const title = cleanForgeTitle(page?.title || tabTitle, ref);
+  const fromPage = page?.title ? cleanForgeTitle(page.title, ref) : "";
+  const fromTab = cleanForgeTitle(tabTitle, ref);
+  const title =
+    fromPage && fromTab.toLowerCase().startsWith(fromPage.toLowerCase()) ? fromTab : fromPage || fromTab;
   const relatedIssueId =
     ref.kind === "issue" ? undefined : extractRelatedIssueId(page?.bodyText || "", ref.id);
 
