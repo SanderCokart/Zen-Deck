@@ -1,4 +1,5 @@
 import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
 import {
   createSearchSessionCache,
   SearchApp,
@@ -12,6 +13,7 @@ import "@browser-deck/deck/styles.css";
  * is the toolbar popup, used where Chrome blocks scripts (New Tab, chrome://).
  */
 const inOverlay = new URLSearchParams(location.search).has("overlay");
+const REQUEST_CLOSE = "chrome-deck:request-close";
 
 // Inline scripts are blocked in extension pages, so size the frame here.
 if (inOverlay) {
@@ -26,16 +28,42 @@ function close() {
   else window.close();
 }
 
+function OverlaySearch() {
+  const [hideRequest, setHideRequest] = useState(0);
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if ((event.data as { type?: string } | null)?.type !== REQUEST_CLOSE) return;
+      setHideRequest((current) => current + 1);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  return (
+    <SearchApp
+      onClose={close}
+      pageJump={5}
+      layout="overlay"
+      cache={createSearchSessionCache()}
+      reveal={1}
+      hideRequest={hideRequest}
+    />
+  );
+}
+
 const root = document.getElementById("app");
 if (!root) throw new Error("Missing search app mount.");
 
 render(
-  <SearchApp
-    onClose={close}
-    pageJump={5}
-    layout={inOverlay ? "overlay" : "popup"}
-    cache={createSearchSessionCache()}
-    reveal={1}
-  />,
+  inOverlay ? (
+    <OverlaySearch />
+  ) : (
+    <SearchApp
+      onClose={close}
+      pageJump={5}
+      layout="popup"
+      cache={createSearchSessionCache()}
+      reveal={1}
+    />
+  ),
   root,
 );

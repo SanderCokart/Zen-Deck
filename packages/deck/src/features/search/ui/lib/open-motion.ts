@@ -1,4 +1,5 @@
 import { animate, type AnimationPlaybackControlsWithThen } from "motion";
+import type { SoundVoice } from "@browser-deck/ui/sound/engine";
 import type { OpenTransition } from "../../../settings/model/display-settings";
 
 export interface MotionPose {
@@ -35,6 +36,21 @@ export function isOpenMotionEnabled(kind: OpenTransition, durationMs: number): b
 /** Any moving open (fade, slide, zoom) gets a whoosh. None stays silent. */
 export function usesOpenWhoosh(kind: OpenTransition): boolean {
   return kind !== "none";
+}
+
+/**
+ * The overlay open/close voice. Fade, slide and zoom whoosh while they
+ * animate; "none", a zero duration, and reduced motion click in and out.
+ */
+export function openTransitionVoice(
+  kind: OpenTransition,
+  durationMs: number,
+  phase: "in" | "out",
+): SoundVoice {
+  if (isOpenMotionEnabled(kind, durationMs) && usesOpenWhoosh(kind)) {
+    return phase === "in" ? "whoosh-in" : "whoosh-out";
+  }
+  return phase === "in" ? "down" : "up";
 }
 
 /** Off-screen or collapsed pose the deck starts from on enter and returns to on exit. */

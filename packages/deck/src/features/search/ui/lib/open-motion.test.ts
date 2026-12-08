@@ -3,6 +3,7 @@ import {
   createOpenMotionController,
   isOpenMotionEnabled,
   openMotionHiddenPose,
+  openTransitionVoice,
   usesOpenWhoosh,
 } from "./open-motion";
 
@@ -71,6 +72,20 @@ describe("open-motion", () => {
     expect(usesOpenWhoosh("zoom")).toBe(true);
     expect(usesOpenWhoosh("fade")).toBe(true);
     expect(usesOpenWhoosh("none")).toBe(false);
+  });
+
+  it("clicks in and out when the transition does not animate", () => {
+    expect(openTransitionVoice("none", 300, "in")).toBe("down");
+    expect(openTransitionVoice("none", 300, "out")).toBe("up");
+    expect(openTransitionVoice("fade", 0, "in")).toBe("down");
+    expect(openTransitionVoice("slide-up", 0, "out")).toBe("up");
+  });
+
+  it("whooshes fade, slides and zoom while they animate", () => {
+    expect(openTransitionVoice("fade", 150, "in")).toBe("whoosh-in");
+    expect(openTransitionVoice("fade", 150, "out")).toBe("whoosh-out");
+    expect(openTransitionVoice("slide-up", 300, "in")).toBe("whoosh-in");
+    expect(openTransitionVoice("zoom", 150, "out")).toBe("whoosh-out");
   });
 
   it("fades the scrim while sliding the chassis in and out", async () => {

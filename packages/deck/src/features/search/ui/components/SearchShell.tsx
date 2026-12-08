@@ -4,7 +4,7 @@ import type { DisplaySettings } from "../../../settings/model/display-settings";
 import {
   createOpenMotionController,
   isOpenMotionEnabled,
-  usesOpenWhoosh,
+  openTransitionVoice,
   type OpenMotionController,
 } from "../lib/open-motion";
 import { useCtrlWheelFontSize } from "../hooks/useCtrlWheelFontSize";
@@ -98,9 +98,15 @@ export function SearchShell({
       seenGeneration.current = shownGeneration;
     }
     exiting.current = false;
+    soundRef.current?.play(
+      openTransitionVoice(
+        displaySettings.openTransition,
+        displaySettings.openTransitionMs,
+        "in",
+      ),
+    );
     if (!isOpenMotionEnabled(displaySettings.openTransition, displaySettings.openTransitionMs)) {
       controller.current?.reset(scrim, chassisEl);
-      soundRef.current?.play("down");
       return;
     }
     void controller.current?.enter(
@@ -109,7 +115,6 @@ export function SearchShell({
       displaySettings.openTransition,
       displaySettings.openTransitionMs,
     );
-    if (usesOpenWhoosh(displaySettings.openTransition)) soundRef.current?.play("whoosh-in");
   }, [
     chassisEl,
     displaySettings.openTransition,
@@ -123,13 +128,18 @@ export function SearchShell({
   useLayoutEffect(() => {
     if (layout !== "overlay" || closeRequest === seenCloseRequest.current) return;
     seenCloseRequest.current = closeRequest;
+    soundRef.current?.play(
+      openTransitionVoice(
+        displaySettings.openTransition,
+        displaySettings.openTransitionMs,
+        "out",
+      ),
+    );
     if (!isOpenMotionEnabled(displaySettings.openTransition, displaySettings.openTransitionMs)) {
-      soundRef.current?.play("up");
       onCloseRef.current();
       return;
     }
     exiting.current = true;
-    if (usesOpenWhoosh(displaySettings.openTransition)) soundRef.current?.play("whoosh-out");
     void controller.current
       ?.exit(scrim, chassisEl, displaySettings.openTransition, displaySettings.openTransitionMs)
       .then((finished) => {

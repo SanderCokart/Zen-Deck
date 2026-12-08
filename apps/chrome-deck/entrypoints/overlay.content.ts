@@ -6,19 +6,51 @@
  *
  * Not declared in the manifest: the background injects it on Alt+F through
  * activeTab, so the extension needs no access to every site. Running it
- * again toggles the overlay off.
+ * again asks the frame to close (sound + exit motion) instead of ripping it
+ * out. Open/close voices play from this document: the command is a user
+ * gesture here, and the iframe does not inherit it.
  */
+import { MAX_OPEN_TRANSITION_MS } from "@browser-deck/deck/features/settings/model/display-settings";
+import {
+  createGestureAudioContext,
+  createOverlayTransitionEngine,
+  playOverlayTransition,
+} from "@/features/search/overlay-transition-sound";
+import type { SoundEngine } from "@browser-deck/ui/sound/engine";
+
 const HOST_ID = "chrome-deck-overlay";
+const REQUEST_CLOSE = "chrome-deck:request-close";
+const CLOSED = "chrome-deck:close";
+
+let gestureContext: AudioContext | undefined;
+let transitionEngine: SoundEngine | undefined;
+
+function unlockOverlayAudio(): void {
+  if (gestureContext && gestureContext.state !== "closed") {
+    if (gestureContext.state === "suspended") void gestureContext.resume();
+    return;
+  }
+  gestureContext = createGestureAudioContext();
+  transitionEngine = gestureContext ? createOverlayTransitionEngine(gestureContext) : undefined;
+}
 
 export default defineContentScript({
   matches: ["<all_urls>"],
   registration: "runtime",
   main() {
+    unlockOverlayAudio();
+
     const existing = document.getElementById(HOST_ID);
     if (existing) {
-      existing.remove();
+      void playOverlayTransition(transitionEngine, gestureContext, "out");
+      existing.dispatchEvent(new Event(REQUEST_CLOSE));
+      window.setTimeout(() => {
+        if (document.getElementById(HOST_ID) === existing) existing.remove();
+      }, MAX_OPEN_TRANSITION_MS + 100);
       return;
     }
+
+    void playOverlayTransition(transitionEngine, gestureContext, "in");
 
     const host = document.createElement("div");
     host.id = HOST_ID;
@@ -37,13 +69,18 @@ export default defineContentScript({
     const previousFocus = document.activeElement as HTMLElement | null;
     const close = () => {
       window.removeEventListener("message", onMessage);
+      host.removeEventListener(REQUEST_CLOSE, onRequestClose);
       host.remove();
       previousFocus?.focus?.();
     };
+    const onRequestClose = () => {
+      frame.contentWindow?.postMessage({ type: REQUEST_CLOSE }, "*");
+    };
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frame.contentWindow) return;
-      if ((event.data as { type?: string } | null)?.type === "chrome-deck:close") close();
+      if ((event.data as { type?: string } | null)?.type === CLOSED) close();
     };
+    host.addEventListener(REQUEST_CLOSE, onRequestClose);
     window.addEventListener("message", onMessage);
     frame.addEventListener("load", () => frame.contentWindow?.focus());
 
