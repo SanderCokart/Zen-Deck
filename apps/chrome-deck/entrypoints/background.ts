@@ -16,6 +16,10 @@ import {
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
 import { forgetWindowName } from "@/features/deck/background/window-spaces";
+import {
+  registerTabLabelBridge,
+  titleIsCustomLabel,
+} from "@/features/deck/background/tab-labels";
 import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import { loadPins as load, savePins as save, type Pin, type Pins } from "@/features/pins/background/pin-store";
 import {
@@ -242,6 +246,7 @@ export default defineBackground(() => {
     openSettings: openSettingsPopup,
     resetExtensionData: wipeExtensionData,
   });
+  registerTabLabelBridge();
   broadcastSnapshotChanges();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
@@ -280,7 +285,12 @@ export default defineBackground(() => {
   browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
     if (change.url != null || change.title != null) {
       const live = liveTabFromBrowserTab(tab);
-      if (live) void tabValueHub.touch(live);
+      const titleEcho =
+        live &&
+        change.title != null &&
+        change.url == null &&
+        (await titleIsCustomLabel(tabId, change.title));
+      if (live && !titleEcho) void tabValueHub.touch(live);
     }
     if (change.pinned === true) {
       await addPin(tab);

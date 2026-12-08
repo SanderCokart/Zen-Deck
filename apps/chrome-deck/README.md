@@ -124,9 +124,13 @@ Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 
 - Pins live in `storage.local` and are re-matched to tabs by URL after a
   restart. Bookmarks are the planned store (see above).
-- The extension asks for access to all sites: WXT adds `<all_urls>` host
-  permissions for the runtime-registered overlay script. `activeTab` already
-  covers Alt+F, so this can be removed.
+- The extension asks for access to all sites. Overlay injection can use
+  `activeTab`; putting a custom name on the tab strip cannot: a content
+  script has to set `document.title` on every http(s) page after reload.
+- Overlay rename is per tab, not per URL. Chrome has no tab-title API, so
+  the strip follows `document.title`. That fails on `chrome://`, New Tab,
+  and the Web Store (overlay still shows the name). Clearing the name
+  restores the last page title the guard saw.
 - Settings (complexity flags, theme, size, sound, gaps) match Zen Deck. The
   flags can be turned on; timers, todos, MCP and the rest still need Chrome
   message handlers before they work.
@@ -137,6 +141,7 @@ Edge Workspaces are not exposed to extensions, so Edge gets the same mapping.
 | ----------------------------------- | -------------------------------------------------------- |
 | `entrypoints/background.ts`         | Commands, pins, context menu, overlay injection          |
 | `entrypoints/overlay.content.ts`    | The in-page overlay frame (injected on demand)           |
+| `entrypoints/tab-label.content.ts`  | `document.title` for overlay names on the tab strip      |
 | `entrypoints/popup/`                | The search page, used as the overlay frame and the popup |
 | `entrypoints/settings/`             | Floating settings window opened from the search gear     |
 | `entrypoints/options/`              | Chrome's Extensions Options page (same UI)               |

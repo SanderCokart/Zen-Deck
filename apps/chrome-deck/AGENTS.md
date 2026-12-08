@@ -23,6 +23,7 @@ commit; check it off when the Chrome handler exists).
 | Permissions, commands, manifest  | `wxt.config.ts` → `manifest`                                                                                                                                                                                                                                        |
 | What Alt+F / Ctrl+W do           | `entrypoints/background.ts` (`toggleOmnibar`, `closeOrUnloadActiveTab`)                                                                                                                                                                                             |
 | The in-page overlay frame        | `entrypoints/overlay.content.ts` (injected on demand). Open/close voices: `features/search/overlay-transition-sound.ts`. Alt+F and `hideOmnibar` ask the frame to animate out (`features/search/overlay-hide.ts`).                                                  |
+| Tab strip names                  | `entrypoints/tab-label.content.ts` sets `document.title`. Guard: `features/labels/content/title-guard.ts`. Store remains `tab-labels.ts` (per tab id, not per URL).                                                                                                 |
 | The search UI                    | `@browser-deck/deck` `SearchApp`, mounted by `entrypoints/popup/main.tsx` (`?overlay` = in-page frame, else toolbar popup)                                                                                                                                          |
 | Messages the search UI sends     | `features/deck/background/message-router.ts` (answers the Deck protocol with `chrome.tabs`; unsupported types error)                                                                                                                                                |
 | Snapshot lists                   | `features/deck/background/snapshot.ts`. `searchSnapshot.provide({ getTimers })` fills `getSnapshot`; do not copy `getSnapshot` in a feature. `getTab` uses `tabInfoAt` on that snapshot. Labels paint `customLabel`; windows paint `workspaceId` / `workspaceName`. |
@@ -38,7 +39,8 @@ commit; check it off when the Chrome handler exists).
 - **Nothing can draw over Chrome's own UI.** Full-window UI is an iframe of an
   extension page injected into the active page. It cannot run on `chrome://`
   pages, the New Tab page or the Web Store; there the background falls back to
-  `action.openPopup()` (max 800×600).
+  `action.openPopup()` (max 800×600). Tab-strip names use `document.title` on
+  http(s) pages and have the same restricted-page hole.
 - **`tabs.discard` refuses the active tab and tabs still loading.** Activate a
   neighbour first and wait for `status === "complete"` (`unloadWhenReady`).
 - **Chrome cannot create a tab that starts unloaded.** A respawned pin loads

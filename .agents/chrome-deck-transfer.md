@@ -233,7 +233,9 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       `storage.local` map rematched like 0.1 over injecting a page title.
       **Chrome:** `features/deck/background/tab-labels.ts` (`tabValues:labels`).
       Empty label forgets the row. Snapshot `getLabels` paints `customLabel`.
-      The tab strip still shows Chrome's title.
+      The tab strip uses `document.title` (`tab-label.content.ts`), keyed by
+      tab id, so a navigation does not pick a new name. `chrome://` / NTP /
+      Web Store stay overlay-only.
 
 ## 2. Pro (`PRESETS.pro`)
 
@@ -344,7 +346,9 @@ publishing is the task.
       bookmark folder the README already names as the plan.
 
 - [ ] **4.4 Drop WXT `<all_urls>`** if `activeTab` + runtime injection is
-      enough for the overlay.
+      enough for the overlay. Tab-strip names (`tab-label.content.ts`)
+      need host access on http(s) pages; overlay-only `activeTab` is not
+      enough if we keep strip names.
 
 - [ ] **4.5 Commands**
       Done when: Chrome exposes the commands that still make sense:

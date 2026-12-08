@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as v from "valibot";
-import { createTabLabelStore, normalizeTabLabel } from "./tab-labels";
+import { applyTabLabelInPage, createTabLabelStore, normalizeTabLabel } from "./tab-labels";
 import { createTabValues, type TabValueStorage } from "./tab-values";
 
 function memoryStorage(): TabValueStorage {
@@ -42,7 +42,32 @@ describe("createTabLabelStore", () => {
   it("forgets the name when the label is empty", async () => {
     const store = labels();
     await store.set(4, "Handbook");
-    await store.set(4, "   ");
+    await expect(store.set(4, "   ")).resolves.toBeUndefined();
     await expect(store.get([4])).resolves.toEqual([]);
+  });
+});
+
+describe("applyTabLabelInPage", () => {
+  it("tells the content script the name", async () => {
+    const sent: unknown[] = [];
+    await applyTabLabelInPage(4, "Handbook", {
+      sendToTab: async (_id, message) => {
+        sent.push(message);
+      },
+    });
+    expect(sent).toEqual([{ type: "chrome-deck:tab-label", name: "Handbook" }]);
+  });
+
+  it("sets document.title once if no content script is listening", async () => {
+    const titles: string[] = [];
+    await applyTabLabelInPage(4, "Handbook", {
+      sendToTab: async () => {
+        throw new Error("no receiver");
+      },
+      setDocumentTitle: async (_id, title) => {
+        titles.push(title);
+      },
+    });
+    expect(titles).toEqual(["Handbook"]);
   });
 });

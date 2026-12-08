@@ -44,7 +44,9 @@ and point **Next** here at the following box.
 - **Per-tab store**: `features/deck/background/tab-values.ts` (`tabValueHub`).
   Chrome has no `sessions.getTabValue`. Values live in `storage.local`, drop
   when a tab closes, and re-bind by URL then title after a restart. Overlay
-  names use namespace `labels` (`tab-labels.ts`).
+  names use namespace `labels` (`tab-labels.ts`). A content script copies
+  the name onto `document.title` so the tab strip matches; it is per tab,
+  not per URL. Restricted pages cannot be renamed in the strip.
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
   are empty until a service calls `searchSnapshot.provide`. `getLabels`
@@ -76,6 +78,6 @@ and point **Next** here at the following box.
 ## Next
 
 First unchecked box in `.agents/chrome-deck-transfer.md`: **2.2 Tab todos**
-(per-tab store is ready). Timers wait on 0.5 (`alarms`). Overlay rename is
-overlay-only; the Chrome tab strip still shows the page title. Windows as
-spaces use "Window N" unless `>space` stored a name.
+(per-tab store is ready). Timers wait on 0.5 (`alarms`). Tab-strip rename uses
+`document.title` on http(s); chrome:// / NTP / Web Store stay overlay-only.
+Windows as spaces use "Window N" unless `>space` stored a name.
