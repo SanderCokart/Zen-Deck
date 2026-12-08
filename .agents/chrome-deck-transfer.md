@@ -353,8 +353,9 @@ publishing is the task.
 - [ ] **4.5 Commands**
       Done when: Chrome exposes the commands that still make sense:
       `show-omnibar` (have), `close-or-unload` (have), timer
-      (`set-tab-timer` → 1.4), rename (`change-tab-label` → 1.11). Chrome
-      allows more than Firefox’s four suggested keys.
+      (`set-tab-timer` → 1.4), rename (`change-tab-label` → 1.11, have:
+      Alt+R + page **Rename tab…**). Chrome allows more than Firefox’s
+      four suggested keys.
 
 ## Closed: not porting
 

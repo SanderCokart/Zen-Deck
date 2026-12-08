@@ -25,10 +25,15 @@ pnpm check        # tsc + eslint + vitest
 2. Open `chrome://extensions/shortcuts`:
    - **Open the tab search** should be `Alt+F`. Chrome sometimes keeps an old
      binding after the commands change; set it again if it is missing.
+   - **Rename the current tab** should be `Alt+R`.
    - Assign `Ctrl+W` to **Close tab (unloads Zen pins instead)**. Chrome does
      not let an extension claim Ctrl+W by default, so this step is manual.
 3. Pin the Chrome Deck icon to the toolbar, so the fallback popup (used on
    `chrome://` pages) hangs from it rather than the puzzle-piece menu.
+
+Chrome cannot put a menu on the tab strip. Rename a tab with **Alt+R**, or
+**Rename tab…** on the page / toolbar-icon right-click menu. Overlay
+right-click rename needs the Context menu flag (Enhanced and up).
 
 Pin a tab with Chrome's own **Pin** or with **Zen pin this tab** in the page's
 right-click menu. Only the second remembers a pinned URL to go back to.

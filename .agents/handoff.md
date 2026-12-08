@@ -46,7 +46,9 @@ and point **Next** here at the following box.
   when a tab closes, and re-bind by URL then title after a restart. Overlay
   names use namespace `labels` (`tab-labels.ts`). A content script copies
   the name onto `document.title` so the tab strip matches; it is per tab,
-  not per URL. Restricted pages cannot be renamed in the strip.
+  not per URL. Restricted pages cannot be renamed in the strip. Rename:
+  Alt+R, page **Rename tab…** (Chrome has no tab-strip menu). Overlay
+  right-click needs the Context menu flag (Enhanced).
 - **Snapshot**: `features/deck/background/snapshot.ts`. `getSnapshot` /
   `getTabs` / `getSpaces` / `getTimers` share `searchSnapshot.compose`. Lists
   are empty until a service calls `searchSnapshot.provide`. `getLabels`

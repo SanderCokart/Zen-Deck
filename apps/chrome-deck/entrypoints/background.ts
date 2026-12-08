@@ -16,6 +16,7 @@ import {
   registerDeckMessageRouter,
 } from "@/features/deck/background/message-router";
 import { forgetWindowName } from "@/features/deck/background/window-spaces";
+import { promptAndRenameTab, renameActiveTab } from "@/features/labels/background/rename-prompt";
 import {
   reapplyStoredTabLabel,
   registerTabLabelBridge,
@@ -29,6 +30,7 @@ import {
 } from "@/features/settings/background/popup";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
 
+const MENU_RENAME = "zen-rename";
 const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
 const MENU_EDIT = "zen-edit";
@@ -260,11 +262,13 @@ export default defineBackground(() => {
   browser.commands.onCommand.addListener((command) => {
     if (command === "close-or-unload") void closeOrUnloadActiveTab();
     if (command === "show-omnibar") void toggleOmnibar();
+    if (command === "change-tab-label") void renameActiveTab();
   });
 
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.removeAll(() => {
       for (const [id, title] of [
+        [MENU_RENAME, "Rename tab…"],
         [MENU_RESET, "Reset to pinned URL"],
         [MENU_USE_CURRENT, "Set current URL as pinned URL"],
         [MENU_EDIT, "Edit pinned URL…"],
@@ -277,6 +281,7 @@ export default defineBackground(() => {
 
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
     if (tab?.id == null) return;
+    if (info.menuItemId === MENU_RENAME) await promptAndRenameTab(tab.id);
     if (info.menuItemId === MENU_RESET) await resetToPinnedUrl(tab.id);
     if (info.menuItemId === MENU_USE_CURRENT && tab.url) await setPinnedUrl(tab, tab.url);
     if (info.menuItemId === MENU_EDIT) await editPinnedUrl(tab);

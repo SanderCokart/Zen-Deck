@@ -37,10 +37,18 @@ export default defineConfig({
         suggested_key: { default: "Alt+F" },
         description: "Open the tab search",
       },
+      "change-tab-label": {
+        suggested_key: { default: "Alt+R" },
+        description: "Rename the current tab",
+      },
       // No suggested_key: Chrome rejects Ctrl+W there. Bind it by hand at
       // chrome://extensions/shortcuts to replace Chrome's tab close.
       "close-or-unload": { description: "Close tab (unloads Zen pins instead)" },
     },
+  },
+  // WXT's dev reload shortcut is Alt+R, which change-tab-label uses.
+  dev: {
+    reloadCommand: false,
   },
   hooks: {
     "build:publicAssets": (_wxt, files) => {
