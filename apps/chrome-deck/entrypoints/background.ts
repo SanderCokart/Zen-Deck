@@ -24,6 +24,7 @@ import {
   openSettingsPopup,
 } from "@/features/settings/background/popup";
 import { forgetTimerPopupWindow } from "@/features/timers/background/popup";
+import { registerTablessTimers } from "@/features/timers/background/tabless-timers";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
 import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
@@ -251,6 +252,7 @@ export default defineBackground(() => {
   broadcastSnapshotChanges();
   registerCustomTodoTimers();
   registerTabTimers();
+  registerTablessTimers();
   // Every service-worker start: install, update, enable, browser start, wake-up.
   void syncPins();
   void tabValueHub.rematch();

@@ -182,11 +182,13 @@ Flags: `copyLink`, `timers`, `reuseExternalTabs`, `groupFolders`, `contextMenu`.
       **Chrome:** overlay already `setView({ kind: "timer" })`. Toolbar popup
       opens `timer-popup.html?tabId=` (920×720).
 
-- [ ] **1.5 Tabless timers**
+- [x] **1.5 Tabless timers**
       Blocked by: 1.2.
       Done when: timers with no tab persist under the existing
       `TABLESS_TIMERS_STORAGE_KEY` schema in `packages/deck` and fire alarms.
       Source: `apps/zen-deck/features/timers/background/tabless-timers.ts`.
+      **Chrome:** overlay already writes `tablessTimers`; background arms
+      `tabless-timer:<id>` and notifies / repeats like custom todos.
 
 - [ ] **1.6 Reuse an open tab (external)**
       Done when: with the flag on, another app opening a URL Chrome already
