@@ -34,6 +34,7 @@ import { createTabQuery } from "@/features/zen/tabs-query";
 import { createTabSwitcher } from "@/features/zen/tabs-switch";
 import { createTimerService } from "@/features/timers/background/timer-service";
 import { createZenWorkspaceAdapter } from "@/features/zen/adapter";
+import { enableEmptyTabHome } from "@/features/zen/empty-tab-home";
 import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
 import { logZenDebugInfo, warmUpZenTabsApi } from "@/features/zen/debug";
 import { isAllowedTimerEnd } from "@browser-deck/deck/features/timers/model/timer";
@@ -177,6 +178,14 @@ export default defineBackground(() => {
   browser.windows.onFocusChanged.addListener((windowId) => {
     if (windowId !== browser.windows.WINDOW_ID_NONE) void preloadOmnibar();
   });
+  // A space with no tab selected shows the deck instead of a blank panel.
+  const enableHome = () => {
+    void enableEmptyTabHome(browser.runtime.getURL("/home.html")).catch((error: unknown) => {
+      debugLog(`${LOG_PREFIX} Empty-tab home failed:`, formatError(error));
+    });
+  };
+  enableHome();
+  browser.windows.onCreated.addListener(enableHome);
   registerTabLastOpenedTracking();
 
   if (DEBUG) {

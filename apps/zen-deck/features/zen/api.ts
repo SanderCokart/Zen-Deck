@@ -34,6 +34,7 @@ export interface ZenTabsApi {
   toggleOmnibarOverlay?(pageUrl: string, deferHide?: boolean): Promise<OmnibarOverlayToggle>;
   showOmnibarOverlay?(overlayId: string): Promise<boolean>;
   preloadOmnibarOverlay?(pageUrl: string): Promise<boolean>;
+  enableEmptyTabHome?(pageUrl: string): Promise<number>;
   hideOmnibarOverlay?(): Promise<boolean>;
   getDebugInfo(anchorTabId?: number): Promise<ZenDebugInfo>;
   getCustomLabels(tabIds?: number[]): Promise<Record<number, string>>;

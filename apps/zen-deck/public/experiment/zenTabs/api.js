@@ -12,6 +12,14 @@ this.zenTabs = class extends ExtensionAPI {
       }
     }
     this.omnibarOverlays?.clear();
+    for (const entry of this.emptyTabHomes?.values() ?? []) {
+      try {
+        entry.dispose();
+      } catch {
+        // The window may already be gone.
+      }
+    }
+    this.emptyTabHomes?.clear();
   }
 
   getAPI(context) {
@@ -1257,6 +1265,132 @@ this.zenTabs = class extends ExtensionAPI {
       return true;
     }
 
+    // Empty-tab home: when a space has no tab selected, Zen shows its hidden
+    // `zen-empty-tab` (about:blank). A second extension <browser> per window
+    // covers the content area while that tab is selected, so the space shows
+    // the deck instead of a blank panel. Zen's own empty tab is left alone.
+    const emptyTabHomes = (extensionApi.emptyTabHomes ??= new Map());
+
+    function isEmptyTabSelected(win) {
+      return Boolean(win.gBrowser?.selectedTab?.hasAttribute?.("zen-empty-tab"));
+    }
+
+    function contentArea(win) {
+      return (
+        win.document.getElementById("tabbrowser-tabbox") ||
+        win.gBrowser?.tabpanels ||
+        win.document.getElementById("tabbrowser-tabpanels")
+      );
+    }
+
+    function placeEmptyTabHome(win, entry) {
+      const area = contentArea(win);
+      if (!area) {
+        return;
+      }
+      const rect = area.getBoundingClientRect();
+      const style = entry.container.style;
+      style.left = `${rect.left}px`;
+      style.top = `${rect.top}px`;
+      style.width = `${rect.width}px`;
+      style.height = `${rect.height}px`;
+    }
+
+    function syncEmptyTabHome(win, entry) {
+      const show = isEmptyTabSelected(win);
+      if (show) {
+        placeEmptyTabHome(win, entry);
+      }
+      if (show === entry.shown) {
+        return;
+      }
+      entry.shown = show;
+      entry.container.style.visibility = show ? "visible" : "hidden";
+      entry.container.style.pointerEvents = show ? "auto" : "none";
+      if (show) {
+        // Let Zen finish its own focus handling for the empty tab first.
+        win.setTimeout(() => {
+          if (entry.shown && !omnibarOverlays.get(win)?.shown) {
+            entry.browser.focus();
+          }
+        }, 0);
+      }
+    }
+
+    function createEmptyTabHome(win, pageUrl) {
+      const doc = win.document;
+      const extension = context.extension;
+      const container = doc.createElementNS(HTML_NS, "div");
+      container.id = "zen-deck-empty-tab-home";
+      // Under the omnibar overlay, which sits at the very top.
+      container.style.cssText =
+        "position:fixed;z-index:2147483646;display:flex;visibility:hidden;pointer-events:none;background:transparent;-moz-window-dragging:no-drag;";
+
+      const browser = doc.createXULElement("browser");
+      browser.setAttribute("type", "content");
+      browser.setAttribute("disableglobalhistory", "true");
+      browser.setAttribute("messagemanagergroup", "webext-browsers");
+      browser.setAttribute("webextension-view-type", "popup");
+      browser.setAttribute("transparent", "true");
+      browser.setAttribute("tooltip", "aHTMLTooltip");
+      browser.setAttribute("autocompletepopup", "PopupAutoComplete");
+      browser.setAttribute("disablecontextmenu", "true");
+      if (extension.remote) {
+        browser.setAttribute("remote", "true");
+        browser.setAttribute("remoteType", extension.remoteType);
+        browser.setAttribute(
+          "initialBrowsingContextGroupId",
+          String(extension.policy.browsingContextGroupId),
+        );
+      }
+      browser.style.cssText =
+        "flex:1;width:100%;height:100%;background:transparent;-moz-window-dragging:no-drag;";
+      container.append(browser);
+      (doc.body || doc.documentElement).append(container);
+
+      try {
+        ChromeUtils.importESModule(
+          "resource://gre/modules/ExtensionParent.sys.mjs",
+        ).ExtensionParent.apiManager.emit("extension-browser-inserted", browser);
+      } catch (error) {
+        debugLog("extension-browser-inserted failed", { error: formatError(error) });
+      }
+      loadExtensionPage(browser, pageUrl);
+
+      const entry = { container, browser, shown: false };
+      const sync = () => syncEmptyTabHome(win, entry);
+      // Zen swaps spaces without always firing TabSelect, so also watch the
+      // empty tab's selected attribute and the window size.
+      const onResize = () => entry.shown && placeEmptyTabHome(win, entry);
+      win.gBrowser.tabContainer?.addEventListener("TabSelect", sync);
+      win.addEventListener("ZenWorkspaceChanged", sync);
+      win.addEventListener("resize", onResize);
+      const observer = new win.MutationObserver(sync);
+      observer.observe(win.gBrowser.tabContainer ?? doc.documentElement, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["selected", "zen-empty-tab"],
+      });
+      let resizeObserver;
+      const area = contentArea(win);
+      if (area && win.ResizeObserver) {
+        resizeObserver = new win.ResizeObserver(onResize);
+        resizeObserver.observe(area);
+      }
+      entry.dispose = () => {
+        win.gBrowser?.tabContainer?.removeEventListener("TabSelect", sync);
+        win.removeEventListener("ZenWorkspaceChanged", sync);
+        win.removeEventListener("resize", onResize);
+        observer.disconnect();
+        resizeObserver?.disconnect();
+        container.remove();
+      };
+      win.addEventListener("unload", () => emptyTabHomes.delete(win), { once: true });
+      emptyTabHomes.set(win, entry);
+      sync();
+      return entry;
+    }
+
     function getExtensionError() {
       try {
         return ChromeUtils.importESModule("resource://gre/modules/ExtensionUtils.sys.mjs")
@@ -1370,6 +1504,23 @@ this.zenTabs = class extends ExtensionAPI {
           }
           ensureOmnibarOverlay(win, pageUrl, false);
           return true;
+        },
+
+        async enableEmptyTabHome(pageUrl) {
+          let count = 0;
+          for (const win of enumerateMediatorWindows()) {
+            if (!isBrowserWindow(win) || isPopupWindow(win)) {
+              continue;
+            }
+            const existing = emptyTabHomes.get(win);
+            if (existing?.container.isConnected) {
+              syncEmptyTabHome(win, existing);
+            } else {
+              createEmptyTabHome(win, pageUrl);
+            }
+            count += 1;
+          }
+          return count;
         },
 
         async hideOmnibarOverlay() {

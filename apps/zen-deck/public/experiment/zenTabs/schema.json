@@ -36,6 +36,19 @@
         ]
       },
       {
+        "name": "enableEmptyTabHome",
+        "type": "function",
+        "description": "Covers the content area with an extension page while Zen's empty tab is selected, in every browser window",
+        "async": true,
+        "parameters": [
+          {
+            "name": "pageUrl",
+            "type": "string",
+            "description": "moz-extension URL of the home page"
+          }
+        ]
+      },
+      {
         "name": "preloadOmnibarOverlay",
         "type": "function",
         "description": "Builds the hidden omnibar overlay for the most recent browser window",
