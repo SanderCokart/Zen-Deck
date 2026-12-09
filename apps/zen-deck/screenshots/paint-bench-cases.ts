@@ -65,6 +65,7 @@ const ISOLATED: readonly { key: ComplexityFlagKey; label: string; value: boolean
   { key: "forgeTree", label: "issue column", value: true },
   { key: "hosts", label: "host overrides", value: true },
   { key: "statusBar", label: "status bar", value: true },
+  { key: "forgeLabels", label: "forge labels", value: true },
 ];
 
 /** Simple preset, plus any overrides, with the fullscreen rule applied. */

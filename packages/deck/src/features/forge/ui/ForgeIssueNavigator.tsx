@@ -1,3 +1,4 @@
+import { ForgeLabelChips } from "./components/ForgeLabelChips";
 import type { ComponentChildren } from "preact";
 import { useMemo } from "preact/hooks";
 import {
@@ -233,7 +234,15 @@ export function ForgeIssueNavigator({
               onFilterRef={onFilterRef}
             />
             {/* The tags get a line of their own under the whole row. */}
-            <TagChips tab={entry.tab} class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]" />
+            <TagChips
+              tab={entry.tab}
+              class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]"
+              trailing={
+                displaySettings?.forgeLabels ? (
+                  <ForgeLabelChips labels={entry.tab.forgeLabels} />
+                ) : undefined
+              }
+            />
             <TabActions
               tags
               tab={entry.tab}

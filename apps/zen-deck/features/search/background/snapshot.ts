@@ -9,6 +9,11 @@ import {
   mergeTabTargetBranches,
   type StoredTargetBranches,
 } from "@browser-deck/deck/features/forge/model/target-branch";
+import {
+  FORGE_LABELS_STORAGE_KEY,
+  mergeTabForgeLabels,
+  type StoredForgeLabels,
+} from "@browser-deck/deck/features/forge/model/forge-labels";
 
 export interface SearchSnapshotPayload {
   tabs: TabInfo[];
@@ -26,14 +31,16 @@ export function createSnapshotReader(deps: {
   getTags?(tabIds: number[]): Promise<TabTags[]>;
   readLastOpened?(): Promise<Record<string, number>>;
   readTargetBranches?(): Promise<StoredTargetBranches>;
+  readForgeLabels?(): Promise<StoredForgeLabels>;
 }): (anchorTabId?: number) => Promise<SearchSnapshotPayload> {
   return async (anchorTabId?: number): Promise<SearchSnapshotPayload> => {
     const started = performance.now();
-    const [tabs, spaces, lastOpened, targetBranches] = await Promise.all([
+    const [tabs, spaces, lastOpened, targetBranches, forgeLabels] = await Promise.all([
       deps.queryTabs(anchorTabId),
       deps.getSpaces(anchorTabId),
       deps.readLastOpened?.() ?? Promise.resolve({}),
       deps.readTargetBranches?.() ?? Promise.resolve({}),
+      deps.readForgeLabels?.() ?? Promise.resolve({}),
     ]);
     const tabsReady = performance.now();
     const tabIds = tabBrowserIds(tabs);
@@ -53,7 +60,10 @@ export function createSnapshotReader(deps: {
         `total: ${(performance.now() - started).toFixed(1)} ms, tabs: ${tabs.length}`,
     );
     return {
-      tabs: mergeTabTargetBranches(mergeTabLastOpened(tabs, lastOpened), targetBranches),
+      tabs: mergeTabForgeLabels(
+        mergeTabTargetBranches(mergeTabLastOpened(tabs, lastOpened), targetBranches),
+        forgeLabels,
+      ),
       spaces,
       timers,
       statuses,
@@ -147,7 +157,8 @@ export function registerSnapshotChangeNotifications(
       area === "local" &&
       ("tabTimers" in changes ||
         TAB_LAST_OPENED_STORAGE_KEY in changes ||
-        FORGE_TARGET_BRANCHES_STORAGE_KEY in changes)
+        FORGE_TARGET_BRANCHES_STORAGE_KEY in changes ||
+        FORGE_LABELS_STORAGE_KEY in changes)
     ) {
       notify();
     }

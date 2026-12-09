@@ -81,6 +81,7 @@ export function TagChips({
   onRemove,
   class: className,
   leading,
+  trailing,
 }: {
   tab: TabInfo;
   /** Called after a chip's close key took its tag off, e.g. to play a sound. */
@@ -88,6 +89,8 @@ export function TagChips({
   class?: string;
   /** Drawn before the chips, such as a request's target branch; shown even without tags. */
   leading?: ComponentChildren;
+  /** Drawn after the chips, such as the GitHub/GitLab labels; shown even without tags. */
+  trailing?: ComponentChildren;
 }) {
   const context = useTagContext();
   const { play } = useSound();
@@ -96,7 +99,7 @@ export function TagChips({
     context === null || tabId === undefined
       ? []
       : resolveTabTags(context.tags, context.tabTags.get(tabId));
-  if (assigned.length === 0 && !leading) return null;
+  if (assigned.length === 0 && !leading && !trailing) return null;
   return (
     <span
       class={cn("flex min-w-0 flex-wrap items-center gap-[var(--zen-space-1)]", className)}
@@ -124,6 +127,7 @@ export function TagChips({
             }}
           />
         ))}
+      {trailing}
     </span>
   );
 }

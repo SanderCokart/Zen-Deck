@@ -9,6 +9,12 @@ export const folderInfoSchema = v.object({
   name: v.string(),
 });
 
+/** A GitHub/GitLab label as its page shows it; `color` is a CSS colour when known. */
+export const forgeLabelSchema = v.object({
+  name: v.pipe(v.string(), v.minLength(1)),
+  color: v.optional(v.string()),
+});
+
 export const tabInfoSchema = v.object({
   id: v.union([v.number(), v.null()]),
   domId: v.optional(v.string()),
@@ -29,6 +35,8 @@ export const tabInfoSchema = v.object({
   active: v.optional(v.boolean()),
   /** The branch an MR/PR tab merges into, once its page has been read. */
   forgeTargetBranch: v.optional(v.string()),
+  /** The GitHub/GitLab labels an issue/MR/PR tab's page showed, once read. */
+  forgeLabels: v.optional(v.array(forgeLabelSchema)),
 });
 
 export const spaceInfoSchema = v.object({
@@ -96,6 +104,8 @@ export const tabTagsSchema = v.object({
 });
 
 export const forgePageInfoSchema = v.object({
+  /** Labels in the page's sidebar; absent when the page has no label list yet. */
+  labels: v.optional(v.array(forgeLabelSchema)),
   title: v.optional(v.string()),
   bodyText: v.optional(v.string()),
   /** The MR/PR's target branch, when the page shows it. */

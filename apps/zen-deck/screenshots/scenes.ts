@@ -37,6 +37,12 @@ const CONCEPT_ENHANCED = applyPreset("enhanced");
 
 const SCENES: Record<string, HarnessScene> = {
   "search-omnibar": { id: "search-omnibar", surface: "search", layout: "overlay" },
+  "forge-labels": {
+    id: "forge-labels",
+    surface: "search",
+    layout: "overlay",
+    displaySettings: applyPreset("dev"),
+  },
   "search-popup": { id: "search-popup", surface: "search", layout: "popup" },
   "update-available": {
     id: "update-available",

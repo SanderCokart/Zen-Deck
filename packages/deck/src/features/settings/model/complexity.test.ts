@@ -32,6 +32,7 @@ describe("complexity presets", () => {
       forgeTree: false,
       hosts: false,
       statusBar: false,
+      forgeLabels: false,
     };
     const enhanced = {
       ...simple,
@@ -59,6 +60,7 @@ describe("complexity presets", () => {
       tags: true,
       hosts: true,
       statusBar: true,
+      forgeLabels: true,
     });
   });
 

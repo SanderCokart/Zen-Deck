@@ -70,6 +70,11 @@ const SAFE_TOGGLES: readonly {
     hint: "Coloured tags on issue and request rows, so they need the issue navigator.",
   },
   {
+    key: "forgeLabels",
+    label: "GitHub and GitLab labels",
+    hint: "Reads the labels off issue, MR and PR pages and shows them at the end of their rows.",
+  },
+  {
     key: "mcp",
     label: "MCP bridge",
     hint: "Shows the MCP module on this page. Connecting still needs a token.",

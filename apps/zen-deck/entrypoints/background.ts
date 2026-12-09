@@ -75,6 +75,10 @@ import {
   registerTargetBranchCollection,
 } from "@/features/forge/background/target-branch-service";
 import {
+  createForgeLabelService,
+  registerForgeLabelCollection,
+} from "@/features/forge/background/forge-label-service";
+import {
   createHostOverrideService,
   parseHostOverrideNotificationTabId,
   registerHostOverrides,
@@ -121,6 +125,8 @@ export default defineBackground(() => {
   registerUpdateChecks(updateService);
   const targetBranchService = createTargetBranchService({ getPageInfo: getForgePageInfo });
   registerTargetBranchCollection(targetBranchService);
+  const forgeLabelService = createForgeLabelService({ getPageInfo: getForgePageInfo });
+  registerForgeLabelCollection(forgeLabelService);
 
   const snapshotCache = createCachedSnapshotReader(
     createSnapshotReader({
@@ -131,6 +137,7 @@ export default defineBackground(() => {
       getTags: tagService.getTags,
       readLastOpened: readTabLastOpened,
       readTargetBranches: targetBranchService.read,
+      readForgeLabels: forgeLabelService.read,
     }),
   );
   const notify = () => {

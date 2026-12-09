@@ -107,6 +107,7 @@ import { TAG_MENU_TRIGGER_SELECTOR } from "../../tags/ui/TagButton";
 import { TAG_MENU_SELECTOR, TagMenu } from "../../tags/ui/TagMenu";
 import { useTags } from "../../tags/ui/useTags";
 import { addTagToQuery } from "../../tags/model/tag-query";
+import { searchableTags } from "../../tags/model/searchable-tags";
 import { useCustomTodos } from "../../todos/ui/useCustomTodos";
 import { resolveQuickAction, type CustomQuickAction } from "../../actions/model/quick-actions";
 import { QuickActionContext } from "../../actions/ui/QuickActionContext";
@@ -303,6 +304,17 @@ export function SearchApp({
     }),
     [spaces, tabs],
   );
+  // `tag:` searches custom tags and, with the setting on, GitHub/GitLab labels.
+  const search = useMemo(
+    () =>
+      searchableTags({
+        tabs,
+        customTags: displaySettings.tags ? tagState.tags : undefined,
+        customTabTags: displaySettings.tags ? tabTags : undefined,
+        forgeLabels: displaySettings.forgeLabels,
+      }),
+    [displaySettings.forgeLabels, displaySettings.tags, tabTags, tabs, tagState.tags],
+  );
   const results = useSearchResults({
     tabs,
     spaces,
@@ -316,8 +328,8 @@ export function SearchApp({
     forgeCollapsed: forgeCollapse.collapsed,
     tabFolderCollapsed: tabFolderCollapse.collapsed,
     todoOrder: todoOrder.order,
-    tags: displaySettings.tags ? tagState.tags : undefined,
-    tabTags: displaySettings.tags ? tabTags : undefined,
+    tags: search.tags,
+    tabTags: search.tabTags,
     timers: timerIds,
     statuses,
     preserveTabOrder: searchInteraction.preserveTabOrder,
@@ -1241,7 +1253,7 @@ export function SearchApp({
                     navigation.onKeyDown(event);
                   }}
                   valueRequest={queryRequest}
-                  tags={displaySettings.tags ? tagState.tags : undefined}
+                  tags={search.tags}
                   names={commandNames}
                 />
                 {surfaceSettings.timers && (

@@ -7,6 +7,7 @@ import {
   normalizeBranchName,
   parseTargetBranchText,
 } from "@browser-deck/deck/features/forge/model/target-branch";
+import { readForgeLabelsFromPage } from "@browser-deck/deck/features/forge/model/forge-label-dom";
 import { watchNewTabLinkClicks } from "@/features/intercept/content/link-clicks";
 import { injectPageFonts } from "@browser-deck/ui/page-fonts";
 import "@browser-deck/deck/styles.css";
@@ -55,6 +56,7 @@ export default defineContentScript({
         title: titleEl?.textContent?.replace(/\s+/g, " ").trim() || "",
         bodyText: bodyParts.join("\n"),
         targetBranch: findForgeTargetBranch(),
+        labels: readForgeLabelsFromPage(document),
         url: location.href,
       };
     }

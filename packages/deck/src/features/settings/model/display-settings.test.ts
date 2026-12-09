@@ -9,6 +9,7 @@ import {
   subscribeToDisplaySettingsChanged,
 } from "./display-settings";
 import { MAX_FONT_SIZE, MIN_UI_SCALE } from "./ui-scale";
+import { PRESETS } from "./complexity";
 
 describe("display settings", () => {
   it("uses defaults and disables nested options when their parent setting is off", async () => {
@@ -434,5 +435,25 @@ describe("display settings", () => {
         soundVolume: 0.4,
       });
     });
+  });
+
+  it("turns forge labels on for Dev settings saved before the flag existed", async () => {
+    const { forgeLabels: _omit, ...devWithoutLabels } = PRESETS.dev;
+    const read = async (stored: object) => {
+      Object.assign(globalThis, {
+        browser: {
+          storage: {
+            local: { get: vi.fn(async () => ({ displaySettings: stored })), set: vi.fn() },
+            onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+          },
+        },
+      });
+      return (await readDisplaySettings()).forgeLabels;
+    };
+    expect(await read(devWithoutLabels)).toBe(true);
+    // An explicit choice and other presets are left alone.
+    expect(await read({ ...devWithoutLabels, forgeLabels: false })).toBe(false);
+    const { forgeLabels: _pro, ...proWithoutLabels } = PRESETS.pro;
+    expect(await read(proWithoutLabels)).toBe(false);
   });
 });

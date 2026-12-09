@@ -1,4 +1,5 @@
-import { filterTags, findTagByName, type TagDefinition } from "./tags";
+import { filterTags, type TagDefinition } from "./tags";
+import { uniqueTagNames } from "./searchable-tags";
 
 /**
  * The `tag:` search term. `tag:work` keeps issue and request tabs that carry the
@@ -32,7 +33,8 @@ export function parseTagQuery(query: string): { rest: string; names: string[] } 
 
 /**
  * One group of tag IDs per name, or null when there are no names (no filter).
- * A name selects the tag with that exact name, or else every tag it prefixes;
+ * A name selects every tag with that exact name (a custom tag and a forge
+ * label can share one), or else every tag it prefixes;
  * an empty group means the name matched no tag, so nothing is kept.
  */
 export function resolveTagFilter(
@@ -41,9 +43,9 @@ export function resolveTagFilter(
 ): ReadonlySet<string>[] | null {
   if (names.length === 0) return null;
   return names.map((name) => {
-    const exact = findTagByName(tags, name);
-    if (exact) return new Set([exact.id]);
     const key = name.toLowerCase();
+    const exact = tags.filter((tag) => tag.name.toLowerCase() === key);
+    if (exact.length) return new Set(exact.map((tag) => tag.id));
     return new Set(
       tags.filter((tag) => tag.name.toLowerCase().startsWith(key)).map((tag) => tag.id),
     );
@@ -106,7 +108,7 @@ export function tagQueryCompletion(
   const typed = match[2] ?? "";
   const listed = new Set(splitNames(match[1] ?? "").map((name) => name.toLowerCase()));
   const partial = typed.replace(/^"/, "");
-  const suggestions = filterTags(tags, partial).filter(
+  const suggestions = uniqueTagNames(filterTags(tags, partial)).filter(
     (tag) => !listed.has(tag.name.toLowerCase()),
   );
   return { start: query.length - typed.length, partial, suggestions };

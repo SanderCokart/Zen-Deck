@@ -9,6 +9,7 @@ import {
 import { clampVolume, DEFAULT_SOUND_VOLUME } from "@browser-deck/ui/sound/engine";
 import { snapClamp } from "@browser-deck/core/number";
 import { THEME_PREFERENCES } from "@browser-deck/ui/theme";
+import { COMPLEXITY_FLAG_KEYS, PRESETS } from "./complexity";
 
 export const DISPLAY_SETTINGS_STORAGE_KEY = "displaySettings";
 
@@ -120,6 +121,8 @@ const DEFAULTS = {
   hosts: false,
   /** Persistent status bar (MCP link and version). Off, it appears only for an update. */
   statusBar: false,
+  /** GitHub/GitLab labels read off issue and request pages, shown at the end of their rows. */
+  forgeLabels: false,
   /** Engine Shift+Enter uses from the omnibar. */
   searchEngine: DEFAULT_SEARCH_ENGINE,
   /** Light, dark, or whichever the system asks for. */
@@ -307,6 +310,7 @@ const displaySettingsSchema = v.pipe(
       confirmOrganizeForgeTabs: boolean(DEFAULTS.confirmOrganizeForgeTabs),
       hosts: boolean(DEFAULTS.hosts),
       statusBar: boolean(DEFAULTS.statusBar),
+      forgeLabels: boolean(DEFAULTS.forgeLabels),
       searchEngine: v.fallback(v.picklist(SEARCH_ENGINE_IDS), DEFAULTS.searchEngine),
       theme: v.fallback(v.picklist(THEME_PREFERENCES), DEFAULTS.theme),
       openTransition: v.fallback(v.picklist(OPEN_TRANSITIONS), DEFAULTS.openTransition),
@@ -332,7 +336,19 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = DEFAULTS;
 
 /** Never throws: every field and the object itself carry a fallback. */
 function parseDisplaySettings(value: unknown): DisplaySettings {
-  return v.parse(displaySettingsSchema, value);
+  const settings = v.parse(displaySettingsSchema, value);
+  return inheritsDevForgeLabels(value, settings) ? { ...settings, forgeLabels: true } : settings;
+}
+
+/**
+ * Settings saved before `forgeLabels` existed have no such key. When the rest
+ * of their flags are the Dev preset, the user picked Dev, which now includes
+ * forge labels; without this they would read as Custom with labels off.
+ */
+function inheritsDevForgeLabels(raw: unknown, settings: DisplaySettings): boolean {
+  if (!raw || typeof raw !== "object" || "forgeLabels" in raw) return false;
+  const dev = PRESETS.dev;
+  return COMPLEXITY_FLAG_KEYS.every((key) => key === "forgeLabels" || settings[key] === dev[key]);
 }
 
 export async function readDisplaySettings(): Promise<DisplaySettings> {

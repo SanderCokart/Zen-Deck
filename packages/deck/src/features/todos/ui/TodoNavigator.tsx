@@ -1,3 +1,4 @@
+import { ForgeLabelChips } from "../../forge/ui/components/ForgeLabelChips";
 import { useMemo, useState } from "preact/hooks";
 import { Reorder } from "motion/react";
 import type { ForgeIssueEntry } from "../../forge/model/forge-label";
@@ -144,6 +145,11 @@ function TodoRowBody({
       <TagChips
         tab={tab}
         class="px-[var(--zen-row-pad)] pb-[var(--zen-space-2)]"
+        trailing={
+          entry && context.displaySettings?.forgeLabels ? (
+            <ForgeLabelChips labels={tab.forgeLabels} />
+          ) : undefined
+        }
         leading={
           entry?.targetBranch ? (
             <span class="zs-tree-chip" data-testid="zen-todo-target">

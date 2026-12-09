@@ -29,6 +29,7 @@ export const COMPLEXITY_FLAG_KEYS = [
   "forgeTree",
   "hosts",
   "statusBar",
+  "forgeLabels",
 ] as const;
 
 export type ComplexityFlagKey = (typeof COMPLEXITY_FLAG_KEYS)[number];
@@ -56,6 +57,7 @@ const SIMPLE_FLAGS: ComplexityFlags = {
   forgeTree: false,
   hosts: false,
   statusBar: false,
+  forgeLabels: false,
 };
 
 const ENHANCED_FLAGS: ComplexityFlags = {
@@ -88,6 +90,7 @@ export const PRESETS: Record<ComplexityPresetId, ComplexityFlags> = {
     tags: true,
     hosts: true,
     statusBar: true,
+    forgeLabels: true,
   },
 };
 
