@@ -15,12 +15,13 @@ function fail(message) {
 }
 
 function run(command, args) {
-  const bin = process.platform === "win32" && command === "pnpm" ? "pnpm.cmd" : command;
-  const result = spawnSync(bin, args, {
+  // Windows needs a shell to resolve pnpm (.cmd shims cannot be spawned directly).
+  const result = spawnSync(command, args, {
     cwd: rootDir,
     stdio: "inherit",
-    shell: false,
+    shell: process.platform === "win32",
   });
+  if (result.error) fail(`Could not run ${command}: ${result.error.message}`);
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }
