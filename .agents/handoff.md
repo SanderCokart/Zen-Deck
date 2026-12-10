@@ -68,8 +68,10 @@ are the source of truth.
   tabs get `ISSUE:` / `MR:` / `PR:` overlay names on load (`auto-label.ts`);
   a hand-typed name is kept. The issue tree **strips** that prefix in the
   row (tag + `#n` / `!n` + title), so a working rename looks unchanged.
-  Chrome does not rename tabs. Overlay rename is off. Forge auto-labels
-  drop when the tab leaves a ticket URL. Overlay right-click needs Context menu
+  Chrome cannot rename the strip (title overrides get replaced), so the
+  context-menu rename (`renameTabs: true`) writes Deck's own name to this
+  store. Forge auto-labels drop only auto names when the tab leaves a
+  ticket URL; a typed name is never cleared. Overlay right-click needs Context menu
   (Enhanced).
 - **Forge page scrape**: `page-info.ts` injects a self-contained
   `executeScript` func (Chrome does not close over module helpers). GitHub's
@@ -128,19 +130,27 @@ are the source of truth.
   `chrome-deck/` and `chrome-deck.zip`. Do not merge those artifacts to `main`.
 - GitHub scrape can miss `base.ref` on some PR UIs; API fill covers stash
   and space restore. `tabs.ungroup` needs a non-empty tuple for TS.
+- **Forge labels** (Chrome): `forge-label-service.ts` + a label reader
+  copied inside `page-info.ts` (executeScript cannot import; keep it in step
+  with `@browser-deck/deck` `forge-label-dom`). Only while the
+  `forgeLabels` setting is on (Dev preset). Not yet tried in Chrome, nor
+  the context-menu rename.
+- `scripts/build-chrome-beta.mjs` spawns pnpm through a shell on Windows
+  (DEP0190 warning is expected).
 
 ## Chrome Deck direction (2026-12-08)
 
 **Trim:** Deck-owned tab store is gone. Chrome's strip is the tab list.
 `.agents/trim.md` still lists other companion cuts. Custom-plan is abandoned.
 
-**This pass:** snapshot is `tabs.query`. Overlay rename is off. Forge
-auto-labels clear when a tab leaves a ticket URL. Bookmark spaces + Organize
+**This pass:** GitHub/GitLab labels on Chrome rows, and context-menu tab
+rename kept in Deck state (`labels` per-tab store). Auto-label no longer
+wipes typed names off ticket URLs. Bookmark spaces + Organize
 In tabs / In bookmarks landed on `feature/custom-system` and merged into
 `feature/monorepo`.
 
 ## Next
 
 Remaining `.agents/trim.md` boxes the user still wants. Do not resume
-`.agents/custom-plan.md`. Overlay rename stays off. Rebuild `chrome-deck/`
+`.agents/custom-plan.md`. Try labels and rename in the beta. Rebuild `chrome-deck/`
 after Chrome Deck source changes (`pnpm build:chrome-beta`).
