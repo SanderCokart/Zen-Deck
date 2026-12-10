@@ -30,7 +30,7 @@ export function isForgeInjectableUrl(url: string | undefined): boolean {
 }
 
 /**
- * Title, body, and target branch as the issue tree and related-issue scan need them.
+ * Title, body, target branch and labels as the issue tree and related-issue scan need them.
  * Defaults read the page this runs in, so executeScript can call it with no args.
  */
 export function collectForgePageInfoFromDocument(
@@ -124,6 +124,58 @@ export function collectForgePageInfoFromDocument(
     return undefined;
   };
 
+  // Mirrors @browser-deck/deck forge-label-dom (readForgeLabelsFromPage); keep them in step.
+  const readLabels = (root: ParentNode): { name: string; color?: string }[] | undefined => {
+    const listSelectors = [
+      ".issuable-show-labels",
+      "[data-testid='sidebar-labels']",
+      "[data-testid='work-item-labels']",
+      ".labels-select-wrapper",
+      ".sidebar-labels",
+      ".js-issue-labels",
+      "[data-testid='sidebar-labels-section']",
+      "[data-testid='issue-labels']",
+    ];
+    const chipSelectors = ["[data-qa-label-name], .gl-label", ".IssueLabel, [data-name]", "a[href*='label']"];
+    const list = listSelectors
+      .map((selector) => root.querySelector(selector))
+      .find((element): element is Element => element !== null);
+    if (!list) return undefined;
+    const chipName = (chip: Element): string => {
+      const named = chip.getAttribute("data-qa-label-name") || chip.getAttribute("data-name");
+      if (named) return named;
+      const scope = chip.querySelector(".gl-label-text")?.textContent?.trim();
+      const value = chip.querySelector(".gl-label-text-scoped")?.textContent?.trim();
+      if (scope && value) return `${scope}::${value}`;
+      return chip.textContent ?? "";
+    };
+    const chipColor = (chip: HTMLElement): string | undefined => {
+      const custom = chip.style?.getPropertyValue("--label-background-color").trim();
+      if (custom) return custom;
+      const channels = ["r", "g", "b"].map((channel) =>
+        chip.style?.getPropertyValue(`--label-${channel}`).trim(),
+      );
+      if (channels.every((value) => value && /^\d{1,3}$/.test(value))) {
+        return `rgb(${channels.join(", ")})`;
+      }
+      const inline = chip.style?.backgroundColor;
+      return inline && inline !== "transparent" ? inline : undefined;
+    };
+    for (const selector of chipSelectors) {
+      const chips = [...list.querySelectorAll<HTMLElement>(selector)].filter(
+        (chip) => !chip.parentElement?.closest(selector),
+      );
+      if (chips.length) {
+        return chips.map((chip) => {
+          const color = chipColor(chip);
+          const name = chipName(chip).replace(/\s+/g, " ").trim();
+          return color ? { name, color } : { name };
+        });
+      }
+    }
+    return [];
+  };
+
   const titleEl = titleSelectors.map((selector) => doc.querySelector(selector)).find((element) => {
     const text = element?.textContent?.replace(/\s+/g, " ").trim();
     return element != null && !!text;
@@ -145,11 +197,13 @@ export function collectForgePageInfoFromDocument(
     );
 
   const targetBranch = findForgeTargetBranch(doc);
+  const labels = readLabels(doc);
   return {
     title: titleEl?.textContent?.replace(/\s+/g, " ").trim() || "",
     bodyText: bodyParts.join("\n"),
     url: href,
     ...(targetBranch ? { targetBranch } : {}),
+    ...(labels ? { labels } : {}),
   };
 }
 

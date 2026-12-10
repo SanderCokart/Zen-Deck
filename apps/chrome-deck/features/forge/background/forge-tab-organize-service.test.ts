@@ -42,6 +42,7 @@ describe("organizeForgeIssueTabs", () => {
   it("groups movable tabs into flattened Chrome tab groups", async () => {
     const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
+      groupIds: [],
       tabsMoved: tabIds.length,
     }));
 
@@ -76,7 +77,7 @@ describe("organizeForgeIssueTabs", () => {
   });
 
   it("returns zeros when there are no forge tabs to place", async () => {
-    const groupTabs = vi.fn(async () => ({ groupsCreated: 0, tabsMoved: 0 }));
+    const groupTabs = vi.fn(async (_tabIds: number[], _name: string) => ({ groupsCreated: 0, tabsMoved: 0, groupIds: [] }));
     await expect(
       organizeForgeIssueTabs({
         groupTabs,
@@ -90,6 +91,7 @@ describe("organizeForgeIssueTabs", () => {
   it("only places the tabs named in tabIds", async () => {
     const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
+      groupIds: [],
       tabsMoved: tabIds.length,
     }));
     const result = await organizeForgeIssueTabs({
@@ -112,7 +114,7 @@ describe("organizeForgeIssueTabs", () => {
 
   it("pins every movable forge tab", async () => {
     const pinTabs = vi.fn(async (tabIds: number[]) => tabIds.length);
-    const groupTabs = vi.fn(async () => ({ groupsCreated: 0, tabsMoved: 0 }));
+    const groupTabs = vi.fn(async (_tabIds: number[], _name: string) => ({ groupsCreated: 0, tabsMoved: 0, groupIds: [] }));
     const result = await organizeForgeIssueTabs({
       groupTabs,
       pinTabs,
@@ -133,7 +135,7 @@ describe("organizeForgeIssueTabs", () => {
 
   it("moves groups into Issues, then requests, then issue folders", async () => {
     let nextGroup = 1;
-    const groupTabs = vi.fn(async (tabIds: number[]) => ({
+    const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
       tabsMoved: tabIds.length,
       groupIds: [nextGroup++],

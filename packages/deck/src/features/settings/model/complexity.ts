@@ -230,7 +230,7 @@ export type SearchInteraction = {
   preserveTabOrder: boolean;
   deckBulkTabActions: boolean;
   manageDeckFolders: boolean;
-  /** Overlay / context-menu rename. Chrome cannot name the tab strip. */
+  /** Context-menu rename. Chrome keeps the name in Deck's own state, not the strip. */
   renameTabs: boolean;
   /** Stash the issue tree under a Chrome Deck bookmark folder. */
   stashForgeBookmarks: boolean;
@@ -250,7 +250,7 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
   chromeDeckSpaces: false,
 };
 
-/** Chrome's strip is the tab list. No Deck-owned order, ghosts, folders, or rename. */
+/** Chrome's strip is the tab list. No Deck-owned order, ghosts or folders; names are Deck-only. */
 export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   clickOpensTab: true,
   reorderTabs: false,
@@ -258,7 +258,7 @@ export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   preserveTabOrder: true,
   deckBulkTabActions: false,
   manageDeckFolders: false,
-  renameTabs: false,
+  renameTabs: true,
   stashForgeBookmarks: true,
   chromeDeckSpaces: true,
 };

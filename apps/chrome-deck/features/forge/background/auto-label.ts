@@ -2,8 +2,8 @@
  * Overlay names for GitHub/GitLab issue and request tabs. Chrome cannot
  * rename the tab strip, so this writes the per-tab store the snapshot paints.
  * Ticket pages get ISSUE/MR/PR names. Leaving that URL (a restored pin, a
- * /pulls list) clears the overlay name so Chrome's title shows. A leftover
- * typed name is left alone on a ticket page.
+ * /pulls list) clears an auto name so Chrome's title shows. A name the user
+ * typed (context-menu rename) is kept everywhere.
  */
 import { debugWarn } from "@browser-deck/core/debug";
 import { formatError } from "@browser-deck/deck/shared/log";
@@ -60,8 +60,9 @@ export async function applyForgeTabLabel(
 
   // List pages (/pulls, /issues) and restored pins are not a ticket URL.
   // Drop the overlay name so Deck shows Chrome's title again.
+  // A name the user typed stays.
   if (!parseForgeUrl(url)) {
-    if (!existing) return undefined;
+    if (!existing || !isForgeAutoLabel(existing)) return existing;
     await setLabel(tabId, "");
     notify();
     return undefined;

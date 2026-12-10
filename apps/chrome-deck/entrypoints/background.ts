@@ -32,6 +32,7 @@ import { wipeExtensionData } from "@/features/settings/background/wipe";
 import { registerTabTimers } from "@/features/deck/background/tab-timers";
 import { registerForgeAutoLabels } from "@/features/forge/background/auto-label";
 import { registerTargetBranchCollection } from "@/features/forge/background/target-branch-service";
+import { registerForgeLabelCollection } from "@/features/forge/background/forge-label-service";
 import { registerCustomTodoTimers } from "@/features/todos/background/custom-todo-timers";
 import {
   chromeSidePanel,
@@ -290,6 +291,7 @@ export default defineBackground(() => {
   registerTablessTimers();
   registerForgeAutoLabels();
   registerTargetBranchCollection();
+  registerForgeLabelCollection();
   registerChromeExternalTabReuse();
   // Toolbar click stays the 800×600 popup; the side panel is a separate surface.
   void chromeSidePanel().setPanelBehavior({ openPanelOnActionClick: false });

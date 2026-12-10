@@ -111,7 +111,7 @@ describe("applyForgeTabLabel", () => {
           status: "complete",
         },
         {
-          currentLabel: async () => "PR: #12 - Wandered",
+          currentLabel: async () => "PR: !12 - Wandered",
           setLabel,
           notify,
         },
@@ -119,5 +119,16 @@ describe("applyForgeTabLabel", () => {
     ).resolves.toBeUndefined();
     expect(setLabel).toHaveBeenCalledWith(4, "");
     expect(notify).toHaveBeenCalled();
+  });
+
+  it("keeps a name the user typed on a page that is not a ticket", async () => {
+    const setLabel = vi.fn(async () => undefined);
+    await expect(
+      applyForgeTabLabel(
+        { id: 4, url: "https://example.com/docs", title: "Docs", status: "complete" },
+        { currentLabel: async () => "My docs", setLabel, notify: () => undefined },
+      ),
+    ).resolves.toBe("My docs");
+    expect(setLabel).not.toHaveBeenCalled();
   });
 });

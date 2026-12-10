@@ -19,6 +19,10 @@ import {
   mergeTabTargetBranches,
   type StoredTargetBranches,
 } from "@browser-deck/deck/features/forge/model/target-branch";
+import {
+  mergeTabForgeLabels,
+  type StoredForgeLabels,
+} from "@browser-deck/deck/features/forge/model/forge-labels";
 import { tabBrowserIds } from "@browser-deck/deck/shared/types";
 import { folderFromChromeGroup } from "./tab-groups";
 
@@ -33,6 +37,7 @@ export type SnapshotLists = {
   getTodos?: (tabIds: number[]) => Promise<TabTodo[]>;
   getFolders?: () => Promise<OverlayFolderInfo[]>;
   getTargetBranches?: () => Promise<StoredTargetBranches>;
+  getForgeLabels?: () => Promise<StoredForgeLabels>;
 };
 
 const none = async <T>(): Promise<T[]> => [];
@@ -91,19 +96,24 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
 
   async function compose(tabs: TabInfo[]): Promise<SearchSnapshot> {
     const tabIds = tabBrowserIds(tabs);
-    const [timers, statuses, tags, labels, allLabels, targetBranches] = await Promise.all([
+    const [timers, statuses, tags, labels, allLabels, targetBranches, forgeLabels] =
+      await Promise.all([
       (lists.getTimers ?? none)(tabIds),
       (lists.getStatuses ?? none)(tabIds),
       (lists.getTags ?? none)(tabIds),
       (lists.getLabels ?? none)(tabIds),
       (lists.getAllLabels ?? none)(),
       (lists.getTargetBranches ?? (async () => ({})))(),
+      (lists.getForgeLabels ?? (async () => ({})))(),
     ]);
     return {
-      tabs: withCustomLabels(mergeTabTargetBranches(tabs, targetBranches), [
+      tabs: withCustomLabels(
+        mergeTabForgeLabels(mergeTabTargetBranches(tabs, targetBranches), forgeLabels),
+        [
         ...allLabels,
         ...labels,
-      ]),
+        ],
+      ),
       spaces: [],
       timers,
       statuses,

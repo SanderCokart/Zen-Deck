@@ -41,8 +41,9 @@ describe("switchChromeDeckSpace", () => {
       ungroup: vi.fn(async () => undefined),
       unpin: vi.fn(async () => undefined),
     };
-    const groupTabs = vi.fn(async (tabIds: number[]) => ({
+    const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
+      groupIds: [],
       tabsMoved: tabIds.length,
     }));
     const pinTabs = vi.fn(async () => 0);
@@ -92,7 +93,7 @@ describe("switchChromeDeckSpace", () => {
       windowId: 7,
       bookmarks,
       tabs,
-      groupTabs: async () => ({ groupsCreated: 0, tabsMoved: 0 }),
+      groupTabs: async () => ({ groupsCreated: 0, tabsMoved: 0, groupIds: [] }),
       pinTabs: async (ids) => ids.length,
     });
     expect(tabs.create).toHaveBeenCalledTimes(2);
@@ -117,8 +118,9 @@ describe("switchChromeDeckSpace", () => {
       },
     ]);
     let nextId = 30;
-    const groupTabs = vi.fn(async (tabIds: number[], name: string) => ({
+    const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
+      groupIds: [],
       tabsMoved: tabIds.length,
     }));
     await switchChromeDeckSpace({
@@ -157,7 +159,7 @@ describe("switchChromeDeckSpace", () => {
         ],
       },
     ]);
-    const groupTabs = vi.fn(async (tabIds: number[]) => ({
+    const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
       tabsMoved: tabIds.length,
       groupIds: [1],
@@ -203,8 +205,9 @@ describe("switchChromeDeckSpace", () => {
       ungroup: vi.fn(async () => undefined),
       unpin: vi.fn(async () => undefined),
     };
-    const groupTabs = vi.fn(async (tabIds: number[]) => ({
+    const groupTabs = vi.fn(async (tabIds: number[], _name: string) => ({
       groupsCreated: 1,
+      groupIds: [],
       tabsMoved: tabIds.length,
     }));
 
