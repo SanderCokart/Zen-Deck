@@ -251,7 +251,12 @@ export async function handleDeckRequest(
       const spaceId = windowSpaceId(before.session, windowId) ?? before.state.lastSpaceId;
       if (!spaceId) throw new Error("No space to add the folder to.");
       const known = new Set(before.state.folders.map((folder) => folder.id));
-      await deps.dispatch({ type: "createFolder", spaceId, name: message.name });
+      await deps.dispatch({
+        type: "createFolder",
+        spaceId,
+        name: message.name,
+        ...(message.pinned != null ? { pinned: message.pinned } : {}),
+      });
       const created = (await deps.read()).state.folders.find((folder) => !known.has(folder.id));
       if (!created) throw new Error("Could not create the folder.");
       return { id: created.id };

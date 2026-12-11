@@ -109,7 +109,7 @@ export type DeckEvent =
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
   /** The tab's own name, any kind; blank clears it. */
   | { type: "renameTab"; deckTabId: string; name: string }
-  | { type: "createFolder"; spaceId: string; name: string }
+  | { type: "createFolder"; spaceId: string; name: string; pinned?: boolean }
   | { type: "renameFolder"; folderId: string; name: string }
   /** The folder and every tab in it go (closed for good). */
   | { type: "deleteFolder"; folderId: string }
@@ -324,7 +324,7 @@ class Draft {
       case "renameTab":
         return this.renameTab(event.deckTabId, event.name);
       case "createFolder":
-        return this.createFolder(event.spaceId, event.name);
+        return this.createFolder(event.spaceId, event.name, event.pinned);
       case "renameFolder":
         return this.renameFolder(event.folderId, event.name);
       case "deleteFolder":
@@ -652,10 +652,10 @@ class Draft {
 
   // ------------------------------------------------------------ folders
 
-  private createFolder(spaceId: string, name: string): void {
+  private createFolder(spaceId: string, name: string, pinned?: boolean): void {
     const cleaned = cleanName(name);
     if (!cleaned || !this.state.spaces.some((space) => space.id === spaceId)) return;
-    const folder: DeckFolder = { id: this.ctx.newId(), spaceId, name: cleaned, collapsed: false, pinned: true };
+    const folder: DeckFolder = { id: this.ctx.newId(), spaceId, name: cleaned, collapsed: false, pinned: pinned ?? true };
     this.state.folders.push(folder);
   }
 

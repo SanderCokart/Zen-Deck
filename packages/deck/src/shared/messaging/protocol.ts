@@ -574,6 +574,8 @@ export const extensionRequestSchema = v.variant("type", [
   v.object({
     type: v.literal("createDeckFolder"),
     name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+    /** Which section the folder sits in (above or below the divider); default pinned. */
+    pinned: v.optional(v.boolean()),
   }),
   v.object({
     type: v.literal("renameDeckFolder"),

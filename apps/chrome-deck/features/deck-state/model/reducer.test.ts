@@ -453,6 +453,17 @@ describe("story 8: pinning, unpinning, folders", () => {
     ]);
   });
 
+  it("a folder made below the divider starts in the normal section", () => {
+    const { model: after } = run(
+      model(),
+      [{ type: "createFolder", spaceId: "s1", name: "Later", pinned: false }],
+      testContext(),
+    );
+    expect(after.state.folders).toEqual([
+      { id: "new-1", spaceId: "s1", name: "Later", collapsed: false, pinned: false },
+    ]);
+  });
+
   it("moving a loaded tab to another space leaves its Chrome tab where it is", () => {
     const start = model({
       spaces: [space("s1"), space("s2")],

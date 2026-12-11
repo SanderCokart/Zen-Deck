@@ -3199,7 +3199,11 @@ describe("SearchApp", () => {
     await vi.waitFor(() => expect(input.value).toBe("Reading"));
     root.querySelector<HTMLButtonElement>("form button[type='submit']")!.click();
     await vi.waitFor(() =>
-      expect(sendMessage).toHaveBeenCalledWith({ type: "createDeckFolder", name: "Reading" }),
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "createDeckFolder",
+        name: "Reading",
+        pinned: false,
+      }),
     );
     await vi.waitFor(() =>
       expect(sendMessage).toHaveBeenCalledWith({

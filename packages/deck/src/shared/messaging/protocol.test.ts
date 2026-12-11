@@ -74,6 +74,13 @@ describe("parseExtensionRequest", () => {
       name: "Work",
     });
     expect(
+      parseExtensionRequest({ type: "createDeckFolder", name: "Later", pinned: false }),
+    ).toEqual({
+      type: "createDeckFolder",
+      name: "Later",
+      pinned: false,
+    });
+    expect(
       parseExtensionRequest({ type: "renameDeckFolder", id: "work", name: "Jobs" }),
     ).toEqual({
       type: "renameDeckFolder",

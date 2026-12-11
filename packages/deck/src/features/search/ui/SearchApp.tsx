@@ -236,6 +236,8 @@ export function SearchApp({
     tab?: TabInfo;
     /** A picked set filed into the new folder (create mode). */
     tabs?: readonly TabInfo[];
+    /** The section the new folder belongs to; a tab's own section when filing tabs. */
+    pinned?: boolean;
     value: string;
     error: string | null;
   } | null>(null);
@@ -1935,7 +1937,15 @@ export function SearchApp({
                     searchInteraction.manageDeckFolders
                       ? (picked) => {
                           setContextMenu(null);
-                          setFolderPrompt({ mode: "create", tabs: picked, value: "", error: null });
+                          setFolderPrompt({
+                            mode: "create",
+                            tabs: picked,
+                            pinned: Boolean(
+                              contextMenu.tab.pinned || isEssentialTab(contextMenu.tab),
+                            ),
+                            value: "",
+                            error: null,
+                          });
                         }
                       : undefined
                   }
@@ -2011,6 +2021,7 @@ export function SearchApp({
                           setFolderPrompt({
                             mode: "create",
                             tab,
+                            pinned: Boolean(tab.pinned || isEssentialTab(tab)),
                             value: "",
                             error: null,
                           });
@@ -2157,7 +2168,11 @@ export function SearchApp({
                       }).catch((error) => debugError("Could not rename folder:", error));
                       return;
                     }
-                    void sendExtensionMessage({ type: "createDeckFolder", name })
+                    void sendExtensionMessage({
+                      type: "createDeckFolder",
+                      name,
+                      ...(prompt.pinned != null ? { pinned: prompt.pinned } : {}),
+                    })
                       .then((created) => {
                         const ids =
                           prompt.tabs?.flatMap((tab) => (tab.domId ? [tab.domId] : [])) ??

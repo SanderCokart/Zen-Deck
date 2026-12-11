@@ -52,12 +52,13 @@ type Menu =
   | { kind: "tab"; tab: TabInfo; x: number; y: number; pickedTabs: readonly TabInfo[] }
   | { kind: "folder"; folder: OverlayFolderInfo; x: number; y: number }
   | { kind: "space"; space: SpaceInfo; x: number; y: number }
-  | { kind: "sidebar"; x: number; y: number };
+  /** `pinned`: the click landed above the divider, so a new folder is a pinned one. */
+  | { kind: "sidebar"; x: number; y: number; pinned: boolean };
 
 type Prompt =
   | { kind: "pinnedUrl"; tab: TabInfo; value: string }
   | { kind: "renameTab"; tab: TabInfo; value: string }
-  | { kind: "newFolder"; tab?: TabInfo; tabs?: readonly TabInfo[]; value: string }
+  | { kind: "newFolder"; tab?: TabInfo; tabs?: readonly TabInfo[]; pinned?: boolean; value: string }
   | { kind: "renameFolder"; folder: OverlayFolderInfo; value: string }
   | { kind: "newSpace"; value: string }
   | { kind: "renameSpace"; space: SpaceInfo; value: string }
@@ -631,7 +632,10 @@ export function TabSidebar() {
         )
           return;
         event.preventDefault();
-        setMenu({ kind: "sidebar", x: event.clientX, y: event.clientY });
+        // Above the divider a new folder belongs to the pins, below it to the tabs.
+        const box = dividerRef.current?.getBoundingClientRect();
+        const pinned = !box || event.clientY < box.top + box.height / 2;
+        setMenu({ kind: "sidebar", x: event.clientX, y: event.clientY, pinned });
       }}
     >
       <div
@@ -941,7 +945,12 @@ export function TabSidebar() {
           }}
           onCreateFolderForTabs={(picked) => {
             setMenu(null);
-            setPrompt({ kind: "newFolder", tabs: picked, value: "" });
+            setPrompt({
+              kind: "newFolder",
+              tabs: picked,
+              pinned: Boolean(menu.tab.pinned || menu.tab.essential),
+              value: "",
+            });
           }}
           onUnloadTab={(tabId) => {
             setMenu(null);
@@ -999,7 +1008,12 @@ export function TabSidebar() {
           onCreateFolder={() => {
             const tab = menu.tab;
             setMenu(null);
-            setPrompt({ kind: "newFolder", tab, value: "" });
+            setPrompt({
+              kind: "newFolder",
+              tab,
+              pinned: Boolean(tab.pinned || tab.essential),
+              value: "",
+            });
           }}
         />
       )}
@@ -1056,7 +1070,7 @@ export function TabSidebar() {
           onDone={() => setMenu(null)}
           onCloseSidebar={() => window.close()}
           onNewTab={newTab}
-          onNewFolder={() => setPrompt({ kind: "newFolder", value: "" })}
+          onNewFolder={() => setPrompt({ kind: "newFolder", pinned: menu.pinned, value: "" })}
           onReload={() => {
             const tabIds = selectedTabs.flatMap((tab) => (tab.id != null ? [tab.id] : []));
             if (tabIds.length === 0) return;
@@ -1166,7 +1180,11 @@ export function TabSidebar() {
               }).catch(warn("could not rename the folder"));
               return;
             }
-            void sendExtensionMessage({ type: "createDeckFolder", name })
+            void sendExtensionMessage({
+              type: "createDeckFolder",
+              name,
+              ...(current.pinned != null ? { pinned: current.pinned } : {}),
+            })
               .then((created) => {
                 // A picked set (or the one tab) goes straight into the new folder.
                 const ids =

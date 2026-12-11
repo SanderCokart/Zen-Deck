@@ -837,6 +837,43 @@ describe("TabSidebar", () => {
     ]);
   });
 
+  it("sidebar menu: New folder takes the section of the side it was clicked on", async () => {
+    const { root, sent } = await mount([row("n1")]);
+    const createFolder = async (name: string) => {
+      const input = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
+      await act(async () => {
+        input.value = name;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => {
+        input.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+    // Above the divider (clientY -1 against the zero-height test rect): pinned.
+    await act(async () => {
+      root
+        .querySelector<HTMLElement>(".cd-space-name")!
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: -1 }));
+    });
+    await act(async () => menuItem(root, "New folder").click());
+    await createFolder("Above");
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "createDeckFolder", name: "Above", pinned: true }),
+    );
+    // Below the divider: a normal folder.
+    await act(async () => {
+      root
+        .querySelector<HTMLElement>(".cd-tail")!
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: 1 }));
+    });
+    await act(async () => menuItem(root, "New folder").click());
+    await createFolder("Below");
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "createDeckFolder", name: "Below", pinned: false }),
+    );
+  });
+
   it("sidebar menu: New folder asks for a name and creates the folder", async () => {
     const { root, sent } = await mount([row("n1")]);
     await openSidebarMenu(root);
