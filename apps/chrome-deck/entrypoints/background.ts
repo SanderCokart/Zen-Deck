@@ -40,6 +40,7 @@ import {
   registerSidePanelLifecycle,
   toggleSidePanelFromGesture,
 } from "@/features/side-panel/chrome-side-panel";
+import { createWindowQueue } from "@/features/pins/background/window-queue";
 import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
@@ -154,11 +155,33 @@ async function unloadWhenReady(tabId: number) {
  * Emulate it: whenever a window holds only pinned tabs, add a new-tab page so
  * Ctrl+W on a pin never closes the window.
  */
-async function ensureUnpinnedTab(windowId: number) {
+const inWindowQueue = createWindowQueue();
+
+/**
+ * Log each New Tab Deck opens, and warn if a window ends up with more than one
+ * (the bulk-close race this queue fixes). Check the service-worker console.
+ */
+async function openNewTab(windowId: number, active: boolean, reason: string) {
+  const tab = await browser.tabs.create({ windowId, active }).catch(() => null);
+  console.info("[chrome-deck] opened New Tab", { reason, windowId, tabId: tab?.id });
   const tabs = await browser.tabs.query({ windowId }).catch(() => []);
-  if (tabs.length > 0 && tabs.every((t) => t.pinned)) {
-    await browser.tabs.create({ windowId, active: false }).catch(() => {});
+  const newTabs = tabs.filter((t) => isNewTabPage(t));
+  if (newTabs.length > 1) {
+    console.warn("[chrome-deck] duplicate New Tabs in window", {
+      reason,
+      windowId,
+      tabIds: newTabs.map((t) => t.id),
+    });
   }
+}
+
+async function ensureUnpinnedTab(windowId: number) {
+  await inWindowQueue(windowId, async () => {
+    const tabs = await browser.tabs.query({ windowId }).catch(() => []);
+    if (tabs.length > 0 && tabs.every((t) => t.pinned)) {
+      await openNewTab(windowId, false, "window holds only pins");
+    }
+  });
 }
 
 /**
@@ -225,15 +248,17 @@ async function closeOrUnloadTab(tabId: number) {
     await browser.tabs.update(id, { active: true });
   };
 
-  const focusExistingNewTabOrCreate = async () => {
-    const leftover = await browser.tabs.query({ windowId: tab.windowId }).catch(() => []);
-    const ntp = leftover.find((t) => t.id != null && t.id !== tab.id && isNewTabPage(t));
-    if (ntp?.id != null) {
-      await focus(ntp.id);
-      return;
-    }
-    await browser.tabs.create({ windowId: tab.windowId, active: true }).catch(() => {});
-  };
+  // Queued with ensureUnpinnedTab: a bulk close must not open one New Tab per tab.
+  const focusExistingNewTabOrCreate = () =>
+    inWindowQueue(tab.windowId, async () => {
+      const leftover = await browser.tabs.query({ windowId: tab.windowId }).catch(() => []);
+      const ntp = leftover.find((t) => t.id != null && t.id !== tab.id && isNewTabPage(t));
+      if (ntp?.id != null) {
+        await focus(ntp.id);
+        return;
+      }
+      await openNewTab(tab.windowId, true, "closed the last live tab");
+    });
 
   if (action.kind === "close") {
     // Sole New Tab + only pins: keep it. A second NTP can still close onto the first.

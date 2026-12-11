@@ -29,8 +29,9 @@ Rebuild it with `pnpm build:chrome-beta` at the root.
    `chrome://extensions` (Developer mode on). Chrome does not load a `.zip`
    directly: unzip `chrome-deck.zip` first, then pick that folder.
 2. Open `chrome://extensions/shortcuts`:
-   - **Open the tab search** should be `Alt+F`. Chrome sometimes keeps an old
-     binding after the commands change; set it again if it is missing.
+   - Set **Open the tab search** to `Alt+F`. It is the suggested key, but on
+     Windows Chrome keeps `Alt+F` for its own menu and leaves the shortcut
+     blank on install, so set it here.
    - **Open the Chrome Deck side panel** should be `Alt+S`. Chrome does not
      apply a new suggested key to an already-loaded extension; set it here if
      it is blank.

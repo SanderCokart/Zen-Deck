@@ -27,12 +27,22 @@ are the source of truth.
 
 ## Just pushed
 
-- First-run setup card now shows on the New Tab page (`layout="newtab"`, both
-  apps), not only the Alt+F overlay. `SearchShell` uses the setup chassis there.
-- Chrome Deck: Deck's context-menu **Close tab** (the `closeTab` message) really
-  closes pins: forgets the Zen pin, unpins, then closes (`closeTabFromDeck`).
-  Ctrl+W (`close-or-unload` command) still unloads pins. Verified in Playwright
-  Chromium; the New Tab onboarding is covered by a unit test only.
+- First-run setup card shows on the New Tab page too (both apps).
+- Chrome Deck: Deck's **Close tab** forgets the Zen pin, unpins, then closes
+  (`closeTabFromDeck`). Ctrl+W still unloads pins.
+- Chrome Deck: bulk close no longer opens one New Tab per closed tab. Cause:
+  each `tabs.onRemoved` ran `ensureUnpinnedTab` at once, all saw "only pins".
+  Both New Tab creators now share a per-window queue
+  (`features/pins/background/window-queue.ts`) and go through `openNewTab`,
+  which logs `opened New Tab` and warns `duplicate New Tabs in window`.
+  Repro needs **recorded** Zen pins (pin via `tabs.update`, not `create`).
+- Chrome refuses both suggested keys on Windows: Alt+F (Chrome menu) and
+  Ctrl+W. README setup says to bind both at `chrome://extensions/shortcuts`.
+- Debugging in Playwright: set `complexitySetupDone: true` in
+  `storage.local` first, or the setup card covers the UI.
+
+**Next:** bookmark spaces as source of truth: removing a pinned tab in the
+active space removes its bookmark; add a "no space" (clean window) option.
 
 ## Chrome Deck, what works
 
