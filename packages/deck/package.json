@@ -42,6 +42,7 @@
     "./features/hosts/ui/components/SeenHostsSection": "./src/features/hosts/ui/components/SeenHostsSection.tsx",
     "./features/hosts/ui/lib/scope-options": "./src/features/hosts/ui/lib/scope-options.ts",
     "./features/hosts/ui/lib/styles": "./src/features/hosts/ui/lib/styles.ts",
+    "./features/search/model/bookmark-tabs": "./src/features/search/model/bookmark-tabs.ts",
     "./features/search/model/essential-tab-names": "./src/features/search/model/essential-tab-names.ts",
     "./features/search/model/folder-menu": "./src/features/search/model/folder-menu.ts",
     "./features/search/model/pinned-url": "./src/features/search/model/pinned-url.ts",

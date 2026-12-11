@@ -227,11 +227,19 @@ function mountSearchApp(
     configurable: true,
     value: { writeText },
   });
+  const bookmarkCreates: Record<string, unknown>[] = [];
   Object.assign(globalThis, {
     browser: {
       runtime: {
         sendMessage,
         onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+      },
+      bookmarks: {
+        getTree: async () => [{ children: [{ id: "1", title: "Bookmarks bar", children: [] }] }],
+        create: vi.fn(async (node: Record<string, unknown>) => {
+          bookmarkCreates.push(node);
+          return { id: node.parentId === "1" ? "new-folder" : `bm-${bookmarkCreates.length}` };
+        }),
       },
       storage: {
         local: {
@@ -262,7 +270,7 @@ function mountSearchApp(
     />,
     root,
   );
-  return { root, onClose, sendMessage, writeText };
+  return { root, onClose, sendMessage, writeText, bookmarkCreates };
 }
 
 function resolvedMotion() {
@@ -2982,6 +2990,125 @@ describe("SearchApp", () => {
     root.querySelector<HTMLButtonElement>("[data-testid='zen-remove-tab-menu']")!.click();
     await vi.waitFor(() =>
       expect(sendMessage).toHaveBeenCalledWith({ type: "closeDeckTabs", ids: ["b"] }),
+    );
+
+    render(null, root);
+    root.remove();
+  });
+
+  it("a picked tab's menu reloads, bookmarks (by folder name) and files the whole pick", async () => {
+    const chromeTabs: Partial<TabInfo>[] = [
+      {
+        id: 1,
+        domId: "a",
+        title: "Live",
+        url: "https://a.example",
+        favIconUrl: "",
+        windowId: 1,
+        active: true,
+      },
+      {
+        id: 2,
+        domId: "b",
+        title: "Second",
+        url: "https://b.example",
+        favIconUrl: "",
+        windowId: 1,
+      },
+      {
+        id: 3,
+        domId: "c",
+        title: "Third",
+        url: "https://c.example",
+        favIconUrl: "",
+        windowId: 1,
+      },
+    ];
+    const { root, sendMessage, bookmarkCreates } = mountSearchApp(
+      vi.fn(),
+      chromeTabs,
+      "overlay",
+      undefined,
+      [],
+      [],
+      [],
+      undefined,
+      [],
+      false,
+      undefined,
+      undefined,
+      DECK_OWNED_TAB_INTERACTION,
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Third"));
+    const rows = () =>
+      [...root.querySelectorAll<HTMLElement>("[data-testid='zen-search-item']")];
+    const pickRow = (index: number) =>
+      rows()[index]!.dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }),
+      );
+    // Ctrl-click the second tab: the active first tab is picked with it.
+    pickRow(1);
+    await vi.waitFor(() => expect(rows()[0]!.getAttribute("data-picked")).toBe("true"));
+    pickRow(2);
+    await vi.waitFor(() => expect(rows()[2]!.getAttribute("data-picked")).toBe("true"));
+
+    const rightClickThird = () =>
+      rows()[2]!.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+      );
+    rightClickThird();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-reload-tabs-menu']")).toBeTruthy(),
+    );
+    expect(root.querySelector("[data-testid='zen-bookmark-tabs-menu']")).toBeTruthy();
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-reload-tabs-menu']")!.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "reloadTabs", tabIds: [1, 2, 3] }),
+    );
+
+    // Bookmark asks for a folder name, then bookmarks the pick into it.
+    rightClickThird();
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-bookmark-tabs-menu']")).toBeTruthy(),
+    );
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-bookmark-tabs-menu']")!.click();
+    await vi.waitFor(() => expect(root.querySelector(".zs-dialog-field")).toBeTruthy());
+    const input = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
+    input.value = "Reading list";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(bookmarkCreates.length).toBeGreaterThan(1));
+    expect(bookmarkCreates[0]).toEqual({ parentId: "1", title: "Reading list" });
+    expect(bookmarkCreates.slice(1).map((node) => node.url)).toEqual([
+      "https://a.example",
+      "https://b.example",
+      "https://c.example",
+    ]);
+
+    // Move to folder files the whole pick; New folder… creates and files it.
+    rightClickThird();
+    await vi.waitFor(() =>
+      expect(
+        [...root.querySelectorAll<HTMLButtonElement>("[role='menuitem']")].find((el) =>
+          el.textContent?.includes("Move to folder"),
+        ),
+      ).toBeTruthy(),
+    );
+    const moveButton = [...root.querySelectorAll<HTMLButtonElement>("[role='menuitem']")].find(
+      (el) => el.textContent?.includes("Move to folder"),
+    )!;
+    moveButton.click();
+    await vi.waitFor(() => expect(root.querySelector("[data-testid='zen-tab-folder-menu']")).toBeTruthy());
+    const docsItem = [...root.querySelectorAll<HTMLButtonElement>("[data-testid='zen-tab-folder-menu'] [role='menuitem']")].find(
+      (el) => el.textContent?.includes("Docs"),
+    )!;
+    docsItem.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "moveDeckTabsToFolder",
+        ids: ["a", "b", "c"],
+        folderId: "docs",
+      }),
     );
 
     render(null, root);

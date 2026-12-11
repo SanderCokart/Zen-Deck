@@ -46,6 +46,7 @@ import { SearchInput } from "./components/SearchInput";
 import { SearchResultsList } from "./components/SearchResultsList";
 import { useListMultiSelect } from "./hooks/useListMultiSelect";
 import { forgeListId, tabListId } from "../model/list-multi-select";
+import { bookmarkTabs } from "../model/bookmark-tabs";
 import { SearchShell } from "./components/SearchShell";
 import { clickClearsListPick, handleEmptySpaceMouseDown } from "./lib/empty-space-focus";
 import { OVERLAY_STACK_TODOS_QUERY, overlayStacksTodos } from "./lib/overlay-layout";
@@ -233,6 +234,13 @@ export function SearchApp({
     mode: "create" | "rename";
     folderId?: string;
     tab?: TabInfo;
+    /** A picked set filed into the new folder (create mode). */
+    tabs?: readonly TabInfo[];
+    value: string;
+    error: string | null;
+  } | null>(null);
+  const [bookmarkPrompt, setBookmarkPrompt] = useState<{
+    tabs: readonly TabInfo[];
     value: string;
     error: string | null;
   } | null>(null);
@@ -1886,6 +1894,51 @@ export function SearchApp({
                       (error) => debugError("Could not reload tab:", error),
                     );
                   }}
+                  onReloadTabs={
+                    searchInteraction.deckBulkTabActions
+                      ? (picked) => {
+                          setContextMenu(null);
+                          const tabIds = picked.flatMap((item) => {
+                            const tabId = tabBrowserId(item);
+                            return tabId != null ? [tabId] : [];
+                          });
+                          if (tabIds.length === 0) return;
+                          void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch(
+                            (error) => debugError("Could not reload tabs:", error),
+                          );
+                        }
+                      : undefined
+                  }
+                  onBookmarkTabs={
+                    searchInteraction.deckBulkTabActions
+                      ? (picked) => {
+                          setContextMenu(null);
+                          setBookmarkPrompt({ tabs: picked, value: "", error: null });
+                        }
+                      : undefined
+                  }
+                  onMoveTabsToFolder={
+                    searchInteraction.manageDeckFolders
+                      ? (picked, folderId) => {
+                          setContextMenu(null);
+                          const ids = picked.flatMap((item) => (item.domId ? [item.domId] : []));
+                          if (ids.length === 0) return;
+                          void sendExtensionMessage({
+                            type: "moveDeckTabsToFolder",
+                            ids,
+                            folderId,
+                          }).catch((error) => debugError("Could not move tabs:", error));
+                        }
+                      : undefined
+                  }
+                  onCreateFolderForTabs={
+                    searchInteraction.manageDeckFolders
+                      ? (picked) => {
+                          setContextMenu(null);
+                          setFolderPrompt({ mode: "create", tabs: picked, value: "", error: null });
+                        }
+                      : undefined
+                  }
                   onUnloadTab={
                     searchInteraction.manageDeckFolders
                       ? (tabId) => {
@@ -2039,15 +2092,47 @@ export function SearchApp({
                     }
                     void sendExtensionMessage({ type: "createDeckFolder", name })
                       .then((created) => {
-                        const tabId = prompt.tab?.domId;
-                        if (!tabId) return;
+                        const ids =
+                          prompt.tabs?.flatMap((tab) => (tab.domId ? [tab.domId] : [])) ??
+                          (prompt.tab?.domId ? [prompt.tab.domId] : []);
+                        if (ids.length === 0) return;
                         return sendExtensionMessage({
                           type: "moveDeckTabsToFolder",
-                          ids: [tabId],
+                          ids,
                           folderId: created.id,
                         });
                       })
                       .catch((error) => debugError("Could not create folder:", error));
+                  }}
+                />
+              )}
+
+              {bookmarkPrompt && (
+                <TextPromptDialog
+                  title={
+                    bookmarkPrompt.tabs.length > 1
+                      ? `Bookmark ${bookmarkPrompt.tabs.length} tabs`
+                      : "Bookmark tab"
+                  }
+                  fieldLabel="Folder name"
+                  description="Bookmarks are kept in a folder with this name in the bookmarks bar."
+                  value={bookmarkPrompt.value}
+                  error={bookmarkPrompt.error}
+                  onChange={(value) =>
+                    setBookmarkPrompt({ ...bookmarkPrompt, value, error: null })
+                  }
+                  onCancel={() => setBookmarkPrompt(null)}
+                  onSubmit={(value) => {
+                    const name = value.trim();
+                    if (!name) {
+                      setBookmarkPrompt({ ...bookmarkPrompt, error: "Enter a folder name." });
+                      return;
+                    }
+                    const picked = bookmarkPrompt.tabs;
+                    setBookmarkPrompt(null);
+                    void bookmarkTabs(browser.bookmarks, name, picked).catch((error) =>
+                      debugError("Could not bookmark tabs:", error),
+                    );
                   }}
                 />
               )}

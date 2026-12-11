@@ -217,7 +217,10 @@ export function useSearchNavigation({
   }, [items]);
 
   useEffect(() => {
-    optionRefs.current[selectedIndex]?.scrollIntoView({ block: "nearest" });
+    const option = optionRefs.current[selectedIndex];
+    if (option && typeof option.scrollIntoView === "function") {
+      option.scrollIntoView({ block: "nearest" });
+    }
   }, [selectedIndex]);
 
   useEffect(() => {
