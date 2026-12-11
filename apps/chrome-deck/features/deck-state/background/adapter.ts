@@ -32,7 +32,27 @@ export type DeckChromePort = {
   /** Keeps a placeholder's screenshot where its page can read it. */
   saveShot(deckTabId: string, dataUrl: string): Promise<void>;
   placeholderUrl(deckTabId: string, title: string): string;
+  /** The window a Chrome tab is in now, or undefined when it is gone. */
+  tabWindow(chromeTabId: number): Promise<number | undefined>;
+  sleep(ms: number): Promise<void>;
 };
+
+/**
+ * Chrome refuses tab edits while the mouse is down on the tab strip (a click
+ * may become a drag), and `onActivated` fires on mouse-down. So the effects
+ * of picking a placeholder on the strip arrive while Chrome still refuses.
+ */
+export function isTabsBusy(error: unknown): boolean {
+  return /cannot be edited right now/i.test(error instanceof Error ? error.message : String(error));
+}
+
+/** Retry every `TABS_BUSY_RETRY_MS` while Chrome is busy, for up to ~5 s. */
+export const TABS_BUSY_RETRY_MS = 75;
+const TABS_BUSY_TRIES = 70;
+
+function isWindowGone(error: unknown): boolean {
+  return /no window with id/i.test(error instanceof Error ? error.message : String(error));
+}
 
 export type DeckAdapterDeps = {
   areas: DeckStoreAreas;
@@ -71,11 +91,46 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
     model = result.model;
     await saveDeckModel(deps.areas, result.model, before);
     if (JSON.stringify(before) !== JSON.stringify(result.model)) deps.onChange?.();
+    let failed = false;
     for (const effect of result.effects) {
       try {
-        await run(effect);
+        await attempt(effect);
       } catch (error) {
+        failed = true;
         warn(`effect ${effect.kind} failed`, error);
+      }
+    }
+    if (failed) await repair();
+  }
+
+  async function attempt(effect: DeckEffect): Promise<void> {
+    for (let tries = 1; ; tries++) {
+      try {
+        return await run(effect);
+      } catch (error) {
+        if (!isTabsBusy(error) || tries >= TABS_BUSY_TRIES) throw error;
+        await deps.chrome.sleep(TABS_BUSY_RETRY_MS);
+      }
+    }
+  }
+
+  /**
+   * An effect failed for good: the model may say a tab moved or closed when
+   * Chrome did not. Ask Chrome where each linked tab and placeholder really
+   * is and correct the model to match.
+   */
+  async function repair(): Promise<void> {
+    const { session } = await current();
+    const checks = [
+      ...Object.values(session.links).map((link) => link.chromeTabId),
+      ...Object.keys(session.placeholders).map(Number),
+    ];
+    for (const chromeTabId of checks) {
+      const windowId = await deps.chrome.tabWindow(chromeTabId).catch(() => undefined);
+      if (windowId == null) {
+        await apply({ type: "chromeTabRemoved", chromeTabId, windowClosing: false, wasActive: false });
+      } else {
+        await apply({ type: "chromeTabAttached", chromeTabId, windowId });
       }
     }
   }
@@ -87,7 +142,10 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
         const tab = await chrome
           .createTab({ windowId: effect.windowId, url: effect.url, active: effect.active })
           // The window went away: any window will do.
-          .catch(() => chrome.createTab({ url: effect.url, active: effect.active }));
+          .catch((error: unknown) => {
+            if (!isWindowGone(error)) throw error;
+            return chrome.createTab({ url: effect.url, active: effect.active });
+          });
         if (tab.id != null) {
           await apply({
             type: "linked",
@@ -172,6 +230,11 @@ export function browserDeckChromePort(): DeckChromePort {
     async focusWindow(windowId) {
       await browser.windows.update(windowId, { focused: true });
     },
+    async tabWindow(chromeTabId) {
+      const tab = await browser.tabs.get(chromeTabId).catch(() => undefined);
+      return tab?.windowId;
+    },
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     async moveTabs(chromeTabIds, windowId) {
       await browser.tabs.move(chromeTabIds, { windowId, index: -1 });
     },

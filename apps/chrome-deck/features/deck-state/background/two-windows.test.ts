@@ -25,7 +25,7 @@ function twoWindows() {
 }
 
 /** What must hold whenever Chrome and Deck are quiet. */
-async function expectConsistent(chrome: FakeChrome) {
+async function expectConsistent(chrome: FakeChrome, deckIds = ["g", "yt"]) {
   const model = await chrome.deck.read();
   const { links, placeholders, windows } = model.session;
   // Every link and placeholder points at a real tab in the window Deck thinks.
@@ -53,7 +53,7 @@ async function expectConsistent(chrome: FakeChrome) {
     const here = (deckTabId: string) =>
       links[deckTabId]?.windowId === windowId ||
       Object.values(placeholders).some((p) => p.deckTabId === deckTabId && p.windowId === windowId);
-    expect(["yt", "g"].filter(here).sort(), `tabs kept in ${windowId}`).toEqual(["g", "yt"]);
+    expect(deckIds.filter(here).sort(), `tabs kept in ${windowId}`).toEqual([...deckIds].sort());
   }
 }
 
@@ -136,5 +136,49 @@ describe("two windows against Chrome's echoes", () => {
         );
       }
     }
+  });
+});
+
+describe("the reported run from two fresh windows", () => {
+  it("YouTube stays reachable from window B after Google went back and forth", async () => {
+    const start = model({ windows: { 1: "s1", 2: "s1" }, focused: 1 });
+    const chrome = new FakeChrome(start, [
+      { id: 10, windowId: 1, url: "chrome://newtab/", active: true },
+      { id: 20, windowId: 2, url: "chrome://newtab/", active: true },
+    ]);
+    const isStale = (windowId: number) => chrome.active(windowId)?.url.includes("stale.html");
+
+    // A: google.com in the first tab. Then a new tab, youtube.com.
+    await chrome.navigate(10, G);
+    const ntpA = await chrome.newTab(1);
+    await chrome.navigate(ntpA, YT);
+    const yt = await chrome.deckId(YT);
+    const g = await chrome.deckId(G);
+
+    // B: pick YouTube in the list; A gets the stale YouTube.
+    await chrome.openFromList(2, yt);
+    expect(chrome.active(2)?.url).toBe(YT);
+    // Focus A: YouTube back to A.
+    await chrome.focusWindow(1);
+    expect(chrome.active(1)?.url).toBe(YT);
+    expect(isStale(2)).toBe(true);
+
+    // B: back to its New Tab page, pick Google.
+    await chrome.clickTab(2, 20);
+    await chrome.openFromList(2, g);
+    expect(chrome.active(2)?.url).toBe(G);
+    // A: a New Tab page, pick Google.
+    const ntpA2 = await chrome.newTab(1);
+    expect(chrome.active(1)?.id).toBe(ntpA2);
+    await chrome.openFromList(1, g);
+    expect(chrome.active(1)?.url).toBe(G);
+    // Click into B: Google comes back to B.
+    await chrome.focusWindow(2);
+    expect(chrome.active(2)?.url).toBe(G);
+    await expectConsistent(chrome, [yt, g]);
+
+    // B: switch to the YouTube tab on the strip. It must come out of stasis.
+    await chrome.clickTab(2, await chrome.tabFor(2, YT));
+    expect(chrome.active(2)?.url, "YouTube live in B").toBe(YT);
   });
 });

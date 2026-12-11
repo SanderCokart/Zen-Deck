@@ -9,6 +9,9 @@
  * - Removing or moving out the active tab activates its right neighbour,
  *   else the left one.
  * - A moved tab is not active in its new window until activated.
+ * - While the mouse is down on the tab strip (a click is a possible drag),
+ *   every tab edit fails with Chrome's "Tabs cannot be edited right now".
+ *   The button comes up after `DRAG_MS`.
  * - Creating an active tab in a window without focus raises that window,
  *   late: after the calls that follow, for `RAISE_MS`. Then the OS gives
  *   focus back to the window Deck focused last.
@@ -21,6 +24,9 @@ import { FOCUS_QUIET_MS, FOCUS_RECHECK_MS, focusedShowsPlaceholder } from "./foc
 
 /** How long a window Chrome raised by itself keeps focus. */
 const RAISE_MS = 300;
+/** How long the mouse stays down on a tab-strip click. */
+const DRAG_MS = 150;
+const BUSY = "Tabs cannot be edited right now (user may be dragging a tab).";
 
 type FakeTab = { id: number; windowId: number; url: string; title: string };
 type FakeWindow = { tabs: number[]; active?: number };
@@ -43,6 +49,8 @@ export class FakeChrome {
   private raised: number | undefined;
   private raisedUntil = 0;
   clock = 1_000_000;
+  /** The mouse is down on a tab strip until then. */
+  private dragUntil = 0;
   private nextId = 500;
   private pending: DeckEvent[] = [];
   private focusDirty = false;
@@ -110,9 +118,18 @@ export class FakeChrome {
     }
   }
 
+  private busy(): void {
+    if (this.clock < this.dragUntil) throw new Error(BUSY);
+  }
+
   port(): DeckChromePort {
     return {
+      sleep: async (ms) => {
+        this.clock += ms;
+      },
+      tabWindow: async (id) => this.tabs.get(id)?.windowId,
       createTab: async ({ windowId, url, active, index }) => {
+        this.busy();
         const target = windowId ?? this.focused ?? 1;
         const id = this.nextId++;
         const tab = { id, windowId: target, url: url ?? "chrome://newtab/", title: url ?? "New Tab" };
@@ -131,6 +148,7 @@ export class FakeChrome {
         return { id, windowId: target };
       },
       updateTab: async (id, { active, url }) => {
+        this.busy();
         const tab = this.tabs.get(id);
         if (!tab) throw new Error(`No tab with id: ${id}.`);
         if (url) {
@@ -140,6 +158,7 @@ export class FakeChrome {
         if (active) this.activate(tab.windowId, id);
       },
       removeTab: async (id) => {
+        this.busy();
         const tab = this.tabs.get(id);
         if (!tab) throw new Error(`No tab with id: ${id}.`);
         this.log.push(`remove ${id}`);
@@ -148,6 +167,7 @@ export class FakeChrome {
         this.emit({ type: "chromeTabRemoved", chromeTabId: id, windowClosing: false });
       },
       moveTabs: async (ids, windowId) => {
+        this.busy();
         for (const id of ids) {
           const tab = this.tabs.get(id);
           if (!tab) throw new Error(`No tab with id: ${id}.`);
@@ -209,6 +229,7 @@ export class FakeChrome {
 
   /** Click a tab on a window's strip. */
   async clickTab(windowId: number, tabId: number): Promise<void> {
+    this.dragUntil = this.clock + DRAG_MS;
     this.focus(windowId);
     this.activate(windowId, tabId);
     await this.settle();
@@ -225,6 +246,42 @@ export class FakeChrome {
     this.focus(windowId);
     await this.deck.dispatch({ type: "open", deckTabId, windowId });
     await this.settle();
+  }
+
+  /** Ctrl+T: a New Tab page, active, in the focused window. */
+  async newTab(windowId: number): Promise<number> {
+    this.focus(windowId);
+    const { id } = await this.port().createTab({ windowId, url: "chrome://newtab/", active: true });
+    this.raised = undefined;
+    await this.settle();
+    return id!;
+  }
+
+  /** Type an address in a tab's omnibox. */
+  async navigate(tabId: number, url: string): Promise<void> {
+    const tab = this.tabs.get(tabId)!;
+    this.focus(tab.windowId);
+    tab.url = url;
+    tab.title = url;
+    this.emit({ type: "chromeTabChanged", chromeTabId: tabId, windowId: tab.windowId, url, title: url });
+    await this.settle();
+  }
+
+  /** The Deck tab id showing `url`. */
+  async deckId(url: string): Promise<string> {
+    const tab = (await this.deck.read()).state.tabs.find((candidate) => candidate.url === url);
+    if (!tab) throw new Error(`no Deck tab for ${url}`);
+    return tab.id;
+  }
+
+  /** The tab in `windowId` that shows `url`, live or as a placeholder. */
+  async tabFor(windowId: number, url: string): Promise<number> {
+    const deckTabId = await this.deckId(url);
+    for (const id of this.windows.get(windowId)?.tabs ?? []) {
+      const tab = this.tabs.get(id)!;
+      if (tab.url === url || tab.url.endsWith(`deck=${deckTabId}`)) return id;
+    }
+    throw new Error(`no ${url} in window ${windowId}`);
   }
 
   active(windowId: number): FakeTab | undefined {

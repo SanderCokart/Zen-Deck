@@ -44,11 +44,21 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     the right one (that ping-pong broke the state). While the focused
     window still shows a placeholder, focus is asked again every 300 ms
     (5 tries), so a click inside the settle time is not lost.
+  - **Tab-strip clicks:** Chrome fires `onActivated` on mouse-down and
+    refuses every tab edit ("Tabs cannot be edited right now (user may be
+    dragging a tab)") until the button comes up. Picking a placeholder on
+    the strip therefore failed its move while the model already said it
+    moved, and the windows drifted apart. The adapter now retries an effect
+    while Chrome says that (every 75 ms, ~5 s), and if an effect still
+    fails it asks Chrome where every linked tab and placeholder really is
+    (`tabWindow`) and corrects the model (`repair`).
   - `background/fake-chrome.ts` + `two-windows.test.ts`: the adapter and
     reducer against a fake Chrome that sends Chrome's echo events and the
     late raise; the reported sequence plus 30 seeded random runs checking
-    consistency and that the picked tab ends on screen. Verified to fail
-    with the settle guard off. When a two-window bug comes in, reproduce
+    consistency and that the picked tab ends on screen, and the user's run
+    from two fresh windows. The fake also refuses edits while a strip click
+    is held. Verified to fail with the settle guard off and with retries
+    off. When a two-window bug comes in, reproduce
     it here first.
   - Every move leaves a placeholder in the window the tab left, also for
     a tab in that window's background (`createPlaceholder.active: false`,

@@ -43,6 +43,8 @@ function fakeChrome() {
       calls.push(`shot ${id}`);
     }),
     placeholderUrl: (id, title) => `stale:${id}:${title}`,
+    tabWindow: vi.fn(async () => 1),
+    sleep: vi.fn(async () => undefined),
   };
   return { port, calls };
 }
@@ -159,5 +161,38 @@ describe("background placeholders", () => {
       index: 3,
     });
     expect((await deck.read()).session.windows["1"]?.activeChromeTabId).toBe(555);
+  });
+});
+
+describe("Chrome busy with a tab-strip click", () => {
+  it("retries a move Chrome refuses while the mouse is down", async () => {
+    const chrome = fakeChrome();
+    let refusals = 2;
+    const move = chrome.port.moveTabs;
+    chrome.port.moveTabs = vi.fn(async (ids, windowId) => {
+      if (refusals-- > 0) throw new Error("Tabs cannot be edited right now (user may be dragging a tab).");
+      return move(ids, windowId);
+    });
+    const start = model({ tabs: [normal("a", "s1")], links: { a: 100 }, windows: { 1: "s1", 2: "s1" } });
+    const { deck } = adapterWith(start, chrome);
+    await deck.dispatch({ type: "open", deckTabId: "a", windowId: 2 });
+    expect(chrome.port.moveTabs).toHaveBeenCalledTimes(3);
+    expect(chrome.port.sleep).toHaveBeenCalledTimes(2);
+    expect(chrome.calls).toContain("move 100 to 2");
+  });
+
+  it("when a move fails for good, the model follows where Chrome really has the tab", async () => {
+    const chrome = fakeChrome();
+    chrome.port.moveTabs = vi.fn(async () => {
+      throw new Error("No tab with id: 100.");
+    });
+    chrome.port.tabWindow = vi.fn(async (id) => (id === 100 ? 1 : undefined));
+    const start = model({ tabs: [normal("a", "s1")], links: { a: 100 }, windows: { 1: "s1", 2: "s1" } });
+    const { deck } = adapterWith(start, chrome);
+    await deck.dispatch({ type: "open", deckTabId: "a", windowId: 2 });
+    const after = await deck.read();
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 1 });
+    // The placeholder Deck made in window 1 is gone too: no real tab behind it.
+    expect(after.session.placeholders).toEqual({});
   });
 });
