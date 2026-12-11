@@ -1086,6 +1086,18 @@
   }
 
   /*
+   * An open inline timer makes the row taller. Keep the lamp on the title
+   * line (28% inset of --zen-row-height), not 28% of the form.
+   */
+  .zs-row[data-timer-open][data-selected="true"]::before,
+  .zs-row[data-timer-open][data-issue-selected="true"]::before,
+  .zs-row[data-timer-open][data-todo-selected="true"]::before {
+    top: calc(var(--zen-row-pad-y, 0px) + var(--zen-row-height) * 0.28);
+    bottom: auto;
+    height: calc(var(--zen-row-height) * 0.44);
+  }
+
+  /*
    * The tab the overlay was opened over, wherever it is listed: a ring and a NOW
    * tag, so it stands out with every folder open. An outline, not a shadow, so
    * it sits over an essential tile's hairline and any status tint.
@@ -1093,6 +1105,22 @@
   .zs-row[data-current="true"] {
     outline: 1px solid color-mix(in srgb, var(--zs-red) 55%, transparent);
     outline-offset: -1px;
+  }
+
+  .zs-row[data-current="true"][data-timer-open] {
+    outline: none;
+  }
+
+  .zs-row[data-current="true"][data-timer-open]::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--zen-row-pad-y, 0px);
+    height: var(--zen-row-height);
+    border-radius: var(--zen-radius);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zs-red) 55%, transparent);
   }
 
   .zs-now-tag {

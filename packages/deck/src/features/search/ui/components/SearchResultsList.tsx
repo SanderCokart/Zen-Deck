@@ -447,6 +447,10 @@ function SearchResultRow({
     "data-picked": picked ? ("true" as const) : undefined,
     "data-current":
       item.kind === "tab" && item.data.active === true ? ("true" as const) : undefined,
+    "data-timer-open":
+      item.kind === "tab" && timerTabId !== null && timerTabId === tabId
+        ? ("true" as const)
+        : undefined,
     "data-live": item.kind === "tab" ? (live ? "true" : "false") : undefined,
     "data-essential":
       item.kind === "tab" && isEssentialTab(item.data) ? ("true" as const) : undefined,

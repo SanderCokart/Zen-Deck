@@ -100,6 +100,7 @@ vi.mock("motion/react", async () => {
         "data-testid"?: string;
         "data-todo-selected"?: string;
         "data-current"?: string;
+        "data-timer-open"?: string;
         "data-picked"?: string;
         "data-live"?: string;
         "data-status-light"?: string;
@@ -117,6 +118,7 @@ vi.mock("motion/react", async () => {
             "data-testid": props["data-testid"],
             "data-todo-selected": props["data-todo-selected"],
             "data-current": props["data-current"],
+            "data-timer-open": props["data-timer-open"],
             "data-picked": props["data-picked"],
             "data-live": props["data-live"],
             "data-status-light": props["data-status-light"],
@@ -2445,6 +2447,21 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("marks the tab row while its inline timer form is open", async () => {
+    const { root } = mountSearchApp(vi.fn(), tabs, "overlay");
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-timer-button']")).not.toBeNull(),
+    );
+    const row = root.querySelector("[data-testid='zen-search-item']")!;
+    expect(row.getAttribute("data-timer-open")).toBeNull();
+    row.querySelector<HTMLButtonElement>("[data-testid='zen-timer-button']")!.click();
+    await vi.waitFor(() => expect(row.querySelector("form")).not.toBeNull());
+    expect(row.getAttribute("data-timer-open")).toBe("true");
+
+    render(null, root);
+    root.remove();
+  });
+
   it("gives issue entries todo and timer buttons", async () => {
     // Another tab is current, so the issue is listed in the navigator, not shown in the strip.
     const forgeTabs = [
@@ -2463,6 +2480,7 @@ describe("SearchApp", () => {
 
     issue()!.querySelector<HTMLButtonElement>("[data-testid='zen-timer-button']")!.click();
     await vi.waitFor(() => expect(issue()!.querySelector("form")).not.toBeNull());
+    expect(issue()!.getAttribute("data-timer-open")).toBe("true");
     expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" }));
 
     // Marked as todo, the issue moves to the todo column and leaves the navigator.

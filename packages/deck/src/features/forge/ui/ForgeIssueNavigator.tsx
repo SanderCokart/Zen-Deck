@@ -208,6 +208,7 @@ export function ForgeIssueNavigator({
             data-issue-selected={selected ? "true" : undefined}
             data-picked={picked ? "true" : undefined}
             data-current={isCurrentForgeEntry(entry) ? "true" : undefined}
+            data-timer-open={timerOpen ? "true" : undefined}
             data-gap-pad=""
             ref={scrollIntoViewWhen(selected)}
             onContextMenu={(event) => onContextMenu(entry.tab, event)}

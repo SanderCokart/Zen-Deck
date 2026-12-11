@@ -32,8 +32,9 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   2026-12-11). Cause: digit size used `62cqh` against a size container on the
   well, so opening the form grew the row and the digits together; Chrome's
   Motion `Reorder.Item` then scaled the row. Digits follow `--timer-well-h`;
-  reorder items use `layout="position"`. Reload
-  `apps/chrome-deck/.output/chrome-mv3`.
+  reorder items use `layout="position"`. An open inline timer keeps the NOW
+  ring and the red selection lamp on the title line (`data-timer-open`), not
+  28% of the form. Reload `apps/chrome-deck/.output/chrome-mv3`.
 
 - **Phase 5, first cut (spaces and essentials), not tried in Chrome:**
   - **Deck-owned tabs are the only mode** (user, 2026-12-11). The toolbar
