@@ -26,11 +26,6 @@ import {
 import { isAllowedTimerEnd } from "@browser-deck/deck/features/timers/model/timer";
 import { hideOmnibarFromSender } from "@/features/search/overlay-hide";
 import { playOverlayWhooshFromCommand } from "@/features/search/overlay-whoosh";
-import {
-  getPinnedUrl,
-  replacePinnedUrlWithCurrent,
-  setPinnedUrl,
-} from "@/features/pins/background/pin-store";
 import { openTimerPopup } from "@/features/timers/background/popup";
 import { tabLabels } from "./tab-labels";
 import { tabStatuses } from "./tab-statuses";
@@ -285,12 +280,12 @@ async function handle(
     case "hideOmnibar":
       playOverlayWhooshFromCommand("out");
       return hideOmnibarFromSender(sender);
+    // Pinned-URL requests for Deck pins are answered from Deck state above;
+    // a tab Deck does not know has no pinned URL to read or set.
     case "getPinnedUrl":
-      return message.tabId == null ? undefined : getPinnedUrl(message.tabId);
     case "setPinnedUrl":
-      return message.tabId == null ? undefined : setPinnedUrl(message.tabId, message.url);
     case "replacePinnedUrlWithCurrent":
-      return message.tabId == null ? undefined : replacePinnedUrlWithCurrent(message.tabId);
+      return undefined;
     case "setTabLabel":
       await tabLabels.set(message.tabId, message.label);
       notifySnapshotChanged();
