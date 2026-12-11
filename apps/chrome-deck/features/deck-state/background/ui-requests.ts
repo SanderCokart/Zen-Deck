@@ -19,6 +19,8 @@ export type DeckRequestDeps = {
   dispatch(event: DeckEvent): Promise<void>;
   /** Adds timers, labels and forge data to the rows, as the Chrome path does. */
   compose(tabs: TabInfo[]): Promise<SearchSnapshot>;
+  /** The window's active tab when it is Deck's New Tab page. */
+  newTabIn(windowId: number): Promise<number | undefined>;
 };
 
 /** Whether the tab is the one on screen in the window it is live in. */
@@ -78,7 +80,13 @@ export async function handleDeckRequest(
           ? findTabByChromeId(model, message.tabId)
           : undefined;
       if (!tab) return NOT_HANDLED;
-      await deps.dispatch({ type: "open", deckTabId: tab.id, windowId });
+      const newTab = await deps.newTabIn(windowId).catch(() => undefined);
+      await deps.dispatch({
+        type: "open",
+        deckTabId: tab.id,
+        windowId,
+        ...(newTab != null ? { replaceChromeTabId: newTab } : {}),
+      });
       return undefined;
     }
     case "closeTab": {

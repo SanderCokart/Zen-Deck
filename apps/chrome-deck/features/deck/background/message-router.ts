@@ -14,6 +14,7 @@ import {
   onDeckChanged,
 } from "@/features/deck-state/background/register";
 import { handleDeckRequest, NOT_HANDLED } from "@/features/deck-state/background/ui-requests";
+import { isDeckNewTabTab } from "@/features/search/deck-new-tab";
 import {
   type ExtensionRequest,
   type SearchSnapshot,
@@ -182,6 +183,10 @@ async function handle(
       read: deckRead,
       dispatch: deckDispatch,
       compose: (tabs) => searchSnapshot.compose(tabs),
+      newTabIn: async (id) => {
+        const [active] = await browser.tabs.query({ active: true, windowId: id });
+        return isDeckNewTabTab(active) ? active?.id : undefined;
+      },
     });
     if (answer !== NOT_HANDLED) return answer;
   }

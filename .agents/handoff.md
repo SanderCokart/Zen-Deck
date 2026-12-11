@@ -28,6 +28,11 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Picking a tab while on Deck's New Tab closes that New Tab** (as in
+  Zen): `open.replaceChromeTabId`, filled by the router when the window's
+  active tab is Deck's New Tab (`isDeckNewTabTab`). Never a Deck tab or a
+  placeholder. Leaving New Tab via Chrome's own strip still keeps it.
+
 - **Two-window bounce fixed.** Opening a tab from window B's panel while it
   was on screen in window A pulled it straight back. Two causes:
   - The side panel and popup have no tab, so the router guessed their

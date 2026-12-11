@@ -57,7 +57,16 @@ export type MoveTarget =
 
 export type DeckEvent =
   // From the side panel, search and commands.
-  | { type: "open"; deckTabId: string; windowId: number }
+  | {
+      type: "open";
+      deckTabId: string;
+      windowId: number;
+      /**
+       * The New Tab page the pick was made from (or over): it gives way to
+       * the tab, as in Zen, once that tab is on screen.
+       */
+      replaceChromeTabId?: number;
+    }
   /**
    * Ctrl+W, or a row's close button. `chromeTabId` for the command (the
    * active Chrome tab), `deckTabId` for a row. `active` is whether the tab is
@@ -237,8 +246,19 @@ class Draft {
 
   apply(event: DeckEvent): void {
     switch (event.type) {
-      case "open":
-        return this.open(event.deckTabId, event.windowId);
+      case "open": {
+        this.open(event.deckTabId, event.windowId);
+        const replaced = event.replaceChromeTabId;
+        if (
+          replaced != null &&
+          this.tab(event.deckTabId) &&
+          !findTabByChromeId(this.model, replaced) &&
+          !this.placeholder(replaced)
+        ) {
+          this.effects.push({ kind: "removeTab", chromeTabId: replaced });
+        }
+        return;
+      }
       case "closeOrUnload":
         return this.closeOrUnload(event);
       case "pin":

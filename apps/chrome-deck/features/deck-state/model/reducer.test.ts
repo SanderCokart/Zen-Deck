@@ -896,3 +896,26 @@ describe("side panel list actions", () => {
     ]);
   });
 });
+
+describe("picking a tab from the New Tab page", () => {
+  it("the New Tab page closes once the picked tab is on screen", () => {
+    const start = model({ tabs: [normal("a", "s1")] });
+    const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 1, replaceChromeTabId: 50 }]);
+    expect(effects).toEqual([
+      { kind: "createTab", deckTabId: "a", windowId: 1, url: "https://x.test/a", active: true },
+      { kind: "removeTab", chromeTabId: 50 },
+    ]);
+  });
+
+  it("never closes a Deck tab or a placeholder that way", () => {
+    const start = model({
+      tabs: [normal("a", "s1"), normal("b", "s1")],
+      links: { a: 100, b: 101 },
+      placeholders: { 900: ["b", 1] },
+    });
+    for (const replaceChromeTabId of [101, 900]) {
+      const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 1, replaceChromeTabId }]);
+      expect(effects).toEqual([{ kind: "activateTab", chromeTabId: 100, windowId: 1 }]);
+    }
+  });
+});
