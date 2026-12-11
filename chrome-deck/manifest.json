@@ -23,6 +23,7 @@
     "bookmarks",
     "alarms",
     "notifications",
+    "offscreen",
     "sidePanel"
   ],
   "host_permissions": [
