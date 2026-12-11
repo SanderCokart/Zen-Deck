@@ -525,15 +525,18 @@ class Draft {
   }
 
   private arrange(spaceId: string, pinned: string[], normal: string[]): void {
-    // An essential dragged into the list joins this space.
-    const inSpace = (id: string) => {
-      const tab = this.tab(id);
-      return tab != null && (tab.kind === "essential" || tab.spaceId === spaceId);
-    };
+    // An essential, or a tab dragged over from another space (the sidebar
+    // switches space while dragging), joins this space.
+    const inSpace = (id: string) => this.tab(id) != null;
     const pins = pinned.filter(inSpace);
     const rest = normal.filter(inSpace);
-    const toPin = pins.filter((id) => this.tab(id)?.kind !== "pinned" || this.tab(id)?.folderId);
-    const toUnpin = rest.filter((id) => this.tab(id)?.kind !== "normal" || this.tab(id)?.folderId);
+    const elsewhere = (id: string) => this.tab(id)?.spaceId !== spaceId;
+    const toPin = pins.filter(
+      (id) => this.tab(id)?.kind !== "pinned" || this.tab(id)?.folderId || elsewhere(id),
+    );
+    const toUnpin = rest.filter(
+      (id) => this.tab(id)?.kind !== "normal" || this.tab(id)?.folderId || elsewhere(id),
+    );
     if (toPin.length > 0) this.move(toPin, { section: "pinned", spaceId });
     if (toUnpin.length > 0) this.move(toUnpin, { section: "normal", spaceId });
     if (pins.length > 0) this.reorder(pins);

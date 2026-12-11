@@ -264,6 +264,8 @@ function handleParsedRequest(
     case "setDeckTabsPinned":
     case "closeDeckTabs":
     case "removeDeckTabs":
+    case "moveDeckTabsToSpace":
+    case "setDeckTabsEssential":
     case "createDeckSpace":
     case "renameDeckSpace":
     case "deleteDeckSpace":

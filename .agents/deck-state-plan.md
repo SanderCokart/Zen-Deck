@@ -416,8 +416,9 @@ handoff entry.
    Spaces and Essential tabs grids (the header dropdown is gone); the
    sidebar's space bar (dot or emoji icon, +, right-click Change icon /
    Rename / Delete); essentials by drag with a dashed slot; `next-space` /
-   `previous-space` (Alt+Shift+→/←: Chrome refuses Ctrl+Alt). Open: drag a
-   tab onto a space icon, "Add to essentials" in the menu.
+   `previous-space` (Alt+Shift+→/←: Chrome refuses Ctrl+Alt); drag a tab
+   over a space icon to go there, or drop on it to move it; Add to /
+   Remove from essentials in the menu. Open: folders across spaces.
 6. **First run and migration** (story 1): Chrome pins, open tabs and
    bookmark spaces imported; per-tab metadata re-keyed to Deck ids.
 7. **Sync and backup:** fixed manifest `key`, opt-in `storage.sync` of

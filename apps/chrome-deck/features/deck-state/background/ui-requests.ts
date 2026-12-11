@@ -137,6 +137,31 @@ export async function handleDeckRequest(
         to: { section: "essentials", ...(message.beforeId ? { beforeId: message.beforeId } : {}) },
       });
       return undefined;
+    case "moveDeckTabsToSpace": {
+      const model = await deps.read();
+      // Pins stay pins, normal tabs stay normal; an essential lands as a pin.
+      for (const id of message.ids) {
+        const tab = findTab(model.state, id);
+        if (!tab || tab.spaceId === message.spaceId) continue;
+        await deps.dispatch({
+          type: "move",
+          deckTabIds: [id],
+          to: { section: tab.kind === "normal" ? "normal" : "pinned", spaceId: message.spaceId },
+        });
+      }
+      return undefined;
+    }
+    case "setDeckTabsEssential": {
+      if (message.essential) {
+        await deps.dispatch({ type: "move", deckTabIds: message.ids, to: { section: "essentials" } });
+        return undefined;
+      }
+      const model = await deps.read();
+      const spaceId = windowSpaceId(model.session, windowId) ?? model.state.lastSpaceId;
+      if (!spaceId) return undefined;
+      await deps.dispatch({ type: "move", deckTabIds: message.ids, to: { section: "pinned", spaceId } });
+      return undefined;
+    }
     case "removeDeckTabs":
       await deps.dispatch({ type: "removeTabs", deckTabIds: message.ids });
       return undefined;

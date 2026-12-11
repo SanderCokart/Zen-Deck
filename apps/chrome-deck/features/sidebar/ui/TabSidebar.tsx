@@ -18,6 +18,9 @@ import { rowLabels, rowTitle, sidebarSections, type SidebarFolder } from "../mod
 import { dropPlan, type Dragged, type DropTarget } from "../model/drop";
 import { EmojiPicker } from "./EmojiPicker";
 
+/** How long a dragged tab rests on a space icon before the sidebar goes there. */
+export const SPACE_HOVER_MS = 500;
+
 const warn = (what: string) => (error: unknown) => console.warn(`[chrome-deck] ${what}`, error);
 
 type Menu =
@@ -49,6 +52,9 @@ export function TabSidebar() {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<Dragged | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
+  /** The space icon a tab is dragged over; held there, the sidebar switches to it. */
+  const [overSpace, setOverSpace] = useState<string | null>(null);
+  const spaceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     const [nextTabs, nextFolders, nextSpaces] = await Promise.all([
@@ -139,7 +145,66 @@ export function TabSidebar() {
   const endDrag = () => {
     setDragging(null);
     setOver(null);
+    setOverSpace(null);
+    if (spaceTimer.current) clearTimeout(spaceTimer.current);
+    spaceTimer.current = undefined;
   };
+
+  // Switching space mid-drag removes the dragged row, and with it the
+  // element Chrome sends `dragend` to. The pointer moving again (it does not
+  // while dragging) means the drag is over.
+  useEffect(() => {
+    if (!dragging) return;
+    const over = () => endDrag();
+    window.addEventListener("pointermove", over);
+    document.addEventListener("dragend", over, true);
+    return () => {
+      window.removeEventListener("pointermove", over);
+      document.removeEventListener("dragend", over, true);
+    };
+  }, [dragging]);
+
+  /**
+   * Zen: drag a tab onto another space's icon and hold it there to go to
+   * that space and drop it among its tabs; let go on the icon to move it to
+   * that space as it is.
+   */
+  const spaceDropProps = (space: SpaceInfo) => ({
+    onDragOver: (event: DragEvent) => {
+      if (dragging?.kind !== "tab") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      if (overSpace === space.id) return;
+      setOverSpace(space.id);
+      setOver(null);
+      if (spaceTimer.current) clearTimeout(spaceTimer.current);
+      spaceTimer.current = undefined;
+      if (space.isActive) return;
+      spaceTimer.current = setTimeout(() => {
+        spaceTimer.current = undefined;
+        void sendExtensionMessage({ type: "switchSpace", spaceId: space.id }).catch(
+          warn("could not switch space"),
+        );
+      }, SPACE_HOVER_MS);
+    },
+    onDragLeave: () => {
+      if (overSpace !== space.id) return;
+      setOverSpace(null);
+      if (spaceTimer.current) clearTimeout(spaceTimer.current);
+      spaceTimer.current = undefined;
+    },
+    onDrop: (event: DragEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const what = dragging;
+      endDrag();
+      if (what?.kind !== "tab" || space.isActive) return;
+      void sendExtensionMessage({ type: "moveDeckTabsToSpace", ids: [what.id], spaceId: space.id }).catch(
+        warn("could not move the tab to the space"),
+      );
+    },
+  });
 
   const draggingTab = dragging?.kind === "tab";
   const draggingEssential =
@@ -395,6 +460,7 @@ export function TabSidebar() {
             type="button"
             class="cd-space"
             data-active={space.isActive || undefined}
+            data-hot={overSpace === space.id || undefined}
             data-testid="cd-space"
             title={space.name}
             aria-label={space.name}
@@ -408,6 +474,7 @@ export function TabSidebar() {
               event.preventDefault();
               setMenu({ kind: "space", space, x: event.clientX, y: event.clientY });
             }}
+            {...spaceDropProps(space)}
           >
             {space.icon ? <span class="cd-space-icon">{space.icon}</span> : <span class="cd-space-dot" />}
           </button>
@@ -461,6 +528,14 @@ export function TabSidebar() {
           onCloseTabs={(picked) => {
             setMenu(null);
             picked.forEach(close);
+          }}
+          onSetEssential={(picked, essential) => {
+            setMenu(null);
+            const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+            if (ids.length === 0) return;
+            void sendExtensionMessage({ type: "setDeckTabsEssential", ids, essential }).catch(
+              warn("could not change essentials"),
+            );
           }}
           onRemoveTabs={(picked) => {
             setMenu(null);

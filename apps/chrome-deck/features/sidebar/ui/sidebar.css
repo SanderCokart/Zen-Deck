@@ -283,6 +283,13 @@
   opacity: 1;
 }
 
+/* A tab dragged onto a space icon: held there, the sidebar switches to it. */
+.cd-space[data-hot] {
+  background: var(--zs-card-hi);
+  box-shadow: inset 0 0 0 1px var(--zs-ink-2);
+  color: var(--zs-ink-1);
+}
+
 .cd-space-add svg {
   width: 12px;
   height: 12px;

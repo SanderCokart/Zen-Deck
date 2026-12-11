@@ -2,7 +2,7 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TabInfo } from "@browser-deck/deck/shared/messaging/protocol";
-import { TabSidebar } from "./TabSidebar";
+import { SPACE_HOVER_MS, TabSidebar } from "./TabSidebar";
 
 const row = (domId: string, extra: Partial<TabInfo> = {}): TabInfo => ({
   id: null,
@@ -188,5 +188,32 @@ describe("TabSidebar", () => {
       slot.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
     });
     expect(sent).toContainEqual({ type: "placeDeckEssential", id: "n1" });
+  });
+
+  it("a tab held over another space's icon switches there; let go on it, it moves there", async () => {
+    const { root, sent } = await mount([row("n1"), row("n2")]);
+    const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n1"))!;
+    await act(async () => {
+      rowEl.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    const home = root.querySelectorAll<HTMLElement>('[data-testid="cd-space"]')[1]!;
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        home.dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
+      });
+      expect(home.getAttribute("data-hot")).toBe("true");
+      expect(sent).not.toContainEqual({ type: "switchSpace", spaceId: "s2" });
+      await act(async () => {
+        vi.advanceTimersByTime(SPACE_HOVER_MS);
+      });
+      expect(sent).toContainEqual({ type: "switchSpace", spaceId: "s2" });
+    } finally {
+      vi.useRealTimers();
+    }
+    await act(async () => {
+      home.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
+    });
+    expect(sent).toContainEqual({ type: "moveDeckTabsToSpace", ids: ["n1"], spaceId: "s2" });
   });
 });

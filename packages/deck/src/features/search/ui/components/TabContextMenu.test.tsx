@@ -334,6 +334,58 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 
+  it("offers Add to essentials, and Remove from essentials on an essential", () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const onSetEssential = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const show = (row: TabInfo) =>
+      render(
+        <TabContextMenu
+          tab={row}
+          x={0}
+          y={0}
+          isTodo={false}
+          actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+          onRename={vi.fn()}
+          onCopyLink={vi.fn()}
+          onOpenTimer={vi.fn()}
+          onOpenHostOverrides={vi.fn()}
+          onSetTodo={vi.fn()}
+          onSetLight={vi.fn()}
+          onCloseTab={vi.fn()}
+          onSetEssential={onSetEssential}
+          onEditPinnedUrl={vi.fn()}
+          onReplacePinnedUrl={vi.fn()}
+          onMoveToFolder={vi.fn()}
+          onRemoveFromFolder={vi.fn()}
+        />,
+        root,
+      );
+    const normal: TabInfo = { ...tab, id: null, domId: "deck-n" };
+    show(normal);
+    const add = root.querySelector<HTMLButtonElement>("[data-testid='zen-essential-menu']")!;
+    expect(add.textContent).toContain("Add to essentials");
+    add.click();
+    expect(onSetEssential).toHaveBeenCalledWith([normal], true);
+    const essential: TabInfo = { ...normal, essential: true };
+    show(essential);
+    const remove = root.querySelector<HTMLButtonElement>("[data-testid='zen-essential-menu']")!;
+    expect(remove.textContent).toContain("Remove from essentials");
+    remove.click();
+    expect(onSetEssential).toHaveBeenLastCalledWith([essential], false);
+    render(null, root);
+    root.remove();
+  });
+
   it("offers Remove for an unloaded Deck pin, which has no Close", () => {
     Object.assign(globalThis, {
       browser: {

@@ -1779,6 +1779,20 @@ export function SearchApp({
                         }
                       : undefined
                   }
+                  onSetEssential={
+                    contextMenu.tab.deckOwned === true
+                      ? (picked, essential) => {
+                          setContextMenu(null);
+                          const ids = picked.flatMap((item) => (item.domId ? [item.domId] : []));
+                          if (ids.length === 0) return;
+                          void sendExtensionMessage({
+                            type: "setDeckTabsEssential",
+                            ids,
+                            essential,
+                          }).catch((error) => debugError("Could not change essentials:", error));
+                        }
+                      : undefined
+                  }
                   onRemoveTabs={
                     contextMenu.tab.deckOwned === true
                       ? (picked) => {

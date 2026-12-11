@@ -84,6 +84,8 @@ export interface TabContextMenuProps {
   onPinTabs?: (tabs: readonly TabInfo[], pinned: boolean) => void;
   /** Deck owns the tabs: delete a pin or essential, which Close only unloads. */
   onRemoveTabs?: (tabs: readonly TabInfo[]) => void;
+  /** Deck owns the tabs: Add to essentials, or Remove from essentials (back to a pin). */
+  onSetEssential?: (tabs: readonly TabInfo[], essential: boolean) => void;
   onReloadTab?: (tabId: number) => void;
   /** `tabId` is unset for a Deck pin that is not loaded here. */
   onEditPinnedUrl: (tabId: number | undefined) => void;
@@ -139,6 +141,7 @@ export function TabContextMenu({
   onMoveToFolder,
   onRemoveFromFolder,
   onRemoveTabs,
+  onSetEssential,
   onCreateFolder,
   tags: tagSection,
 }: TabContextMenuProps) {
@@ -225,6 +228,20 @@ export function TabContextMenu({
             {tabId === undefined ? "Remove" : "Close tab"}
           </button>
         )
+      )}
+      {!bulk && onSetEssential && tab.domId && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-essential-menu"
+          onClick={() => onSetEssential([tab], !isEssentialTab(tab))}
+        >
+          <MenuIcon>
+            <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+          </MenuIcon>
+          {isEssentialTab(tab) ? "Remove from essentials" : "Add to essentials"}
+        </button>
       )}
       {!bulk && onRemoveTabs && tab.domId && isPinnedTab(tab) && (
         <button

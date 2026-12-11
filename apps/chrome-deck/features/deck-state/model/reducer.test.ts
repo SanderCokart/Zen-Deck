@@ -963,14 +963,14 @@ describe("the pinned/normal divider", () => {
     expect(after.state.tabs.find((tab) => tab.id === "p1")?.pinnedUrl).toBeUndefined();
   });
 
-  it("ignores tabs from another space; an essential dragged in becomes a pin", () => {
+  it("a tab from another space or an essential dragged in joins this space", () => {
     const other = start();
     other.state.spaces.push(space("s2"));
     other.state.tabs.push(normal("x", "s2"), essential("e"));
     const { model: after } = run(other, [
       { type: "arrange", spaceId: "s1", pinned: ["x", "e", "p1"], normal: ["n1"] },
     ]);
-    expect(after.state.tabs.find((tab) => tab.id === "x")?.kind).toBe("normal");
+    expect(after.state.tabs.find((tab) => tab.id === "x")).toMatchObject({ kind: "pinned", spaceId: "s1" });
     expect(after.state.tabs.find((tab) => tab.id === "e")?.kind).toBe("pinned");
   });
 });

@@ -46,6 +46,18 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     dashed slot (`cd-essential-slot`); dropping there or on an essential
     sends `placeDeckEssential`. Essentials drag back into pins or tabs
     (`arrange` now takes essentials into the space).
+  - **Across spaces:** a tab dragged onto another space's icon and held
+    there `SPACE_HOVER_MS` (500 ms) switches the window to that space; the
+    drag goes on and drops like any other (`arrange` takes tabs from other
+    spaces). Let go on the icon: `moveDeckTabsToSpace` (pins stay pins).
+    Switching removes the dragged row, so the sidebar also ends a drag on
+    the next `pointermove` (unverified in Chrome: whether the drag survives
+    its source row going away). Folders do not cross spaces yet.
+  - **Menu:** Add to essentials / Remove from essentials
+    (`setDeckTabsEssential`; removed ones become a pin of the window's
+    space), in the sidebar and Alt+F.
+  - **Chrome's strip:** activating another space's tab switches the window's
+    space (reducer test already covered it).
   - **Space shortcuts:** `next-space` / `previous-space` (reducer
     `stepSpace`, wraps). The user asked for Ctrl+Alt+arrows, but Chrome
     refuses Ctrl+Alt combinations (AltGr), so they suggest Alt+Shift+→/←
@@ -277,10 +289,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** the user tries phase 5 in Chrome. Still open in phase 5:
-dragging a tab onto a space icon to move it there, "Add to essentials" in
-the tab menu (only drag today), and checking that clicking another space's
-tab on Chrome's strip switches the sidebar (reducer does it on activation).
+**Next:** the user tries phase 5 in Chrome, then phase 6 (first run and
+migration).
 
 ## Chrome Deck, what works
 

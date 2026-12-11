@@ -529,6 +529,18 @@ export const extensionRequestSchema = v.variant("type", [
     id: v.pipe(v.string(), v.minLength(1)),
     beforeId: v.optional(v.pipe(v.string(), v.minLength(1))),
   }),
+  /** Moves tabs to another space, keeping pins pinned (a tab dropped on a space icon). */
+  v.object({
+    type: v.literal("moveDeckTabsToSpace"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+    spaceId: v.pipe(v.string(), v.minLength(1)),
+  }),
+  /** Add to essentials (last), or back out as a pin of the window's space. */
+  v.object({
+    type: v.literal("setDeckTabsEssential"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+    essential: v.boolean(),
+  }),
   /** Deletes Deck tabs of any kind (a pin too), instead of unloading. */
   v.object({
     type: v.literal("removeDeckTabs"),
@@ -727,6 +739,8 @@ export const EXTENSION_REQUEST_TYPES = [
   "setDeckTabsPinned",
   "closeDeckTabs",
   "removeDeckTabs",
+  "moveDeckTabsToSpace",
+  "setDeckTabsEssential",
   "createDeckSpace",
   "renameDeckSpace",
   "deleteDeckSpace",
@@ -847,6 +861,8 @@ export type ExtensionSuccessMap = {
   setDeckTabsPinned: void;
   closeDeckTabs: void;
   removeDeckTabs: void;
+  moveDeckTabsToSpace: void;
+  setDeckTabsEssential: void;
   createDeckSpace: void;
   renameDeckSpace: void;
   deleteDeckSpace: void;
@@ -1024,6 +1040,8 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "setDeckTabsPinned":
     case "closeDeckTabs":
     case "removeDeckTabs":
+    case "moveDeckTabsToSpace":
+    case "setDeckTabsEssential":
     case "createDeckSpace":
     case "renameDeckSpace":
     case "deleteDeckSpace":
