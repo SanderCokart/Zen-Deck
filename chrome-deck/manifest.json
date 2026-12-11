@@ -49,9 +49,6 @@
     "close-or-unload": {
       "description": "Close tab (unloads Zen pins instead)"
     },
-    "reopen-closed-tab": {
-      "description": "Reopen the last closed Deck tab where it was"
-    },
     "open-side-panel": {
       "suggested_key": {
         "default": "Alt+S"
