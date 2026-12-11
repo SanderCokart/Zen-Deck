@@ -45,8 +45,13 @@ export type TabValueRow<T> = {
 };
 
 export type TabValues<T> = {
-  /** Values of these live Chrome tabs, keyed back by Chrome id. */
-  get(tabIds: number[]): Promise<{ tabId: number; value: T }[]>;
+  /**
+   * Values of these live Chrome tabs, keyed back by Chrome id, then of these
+   * Deck tabs with no live tab here (`tabId` 0, `domId` the Deck id).
+   */
+  get(tabIds: number[], deckTabIds?: string[]): Promise<KeyedTabValue<T>[]>;
+  /** One tab's value. */
+  find(tab: TabRef): Promise<T | undefined>;
   /** Values of these Deck tabs, loaded or not. */
   getByDeckIds(deckIds: string[]): Promise<TabValueRow<T>[]>;
   /** `undefined` removes the value. A Chrome id that is no Deck tab throws. */
@@ -54,6 +59,17 @@ export type TabValues<T> = {
   forget(deckId: string): Promise<void>;
   entries(): Promise<TabValueRow<T>[]>;
 };
+
+/** A value as the snapshot lists carry it. */
+export type KeyedTabValue<T> = { tabId: number; domId?: string; value: T };
+
+/** The snapshot key for a value: Chrome id, or `domId` with tab id 0. */
+export function keyedRow<T, R>(
+  row: KeyedTabValue<T>,
+  fields: (value: T) => R,
+): R & { tabId: number; domId?: string } {
+  return { tabId: row.tabId, ...(row.domId ? { domId: row.domId } : {}), ...fields(row.value) };
+}
 
 export type TabValueHub = {
   of<T>(namespace: string, schema: v.GenericSchema<unknown, T>): TabValues<T>;
@@ -202,14 +218,25 @@ export function createTabValues<T>(
   }
 
   return {
-    get(tabIds) {
+    get(tabIds, deckTabIds = []) {
       return enqueue(async () => {
         const [store, { links }] = await Promise.all([read(), index()]);
         const byChromeId = new Map([...links].map(([deckId, chromeId]) => [chromeId, deckId]));
-        return tabIds.flatMap((tabId) => {
+        const live = tabIds.flatMap((tabId) => {
           const deckId = byChromeId.get(tabId);
           return deckId && deckId in store ? [{ tabId, value: store[deckId] as T }] : [];
         });
+        const unloaded = deckTabIds.flatMap((domId) =>
+          domId in store ? [{ tabId: 0, domId, value: store[domId] as T }] : [],
+        );
+        return [...live, ...unloaded];
+      });
+    },
+
+    find(tab) {
+      return enqueue(async () => {
+        const deckId = await deckIdOf(tab);
+        return deckId ? (await read())[deckId] : undefined;
       });
     },
 

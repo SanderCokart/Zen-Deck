@@ -1,9 +1,9 @@
 import { useCallback } from "preact/hooks";
 import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "../../../../shared/messaging/client";
-import type { TabTimer } from "../../../../shared/types";
+import { tabRef, type TabTimer, type TabKey } from "../../../../shared/types";
 
-type TimerMap = Map<number, TabTimer>;
+type TimerMap = Map<TabKey, TabTimer>;
 
 export interface UseTimerActionsOptions {
   setTimers: (update: TimerMap | ((current: TimerMap) => TimerMap)) => void;
@@ -13,8 +13,8 @@ export interface UseTimerActionsOptions {
 /** Timer mutations shared by the result rows, the context menu and the panel. */
 export function useTimerActions({ setTimers, onTimerFormClose }: UseTimerActionsOptions) {
   const setTimer = useCallback(
-    (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => {
-      void sendExtensionMessage({ type: "setTimer", tabId, endAt, repeat })
+    (tabId: TabKey, endAt: number, repeat?: TabTimer["repeat"]) => {
+      void sendExtensionMessage({ type: "setTimer", ...tabRef(tabId), endAt, repeat })
         .then((timer) => {
           setTimers((current) => new Map(current).set(tabId, timer));
           onTimerFormClose();
@@ -25,8 +25,8 @@ export function useTimerActions({ setTimers, onTimerFormClose }: UseTimerActions
   );
 
   const clearTimer = useCallback(
-    (tabId: number) => {
-      void sendExtensionMessage({ type: "clearTimer", tabId })
+    (tabId: TabKey) => {
+      void sendExtensionMessage({ type: "clearTimer", ...tabRef(tabId) })
         .then(() => {
           setTimers((current) => {
             const next = new Map(current);
@@ -46,8 +46,8 @@ export function useTimerActions({ setTimers, onTimerFormClose }: UseTimerActions
       .catch((error) => debugError("Could not clear timers:", error));
   }, [setTimers]);
 
-  const openTimerPopup = useCallback((tabId: number) => {
-    void sendExtensionMessage({ type: "openTimerPopup", tabId }).catch((error) =>
+  const openTimerPopup = useCallback((tabId: TabKey) => {
+    void sendExtensionMessage({ type: "openTimerPopup", ...tabRef(tabId) }).catch((error) =>
       debugError("Could not open timer popup:", error),
     );
   }, []);

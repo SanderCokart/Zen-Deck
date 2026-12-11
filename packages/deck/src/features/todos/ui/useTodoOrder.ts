@@ -1,7 +1,8 @@
+import type { TabKey } from "../../../shared/types";
 import { parseTodoOrder, TODO_ORDER_STORAGE_KEY } from "../model/todo";
 import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
-function sameOrder(a: readonly number[], b: readonly number[]): boolean {
+function sameOrder(a: readonly TabKey[], b: readonly TabKey[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
@@ -10,11 +11,11 @@ function sameOrder(a: readonly number[], b: readonly number[]): boolean {
  * and is not part of the settings backup: tab IDs only last for a session.
  */
 export function useTodoOrder(cache?: StoredStateCache): {
-  order: readonly number[];
-  setOrder: (next: readonly number[]) => void;
+  order: readonly TabKey[];
+  setOrder: (next: readonly TabKey[]) => void;
   loaded: boolean;
 } {
-  const { value, set, loaded } = useStoredValue<readonly number[]>(
+  const { value, set, loaded } = useStoredValue<readonly TabKey[]>(
     TODO_ORDER_STORAGE_KEY,
     parseTodoOrder,
     cache,

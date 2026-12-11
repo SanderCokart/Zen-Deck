@@ -6,9 +6,10 @@ import {
 import {
   isEssentialTab,
   isPinnedTab,
-  tabBrowserId,
+  tabKey,
   type TabInfo,
   type TrafficLight,
+  type TabKey,
 } from "../../../shared/types";
 
 export const STATUS_OPERATOR_VALUES = ["red", "orange", "green", "none"] as const;
@@ -84,9 +85,9 @@ export function operatorsActive(operators: QueryOperators): boolean {
 }
 
 export interface OperatorContext {
-  todos: ReadonlySet<number>;
-  timers: ReadonlySet<number>;
-  statuses: ReadonlyMap<number, TrafficLight>;
+  todos: ReadonlySet<TabKey>;
+  timers: ReadonlySet<TabKey>;
+  statuses: ReadonlyMap<TabKey, TrafficLight>;
 }
 
 function namesMatch(haystack: string | undefined, needle: string): boolean {
@@ -100,7 +101,7 @@ export function tabMatchesOperators(
   context: OperatorContext,
 ): boolean {
   if (!operatorsActive(operators)) return true;
-  const tabId = tabBrowserId(tab);
+  const tabId = tabKey(tab);
   if (operators.status !== undefined) {
     const light = tabId === undefined ? undefined : context.statuses.get(tabId);
     if (operators.status === "none") {

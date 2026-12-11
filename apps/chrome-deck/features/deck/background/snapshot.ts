@@ -23,18 +23,19 @@ import {
   mergeTabForgeLabels,
   type StoredForgeLabels,
 } from "@browser-deck/deck/features/forge/model/forge-labels";
-import { tabBrowserIds } from "@browser-deck/deck/shared/types";
+import { tabBrowserId, tabBrowserIds } from "@browser-deck/deck/shared/types";
 import { folderFromChromeGroup } from "./tab-groups";
 
 export type SnapshotLabel = { tabId?: number; value: string };
 
 export type SnapshotLists = {
-  getTimers?: (tabIds: number[]) => Promise<TabTimer[]>;
-  getStatuses?: (tabIds: number[]) => Promise<TabStatus[]>;
-  getTags?: (tabIds: number[]) => Promise<TabTags[]>;
+  /** `deckTabIds`: Deck tabs with no live tab here, answered with `domId`. */
+  getTimers?: (tabIds: number[], deckTabIds: string[]) => Promise<TabTimer[]>;
+  getStatuses?: (tabIds: number[], deckTabIds: string[]) => Promise<TabStatus[]>;
+  getTags?: (tabIds: number[], deckTabIds: string[]) => Promise<TabTags[]>;
   getLabels?: (tabIds: number[]) => Promise<SnapshotLabel[]>;
   getAllLabels?: () => Promise<SnapshotLabel[]>;
-  getTodos?: (tabIds: number[]) => Promise<TabTodo[]>;
+  getTodos?: (tabIds: number[], deckTabIds: string[]) => Promise<TabTodo[]>;
   getFolders?: () => Promise<OverlayFolderInfo[]>;
   getTargetBranches?: () => Promise<StoredTargetBranches>;
   getForgeLabels?: () => Promise<StoredForgeLabels>;
@@ -97,11 +98,14 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
 
   async function compose(tabs: TabInfo[]): Promise<SearchSnapshot> {
     const tabIds = tabBrowserIds(tabs);
+    const deckTabIds = tabs.flatMap((tab) =>
+      tab.deckOwned === true && tab.domId && tabBrowserId(tab) === undefined ? [tab.domId] : [],
+    );
     const [timers, statuses, tags, labels, allLabels, targetBranches, forgeLabels] =
       await Promise.all([
-      (lists.getTimers ?? none)(tabIds),
-      (lists.getStatuses ?? none)(tabIds),
-      (lists.getTags ?? none)(tabIds),
+      (lists.getTimers ?? none)(tabIds, deckTabIds),
+      (lists.getStatuses ?? none)(tabIds, deckTabIds),
+      (lists.getTags ?? none)(tabIds, deckTabIds),
       (lists.getLabels ?? none)(tabIds),
       (lists.getAllLabels ?? none)(),
       (lists.getTargetBranches ?? (async () => ({})))(),
@@ -127,7 +131,8 @@ export function createSnapshotComposer(initial: SnapshotLists = {}) {
       Object.assign(lists, next);
     },
     compose,
-    getTodos: (tabIds: number[]) => (lists.getTodos ?? none)(tabIds),
+    getTodos: (tabIds: number[], deckTabIds: string[] = []) =>
+      (lists.getTodos ?? none)(tabIds, deckTabIds),
     getFolders: () => (lists.getFolders ?? none)(),
   };
 }

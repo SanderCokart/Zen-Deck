@@ -88,6 +88,8 @@ import {
   isEssentialTab,
   MAX_DECK_ESSENTIALS,
   tabBrowserId,
+  tabKey,
+  type TabKey,
   tabBrowserIds,
   type SearchItem,
   type TabInfo,
@@ -190,7 +192,7 @@ export function SearchApp({
   // All, Issues and Requests each remember their own collapsed groups.
   const forgeCollapse = useForgeCollapse(forgeKindFilter, cache);
   const tabFolderCollapse = useStoredCollapse(TAB_FOLDER_COLLAPSED_STORAGE_KEY, cache);
-  const [timerTabId, setTimerTabId] = useState<number | null>(null);
+  const [timerTabId, setTimerTabId] = useState<TabKey | null>(null);
   const [showTimers, setShowTimers] = useState(false);
   const [contextMenu, setContextMenu] = useState<{
     tab: TabInfo;
@@ -203,7 +205,7 @@ export function SearchApp({
 
   // A tab's status menu has `tabId`; a custom todo's has `customId` instead.
   const [statusMenu, setStatusMenu] = useState<{
-    tabId?: number;
+    tabId?: TabKey;
     customId?: string;
     x: number;
     y: number;
@@ -433,7 +435,7 @@ export function SearchApp({
   );
 
   const openTimer = useCallback(
-    (tabId: number) => {
+    (tabId: TabKey) => {
       if (swapsViews) setView({ kind: "timer", tabId });
       else timerActions.openTimerPopup(tabId);
     },
@@ -514,7 +516,7 @@ export function SearchApp({
 
   const toggleStatusMenu = useCallback(
     (tab: TabInfo, anchor: DOMRect) => {
-      const tabId = tabBrowserId(tab);
+      const tabId = tabKey(tab);
       setContextMenu(null);
       closeTagMenu();
       // The status key latches while its menu is open.
@@ -589,7 +591,7 @@ export function SearchApp({
   );
 
   const onToggleTodo = useCallback(
-    (tabId: number) => {
+    (tabId: TabKey) => {
       const wasTodo = todos.has(tabId);
       sound.play(wasTodo ? "success" : "mark");
       todoActions.setTodo(tabId, wasTodo ? "none" : "todo");
@@ -598,7 +600,7 @@ export function SearchApp({
   );
 
   const onToggleTimerForm = useCallback(
-    (tabId: number) => {
+    (tabId: TabKey) => {
       if (timerTabId !== tabId) sound.play("open");
       setTimerTabId((current) => (current === tabId ? null : tabId));
     },
@@ -854,7 +856,7 @@ export function SearchApp({
       if (count === 0) return;
       todoActions.clearTodos(
         results.allTodoTabs.flatMap((tab) => {
-          const id = tabBrowserId(tab);
+          const id = tabKey(tab);
           return id === undefined ? [] : [id];
         }),
         false,
@@ -980,11 +982,11 @@ export function SearchApp({
   const contextMenuTags = ((): TabContextMenuTags | undefined => {
     if (!contextMenu || !displaySettings.tags) return undefined;
     const tab = contextMenu.tab;
-    const tabId = tabBrowserId(tab);
+    const tabId = tabKey(tab);
     if (tabId === undefined) return undefined;
     if (
       !todos.has(tabId) &&
-      !results.forgeIssueEntries.some((entry) => tabBrowserId(entry.tab) === tabId)
+      !results.forgeIssueEntries.some((entry) => tabKey(entry.tab) === tabId)
     ) {
       return undefined;
     }
@@ -1094,7 +1096,7 @@ export function SearchApp({
       onActivate={activateTodoTab}
       onSelect={navigation.setSelectedTodoIndex}
       onDone={(tab) => {
-        const tabId = tabBrowserId(tab);
+        const tabId = tabKey(tab);
         if (tabId !== undefined) {
           sound.play("success");
           todoActions.setTodo(tabId, "none");
@@ -1135,7 +1137,7 @@ export function SearchApp({
           : (ids) => {
               todoOrder.setOrder(ids);
               const selected = todoTabs[navigation.selectedTodoIndex];
-              const selectedId = selected ? tabBrowserId(selected) : undefined;
+              const selectedId = selected ? tabKey(selected) : undefined;
               if (selectedId === undefined) return;
               const nextIndex = ids.indexOf(selectedId);
               if (nextIndex >= 0) {
@@ -1153,9 +1155,13 @@ export function SearchApp({
       onClearTablessTimer={tablessTimers.remove}
       onClearAll={timerActions.clearAllTimers}
       onClearTimer={timerActions.clearTimer}
-      onActivateTimer={(tabId) => {
-        const tab = tabs.find((item) => tabBrowserId(item) === tabId);
-        activateTab(tabId, tab?.domId, "timer tab");
+      onActivateTimer={(key) => {
+        const tab = tabs.find((item) => tabKey(item) === key);
+        activateTab(
+          typeof key === "number" ? key : undefined,
+          tab?.domId ?? (typeof key === "string" ? key : undefined),
+          "timer tab",
+        );
       }}
       onEditTimer={openTimer}
     />
@@ -1345,8 +1351,11 @@ export function SearchApp({
                   onClearAll={timerActions.clearAllTimers}
                   onClearTimer={timerActions.clearTimer}
                   onOpenTimer={openTimer}
-                  onActivateTimer={(tabId) => {
-                    void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
+                  onActivateTimer={(key) => {
+                    void sendExtensionMessage({
+                      type: "switchTab",
+                      ...(typeof key === "number" ? { tabId: key } : { domId: key }),
+                    }).then(requestClose);
                   }}
                   onSelectHostTab={(tabId) => setView({ kind: "hosts", tabId })}
                 />
@@ -1357,8 +1366,11 @@ export function SearchApp({
                   timers={timers}
                   onClearAll={timerActions.clearAllTimers}
                   onClearTimer={timerActions.clearTimer}
-                  onActivateTimer={(tabId) => {
-                    void sendExtensionMessage({ type: "switchTab", tabId }).then(requestClose);
+                  onActivateTimer={(key) => {
+                    void sendExtensionMessage({
+                      type: "switchTab",
+                      ...(typeof key === "number" ? { tabId: key } : { domId: key }),
+                    }).then(requestClose);
                   }}
                 />
               )}
@@ -1579,7 +1591,7 @@ export function SearchApp({
                         stackTodosWithForge &&
                         results.listedForgeIssueEntries.length === 1 &&
                         onlyForge !== undefined &&
-                        tabBrowserId(onlyForge.tab) === tabId;
+                        tabKey(onlyForge.tab) === tabId;
                       onToggleTodo(tabId);
                       if (lastForge) {
                         setForgeTodosOnly(false);
@@ -1619,10 +1631,9 @@ export function SearchApp({
                               type: "stashForgeTabsInBookmarks",
                               name,
                               tabIds,
-                            })
-                              .catch((error) =>
-                                debugError("Could not stash issue tabs in bookmarks:", error),
-                              );
+                            }).catch((error) =>
+                              debugError("Could not stash issue tabs in bookmarks:", error),
+                            );
                           }
                         : undefined
                     }
@@ -1705,8 +1716,8 @@ export function SearchApp({
                   tab={contextMenu.tab}
                   x={contextMenu.x}
                   y={contextMenu.y}
-                  isTodo={todos.has(tabBrowserId(contextMenu.tab) ?? -1)}
-                  light={statuses.get(tabBrowserId(contextMenu.tab) ?? -1)}
+                  isTodo={todos.has(tabKey(contextMenu.tab) ?? -1)}
+                  light={statuses.get(tabKey(contextMenu.tab) ?? -1)}
                   actions={{
                     todos: displaySettings.todos,
                     copyLink: displaySettings.copyLink,
@@ -1804,8 +1815,8 @@ export function SearchApp({
                           setContextMenu(null);
                           const ids = picked.flatMap((item) => (item.domId ? [item.domId] : []));
                           if (ids.length === 0) return;
-                          void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch((error) =>
-                            debugError("Could not remove tabs:", error),
+                          void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(
+                            (error) => debugError("Could not remove tabs:", error),
                           );
                         }
                       : undefined
@@ -1847,9 +1858,7 @@ export function SearchApp({
                       type: "replacePinnedUrlWithCurrent",
                       tabId,
                       deckTabId,
-                    }).catch(
-                      (error) => debugError("Could not replace pinned URL:", error),
-                    );
+                    }).catch((error) => debugError("Could not replace pinned URL:", error));
                   }}
                   onMoveToFolder={(tabId, folderId) => {
                     const tab = contextMenu.tab;
@@ -2008,9 +2017,7 @@ export function SearchApp({
                       tabId,
                       deckTabId: tab.domId,
                       url,
-                    }).catch((error) =>
-                      debugError("Could not set pinned URL:", error),
-                    );
+                    }).catch((error) => debugError("Could not set pinned URL:", error));
                   }}
                 />
               )}

@@ -1,8 +1,8 @@
-import type { TabStatus, TrafficLight } from "../../../shared/types";
+import { itemKey, type TabStatus, type TrafficLight, type TabKey } from "../../../shared/types";
 
 /** Turns the snapshot's status list into a lookup by tab ID. */
-export function statusesByTabId(statuses: TabStatus[]): Map<number, TrafficLight> {
-  return new Map(statuses.map((status) => [status.tabId, status.light]));
+export function statusesByTabId(statuses: TabStatus[]): Map<TabKey, TrafficLight> {
+  return new Map(statuses.map((status) => [itemKey(status), status.light]));
 }
 
 /** The status colors in the order the pickers list them. */

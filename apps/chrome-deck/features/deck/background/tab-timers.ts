@@ -18,6 +18,7 @@ import {
   type TimerRepeat,
   timerRepeatSchema,
 } from "@browser-deck/deck/shared/messaging/protocol";
+import { DECK_STATE_KEY, parseDeckState } from "@/features/deck-state/model/schema";
 import { searchSnapshot } from "./snapshot";
 import { tabLabels } from "./tab-labels";
 import {
@@ -25,6 +26,7 @@ import {
   tabValueHub,
   tabValuesStorageKey,
   type LiveTab,
+  type TabRef,
   type TabValues,
 } from "./tab-values";
 
@@ -53,10 +55,11 @@ export function tabTimerIdFromAlarm(name: string): string | null {
   return id === "" ? null : id;
 }
 
-function toTabTimer(tabId: number, stored: StoredChromeTabTimer): TabTimer {
+function toTabTimer(tabId: number, stored: StoredChromeTabTimer, domId?: string): TabTimer {
   return {
     timerId: stored.timerId,
     tabId,
+    ...(domId ? { domId } : {}),
     endAt: stored.endAt,
     originalLabel: stored.originalLabel,
     title: stored.title,
@@ -93,8 +96,9 @@ function alarmChanges(
 }
 
 export type TabTimerStoreDependencies = {
-  lookupTab: (tabId: number) => Promise<LiveTab | undefined>;
-  overlayLabel?: (tabId: number) => Promise<string>;
+  /** The tab's url and title now; a Deck tab with no live tab gives its saved ones. */
+  lookupTab: (tab: TabRef) => Promise<Omit<LiveTab, "id"> | undefined>;
+  overlayLabel?: (tab: TabRef) => Promise<string>;
   now?: () => number;
   newTimerId?: () => string;
 };
@@ -116,14 +120,17 @@ export function createTabTimerStore(
 
   return {
     list,
-    async get(tabIds: number[]): Promise<TabTimer[]> {
-      return (await values.get(tabIds)).map(({ tabId, value }) => toTabTimer(tabId, value));
+    async get(tabIds: number[], deckTabIds?: string[]): Promise<TabTimer[]> {
+      return (await values.get(tabIds, deckTabIds)).map(({ tabId, domId, value }) =>
+        toTabTimer(tabId, value, domId),
+      );
     },
-    async set(tabId: number, endAt: number, repeat?: TimerRepeat): Promise<TabTimer> {
+    async set(tabId: TabRef, endAt: number, repeat?: TimerRepeat): Promise<TabTimer> {
       if (!isAllowedTimerEnd(endAt, now())) {
         throw new Error("Timer duration must be between 1 minute and 31 days.");
       }
-      const [existing] = await values.get([tabId]);
+      const found = await values.find(tabId);
+      const existing = found ? { value: found } : undefined;
       const tab = await lookupTab(tabId);
       const overlay = await overlayLabel(tabId);
       const stored: StoredChromeTabTimer = {
@@ -139,11 +146,10 @@ export function createTabTimerStore(
         ...(repeat !== undefined ? { repeat } : {}),
       };
       await values.set(tabId, stored);
-      return toTabTimer(tabId, stored);
+      return typeof tabId === "number" ? toTabTimer(tabId, stored) : toTabTimer(0, stored, tabId);
     },
-    async clear(tabId: number): Promise<boolean> {
-      const [existing] = await values.get([tabId]);
-      if (!existing) return false;
+    async clear(tabId: TabRef): Promise<boolean> {
+      if ((await values.find(tabId)) === undefined) return false;
       await values.set(tabId, undefined);
       return true;
     },
@@ -250,21 +256,29 @@ export function createTabTimerAlarms({
   };
 }
 
-async function overlayLabelFor(tabId: number): Promise<string> {
-  const [row] = await tabLabels.get([tabId]);
+async function overlayLabelFor(tab: TabRef): Promise<string> {
+  if (typeof tab === "string") return (await deckTabInfo(tab))?.name ?? "";
+  const [row] = await tabLabels.get([tab]);
   return row?.value ?? "";
 }
 
+/** A Deck tab as saved, for a timer set while it has no live tab. */
+async function deckTabInfo(deckTabId: string) {
+  const raw = (await browser.storage.local.get(DECK_STATE_KEY))[DECK_STATE_KEY];
+  return parseDeckState(raw)?.tabs.find((tab) => tab.id === deckTabId);
+}
+
 export const tabTimers = createTabTimerStore(tabValueHub.of("timers", storedTimerSchema), {
-  lookupTab: async (tabId) => {
-    const tab = await browser.tabs.get(tabId).catch(() => undefined);
+  lookupTab: async (ref) => {
+    if (typeof ref === "string") return deckTabInfo(ref);
+    const tab = await browser.tabs.get(ref).catch(() => undefined);
     return tab ? liveTabFromBrowserTab(tab) : undefined;
   },
   overlayLabel: overlayLabelFor,
 });
 
 searchSnapshot.provide({
-  getTimers: (tabIds) => tabTimers.get(tabIds),
+  getTimers: (tabIds, deckTabIds) => tabTimers.get(tabIds, deckTabIds),
 });
 
 export function registerTabTimers(): void {

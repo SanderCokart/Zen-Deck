@@ -78,6 +78,8 @@ export const tabTimerSchema = v.object({
   /** Identifies the timer across browser sessions, which give tabs new IDs. */
   timerId: v.string(),
   tabId: tabIdSchema,
+  /** Chrome Deck: the Deck tab, when it has no live tab here (`tabId` is then 0). */
+  domId: optionalDomIdSchema,
   endAt: v.number(),
   originalLabel: v.fallback(v.string(), ""),
   title: v.fallback(v.string(), ""),
@@ -97,6 +99,7 @@ export const TODO_STATUSES = ["todo"] as const;
 /** A tab the user marked as a todo. Marking it done removes the entry. */
 export const tabTodoSchema = v.object({
   tabId: tabIdSchema,
+  domId: optionalDomIdSchema,
   status: v.picklist(TODO_STATUSES),
 });
 
@@ -106,12 +109,14 @@ export const TRAFFIC_LIGHTS = ["red", "orange", "green"] as const;
 /** A status color the user gave a tab. Any tab can have one, whether or not it is a todo. */
 export const tabStatusSchema = v.object({
   tabId: tabIdSchema,
+  domId: optionalDomIdSchema,
   light: v.picklist(TRAFFIC_LIGHTS),
 });
 
 /** The tags a tab has, as tag IDs. Names and colours live in storage.local under `tagDefinitions`. */
 export const tabTagsSchema = v.object({
   tabId: tabIdSchema,
+  domId: optionalDomIdSchema,
   tagIds: v.array(v.pipe(v.string(), v.minLength(1))),
 });
 
@@ -318,24 +323,31 @@ export const extensionRequestSchema = v.variant("type", [
   v.object({
     type: v.literal("getTodos"),
     tabIds: v.array(tabIdSchema),
+    deckTabIds: v.optional(v.array(v.pipe(v.string(), v.minLength(1)))),
   }),
   v.object({
     type: v.literal("getTimers"),
   }),
   v.object({
     type: v.literal("openTimerPopup"),
-    tabId: tabIdSchema,
+    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
   }),
   v.object({
     type: v.literal("setTimer"),
-    tabId: tabIdSchema,
+    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
     endAt: v.optional(v.number()),
     durationMinutes: v.optional(v.number()),
     repeat: v.optional(timerRepeatSchema),
   }),
   v.object({
     type: v.literal("clearTimer"),
-    tabId: tabIdSchema,
+    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
   }),
   v.object({
     type: v.literal("clearAllTimers"),
@@ -350,19 +362,25 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("setTodo"),
-    tabId: tabIdSchema,
+    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
     /** "none" removes the tab from the todo list, which is what marking it done means. */
     status: v.picklist([...TODO_STATUSES, "none"]),
   }),
   v.object({
     type: v.literal("setTabStatus"),
-    tabId: tabIdSchema,
+    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
     /** "none" clears the tab's status color. */
     light: v.picklist([...TRAFFIC_LIGHTS, "none"]),
   }),
   v.object({
     type: v.literal("setTabTags"),
-    tabId: tabIdSchema,
+    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    tabId: optionalTabIdSchema,
+    deckTabId: optionalDomIdSchema,
     /** The tab's whole tag list; empty clears it. */
     tagIds: v.array(v.pipe(v.string(), v.minLength(1))),
   }),
@@ -375,6 +393,7 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("clearTodos"),
     /** The todo tabs to mark done, as the todo column chose them. */
     tabIds: v.array(tabIdSchema),
+    deckTabIds: v.optional(v.array(v.pipe(v.string(), v.minLength(1)))),
     /** When true, close those tabs after marking them done. */
     close: v.optional(v.boolean()),
   }),
@@ -664,7 +683,11 @@ export const OMNIBAR_SHOWN_TYPE = "omnibarShown" as const;
 /** A panel the omnibar shows in place of its tab, issue and todo columns. */
 export const omnibarViewSchema = v.variant("kind", [
   v.object({ kind: v.literal("timers") }),
-  v.object({ kind: v.literal("timer"), tabId: tabIdSchema }),
+  /** `tabId` is a Deck id for a Chrome Deck tab with no live tab. */
+  v.object({
+    kind: v.literal("timer"),
+    tabId: v.union([tabIdSchema, v.pipe(v.string(), v.minLength(1))]),
+  }),
   /** Without a tab it lists the global routes and every tab's own routes. */
   v.object({ kind: v.literal("hosts"), tabId: v.optional(tabIdSchema) }),
   /** The search itself, opened with a query already typed. */

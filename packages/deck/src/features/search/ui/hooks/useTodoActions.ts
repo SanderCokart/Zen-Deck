@@ -1,10 +1,17 @@
 import { useCallback } from "preact/hooks";
 import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "../../../../shared/messaging/client";
-import type { TabTodo, TodoStatus, TrafficLight } from "../../../../shared/types";
+import {
+  splitTabKeys,
+  tabRef,
+  type TabTodo,
+  type TodoStatus,
+  type TrafficLight,
+  type TabKey,
+} from "../../../../shared/types";
 
-type TodoMap = Map<number, TabTodo>;
-type StatusMap = Map<number, TrafficLight>;
+type TodoMap = Map<TabKey, TabTodo>;
+type StatusMap = Map<TabKey, TrafficLight>;
 
 export interface UseTodoActionsOptions {
   setTodos: (update: TodoMap | ((current: TodoMap) => TodoMap)) => void;
@@ -13,24 +20,23 @@ export interface UseTodoActionsOptions {
 }
 
 /** Todo mutations for the row buttons, the context menu and the todo column. */
-export function useTodoActions({
-  setTodos,
-  setStatuses,
-  settleTodoWrite,
-}: UseTodoActionsOptions) {
+export function useTodoActions({ setTodos, setStatuses, settleTodoWrite }: UseTodoActionsOptions) {
   /** Sets a tab's todo, or removes it with "none". The view updates before the background confirms. */
   const setTodo = useCallback(
-    (tabId: number, status: TodoStatus | "none") => {
+    (tabId: TabKey, status: TodoStatus | "none") => {
       setTodos((current) => {
         const next = new Map(current);
         if (status === "none") {
           next.delete(tabId);
         } else {
-          next.set(tabId, { tabId, status });
+          next.set(
+            tabId,
+            typeof tabId === "number" ? { tabId, status } : { tabId: 0, domId: tabId, status },
+          );
         }
         return next;
       });
-      void sendExtensionMessage({ type: "setTodo", tabId, status })
+      void sendExtensionMessage({ type: "setTodo", ...tabRef(tabId), status })
         .catch((error) => debugError("Could not update todo:", error))
         .finally(() => settleTodoWrite?.());
     },
@@ -39,8 +45,8 @@ export function useTodoActions({
 
   /** Marks every tab in `tabIds` done and clears its status color, in one background call. */
   const clearTodos = useCallback(
-    (tabIds: number[], close = false) => {
-      const without = <T>(current: Map<number, T>) => {
+    (tabIds: TabKey[], close = false) => {
+      const without = <T>(current: Map<TabKey, T>) => {
         const next = new Map(current);
         for (const tabId of tabIds) {
           next.delete(tabId);
@@ -51,7 +57,7 @@ export function useTodoActions({
       setStatuses(without);
       void sendExtensionMessage({
         type: "clearTodos",
-        tabIds,
+        ...splitTabKeys(tabIds),
         ...(close ? { close: true } : {}),
       })
         .catch((error) => debugError("Could not clear todos:", error))

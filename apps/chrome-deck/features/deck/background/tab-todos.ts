@@ -6,7 +6,7 @@ import * as v from "valibot";
 import type { TabTodo, TodoStatus } from "@browser-deck/deck/shared/types";
 import { TODO_STATUSES } from "@browser-deck/deck/shared/messaging/protocol";
 import { searchSnapshot } from "./snapshot";
-import { tabValueHub, type TabValues } from "./tab-values";
+import { keyedRow, tabValueHub, type TabRef, type TabValues } from "./tab-values";
 
 const todoStatusSchema = v.picklist(TODO_STATUSES);
 
@@ -21,10 +21,10 @@ const savedTodoSchema = v.union([
 
 export function createTabTodoStore(values: TabValues<TodoStatus>) {
   return {
-    async get(tabIds: number[]): Promise<TabTodo[]> {
-      return (await values.get(tabIds)).map(({ tabId, value }) => ({ tabId, status: value }));
+    async get(tabIds: number[], deckTabIds?: string[]): Promise<TabTodo[]> {
+      return (await values.get(tabIds, deckTabIds)).map((row) => keyedRow(row, (status) => ({ status })));
     },
-    set(tabId: number, status: TodoStatus | "none"): Promise<void> {
+    set(tabId: TabRef, status: TodoStatus | "none"): Promise<void> {
       return values.set(tabId, status === "none" ? undefined : status);
     },
   };
@@ -33,5 +33,5 @@ export function createTabTodoStore(values: TabValues<TodoStatus>) {
 export const tabTodos = createTabTodoStore(tabValueHub.of("todos", savedTodoSchema));
 
 searchSnapshot.provide({
-  getTodos: (tabIds) => tabTodos.get(tabIds),
+  getTodos: (tabIds, deckTabIds) => tabTodos.get(tabIds, deckTabIds),
 });

@@ -13,7 +13,8 @@ import {
   formatTabDisplayTitle,
   isEssentialTab,
   isPinnedTab,
-  tabBrowserId,
+  tabKey,
+  type TabKey,
 } from "../../../../shared/types";
 import { PinBadge } from "./PinBadge";
 import { cn } from "@browser-deck/ui/cn";
@@ -47,18 +48,18 @@ export const TabSearchRow = memo(function TabSearchRow({
   statusMenuOpen: boolean;
   truncate: boolean;
   displayTitle?: string;
-  onToggleTimer: (tabId: number) => void;
-  onOpenTimerPopup: (tabId: number) => void;
-  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
-  onClearTimer: (tabId: number) => void;
+  onToggleTimer: (tabId: TabKey) => void;
+  onOpenTimerPopup: (tabId: TabKey) => void;
+  onSetTimer: (tabId: TabKey, endAt: number, repeat?: TabTimer["repeat"]) => void;
+  onClearTimer: (tabId: TabKey) => void;
   /** Marks the tab as todo, or as done (which removes the todo). */
-  onToggleTodo: (tabId: number) => void;
+  onToggleTodo: (tabId: TabKey) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   displaySettings?: DisplaySettings;
   onOpenTab?: (tab: TabInfo) => void;
   onCloseTab?: (tab: TabInfo) => void;
 }) {
-  const tabId = tabBrowserId(tab);
+  const tabId = tabKey(tab);
 
   return (
     <div

@@ -70,6 +70,41 @@ export function tabBrowserId(tab: TabInfo): number | undefined {
   return isUsableTabId(tab.id) ? tab.id : undefined;
 }
 
+/**
+ * How timers, statuses, tags and todos find a row: its browser id, or for a
+ * Chrome Deck tab with no live tab here, its Deck id.
+ */
+export type TabKey = number | string;
+
+export function tabKey(tab: TabInfo): TabKey | undefined {
+  return tabBrowserId(tab) ?? (tab.deckOwned === true && tab.domId ? tab.domId : undefined);
+}
+
+/** The key of a snapshot timer, status, tag list or todo. */
+export function itemKey(item: { tabId: number; domId?: string | undefined }): TabKey {
+  return item.domId ?? item.tabId;
+}
+
+/** The message fields that name the tab behind a key. */
+export function tabRef(key: TabKey): { tabId: number } | { deckTabId: string } {
+  return typeof key === "number" ? { tabId: key } : { deckTabId: key };
+}
+
+/** The keys of the rows that have one, in order. */
+export function tabKeys(tabs: readonly TabInfo[]): TabKey[] {
+  return tabs.flatMap((tab) => {
+    const key = tabKey(tab);
+    return key === undefined ? [] : [key];
+  });
+}
+
+/** Browser ids and Deck ids of keys, for messages that take both. */
+export function splitTabKeys(keys: readonly TabKey[]): { tabIds: number[]; deckTabIds?: string[] } {
+  const tabIds = keys.filter((key): key is number => typeof key === "number");
+  const deckTabIds = keys.filter((key): key is string => typeof key === "string");
+  return { tabIds, ...(deckTabIds.length > 0 ? { deckTabIds } : {}) };
+}
+
 /** The browser ids of the tabs that have a usable one, in order. */
 export function tabBrowserIds(tabs: readonly TabInfo[]): number[] {
   return tabs.flatMap((tab) => {

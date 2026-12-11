@@ -14,6 +14,7 @@ import {
   type TabInfo,
   type TabTimer,
   type TrafficLight,
+  type TabKey,
 } from "../../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 
@@ -50,9 +51,9 @@ export function CurrentTabStrip({
   /** The toolbar popup: one line, without the space or host underneath. */
   compact: boolean;
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
-  onToggleTodo: (tabId: number) => void;
+  onToggleTodo: (tabId: TabKey) => void;
   /** Opens the timer for this tab, in the overlay view or the popup window. */
-  onOpenTimer: (tabId: number) => void;
+  onOpenTimer: (tabId: TabKey) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   /** Closes the search. The strip's tab is already the one on screen. */
   onClose: () => void;

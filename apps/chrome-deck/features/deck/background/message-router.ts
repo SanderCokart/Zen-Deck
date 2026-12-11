@@ -162,6 +162,13 @@ function updateStatus(): UpdateStatus {
   };
 }
 
+/** The tab a per-tab message names: a live Chrome tab, or a Deck tab by id. */
+function tabRefOf(message: { tabId?: number | undefined; deckTabId?: string | undefined }): number | string {
+  const ref = message.tabId ?? message.deckTabId;
+  if (ref === undefined) throw new Error("Missing tab ID.");
+  return ref;
+}
+
 export interface DeckHandlers {
   /** Close a tab for good: pins are unpinned and forgotten, not unloaded. */
   closeTab: (tabId: number) => Promise<void>;
@@ -215,12 +222,12 @@ async function handle(
       if (!isAllowedTimerEnd(endAt)) {
         return { error: "Timer duration must be between 1 minute and 31 days." };
       }
-      const timer = await tabTimers.set(message.tabId, endAt, message.repeat);
+      const timer = await tabTimers.set(tabRefOf(message), endAt, message.repeat);
       notifySnapshotChanged();
       return timer;
     }
     case "clearTimer": {
-      const cleared = await tabTimers.clear(message.tabId);
+      const cleared = await tabTimers.clear(tabRefOf(message));
       notifySnapshotChanged();
       return { success: true as const, cleared };
     }
@@ -230,14 +237,14 @@ async function handle(
       return { success: true as const, cleared };
     }
     case "getTodos":
-      return tabTodos.get(message.tabIds);
+      return tabTodos.get(message.tabIds, message.deckTabIds);
     case "setTodo":
-      await tabTodos.set(message.tabId, message.status);
+      await tabTodos.set(tabRefOf(message), message.status);
       notifySnapshotChanged();
       return undefined;
     case "clearTodos":
       await Promise.all(
-        message.tabIds.flatMap((tabId) => [
+        [...message.tabIds, ...(message.deckTabIds ?? [])].flatMap((tabId) => [
           tabTodos.set(tabId, "none"),
           tabStatuses.set(tabId, "none"),
         ]),
@@ -248,11 +255,11 @@ async function handle(
       notifySnapshotChanged();
       return undefined;
     case "setTabStatus":
-      await tabStatuses.set(message.tabId, message.light);
+      await tabStatuses.set(tabRefOf(message), message.light);
       notifySnapshotChanged();
       return undefined;
     case "setTabTags":
-      await tabTags.set(message.tabId, message.tagIds);
+      await tabTags.set(tabRefOf(message), message.tagIds);
       notifySnapshotChanged();
       return undefined;
     case "removeTagFromTabs":
@@ -373,7 +380,7 @@ async function handle(
     case "getBridgeStatus":
       return { connected: false };
     case "openTimerPopup":
-      return openTimerPopup(message.tabId);
+      return message.tabId == null ? undefined : openTimerPopup(message.tabId);
     case "openSettings":
       return handlers.openSettings();
     case "resetExtensionData":

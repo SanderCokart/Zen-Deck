@@ -1,4 +1,4 @@
-import { tabBrowserId, type TabInfo } from "../../../shared/types";
+import { tabKey, type TabInfo, type TabKey } from "../../../shared/types";
 import type { TagDefinition } from "./tags";
 
 /** Forge labels take IDs of their own, so they never collide with a custom tag's. */
@@ -18,11 +18,11 @@ function labelTagId(name: string): string {
 export function searchableTags(options: {
   tabs: readonly TabInfo[];
   customTags: readonly TagDefinition[] | undefined;
-  customTabTags: ReadonlyMap<number, readonly string[]> | undefined;
+  customTabTags: ReadonlyMap<TabKey, readonly string[]> | undefined;
   forgeLabels: boolean;
 }): {
   tags: TagDefinition[] | undefined;
-  tabTags: ReadonlyMap<number, readonly string[]> | undefined;
+  tabTags: ReadonlyMap<TabKey, readonly string[]> | undefined;
 } {
   const { tabs, customTags, customTabTags, forgeLabels } = options;
   if (!forgeLabels) {
@@ -30,9 +30,9 @@ export function searchableTags(options: {
   }
 
   const labelTags = new Map<string, TagDefinition>();
-  const tabTags = new Map<number, readonly string[]>(customTabTags ?? []);
+  const tabTags = new Map<TabKey, readonly string[]>(customTabTags ?? []);
   for (const tab of tabs) {
-    const tabId = tabBrowserId(tab);
+    const tabId = tabKey(tab);
     if (tabId === undefined || !tab.forgeLabels?.length) continue;
     const ids = tab.forgeLabels.map((label) => {
       const id = labelTagId(label.name);

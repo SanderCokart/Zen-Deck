@@ -20,6 +20,8 @@ import {
   type TabInfo,
   type TabTimer,
   type TrafficLight,
+  tabKey,
+  type TabKey,
 } from "../../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 import { Led } from "@browser-deck/ui/primitives/Led";
@@ -56,9 +58,9 @@ export function TabActions({
   /** Whether this tab's status menu is the one open. */
   statusMenuOpen: boolean;
   /** Marks the tab as todo, or as done (which removes the todo). */
-  onToggleTodo: (tabId: number) => void;
-  onToggleTimer: (tabId: number) => void;
-  onOpenTimerPopup: (tabId: number) => void;
+  onToggleTodo: (tabId: TabKey) => void;
+  onToggleTimer: (tabId: TabKey) => void;
+  onOpenTimerPopup: (tabId: TabKey) => void;
   onOpenTab?: (tab: TabInfo) => void;
   onCloseTab?: (tab: TabInfo) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
@@ -83,9 +85,10 @@ export function TabActions({
   const showTagsFeature = tagContext !== null && tags;
   const quick = useQuickActionContext();
   const tabId = tabBrowserId(tab);
+  /** Todos and timers also work on a Chrome Deck tab with no live tab. */
+  const key = tabKey(tab);
   const showOpen = onOpenTab !== undefined;
-  const showClose =
-    onCloseTab !== undefined && !(tabId === undefined && isPinnedTab(tab));
+  const showClose = onCloseTab !== undefined && !(tabId === undefined && isPinnedTab(tab));
   if (tabId === undefined && !showOpen && !showClose) {
     return null;
   }
@@ -134,7 +137,7 @@ export function TabActions({
       data-always={always || timerOpen || statusMenuOpen || undefined}
       data-keys={keyCount || undefined}
     >
-      {todoShown && tabId !== undefined && (
+      {todoShown && key !== undefined && (
         <TooltipButton
           label={todoLabel}
           aria-pressed={isTodo}
@@ -143,7 +146,7 @@ export function TabActions({
           class={cn(miniKeyClass, "overflow-hidden")}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleTodo(tabId);
+            onToggleTodo(key);
           }}
         >
           <TodoIcon checked={isTodo} class="size-[var(--zen-mini-key)]" />
@@ -166,7 +169,7 @@ export function TabActions({
           </svg>
         </TooltipButton>
       )}
-      {showTimers && tabId !== undefined && (
+      {showTimers && key !== undefined && (
         <TooltipButton
           label={timerLabel}
           data-testid="zen-timer-button"
@@ -187,9 +190,9 @@ export function TabActions({
           onClick={(event) => {
             event.stopPropagation();
             if (essential) {
-              onOpenTimerPopup(tabId);
+              onOpenTimerPopup(key);
             } else {
-              onToggleTimer(tabId);
+              onToggleTimer(key);
             }
           }}
         >

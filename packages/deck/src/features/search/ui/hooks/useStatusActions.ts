@@ -1,9 +1,9 @@
 import { useCallback } from "preact/hooks";
 import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "../../../../shared/messaging/client";
-import type { TrafficLight } from "../../../../shared/types";
+import { tabRef, type TrafficLight, type TabKey } from "../../../../shared/types";
 
-type StatusMap = Map<number, TrafficLight>;
+type StatusMap = Map<TabKey, TrafficLight>;
 
 export interface UseStatusActionsOptions {
   setStatuses: (update: StatusMap | ((current: StatusMap) => StatusMap)) => void;
@@ -13,7 +13,7 @@ export interface UseStatusActionsOptions {
 export function useStatusActions({ setStatuses }: UseStatusActionsOptions) {
   /** Sets a tab's status color, or clears it with "none". The view updates before the background confirms. */
   const setStatus = useCallback(
-    (tabId: number, light: TrafficLight | "none") => {
+    (tabId: TabKey, light: TrafficLight | "none") => {
       setStatuses((current) => {
         const next = new Map(current);
         if (light === "none") {
@@ -23,7 +23,7 @@ export function useStatusActions({ setStatuses }: UseStatusActionsOptions) {
         }
         return next;
       });
-      void sendExtensionMessage({ type: "setTabStatus", tabId, light }).catch((error) =>
+      void sendExtensionMessage({ type: "setTabStatus", ...tabRef(tabId), light }).catch((error) =>
         debugError("Could not update status color:", error),
       );
     },

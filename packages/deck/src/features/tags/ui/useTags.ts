@@ -14,10 +14,10 @@ import {
 import type { TagContextValue } from "./TagContext";
 import { debugError } from "@browser-deck/core/debug";
 import { sendExtensionMessage } from "../../../shared/messaging/client";
-import { tabBrowserId, type TabInfo } from "../../../shared/types";
+import { tabKey, tabRef, type TabInfo, type TabKey } from "../../../shared/types";
 import { type StoredStateCache, useStoredValue } from "@browser-deck/ui/hooks/useStoredValue";
 
-type TabTagMap = Map<number, string[]>;
+type TabTagMap = Map<TabKey, string[]>;
 
 export interface UseTagsOptions {
   cache?: StoredStateCache;
@@ -42,17 +42,17 @@ export function useTags({ cache, tabTags, setTabTags, onLatch, onOpen }: UseTags
     cache,
     { label: "tags", isEqual: sameTagDefinitions },
   );
-  const [menu, setMenu] = useState<{ tabId: number; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ tabId: TabKey; x: number; y: number } | null>(null);
 
   const writeTabTags = useCallback(
-    (tabId: number, tagIds: string[]) => {
+    (tabId: TabKey, tagIds: string[]) => {
       setTabTags((current) => {
         const next = new Map(current);
         if (tagIds.length === 0) next.delete(tabId);
         else next.set(tabId, tagIds);
         return next;
       });
-      void sendExtensionMessage({ type: "setTabTags", tabId, tagIds }).catch((error) =>
+      void sendExtensionMessage({ type: "setTabTags", ...tabRef(tabId), tagIds }).catch((error) =>
         debugError("Could not update tags:", error),
       );
     },
@@ -61,7 +61,7 @@ export function useTags({ cache, tabTags, setTabTags, onLatch, onOpen }: UseTags
 
   const toggleMenu = useCallback(
     (tab: TabInfo, anchor: DOMRect) => {
-      const tabId = tabBrowserId(tab);
+      const tabId = tabKey(tab);
       if (tabId === undefined) return;
       const closing = menu?.tabId === tabId;
       onLatch?.(!closing);
@@ -73,12 +73,12 @@ export function useTags({ cache, tabTags, setTabTags, onLatch, onOpen }: UseTags
 
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  const toggleTag = (tabId: number, tagId: string) => {
+  const toggleTag = (tabId: TabKey, tagId: string) => {
     writeTabTags(tabId, toggleTabTag(stored.latest(), tabTags.get(tabId), tagId));
   };
 
   const removeFromTab = useCallback(
-    (tabId: number, tagId: string) => {
+    (tabId: TabKey, tagId: string) => {
       const current = tabTags.get(tabId) ?? [];
       if (!current.includes(tagId)) return;
       writeTabTags(
@@ -89,7 +89,7 @@ export function useTags({ cache, tabTags, setTabTags, onLatch, onOpen }: UseTags
     [tabTags, writeTabTags],
   );
 
-  const createAndAssign = (tabId: number, name: string) => {
+  const createAndAssign = (tabId: TabKey, name: string) => {
     const { tags, tag } = createTag(stored.latest(), name);
     if (tag === undefined) return;
     stored.set(tags);

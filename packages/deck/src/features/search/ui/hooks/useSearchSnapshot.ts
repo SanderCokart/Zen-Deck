@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { debugError } from "@browser-deck/core/debug";
-import { sendExtensionMessage, subscribeToSnapshotChanged } from "../../../../shared/messaging/client";
+import {
+  sendExtensionMessage,
+  subscribeToSnapshotChanged,
+} from "../../../../shared/messaging/client";
 import {
   isActivatableTab,
-  tabBrowserIds,
+  itemKey,
+  splitTabKeys,
+  tabKeys,
   type SpaceInfo,
   type TabInfo,
   type TabTimer,
   type TabTodo,
   type TrafficLight,
+  type TabKey,
 } from "../../../../shared/types";
 import { statusesByTabId } from "../../../status/model/status";
 import { todosByTabId } from "../../../todos/model/todo";
@@ -16,11 +22,11 @@ import { todosByTabId } from "../../../todos/model/todo";
 export interface SearchSnapshotData {
   tabs: TabInfo[];
   spaces: SpaceInfo[];
-  timers: Map<number, TabTimer>;
-  todos: Map<number, TabTodo>;
-  statuses: Map<number, TrafficLight>;
+  timers: Map<TabKey, TabTimer>;
+  todos: Map<TabKey, TabTodo>;
+  statuses: Map<TabKey, TrafficLight>;
   /** Tag IDs per tab. */
-  tabTags: Map<number, string[]>;
+  tabTags: Map<TabKey, string[]>;
 }
 
 /**
@@ -34,28 +40,28 @@ export interface SearchSnapshotCache {
 export interface SearchSnapshotState {
   tabs: TabInfo[];
   spaces: SpaceInfo[];
-  timers: Map<number, TabTimer>;
-  todos: Map<number, TabTodo>;
-  statuses: Map<number, TrafficLight>;
+  timers: Map<TabKey, TabTimer>;
+  todos: Map<TabKey, TabTodo>;
+  statuses: Map<TabKey, TrafficLight>;
   /** Tag IDs per tab. */
-  tabTags: Map<number, string[]>;
+  tabTags: Map<TabKey, string[]>;
   loadError: string | null;
   /** True after the first snapshot request finishes, success or failure. */
   loaded: boolean;
   setStatuses: (
     update:
-      | Map<number, TrafficLight>
-      | ((current: Map<number, TrafficLight>) => Map<number, TrafficLight>),
+      | Map<TabKey, TrafficLight>
+      | ((current: Map<TabKey, TrafficLight>) => Map<TabKey, TrafficLight>),
   ) => void;
   setTabTags: (
-    update: Map<number, string[]> | ((current: Map<number, string[]>) => Map<number, string[]>),
+    update: Map<TabKey, string[]> | ((current: Map<TabKey, string[]>) => Map<TabKey, string[]>),
   ) => void;
   setTabs: (update: (current: TabInfo[]) => TabInfo[]) => void;
   setTimers: (
-    update: Map<number, TabTimer> | ((current: Map<number, TabTimer>) => Map<number, TabTimer>),
+    update: Map<TabKey, TabTimer> | ((current: Map<TabKey, TabTimer>) => Map<TabKey, TabTimer>),
   ) => void;
   setTodos: (
-    update: Map<number, TabTodo> | ((current: Map<number, TabTodo>) => Map<number, TabTodo>),
+    update: Map<TabKey, TabTodo> | ((current: Map<TabKey, TabTodo>) => Map<TabKey, TabTodo>),
   ) => void;
   /** Call when a setTodo / clearTodos message finishes, so a late getTodos can apply. */
   settleTodoWrite: () => void;
@@ -89,7 +95,7 @@ function sameRankingTabs(first: TabInfo[], second: TabInfo[]): boolean {
 }
 
 /** Same todos for the same tabs, so an identical reload keeps the current Map. */
-function sameTodos(first: Map<number, TabTodo>, second: Map<number, TabTodo>): boolean {
+function sameTodos(first: Map<TabKey, TabTodo>, second: Map<TabKey, TabTodo>): boolean {
   if (first.size !== second.size) {
     return false;
   }
@@ -126,14 +132,14 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
   const cached = cache?.snapshot;
   const [tabs, setTabs] = useState<TabInfo[]>(() => cached?.tabs ?? []);
   const [spaces, setSpaces] = useState<SpaceInfo[]>(() => cached?.spaces ?? []);
-  const [timers, setTimers] = useState<Map<number, TabTimer>>(() => cached?.timers ?? new Map());
-  const [todos, setTodosState] = useState<Map<number, TabTodo>>(() => cached?.todos ?? new Map());
+  const [timers, setTimers] = useState<Map<TabKey, TabTimer>>(() => cached?.timers ?? new Map());
+  const [todos, setTodosState] = useState<Map<TabKey, TabTodo>>(() => cached?.todos ?? new Map());
   const todoEpoch = useRef(0);
   const pendingTodoWrites = useRef(0);
-  const [statuses, setStatuses] = useState<Map<number, TrafficLight>>(
+  const [statuses, setStatuses] = useState<Map<TabKey, TrafficLight>>(
     () => cached?.statuses ?? new Map(),
   );
-  const [tabTags, setTabTags] = useState<Map<number, string[]>>(() => cached?.tabTags ?? new Map());
+  const [tabTags, setTabTags] = useState<Map<TabKey, string[]>>(() => cached?.tabTags ?? new Map());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(cached !== undefined);
 
@@ -149,9 +155,9 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
     let inFlight = false;
     let queued = false;
     // Todos come in their own request. A newer one supersedes an older one still in flight.
-    const loadTodos = (tabIds: number[]) => {
+    const loadTodos = (keys: TabKey[]) => {
       const request = ++todoEpoch.current;
-      sendExtensionMessage({ type: "getTodos", tabIds })
+      sendExtensionMessage({ type: "getTodos", ...splitTabKeys(keys) })
         .then((list) => {
           if (cancelled || request !== todoEpoch.current || pendingTodoWrites.current > 0) {
             return;
@@ -181,12 +187,12 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
           setSpaces((current) =>
             sameSpaces(current, snapshot.spaces) ? current : snapshot.spaces,
           );
-          setTimers(new Map(snapshot.timers.map((item) => [item.tabId, item])));
+          setTimers(new Map(snapshot.timers.map((item) => [itemKey(item), item])));
           setStatuses(statusesByTabId(snapshot.statuses));
           // An older background (mid-update) sends no tag list.
-          setTabTags(new Map((snapshot.tags ?? []).map((item) => [item.tabId, item.tagIds])));
+          setTabTags(new Map((snapshot.tags ?? []).map((item) => [itemKey(item), item.tagIds])));
           setLoadError(null);
-          loadTodos(tabBrowserIds(nextTabs));
+          loadTodos(tabKeys(nextTabs));
         })
         .catch((error) => {
           debugError("Could not load search data:", error);
@@ -216,9 +222,7 @@ export function useSearchSnapshot(cache?: SearchSnapshotCache): SearchSnapshotSt
   }, []);
 
   const setTodos = useCallback(
-    (
-      update: Map<number, TabTodo> | ((current: Map<number, TabTodo>) => Map<number, TabTodo>),
-    ) => {
+    (update: Map<TabKey, TabTodo> | ((current: Map<TabKey, TabTodo>) => Map<TabKey, TabTodo>)) => {
       pendingTodoWrites.current += 1;
       todoEpoch.current += 1;
       setTodosState(update);

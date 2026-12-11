@@ -24,10 +24,7 @@ import type { DisplaySettings } from "../../settings/model/display-settings";
 import { tabActionFlags } from "../../settings/model/complexity";
 import { forgeListId } from "../../search/model/list-multi-select";
 import type { ForgeIssueEntry } from "../model/forge-label";
-import {
-  countMovableForgeTabs,
-  type ForgeOrganizeMode,
-} from "../model/forge-tab-organize";
+import { countMovableForgeTabs, type ForgeOrganizeMode } from "../model/forge-tab-organize";
 import {
   forgeBranchFolderName,
   forgeProjectHomeUrl,
@@ -37,11 +34,12 @@ import {
 import { TimerForm } from "../../timers/ui/TimerForm";
 import { statusRowClass } from "../../status/ui/traffic-light";
 import {
-  tabBrowserId,
+  tabKey,
   type TabInfo,
   type TabTimer,
   type TabTodo,
   type TrafficLight,
+  type TabKey,
 } from "../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 import { CollapseAllButton } from "@browser-deck/ui/primitives/CollapseAllButton";
@@ -129,18 +127,18 @@ export function ForgeIssueNavigator({
   onSortChange: (mode: ForgeIssueSortMode) => void;
   /** Right-click on an entry opens the context menu for its tab. */
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
-  timers: Map<number, TabTimer>;
-  todos: Map<number, TabTodo>;
+  timers: Map<TabKey, TabTimer>;
+  todos: Map<TabKey, TabTodo>;
   /** The tab whose timer form is open, if any. */
-  timerTabId: number | null;
-  onToggleTodo: (tabId: number) => void;
-  onToggleTimerForm: (tabId: number) => void;
-  onOpenTimerPopup: (tabId: number) => void;
-  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
-  onClearTimer: (tabId: number) => void;
-  statuses: Map<number, TrafficLight>;
+  timerTabId: TabKey | null;
+  onToggleTodo: (tabId: TabKey) => void;
+  onToggleTimerForm: (tabId: TabKey) => void;
+  onOpenTimerPopup: (tabId: TabKey) => void;
+  onSetTimer: (tabId: TabKey, endAt: number, repeat?: TabTimer["repeat"]) => void;
+  onClearTimer: (tabId: TabKey) => void;
+  statuses: Map<TabKey, TrafficLight>;
   /** The tab whose status menu is open, if any. */
-  statusMenuTabId: number | null;
+  statusMenuTabId: TabKey | null;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   displaySettings?: DisplaySettings;
   onOrganize?: (mode: ForgeOrganizeMode) => void;
@@ -190,7 +188,7 @@ export function ForgeIssueNavigator({
         // A collapsed entry has no keyboard index; -1 must not match "nothing selected".
         const selected = entryIndex >= 0 && selectedIndex === entryIndex;
         const picked = pickedIds?.has(forgeListId(entry)) ?? false;
-        const tabId = tabBrowserId(entry.tab);
+        const tabId = tabKey(entry.tab);
         const timer = timers.get(tabId ?? -1);
         const timerOpen = tabId !== undefined && timerTabId === tabId;
         const light = tabId === undefined ? undefined : statuses.get(tabId);
@@ -202,7 +200,7 @@ export function ForgeIssueNavigator({
               "zs-row flex w-full max-w-full min-w-0 flex-col rounded-[var(--zen-radius)]",
               "[--zen-row-pad-y:var(--zen-issue-pad)]",
               statusRowClass(light, selected || picked),
-              picked && "ring-1 ring-inset ring-[var(--zs-hair)]",
+              picked && "ring-1 ring-[var(--zs-hair)] ring-inset",
             )}
             data-testid="zen-issue-entry"
             data-issue-url={entry.ref.url}
@@ -311,41 +309,43 @@ export function ForgeIssueNavigator({
                 <span class="zs-head-rule" aria-hidden="true" />
               )}
             </span>
-          <span class="text-zen-danger flex shrink-0 items-center gap-[var(--zen-space-1)]">
-            {/* The hidden labels share the select's grid cell, so it is as wide as the longest. */}
-            <span class="relative inline-grid items-center">
-              {FORGE_ISSUE_SORT_OPTIONS.map((option) => (
-                <span
-                  key={option.value}
-                  aria-hidden="true"
+            <span class="text-zen-danger flex shrink-0 items-center gap-[var(--zen-space-1)]">
+              {/* The hidden labels share the select's grid cell, so it is as wide as the longest. */}
+              <span class="relative inline-grid items-center">
+                {FORGE_ISSUE_SORT_OPTIONS.map((option) => (
+                  <span
+                    key={option.value}
+                    aria-hidden="true"
+                    class={cn(
+                      SORT_TEXT_CLASS,
+                      "invisible col-start-1 row-start-1 h-0 overflow-hidden border-x border-transparent whitespace-nowrap",
+                    )}
+                  >
+                    {option.label}
+                  </span>
+                ))}
+                <select
                   class={cn(
                     SORT_TEXT_CLASS,
-                    "invisible col-start-1 row-start-1 h-0 overflow-hidden border-x border-transparent whitespace-nowrap",
+                    "zs-key text-zen-danger hover:text-zen-text col-start-1 row-start-1 h-[var(--zen-mini-key)] w-full appearance-none py-0 font-[inherit] leading-none",
                   )}
+                  aria-label="Change issue sorting"
+                  data-testid="zen-forge-sort"
+                  value={sortMode}
+                  onChange={(event) =>
+                    onSortChange(event.currentTarget.value as ForgeIssueSortMode)
+                  }
                 >
-                  {option.label}
-                </span>
-              ))}
-              <select
-                class={cn(
-                  SORT_TEXT_CLASS,
-                  "zs-key text-zen-danger hover:text-zen-text col-start-1 row-start-1 h-[var(--zen-mini-key)] w-full appearance-none py-0 font-[inherit] leading-none",
-                )}
-                aria-label="Change issue sorting"
-                data-testid="zen-forge-sort"
-                value={sortMode}
-                onChange={(event) => onSortChange(event.currentTarget.value as ForgeIssueSortMode)}
-              >
-                {FORGE_ISSUE_SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon class="pointer-events-none absolute right-[var(--zen-space-2)] h-[var(--zen-icon-sm)] w-[var(--zen-icon-sm)]" />
+                  {FORGE_ISSUE_SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon class="pointer-events-none absolute right-[var(--zen-space-2)] h-[var(--zen-icon-sm)] w-[var(--zen-icon-sm)]" />
+              </span>
+              <span aria-hidden="true">· {count}</span>
             </span>
-            <span aria-hidden="true">· {count}</span>
-          </span>
           </span>
         </div>
         <div class="mb-[var(--zen-space-5)] grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-[var(--zen-space-2)]">
@@ -388,126 +388,129 @@ export function ForgeIssueNavigator({
         {todoPane ? (
           todosPane
         ) : (
-        <div class="zen-scroll min-h-0 min-w-0 flex-1 cursor-text overflow-x-hidden overflow-y-auto">
-          {showTodosInAll ? (
-            <div class="mb-[var(--zen-space-5)] min-w-0 shrink-0">
-              <TreeNode
-                data-testid="zen-all-todos"
-                label="Todos"
-                open={!collapsed.has(FORGE_TODOS_GROUP_KEY)}
-                onToggle={() => onToggleGroup(FORGE_TODOS_GROUP_KEY)}
-                count={todoCount}
-              >
-                {todosPane}
-              </TreeNode>
-            </div>
-          ) : undefined}
-          {providers.length === 0 ? (
-            showTodosInAll ? undefined : (
-            <p class="text-zen-muted m-0 py-[var(--zen-space-3)] text-center text-[length:var(--zen-text-sm)]">
-              No matching issues or requests.
-            </p>
-            )
-          ) : (
-            <div class="flex min-w-0 flex-col gap-[var(--zen-space-5)]">
-              {providers.map(({ platform, projects }) => {
-                return (
-                  <section key={platform} class="min-w-0">
-                    <div class="flex min-w-0 flex-col gap-[var(--zen-space-5)]">
-                      {projects.map((project) => {
-                        const folderPrefix = forgeRequestsFolderName(platform);
-                        const folders = [
-                          ...(project.issues.length > 0
-                            ? [
-                                {
-                                  key: forgeIssuesKey(platform, project.projectLabel),
-                                  label: "Issues",
-                                  chip: undefined,
-                                  entries: project.issues,
-                                },
-                              ]
-                            : []),
-                          ...project.branches.map((branch) => ({
-                            key: forgeBranchKey(
-                              platform,
-                              project.projectLabel,
-                              branch.targetBranch,
-                            ),
-                            label: folderPrefix,
-                            chip: branch.targetBranch
-                              ? `→ ${branch.targetBranch}`
-                              : forgeBranchFolderName(),
-                            entries: branch.requests,
-                          })),
-                        ];
-                        const projectKey = forgeProjectKey(platform, project.projectLabel);
-                        const projectOpen = !collapsed.has(projectKey);
-                        const homeRef =
-                          project.issues[0]?.ref ?? project.branches[0]?.requests[0]?.ref;
-                        const homeUrl = homeRef ? forgeProjectHomeUrl(homeRef) : undefined;
-                        // Closed, the project still shows the current entry, and only
-                        // it, under its folder's header, as a closed tab folder does.
-                        const peekFolders = projectOpen
-                          ? []
-                          : folders.filter((folder) => folder.entries.some(isCurrentForgeEntry));
-                        const renderFolder = (folder: (typeof folders)[number], inPeek = false) => {
-                          const open = !inPeek && !collapsed.has(folder.key);
-                          const current = open ? [] : folder.entries.filter(isCurrentForgeEntry);
+          <div class="zen-scroll min-h-0 min-w-0 flex-1 cursor-text overflow-x-hidden overflow-y-auto">
+            {showTodosInAll ? (
+              <div class="mb-[var(--zen-space-5)] min-w-0 shrink-0">
+                <TreeNode
+                  data-testid="zen-all-todos"
+                  label="Todos"
+                  open={!collapsed.has(FORGE_TODOS_GROUP_KEY)}
+                  onToggle={() => onToggleGroup(FORGE_TODOS_GROUP_KEY)}
+                  count={todoCount}
+                >
+                  {todosPane}
+                </TreeNode>
+              </div>
+            ) : undefined}
+            {providers.length === 0 ? (
+              showTodosInAll ? undefined : (
+                <p class="text-zen-muted m-0 py-[var(--zen-space-3)] text-center text-[length:var(--zen-text-sm)]">
+                  No matching issues or requests.
+                </p>
+              )
+            ) : (
+              <div class="flex min-w-0 flex-col gap-[var(--zen-space-5)]">
+                {providers.map(({ platform, projects }) => {
+                  return (
+                    <section key={platform} class="min-w-0">
+                      <div class="flex min-w-0 flex-col gap-[var(--zen-space-5)]">
+                        {projects.map((project) => {
+                          const folderPrefix = forgeRequestsFolderName(platform);
+                          const folders = [
+                            ...(project.issues.length > 0
+                              ? [
+                                  {
+                                    key: forgeIssuesKey(platform, project.projectLabel),
+                                    label: "Issues",
+                                    chip: undefined,
+                                    entries: project.issues,
+                                  },
+                                ]
+                              : []),
+                            ...project.branches.map((branch) => ({
+                              key: forgeBranchKey(
+                                platform,
+                                project.projectLabel,
+                                branch.targetBranch,
+                              ),
+                              label: folderPrefix,
+                              chip: branch.targetBranch
+                                ? `→ ${branch.targetBranch}`
+                                : forgeBranchFolderName(),
+                              entries: branch.requests,
+                            })),
+                          ];
+                          const projectKey = forgeProjectKey(platform, project.projectLabel);
+                          const projectOpen = !collapsed.has(projectKey);
+                          const homeRef =
+                            project.issues[0]?.ref ?? project.branches[0]?.requests[0]?.ref;
+                          const homeUrl = homeRef ? forgeProjectHomeUrl(homeRef) : undefined;
+                          // Closed, the project still shows the current entry, and only
+                          // it, under its folder's header, as a closed tab folder does.
+                          const peekFolders = projectOpen
+                            ? []
+                            : folders.filter((folder) => folder.entries.some(isCurrentForgeEntry));
+                          const renderFolder = (
+                            folder: (typeof folders)[number],
+                            inPeek = false,
+                          ) => {
+                            const open = !inPeek && !collapsed.has(folder.key);
+                            const current = open ? [] : folder.entries.filter(isCurrentForgeEntry);
+                            return (
+                              <TreeNode
+                                key={folder.key}
+                                data-testid="zen-issue-folder"
+                                label={folder.label}
+                                chip={folder.chip}
+                                open={open}
+                                // Drawn closed inside a closed project: opening it opens the project.
+                                onToggle={() => onToggleGroup(inPeek ? projectKey : folder.key)}
+                                count={folder.entries.length}
+                                peek={current.length > 0 ? renderEntries(current) : undefined}
+                              >
+                                {renderEntries(
+                                  current.length > 0
+                                    ? folder.entries.filter((entry) => !isCurrentForgeEntry(entry))
+                                    : folder.entries,
+                                )}
+                              </TreeNode>
+                            );
+                          };
                           return (
                             <TreeNode
-                              key={folder.key}
-                              data-testid="zen-issue-folder"
-                              label={folder.label}
-                              chip={folder.chip}
-                              open={open}
-                              // Drawn closed inside a closed project: opening it opens the project.
-                              onToggle={() => onToggleGroup(inPeek ? projectKey : folder.key)}
-                              count={folder.entries.length}
-                              peek={current.length > 0 ? renderEntries(current) : undefined}
-                            >
-                              {renderEntries(
-                                current.length > 0
-                                  ? folder.entries.filter((entry) => !isCurrentForgeEntry(entry))
-                                  : folder.entries,
+                              key={project.projectLabel}
+                              prefix={`${formatForgePlatform(platform)} · `}
+                              label={project.projectLabel}
+                              open={projectOpen}
+                              onToggle={() => onToggleGroup(projectKey)}
+                              onOpen={
+                                onOpenProject && homeUrl ? () => onOpenProject(homeUrl) : undefined
+                              }
+                              openLabel={homeUrl ? `Open ${project.projectLabel}` : undefined}
+                              count={folders.reduce(
+                                (total, folder) => total + folder.entries.length,
+                                0,
                               )}
+                              peek={
+                                peekFolders.length > 0
+                                  ? peekFolders.map((folder) => renderFolder(folder, true))
+                                  : undefined
+                              }
+                              led
+                            >
+                              {folders
+                                .filter((folder) => !peekFolders.includes(folder))
+                                .map((folder) => renderFolder(folder))}
                             </TreeNode>
                           );
-                        };
-                        return (
-                          <TreeNode
-                            key={project.projectLabel}
-                            prefix={`${formatForgePlatform(platform)} · `}
-                            label={project.projectLabel}
-                            open={projectOpen}
-                            onToggle={() => onToggleGroup(projectKey)}
-                            onOpen={
-                              onOpenProject && homeUrl ? () => onOpenProject(homeUrl) : undefined
-                            }
-                            openLabel={homeUrl ? `Open ${project.projectLabel}` : undefined}
-                            count={folders.reduce(
-                              (total, folder) => total + folder.entries.length,
-                              0,
-                            )}
-                            peek={
-                              peekFolders.length > 0
-                                ? peekFolders.map((folder) => renderFolder(folder, true))
-                                : undefined
-                            }
-                            led
-                          >
-                            {folders
-                              .filter((folder) => !peekFolders.includes(folder))
-                              .map((folder) => renderFolder(folder))}
-                          </TreeNode>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
       </aside>
     </div>

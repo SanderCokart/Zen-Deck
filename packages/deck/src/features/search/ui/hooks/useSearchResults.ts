@@ -28,10 +28,7 @@ import {
   type ForgeIssueSortMode,
 } from "../../model/ranking";
 import type { ForgeIssueEntry } from "../../../forge/model/forge-label";
-import {
-  activeCollapsedFolders,
-  isUnderCollapsedFolder,
-} from "../../model/tab-folder-collapse";
+import { activeCollapsedFolders, isUnderCollapsedFolder } from "../../model/tab-folder-collapse";
 import type { DisplaySettings } from "../../../settings/model/display-settings";
 import { layoutHasIssueColumns, type SearchLayout } from "../types";
 import { applyTodoOrder, collectTodoTabs } from "../../../todos/model/todo";
@@ -54,24 +51,25 @@ import {
 } from "../../model/search-command";
 import {
   isEssentialTab,
-  tabBrowserId,
+  tabKey,
   type SpaceInfo,
   type TabInfo,
   type TabTodo,
   type TrafficLight,
+  type TabKey,
 } from "../../../../shared/types";
 
 export interface UseSearchResultsOptions {
   tabs: TabInfo[];
   spaces: SpaceInfo[];
   essentialNames: Record<string, string>;
-  todos: Map<number, TabTodo>;
+  todos: Map<TabKey, TabTodo>;
   displaySettings: DisplaySettings;
   layout: SearchLayout;
   query: string;
   forgeSortMode: ForgeIssueSortMode;
   /** Saved todo-column tab IDs; missing IDs keep tab-list order. */
-  todoOrder?: readonly number[];
+  todoOrder?: readonly TabKey[];
   /** Which kinds of issue-navigator entry are listed. */
   forgeKindFilter?: ForgeKindFilter;
   /** Keys of the navigator groups the user collapsed; their entries leave the keyboard order. */
@@ -80,11 +78,11 @@ export interface UseSearchResultsOptions {
   tabFolderCollapsed?: ReadonlySet<string>;
   /** Tag definitions and per-tab tag IDs, for `tag:` terms. Without them `tag:` filters nothing out. */
   tags?: readonly TagDefinition[];
-  tabTags?: ReadonlyMap<number, readonly string[]>;
+  tabTags?: ReadonlyMap<TabKey, readonly string[]>;
   /** Tab ids with a running timer, for `timer:` / `is:timer`. */
-  timers?: ReadonlySet<number>;
+  timers?: ReadonlySet<TabKey>;
   /** Traffic lights, for `status:`. */
-  statuses?: ReadonlyMap<number, TrafficLight>;
+  statuses?: ReadonlyMap<TabKey, TrafficLight>;
   /** Keep snapshot order (Deck) instead of bubbling essentials/spaces. */
   preserveTabOrder?: boolean;
 }
@@ -97,9 +95,9 @@ export interface UseSearchResultsOptions {
 const NO_COLLAPSED_FOLDERS: ReadonlySet<string> = new Set();
 const NO_TAGS: readonly TagDefinition[] = [];
 const NO_TAG_QUERY = { rest: "", names: [] as string[] };
-const NO_TAB_TAGS: ReadonlyMap<number, readonly string[]> = new Map();
-const NO_TIMERS: ReadonlySet<number> = new Set();
-const NO_STATUSES: ReadonlyMap<number, TrafficLight> = new Map();
+const NO_TAB_TAGS: ReadonlyMap<TabKey, readonly string[]> = new Map();
+const NO_TIMERS: ReadonlySet<TabKey> = new Set();
+const NO_STATUSES: ReadonlyMap<TabKey, TrafficLight> = new Map();
 
 export function useSearchResults({
   tabs,
@@ -144,7 +142,7 @@ export function useSearchResults({
       tagFilter === null
         ? undefined
         : (tab: TabInfo) => {
-            const tabId = tabBrowserId(tab);
+            const tabId = tabKey(tab);
             return tabId !== undefined && tabMatchesTagFilter(tabTags.get(tabId), tagFilter);
           },
     [tabTags, tagFilter],
@@ -190,7 +188,7 @@ export function useSearchResults({
   const hideTodoForgeEntries =
     displaySettings.todos && displaySettings.filterTodosFromForgeTree && todos.size > 0;
   const isHiddenForgeTodo = (entry: ForgeIssueEntry) =>
-    hideTodoForgeEntries && todos.has(tabBrowserId(entry.tab) ?? -1);
+    hideTodoForgeEntries && todos.has(tabKey(entry.tab) ?? -1);
 
   const forgeIssueEntries = useMemo(() => {
     if (!hideTodoForgeEntries) return taggedForgeEntries;
@@ -208,7 +206,7 @@ export function useSearchResults({
       todos.size > 0 &&
       command === null
     ) {
-      taggedTabs = taggedTabs.filter((tab) => !todos.has(tabBrowserId(tab) ?? -1));
+      taggedTabs = taggedTabs.filter((tab) => !todos.has(tabKey(tab) ?? -1));
     }
     // A `>` command acts on the Tabs pane, so issue and request tabs the tree
     // normally takes out of it stay in, or `>close *` could never reach them.
@@ -221,15 +219,7 @@ export function useSearchResults({
         .map((entry) => entry.tab),
     );
     return hiddenTabs.size === 0 ? taggedTabs : taggedTabs.filter((tab) => !hiddenTabs.has(tab));
-  }, [
-    allForgeEntries,
-    command,
-    displaySettings,
-    labeledTabs,
-    layout,
-    passesTagFilter,
-    todos,
-  ]);
+  }, [allForgeEntries, command, displaySettings, labeledTabs, layout, passesTagFilter, todos]);
 
   // "@" sends the keyboard to the todo column; the rest of the query still
   // filters the tab list and the issue navigator, as "!" and "#" do.

@@ -1,15 +1,15 @@
 import { clearButtonClass } from "../lib/styles";
 import { ActiveTimersList } from "../../../timers/ui/ActiveTimersList";
-import type { TabTimer } from "../../../../shared/types";
+import type { TabTimer, TabKey } from "../../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 
 export interface ActiveTimersPanelProps {
-  timers: Map<number, TabTimer>;
+  timers: Map<TabKey, TabTimer>;
   onClearAll: () => void;
-  onClearTimer: (tabId: number) => void;
-  onActivateTimer: (tabId: number) => void;
+  onClearTimer: (tabId: TabKey) => void;
+  onActivateTimer: (tabId: TabKey) => void;
   /** Opens the timer controls for that tab; the button is left out without it. */
-  onEditTimer?: (tabId: number) => void;
+  onEditTimer?: (tabId: TabKey) => void;
   /** Skip the card, for a parent that already draws one. */
   bare?: boolean;
 }

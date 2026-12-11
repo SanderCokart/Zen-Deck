@@ -11,12 +11,13 @@ import { isTodoRowAction, useRowDrag } from "../../../todos/ui/hooks/useRowDrag"
 import {
   formatSpaceDisplayTitle,
   isEssentialTab,
-  tabBrowserId,
+  tabKey,
   type SearchItem,
   type TabInfo,
   type TabTimer,
   type TabTodo,
   type TrafficLight,
+  type TabKey,
 } from "../../../../shared/types";
 import { tabListId } from "../../model/list-multi-select";
 import { cn } from "@browser-deck/ui/cn";
@@ -32,12 +33,12 @@ export interface SearchResultsListProps {
   /** Folders whose rows are folded away, by `tabFolderKey`; empty while a query is active. */
   collapsedFolders: ReadonlySet<string>;
   onToggleFolder: (key: string) => void;
-  timers: Map<number, TabTimer>;
-  todos: Map<number, TabTodo>;
-  statuses: Map<number, TrafficLight>;
-  timerTabId: number | null;
+  timers: Map<TabKey, TabTimer>;
+  todos: Map<TabKey, TabTodo>;
+  statuses: Map<TabKey, TrafficLight>;
+  timerTabId: TabKey | null;
   /** The tab whose status menu is open, if any. */
-  statusMenuTabId: number | null;
+  statusMenuTabId: TabKey | null;
   registerOption: (index: number, element: HTMLLIElement | null) => void;
   onActivate: (item: SearchItem) => void;
   onSelect?: (index: number) => void;
@@ -57,11 +58,11 @@ export interface SearchResultsListProps {
   /** Right-click on a tab row; spaces have no menu. */
   onContextMenu: (tab: TabInfo, event: MouseEvent) => void;
   onFolderContextMenu?: (folder: { id: string; name: string }, event: MouseEvent) => void;
-  onToggleTodo: (tabId: number) => void;
-  onToggleTimerForm: (tabId: number) => void;
-  onOpenTimerPopup: (tabId: number) => void;
-  onSetTimer: (tabId: number, endAt: number, repeat?: TabTimer["repeat"]) => void;
-  onClearTimer: (tabId: number) => void;
+  onToggleTodo: (tabId: TabKey) => void;
+  onToggleTimerForm: (tabId: TabKey) => void;
+  onOpenTimerPopup: (tabId: TabKey) => void;
+  onSetTimer: (tabId: TabKey, endAt: number, repeat?: TabTimer["repeat"]) => void;
+  onClearTimer: (tabId: TabKey) => void;
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
 }
 
@@ -88,7 +89,9 @@ const PIN_DIVIDER = "deck:divider";
 function renderTabList(props: ListProps, tabs: SearchItem[], testId: string) {
   const listClass = "m-0 flex list-none flex-col gap-[var(--zen-tab-gap)] p-0";
   const onArrange = props.onArrange;
-  const arrangeIds = onArrange ? deckIdsForTabs(tabs) ?? (tabs.length === 0 ? [] : undefined) : undefined;
+  const arrangeIds = onArrange
+    ? (deckIdsForTabs(tabs) ?? (tabs.length === 0 ? [] : undefined))
+    : undefined;
   if (onArrange && arrangeIds) {
     const isPin = (item: SearchItem) => item.kind === "tab" && item.data.pinned === true;
     const pins = tabs.filter(isPin);
@@ -225,10 +228,13 @@ function renderGroups(
               ? (event) => {
                   event.preventDefault();
                   event.stopPropagation();
-                  props.onFolderContextMenu?.({
-                    id: group.folderId!,
-                    name: group.folderName ?? "Folder",
-                  }, event);
+                  props.onFolderContextMenu?.(
+                    {
+                      id: group.folderId!,
+                      name: group.folderName ?? "Folder",
+                    },
+                    event,
+                  );
                 }
               : undefined
           }
@@ -284,12 +290,7 @@ function itemKey(item: SearchItem): string {
   return `tab:${item.data.id ?? "none"}:${item.data.domId ?? item.data.url}`;
 }
 
-function renderItem(
-  props: ListProps,
-  item: SearchItem,
-  interactive = true,
-  reorderValue?: string,
-) {
+function renderItem(props: ListProps, item: SearchItem, interactive = true, reorderValue?: string) {
   return (
     <SearchResultRow
       key={itemKey(item)}
@@ -342,7 +343,7 @@ function SearchResultRow({
   const index = itemIndices.get(item) ?? -1;
   const selected = interactive && index >= 0 && !navigateForge && selectedIndex === index;
   const picked = item.kind === "tab" && (pickedIds?.has(tabListId(item.data)) ?? false);
-  const tabId = item.kind === "tab" ? tabBrowserId(item.data) : undefined;
+  const tabId = item.kind === "tab" ? tabKey(item.data) : undefined;
   const live = item.kind === "tab" && item.data.id != null;
   const light = tabId === undefined ? undefined : statuses.get(tabId);
   const rowClass = cn(
@@ -442,9 +443,11 @@ function SearchResultRow({
     "data-testid": "zen-search-item",
     "data-selected": selected ? ("true" as const) : undefined,
     "data-picked": picked ? ("true" as const) : undefined,
-    "data-current": item.kind === "tab" && item.data.active === true ? ("true" as const) : undefined,
+    "data-current":
+      item.kind === "tab" && item.data.active === true ? ("true" as const) : undefined,
     "data-live": item.kind === "tab" ? (live ? "true" : "false") : undefined,
-    "data-essential": item.kind === "tab" && isEssentialTab(item.data) ? ("true" as const) : undefined,
+    "data-essential":
+      item.kind === "tab" && isEssentialTab(item.data) ? ("true" as const) : undefined,
     "data-status-light": light,
     "data-gap-pad": "",
     role: "option" as const,

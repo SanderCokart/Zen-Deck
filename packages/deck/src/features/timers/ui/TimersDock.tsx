@@ -2,16 +2,16 @@ import { selectDockTimers } from "../model/dock";
 import { ActiveTimersList, SoonestTimerLcd } from "./ActiveTimersList";
 import { TablessTimerRows } from "./TablessTimerRows";
 import type { TablessTimer } from "../model/tabless-timer";
-import type { TabTimer } from "../../../shared/types";
+import type { TabTimer, TabKey } from "../../../shared/types";
 import { clearButtonClass } from "@browser-deck/ui/button-styles";
 import { cn } from "@browser-deck/ui/cn";
 
 export interface TimersDockProps {
-  timers: ReadonlyMap<number, TabTimer>;
+  timers: ReadonlyMap<TabKey, TabTimer>;
   onClearAll: () => void;
-  onClearTimer: (tabId: number) => void;
-  onActivateTimer: (tabId: number) => void;
-  onEditTimer?: (tabId: number) => void;
+  onClearTimer: (tabId: TabKey) => void;
+  onActivateTimer: (tabId: TabKey) => void;
+  onEditTimer?: (tabId: TabKey) => void;
   /** Timers that are not on a tab, listed under the tab timers. */
   tablessTimers?: readonly TablessTimer[];
   onClearTablessTimer?: (id: string) => void;

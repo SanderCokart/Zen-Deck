@@ -127,12 +127,29 @@ describe("createSnapshotComposer", () => {
       { id: null, title: "Unknown", url: "", favIconUrl: "", windowId: 1 },
     ]);
 
-    expect(getTimers).toHaveBeenCalledWith([4]);
-    expect(getStatuses).toHaveBeenCalledWith([4]);
-    expect(getTags).toHaveBeenCalledWith([4]);
+    expect(getTimers).toHaveBeenCalledWith([4], []);
+    expect(getStatuses).toHaveBeenCalledWith([4], []);
+    expect(getTags).toHaveBeenCalledWith([4], []);
     expect(payload.timers).toHaveLength(1);
     expect(payload.statuses).toEqual([{ tabId: 4, light: "red" }]);
     expect(payload.tags).toEqual([{ tabId: 4, tagIds: ["later"] }]);
+  });
+
+  it("asks for an unloaded Deck tab's extras by its Deck id", async () => {
+    const getStatuses = vi.fn(async () => [{ tabId: 0, domId: "d1", light: "green" as const }]);
+    const snapshot = createSnapshotComposer({ getStatuses });
+    const unloaded = {
+      id: null,
+      title: "Mail",
+      url: "",
+      favIconUrl: "",
+      windowId: 1,
+      domId: "d1",
+      deckOwned: true,
+    };
+    const payload = await snapshot.compose([tab, unloaded]);
+    expect(getStatuses).toHaveBeenCalledWith([4], ["d1"]);
+    expect(payload.statuses).toEqual([{ tabId: 0, domId: "d1", light: "green" }]);
   });
 
   it("always reports no spaces, even on a window with tabs", async () => {

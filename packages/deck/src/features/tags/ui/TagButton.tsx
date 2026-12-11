@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { TooltipButton } from "../../search/ui/components/TooltipButton";
 import { resolveTabTags, TAG_COLOR_SWATCH, type TagDefinition } from "../model/tags";
 import { useTagContext } from "./TagContext";
-import { tabBrowserId, type TabInfo } from "../../../shared/types";
+import { tabKey, type TabInfo } from "../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 import { TooltipFor, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 import { useSound } from "@browser-deck/ui/sound/SoundContext";
@@ -48,7 +48,7 @@ export function TagButton({
   iconClass: string;
 }) {
   const context = useTagContext();
-  const tabId = tabBrowserId(tab);
+  const tabId = tabKey(tab);
   if (context === null || tabId === undefined) return null;
   const assigned = resolveTabTags(context.tags, context.tabTags.get(tabId));
   const open = context.menuTabId === tabId;
@@ -94,7 +94,7 @@ export function TagChips({
 }) {
   const context = useTagContext();
   const { play } = useSound();
-  const tabId = tabBrowserId(tab);
+  const tabId = tabKey(tab);
   const assigned =
     context === null || tabId === undefined
       ? []

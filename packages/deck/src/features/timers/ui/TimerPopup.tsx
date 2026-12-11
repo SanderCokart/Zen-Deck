@@ -10,6 +10,7 @@ import { themeColorStyle } from "../../settings/model/theme-colors";
 import { uiScaleStyle } from "../../settings/model/ui-scale";
 import { sendExtensionMessage, subscribeToSnapshotChanged } from "../../../shared/messaging/client";
 import { formatTimerEndShort, stripTimerPrefix } from "../model/timer";
+import { itemKey, tabRef, type TabKey } from "../../../shared/types";
 import type { TabInfo, TabTimer } from "../../../shared/types";
 import { formatTabDisplayTitle } from "../../../shared/types";
 import { TimerForm } from "./TimerForm";
@@ -18,7 +19,7 @@ import { useResolvedTheme } from "@browser-deck/ui/theme";
 import { cn } from "@browser-deck/ui/cn";
 
 export interface TimerPopupProps {
-  tabId: number;
+  tabId: TabKey;
   onClose: () => void;
   /** Shown inside the omnibar, which already sets the sizing tokens and text colour. */
   embedded?: boolean;
@@ -45,7 +46,7 @@ export function TimerPopup({ tabId, onClose, embedded = false }: TimerPopupProps
   }, []);
 
   useEffect(() => {
-    if (!Number.isInteger(tabId) || tabId < 0) {
+    if (typeof tabId === "number" && (!Number.isInteger(tabId) || tabId < 0)) {
       setError("Open this window from a tab to set a timer.");
       return;
     }
@@ -61,7 +62,7 @@ export function TimerPopup({ tabId, onClose, embedded = false }: TimerPopupProps
     // snapshot cannot be read.
     const load = () =>
       Promise.all([
-        sendExtensionMessage({ type: "getTab", tabId })
+        sendExtensionMessage({ type: "getTab", ...tabRef(tabId) })
           .then((nextTab) => {
             if (!cancelled) {
               setTab(nextTab);
@@ -71,7 +72,7 @@ export function TimerPopup({ tabId, onClose, embedded = false }: TimerPopupProps
         sendExtensionMessage({ type: "getSnapshot" })
           .then((snapshot) => {
             if (!cancelled) {
-              setTimer(snapshot.timers.find((item) => item.tabId === tabId));
+              setTimer(snapshot.timers.find((item) => itemKey(item) === tabId));
             }
           })
           .catch(fail),
@@ -110,7 +111,7 @@ export function TimerPopup({ tabId, onClose, embedded = false }: TimerPopupProps
   }, [embedded, onClose]);
 
   const clear = () => {
-    void sendExtensionMessage({ type: "clearTimer", tabId })
+    void sendExtensionMessage({ type: "clearTimer", ...tabRef(tabId) })
       .then(() => {
         setTimer(undefined);
       })
@@ -165,7 +166,7 @@ export function TimerPopup({ tabId, onClose, embedded = false }: TimerPopupProps
           error={error}
           onPreview={onPreview}
           onSet={(endAt, repeat) => {
-            void sendExtensionMessage({ type: "setTimer", tabId, endAt, repeat })
+            void sendExtensionMessage({ type: "setTimer", ...tabRef(tabId), endAt, repeat })
               .then(onClose)
               .catch((reason) => {
                 debugError("Could not set custom timer:", reason);

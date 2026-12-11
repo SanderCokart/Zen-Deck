@@ -2,17 +2,17 @@ import { HostOverridesPopup } from "../../../hosts/ui/HostOverridesPopup";
 import { ActiveTimersPanel } from "./ActiveTimersPanel";
 import { TimerPopup } from "../../../timers/ui/TimerPopup";
 import type { OmnibarView } from "../../../../shared/messaging/protocol";
-import type { TabTimer } from "../../../../shared/types";
+import type { TabTimer, TabKey } from "../../../../shared/types";
 
 export interface OmnibarViewPanelProps {
   view: OmnibarView;
-  timers: Map<number, TabTimer>;
+  timers: Map<TabKey, TabTimer>;
   /** Closes the view; the timer form and host overrides call it when they are done. */
   onBack: () => void;
   onClearAll: () => void;
-  onClearTimer: (tabId: number) => void;
-  onOpenTimer: (tabId: number) => void;
-  onActivateTimer: (tabId: number) => void;
+  onClearTimer: (tabId: TabKey) => void;
+  onOpenTimer: (tabId: TabKey) => void;
+  onActivateTimer: (tabId: TabKey) => void;
   /** Switches the host overrides view to another tab. */
   onSelectHostTab?: (tabId: number) => void;
 }

@@ -1,6 +1,6 @@
 import { TooltipButton } from "../../search/ui/components/TooltipButton";
 import { TrafficLightIcon } from "./TrafficLightIcon";
-import { tabBrowserId, type TabInfo, type TrafficLight } from "../../../shared/types";
+import { tabKey, type TabInfo, type TrafficLight } from "../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 
 /**
@@ -24,7 +24,7 @@ export function StatusButton({
   class?: string;
   iconClass: string;
 }) {
-  if (tabBrowserId(tab) === undefined) {
+  if (tabKey(tab) === undefined) {
     return null;
   }
 

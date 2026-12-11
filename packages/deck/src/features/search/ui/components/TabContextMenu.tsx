@@ -28,6 +28,8 @@ import {
   tabBrowserId,
   type TabInfo,
   type TrafficLight,
+  tabKey,
+  type TabKey,
 } from "../../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
 import "@browser-deck/ui/hardware/menu.css";
@@ -71,7 +73,7 @@ export interface TabContextMenuProps {
   actions?: TabContextMenuActions;
   onRename: () => void;
   onCopyLink: () => void;
-  onOpenTimer: (tabId: number) => void;
+  onOpenTimer: (tabId: TabKey) => void;
   onOpenHostOverrides: (tabId: number) => void;
   /** "none" marks the todo done, which removes it. */
   onSetTodo: (status: "todo" | "none") => void;
@@ -149,6 +151,8 @@ export function TabContextMenu({
   tags: tagSection,
 }: TabContextMenuProps) {
   const tabId = tabBrowserId(tab);
+  /** Todos, status and timers also work on a Chrome Deck tab with no live tab. */
+  const key = tabKey(tab);
   const bulk = (pickedTabs?.length ?? 0) > 1 ? pickedTabs! : undefined;
   const toPin = bulk?.filter((item) => !isPinnedTab(item)) ?? [];
   const toUnpin = bulk?.filter((item) => isPinnedTab(item)) ?? [];
@@ -160,7 +164,7 @@ export function TabContextMenu({
   const showStatus = actions.statusColors !== false;
   const showHosts = actions.hosts !== false;
   const showReload = actions.reload === true;
-  const canTodo = showTodos && tabId !== undefined && !isEssentialTab(tab);
+  const canTodo = showTodos && key !== undefined && !isEssentialTab(tab);
   const canMove =
     !isEssentialTab(tab) &&
     (tabId !== undefined || (actions.deckFolders === true && Boolean(tab.domId)));
@@ -460,7 +464,7 @@ export function TabContextMenu({
           </button>
         </>
       )}
-      {!bulk && showStatus && tabId !== undefined && (
+      {!bulk && showStatus && key !== undefined && (
         <div class="zs-hardware-menu-group" role="group" aria-label="Status">
           {TRAFFIC_LIGHT_OPTIONS.map((option) => (
             <button
@@ -504,21 +508,21 @@ export function TabContextMenu({
           <ContextMenuTags section={tagSection} itemClass={itemClass} />
         </>
       )}
-      {!bulk && tabId !== undefined && (showTimers || showHosts) && (
+      {!bulk && ((showTimers && key !== undefined) || (showHosts && tabId !== undefined)) && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
-          {showTimers && (
+          {showTimers && key !== undefined && (
             <button
               type="button"
               class={itemClass}
               role="menuitem"
-              onClick={() => onOpenTimer(tabId)}
+              onClick={() => onOpenTimer(key)}
             >
               <TimerIcon class="size-[var(--zen-icon-md)]" />
               Timer
             </button>
           )}
-          {showHosts && (
+          {showHosts && tabId !== undefined && (
             <button
               type="button"
               class={itemClass}

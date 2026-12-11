@@ -1,3 +1,4 @@
+import { itemKey, type TabKey } from "../../../shared/types";
 import { formatTimerEndTime } from "../model/timer";
 import { RepeatTimerIcon } from "./RepeatTimerIcon";
 import { TimerCountdown } from "./TimerCountdown";
@@ -10,10 +11,10 @@ import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/pr
 export interface ActiveTimersListProps {
   /** Already sorted by the caller (soonest `endAt` first). */
   timers: readonly TabTimer[];
-  onClearTimer: (tabId: number) => void;
-  onActivateTimer: (tabId: number) => void;
+  onClearTimer: (tabId: TabKey) => void;
+  onActivateTimer: (tabId: TabKey) => void;
   /** Opens the timer controls for that tab; the button is left out without it. */
-  onEditTimer?: (tabId: number) => void;
+  onEditTimer?: (tabId: TabKey) => void;
   /** Put one large readout of the soonest timer above the rows. */
   showLcd?: boolean;
 }
@@ -71,12 +72,12 @@ export function SoonestTimerLcd({
   onActivate,
 }: {
   timer: TabTimer;
-  onEdit?: (tabId: number) => void;
-  onClear?: (tabId: number) => void;
+  onEdit?: (tabId: TabKey) => void;
+  onClear?: (tabId: TabKey) => void;
   /** Opens the timer's tab. Edit and Clear keep the dock open. */
-  onActivate?: (tabId: number) => void;
+  onActivate?: (tabId: TabKey) => void;
 }) {
-  const activate = onActivate ? () => onActivate(timer.tabId) : undefined;
+  const activate = onActivate ? () => onActivate(itemKey(timer)) : undefined;
   const tooltip = useTooltip();
   // Only a clickable readout is a control worth describing.
   const trigger = tooltipTriggerProps(tooltip);
@@ -128,7 +129,7 @@ export function SoonestTimerLcd({
                 class={lcdActionClass}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onEdit(timer.tabId);
+                  onEdit(itemKey(timer));
                 }}
               >
                 Edit
@@ -140,7 +141,7 @@ export function SoonestTimerLcd({
                 class={lcdActionClass}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onClear(timer.tabId);
+                  onClear(itemKey(timer));
                 }}
               >
                 Clear
@@ -172,23 +173,23 @@ export function ActiveTimersList({
       <ul class="zen-scroll m-0 flex max-h-[calc(var(--zen-font-size)*17)] list-none flex-col overflow-y-auto p-0">
         {timers.map((timer) => (
           <li
-            key={timer.tabId}
+            key={itemKey(timer)}
             class="flex min-h-[calc(var(--zen-row-height)*1.2)] items-center gap-[var(--zen-space-2)] px-[var(--zen-space-1)]"
           >
             <GoToTabButton
               name={timerName(timer)}
               repeat={timer.repeat}
-              onActivate={() => onActivateTimer(timer.tabId)}
+              onActivate={() => onActivateTimer(itemKey(timer))}
             />
             <Lcd class="zs-digits shrink-0 rounded-[var(--zen-radius)] px-[var(--zen-space-3)] py-[var(--zen-space-1)] text-[length:var(--zen-text-sm)] font-medium whitespace-nowrap shadow-none">
               <TimerCountdown endAt={timer.endAt} prefix="" format="short" />
             </Lcd>
             {onEditTimer && (
-              <button type="button" class={keyClass} onClick={() => onEditTimer(timer.tabId)}>
+              <button type="button" class={keyClass} onClick={() => onEditTimer(itemKey(timer))}>
                 Edit
               </button>
             )}
-            <button type="button" class={keyClass} onClick={() => onClearTimer(timer.tabId)}>
+            <button type="button" class={keyClass} onClick={() => onClearTimer(itemKey(timer))}>
               Clear
             </button>
           </li>

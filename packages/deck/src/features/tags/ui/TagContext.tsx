@@ -1,7 +1,7 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
 import type { TagDefinition } from "../model/tags";
-import type { TabInfo } from "../../../shared/types";
+import type { TabInfo, TabKey } from "../../../shared/types";
 
 /**
  * What a tag key or chip needs, shared through context so rows do not have to
@@ -10,13 +10,13 @@ import type { TabInfo } from "../../../shared/types";
 export interface TagContextValue {
   tags: readonly TagDefinition[];
   /** Tag IDs per tab; may hold IDs of deleted tags, which readers skip. */
-  tabTags: ReadonlyMap<number, readonly string[]>;
+  tabTags: ReadonlyMap<TabKey, readonly string[]>;
   /** The tab whose tag menu is open, if any. */
-  menuTabId: number | null;
+  menuTabId: TabKey | null;
   /** Opens (or closes, when already open for `tab`) the tag menu under `anchor`. */
   toggleMenu: (tab: TabInfo, anchor: DOMRect) => void;
   /** Takes one tag off one tab, from the chip's close key. */
-  removeFromTab: (tabId: number, tagId: string) => void;
+  removeFromTab: (tabId: TabKey, tagId: string) => void;
   /** Adds `tag:<name>` to the search, from a right-click on a chip. Absent where there is no search. */
   filterByTag?: (name: string) => void;
 }

@@ -20,6 +20,12 @@ import {
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
 
+/** Zen tabs always have an id; only Chrome Deck sends a Deck id instead. */
+function zenTabId(tabId: number | undefined): number {
+  if (tabId === undefined) throw new Error("Missing tab ID.");
+  return tabId;
+}
+
 export interface MessageRouterHandlers {
   queryTabs(anchorTabId?: number): Promise<unknown>;
   getSpaces(anchorTabId?: number): Promise<unknown>;
@@ -161,7 +167,7 @@ function handleParsedRequest(
     case "getTimers":
       return handlers.getTimers();
     case "openTimerPopup":
-      return handlers.openTimerPopup(message.tabId);
+      return handlers.openTimerPopup(zenTabId(message.tabId));
     case "setTimer": {
       const endAt = resolveEndAt(message);
       if (!handlers.isAllowedTimerEnd(endAt)) {
@@ -169,10 +175,12 @@ function handleParsedRequest(
           error: "Timer duration must be between 1 minute and 31 days.",
         });
       }
-      return handlers.setTimer(message.tabId, endAt, message.repeat);
+      return handlers.setTimer(zenTabId(message.tabId), endAt, message.repeat);
     }
     case "clearTimer":
-      return handlers.clearTimer(message.tabId).then((cleared) => ({ success: true, cleared }));
+      return handlers
+        .clearTimer(zenTabId(message.tabId))
+        .then((cleared) => ({ success: true, cleared }));
     case "clearAllTimers":
       return handlers.clearAllTimers().then((cleared) => ({ success: true, cleared }));
     case "openSettings":
@@ -180,11 +188,11 @@ function handleParsedRequest(
     case "setTabLabel":
       return handlers.setTabLabel(message.tabId, message.label);
     case "setTodo":
-      return handlers.setTodo(message.tabId, message.status);
+      return handlers.setTodo(zenTabId(message.tabId), message.status);
     case "setTabStatus":
-      return handlers.setTabStatus(message.tabId, message.light);
+      return handlers.setTabStatus(zenTabId(message.tabId), message.light);
     case "setTabTags":
-      return handlers.setTabTags(message.tabId, message.tagIds);
+      return handlers.setTabTags(zenTabId(message.tabId), message.tagIds);
     case "removeTagFromTabs":
       return handlers.removeTagFromTabs(message.tagId);
     case "clearTodos":
@@ -241,9 +249,13 @@ function handleParsedRequest(
       return handlers.organizeForgeIssueTabs(message.mode, anchorTabId, message.tabIds);
     // Zen's rows always carry a tab id; only Chrome Deck sends a Deck id.
     case "getPinnedUrl":
-      return message.tabId == null ? Promise.resolve(undefined) : handlers.getPinnedUrl(message.tabId);
+      return message.tabId == null
+        ? Promise.resolve(undefined)
+        : handlers.getPinnedUrl(message.tabId);
     case "setPinnedUrl":
-      return message.tabId == null ? Promise.resolve(undefined) : handlers.setPinnedUrl(message.tabId, message.url);
+      return message.tabId == null
+        ? Promise.resolve(undefined)
+        : handlers.setPinnedUrl(message.tabId, message.url);
     case "replacePinnedUrlWithCurrent":
       return message.tabId == null
         ? Promise.resolve(undefined)
