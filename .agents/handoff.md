@@ -28,16 +28,64 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Picking parity, sidebar + Alt+F (Chrome Deck, 2026-12-11; todo list was
+  the untracked repo-root `to-dos.md`, one commit per item).** The shared
+  pick model (`list-multi-select` `clickListItem`) now takes the active
+  tab's id: it is always picked (ctrl-clicking another tab picks it too;
+  ctrl-clicking the active tab away hands active to the **topmost**
+  remaining pick via `activateId`, and the sole active pick cannot be
+  toggled off); Shift-click ranges from the anchor, else the active tab
+  (never `ordered[0]` — the old Alt+F anchor bug), and **opens the clicked
+  tab**; plain click picks+anchors the clicked tab. Sidebar applies it
+  directly; Alt+F's `useListMultiSelect.click` returns the model result and
+  opens `activateId` under the overlay without closing it. **Picks stay
+  separate per surface** (sidebar never shares Alt+F's). Sidebar picks are
+  now **per space** (`picksBySpace`): switching shows that space's pick
+  (essentials too), the other's stays unseen; picks in a shut folder also
+  stay and count — bulk reads go through `tabsForIds` over **all** tabs,
+  ranges/Ctrl+A stay visible-only. Sidebar keys: Delete/Backspace closes
+  the pick (normals `closeDeckTabs`, pins/essentials `removeDeckTabs`),
+  Ctrl+A select-all-visible, Escape clears, arrows move a red cursor row
+  (`data-cursor`/`data-pick-id`), Enter opens it plainly; prompt/input/menu
+  guards apply. A pin row's hover button is now the **unload icon** (× and
+  middle-click still act on the one tab; menus act on the pick). Essentials
+  drag: no grid/slot appears at dragstart — hovering the essentials area
+  (tiles, or the space name where they would sit) makes Zen's pseudo-space;
+  dropping on the space name makes an essential for a candidate drag.
+  Folder menus (sidebar + Alt+F) gained **Select all in folder / Unload all
+  tabs / Delete all tabs** (confirm). `createDeckFolder` gained optional
+  `pinned`: the sidebar background menu takes its side of the divider, and
+  a folder made for a tab/pick follows that tab's section (protocol →
+  reducer `createFolder`). **Reopen is Deck's own stack**
+  (`DeckState.closedTabs`, cap 25, persisted): every row that leaves for
+  good is remembered (`removeTabRow`/`removeTabs`), unloaded ones included
+  — Chrome sessions permission dropped; Zen's router restores via
+  `browser.sessions` instead. **Bookmark asks for a folder name** (shared
+  `bookmarkTabs` helper in the deck package: named bar folder reused when
+  present, every URL offered, refused schemes skipped) in sidebar menu, tab
+  menu and Alt+F; no more dated folders or http-only filtering. Alt+F's tab
+  list gained a **background menu** (New tab, New folder, Reload/Bookmark
+  selected, Select all, Reopen) behind `SearchInteraction.listBackgroundMenu`
+  (Chrome on, Zen off); the New Tab row itself has no right-click menu
+  anywhere. A single **essential can move to a folder** (`canMove` in
+  `TabContextMenu`: Deck id + deckFolders). Kept as decided: Clear confirms
+  first; Close sidebar is the panel's `window.close()`; essential tiles
+  have no hover × (menu-only Close/Unload). `pnpm check` green; beta
+  rebuilt. **Not tried in Chrome**: the per-space pick restore, keyboard
+  cursor scroll, hover-slot drag feel, and reopen of a tab whose space or
+  folder was deleted since (falls back to the window's space).
+
 - **Sidebar background menu (Chrome Deck, 2026-12-11).** Right-clicking dead
   space in the sidebar (not a row/tile/head/button/menu) opens, in order:
   Close sidebar (`window.close()`, the panel page close), divider, New tab,
   New folder (prompt, no tab attached), divider, Reload selected tabs
   (`reloadTabs`, picked Chrome ids only, disabled without a loaded pick),
-  Bookmark selected tabs (dated `Tabs …` folder in the bookmarks bar with
-  the picked http(s) tabs; disabled without one), Select all tabs (whole
-  pick order), Reopen closed tab (`sessions.getRecentlyClosed` + `restore`;
-  new `sessions` permission — Chrome re-adopts the restored tab as a Deck
-  tab via the usual stranger/reuse path). Tests in `TabSidebar.test.tsx`.
+  Bookmark selected tabs (folder-name prompt; the shared `bookmarkTabs`
+  helper reuses a same-named bar folder and offers every URL; disabled
+  without a picked URL), Select all tabs (whole
+  pick order), Reopen closed tab (Deck's own `closedTabs` stack via
+  `reopenClosedDeckTab` — supersedes the earlier Chrome-sessions version;
+  the `sessions` permission is gone again). Tests in `TabSidebar.test.tsx`.
 
 - **Sidebar multi-pick + bulk drag (Chrome Deck, 2026-12-11).** `TabSidebar`
   keeps its own `ListSelection` (shared pure model, not the Alt+F hook):
@@ -83,8 +131,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   **Reload**, **Bookmark** (single tabs get Bookmark too), **Move to
   folder** for the whole pick and **New folder…** filing the pick straight
   into the new folder (shared `TabContextMenu` props `onReloadTabs` /
-  `onBookmarkTabs` / `onMoveTabsToFolder` / `onCreateFolderForTabs`; only
-  the sidebar passes them, Alt+F unchanged).
+  `onBookmarkTabs` / `onMoveTabsToFolder` / `onCreateFolderForTabs`; Alt+F
+  passes them too now — see the picking-parity entry above).
 
 - **Inline timer form no longer stretches the Alt+F / New Tab row** (user,
   2026-12-11). Cause: digit size used `62cqh` against a size container on the
@@ -122,10 +170,12 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     right-click → Change icon… (`EmojiPicker`, search over
     `unicode-emoji-json` names, loaded on open; a pasted emoji is offered
     as-is), Rename…, Delete space (asks; not offered for the last space).
-  - **Essentials by drag:** while dragging a tab, the essentials row shows a
-    dashed slot (`cd-essential-slot`); dropping there or on an essential
-    sends `placeDeckEssential`. Essentials drag back into pins or tabs
-    (`arrange` now takes essentials into the space).
+  - **Essentials by drag:** the dashed slot (`cd-essential-slot`) appears
+    only while the dragged tab hovers the essentials area (tiles, or the
+    space name where they would sit) — starting a drag shifts nothing;
+    dropping there or on an essential sends `placeDeckEssential`.
+    Essentials drag back into pins or tabs (`arrange` now takes essentials
+    into the space).
   - **Across spaces:** a tab dragged onto another space's icon and held
     there `SPACE_HOVER_MS` (500 ms) switches the window to that space; the
     drag goes on and drops like any other (`arrange` takes tabs from other
