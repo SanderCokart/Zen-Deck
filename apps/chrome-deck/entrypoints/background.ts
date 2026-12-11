@@ -60,6 +60,11 @@ import {
   deckRenameActiveTab,
 } from "@/features/deck-state/background/register";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
+import {
+  overlayHostIsOpen,
+  playOverlayWhooshFromCommand,
+  registerOverlayWhoosh,
+} from "@/features/search/overlay-whoosh";
 
 const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
@@ -329,6 +334,8 @@ async function closeTabFromDeck(tabId: number) {
 async function toggleOmnibar() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (skipOmnibarToolbarPopup(tab)) return;
+  const closing = tab?.id != null && (await overlayHostIsOpen(tab.id));
+  playOverlayWhooshFromCommand(closing ? "out" : "in");
   try {
     if (tab?.id == null) throw new Error("no active tab");
     await browser.scripting.executeScript({
@@ -345,6 +352,7 @@ async function toggleOmnibar() {
 export default defineBackground(() => {
   // Content scripts must not read Deck's storage (deck-state plan, "Storage").
   void restrictStorageToTrustedContexts();
+  registerOverlayWhoosh();
   registerDeckMessageRouter({
     closeTab: closeTabFromDeck,
     sleepTabs: async (tabIds) => {

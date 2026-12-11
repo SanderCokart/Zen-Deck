@@ -69,6 +69,7 @@ function OverlaySearch() {
       settingsCapabilities={CHROME_SETTINGS_CAPABILITIES}
       searchInteraction={CHROME_SEARCH_INTERACTION}
       requiredShortcuts={CHROME_REQUIRED_SHORTCUTS}
+      playOpenTransitionSound={false}
     />
   );
 }

@@ -141,6 +141,12 @@ export interface SearchAppProps {
   searchInteraction?: SearchInteraction;
   /** Commands the user must bind by hand; a bar asks for them while unbound. */
   requiredShortcuts?: readonly RequiredShortcut[];
+  /**
+   * Overlay open/close whoosh. Chrome Deck's in-page frame leaves this off:
+   * its AudioContext stays suspended, so the content script / offscreen
+   * document plays those voices instead.
+   */
+  playOpenTransitionSound?: boolean;
 }
 
 export type SearchSessionCache = SearchSnapshotCache & DisplaySettingsCache & StoredStateCache;
@@ -165,6 +171,7 @@ export function SearchApp({
   settingsCapabilities = ZEN_SETTINGS_CAPABILITIES,
   searchInteraction = ZEN_SEARCH_INTERACTION,
   requiredShortcuts,
+  playOpenTransitionSound = true,
 }: SearchAppProps) {
   const compact = layout === "popup";
   const isSidePanel = layout === "sidepanel";
@@ -1189,6 +1196,7 @@ export function SearchApp({
           shownGeneration={reveal}
           closeRequest={closeRequest + hideRequest}
           sound={sound}
+          playOpenTransitionSound={playOpenTransitionSound}
           onEmptySpaceMouseDown={onEmptySpaceMouseDown}
         >
           {requiredShortcuts && requiredShortcuts.length > 0 ? (

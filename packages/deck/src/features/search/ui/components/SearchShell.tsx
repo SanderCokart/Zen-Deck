@@ -46,6 +46,7 @@ export function SearchShell({
   closeRequest = 0,
   /** Empty chrome (column leftover, chassis gutter) can reclaim search focus. */
   onEmptySpaceMouseDown,
+  playOpenTransitionSound = true,
   children,
 }: {
   layout: SearchLayout;
@@ -61,6 +62,8 @@ export function SearchShell({
   shownGeneration?: number;
   closeRequest?: number;
   onEmptySpaceMouseDown?: (event: MouseEvent) => void;
+  /** When false, enter/exit motion still runs but this surface stays silent. */
+  playOpenTransitionSound?: boolean;
   children: ComponentChildren;
 }) {
   const theme = useResolvedTheme(displaySettings.theme);
@@ -103,9 +106,11 @@ export function SearchShell({
       seenGeneration.current = shownGeneration;
     }
     exiting.current = false;
-    soundRef.current?.play(
-      openTransitionVoice(displaySettings.openTransition, displaySettings.openTransitionMs, "in"),
-    );
+    if (playOpenTransitionSound) {
+      soundRef.current?.play(
+        openTransitionVoice(displaySettings.openTransition, displaySettings.openTransitionMs, "in"),
+      );
+    }
     if (!isOpenMotionEnabled(displaySettings.openTransition, displaySettings.openTransitionMs)) {
       controller.current?.reset(scrim, chassisEl);
       return;
@@ -122,6 +127,7 @@ export function SearchShell({
     displaySettings.openTransitionMs,
     layout,
     open,
+    playOpenTransitionSound,
     scrim,
     shownGeneration,
   ]);
@@ -129,9 +135,11 @@ export function SearchShell({
   useLayoutEffect(() => {
     if (layout !== "overlay" || closeRequest === seenCloseRequest.current) return;
     seenCloseRequest.current = closeRequest;
-    soundRef.current?.play(
-      openTransitionVoice(displaySettings.openTransition, displaySettings.openTransitionMs, "out"),
-    );
+    if (playOpenTransitionSound) {
+      soundRef.current?.play(
+        openTransitionVoice(displaySettings.openTransition, displaySettings.openTransitionMs, "out"),
+      );
+    }
     if (!isOpenMotionEnabled(displaySettings.openTransition, displaySettings.openTransitionMs)) {
       onCloseRef.current();
       return;
@@ -148,6 +156,7 @@ export function SearchShell({
     displaySettings.openTransition,
     displaySettings.openTransitionMs,
     layout,
+    playOpenTransitionSound,
     scrim,
   ]);
 

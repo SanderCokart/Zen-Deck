@@ -304,6 +304,192 @@ function vary(spread: number): number {
   return 1 + (Math.random() * 2 - 1) * spread;
 }
 
+function fillNoise(buffer: AudioBuffer): void {
+  const samples = buffer.getChannelData(0);
+  for (let index = 0; index < samples.length; index++) {
+    samples[index] = Math.random() * 2 - 1;
+  }
+}
+
+function voiceDurationSeconds(spec: VoiceSpec): number {
+  let end = 0.08;
+  for (const burst of spec.bursts) {
+    end = Math.max(end, (burst.at ?? 0) + burst.decay + 0.04);
+  }
+  for (const tone of spec.tones) {
+    end = Math.max(end, (tone.at ?? 0) + tone.decay + 0.04);
+  }
+  return START_DELAY + end;
+}
+
+function scheduleBurst(
+  ctx: BaseAudioContext,
+  noise: AudioBuffer,
+  out: AudioNode,
+  burst: BurstSpec,
+  start: number,
+): void {
+  const at = start + (burst.at ?? 0);
+  const attack = burst.attack ?? 0;
+  const source = ctx.createBufferSource();
+  source.buffer = noise;
+  source.playbackRate.value = vary(0.1);
+  const filter = ctx.createBiquadFilter();
+  filter.type = burst.filter;
+  const pitch = vary(0.06);
+  const from = Math.max(20, burst.freq * pitch);
+  filter.frequency.setValueAtTime(from, at);
+  if (burst.to !== undefined) {
+    filter.frequency.exponentialRampToValueAtTime(
+      Math.max(20, burst.to * pitch),
+      at + burst.decay,
+    );
+  }
+  filter.Q.value = burst.q;
+  const gain = ctx.createGain();
+  const peak = burst.level * vary(0.08);
+  if (attack > 0) {
+    gain.gain.setValueAtTime(SILENCE, at);
+    gain.gain.linearRampToValueAtTime(peak, at + attack);
+  } else {
+    gain.gain.setValueAtTime(peak, at);
+  }
+  gain.gain.exponentialRampToValueAtTime(SILENCE, at + burst.decay);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(out);
+  const headroom = (noise.duration || 0) - burst.decay - 0.02;
+  source.start(at, headroom > 0 ? Math.random() * Math.min(0.4, headroom) : 0);
+  source.stop(at + burst.decay + 0.02);
+}
+
+function scheduleTone(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  tone: ToneSpec,
+  start: number,
+): void {
+  const at = start + (tone.at ?? 0);
+  const attack = tone.attack ?? 0.001;
+  const pitch = vary(0.04);
+  const osc = ctx.createOscillator();
+  osc.type = tone.wave;
+  osc.frequency.setValueAtTime(tone.freq * pitch, at);
+  if (tone.to !== undefined) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, tone.to * pitch), at + tone.decay);
+  }
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(SILENCE, at);
+  gain.gain.linearRampToValueAtTime(tone.level * vary(0.08), at + attack);
+  gain.gain.exponentialRampToValueAtTime(SILENCE, at + Math.max(tone.decay, attack * 2));
+  osc.connect(gain);
+  gain.connect(out);
+  osc.start(at);
+  osc.stop(at + tone.decay + 0.02);
+}
+
+/** Sample rate for voices rendered to a WAV (offscreen HTML audio). */
+export const RENDER_SAMPLE_RATE = 22050;
+
+/** Offline render of a voice. Missing OfflineAudioContext (jsdom) returns nothing. */
+export async function renderVoicePcm(
+  voice: SoundVoice,
+): Promise<{ samples: Float32Array; sampleRate: number } | undefined> {
+  const Offline = (globalThis as { OfflineAudioContext?: typeof OfflineAudioContext })
+    .OfflineAudioContext;
+  if (!Offline) return undefined;
+  const spec = VOICE_TABLE[voice];
+  const sampleRate = RENDER_SAMPLE_RATE;
+  const length = Math.max(1, Math.ceil(sampleRate * voiceDurationSeconds(spec)));
+  try {
+    const ctx = new Offline(1, length, sampleRate);
+    const master = ctx.createGain();
+    master.gain.value = MASTER_GAIN;
+    master.connect(ctx.destination);
+    const noise = ctx.createBuffer(1, Math.floor(sampleRate * NOISE_SECONDS), sampleRate);
+    fillNoise(noise);
+    const start = START_DELAY;
+    for (const burst of spec.bursts) scheduleBurst(ctx, noise, master, burst, start);
+    for (const tone of spec.tones) scheduleTone(ctx, master, tone, start);
+    const rendered = await ctx.startRendering();
+    return { samples: rendered.getChannelData(0), sampleRate };
+  } catch {
+    return undefined;
+  }
+}
+
+/** 16-bit mono WAV bytes of a PCM buffer. */
+export function pcmToWavBuffer(samples: Float32Array, sampleRate: number): ArrayBuffer {
+  const dataSize = samples.length * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+  const writeString = (offset: number, text: string) => {
+    for (let index = 0; index < text.length; index++) {
+      view.setUint8(offset + index, text.charCodeAt(index));
+    }
+  };
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, "data");
+  view.setUint32(40, dataSize, true);
+  let offset = 44;
+  for (let index = 0; index < samples.length; index++) {
+    const sample = Math.max(-1, Math.min(1, samples[index] ?? 0));
+    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+    offset += 2;
+  }
+  return buffer;
+}
+
+/** 16-bit mono WAV of a PCM buffer. */
+export function pcmToWav(samples: Float32Array, sampleRate: number): Blob {
+  return new Blob([pcmToWavBuffer(samples, sampleRate)], { type: "audio/wav" });
+}
+
+export function pcmToWavDataUrl(samples: Float32Array, sampleRate: number): string {
+  const bytes = new Uint8Array(pcmToWavBuffer(samples, sampleRate));
+  let binary = "";
+  const step = 0x8000;
+  for (let index = 0; index < bytes.length; index += step) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + step));
+  }
+  return `data:audio/wav;base64,${btoa(binary)}`;
+}
+
+/**
+ * Play a voice through HTMLAudioElement. Chrome's offscreen AUDIO_PLAYBACK
+ * reason unlocks this API, not a live AudioContext. A data URL avoids blob
+ * playback being blocked in the hidden document.
+ */
+export async function playVoiceAsHtmlAudio(
+  voice: SoundVoice,
+  volume: number,
+): Promise<boolean> {
+  const pcm = await renderVoicePcm(voice);
+  if (!pcm) return false;
+  try {
+    const existing = document.getElementById("whoosh");
+    const audio =
+      existing instanceof HTMLAudioElement ? existing : document.createElement("audio");
+    audio.src = pcmToWavDataUrl(pcm.samples, pcm.sampleRate);
+    audio.volume = clampVolume(volume);
+    if (audio !== existing) document.body?.append(audio);
+    await audio.play();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createSoundEngine({
   volume,
   createContext = createGlobalContext,
@@ -334,62 +520,6 @@ export function createSoundEngine({
     }
   };
 
-  const playBurst = (ctx: AudioContext, out: AudioNode, burst: BurstSpec, start: number) => {
-    if (!noise) return;
-    const at = start + (burst.at ?? 0);
-    const attack = burst.attack ?? 0;
-    const source = ctx.createBufferSource();
-    source.buffer = noise;
-    source.playbackRate.value = vary(0.1);
-    const filter = ctx.createBiquadFilter();
-    filter.type = burst.filter;
-    const pitch = vary(0.06);
-    const from = Math.max(20, burst.freq * pitch);
-    filter.frequency.setValueAtTime(from, at);
-    if (burst.to !== undefined) {
-      filter.frequency.exponentialRampToValueAtTime(
-        Math.max(20, burst.to * pitch),
-        at + burst.decay,
-      );
-    }
-    filter.Q.value = burst.q;
-    const gain = ctx.createGain();
-    const peak = burst.level * vary(0.08);
-    if (attack > 0) {
-      gain.gain.setValueAtTime(SILENCE, at);
-      gain.gain.linearRampToValueAtTime(peak, at + attack);
-    } else {
-      gain.gain.setValueAtTime(peak, at);
-    }
-    gain.gain.exponentialRampToValueAtTime(SILENCE, at + burst.decay);
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(out);
-    const headroom = (noise.duration || 0) - burst.decay - 0.02;
-    source.start(at, headroom > 0 ? Math.random() * Math.min(0.4, headroom) : 0);
-    source.stop(at + burst.decay + 0.02);
-  };
-
-  const playTone = (ctx: AudioContext, out: AudioNode, tone: ToneSpec, start: number) => {
-    const at = start + (tone.at ?? 0);
-    const attack = tone.attack ?? 0.001;
-    const pitch = vary(0.04);
-    const osc = ctx.createOscillator();
-    osc.type = tone.wave;
-    osc.frequency.setValueAtTime(tone.freq * pitch, at);
-    if (tone.to !== undefined) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, tone.to * pitch), at + tone.decay);
-    }
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(SILENCE, at);
-    gain.gain.linearRampToValueAtTime(tone.level * vary(0.08), at + attack);
-    gain.gain.exponentialRampToValueAtTime(SILENCE, at + Math.max(tone.decay, attack * 2));
-    osc.connect(gain);
-    gain.connect(out);
-    osc.start(at);
-    osc.stop(at + tone.decay + 0.02);
-  };
-
   return {
     setVolume(next) {
       level = clampVolume(next);
@@ -399,23 +529,23 @@ export function createSoundEngine({
       try {
         const ctx = ensureContext();
         if (!ctx) return;
-        if (ctx.state === "suspended") void Promise.resolve(ctx.resume()).catch(() => undefined);
+        if (ctx.state === "suspended") {
+          void Promise.resolve(ctx.resume()).catch(() => undefined);
+          return;
+        }
         if (!master) {
           master = ctx.createGain();
           master.connect(ctx.destination);
         }
         if (!noise) {
           noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * NOISE_SECONDS), ctx.sampleRate);
-          const samples = noise.getChannelData(0);
-          for (let index = 0; index < samples.length; index++) {
-            samples[index] = Math.random() * 2 - 1;
-          }
+          fillNoise(noise);
         }
         master.gain.value = MASTER_GAIN * level;
         const spec = VOICE_TABLE[voice];
         const start = ctx.currentTime + START_DELAY;
-        for (const burst of spec.bursts) playBurst(ctx, master, burst, start);
-        for (const tone of spec.tones) playTone(ctx, master, tone, start);
+        for (const burst of spec.bursts) scheduleBurst(ctx, noise, master, burst, start);
+        for (const tone of spec.tones) scheduleTone(ctx, master, tone, start);
       } catch {
         // A blocked or broken audio stack must never break the interface.
       }

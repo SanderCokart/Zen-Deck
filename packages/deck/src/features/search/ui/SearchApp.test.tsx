@@ -169,6 +169,7 @@ function mountSearchApp(
   reveal?: number,
   todosGate?: Promise<void>,
   searchInteraction?: SearchInteraction,
+  playOpenTransitionSound?: boolean,
 ) {
   const sendMessage = vi.fn(
     async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
@@ -257,6 +258,7 @@ function mountSearchApp(
       initialView={initialView}
       reveal={reveal}
       searchInteraction={searchInteraction}
+      playOpenTransitionSound={playOpenTransitionSound}
     />,
     root,
   );

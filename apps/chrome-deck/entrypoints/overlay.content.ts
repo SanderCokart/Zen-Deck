@@ -6,37 +6,17 @@
  *
  * Not declared in the manifest: the background injects it on Alt+F through
  * activeTab, so the extension needs no access to every site. Running it
- * again asks the frame to close (sound + exit motion) instead of ripping it
- * out. Open/close voices play from this document: the command is a user
- * gesture here, and the iframe does not inherit it.
+ * again asks the frame to close (exit motion) instead of ripping it out.
+ * Open/close voices play from the offscreen document (the worker has no DOM).
  */
 import { MAX_OPEN_TRANSITION_MS } from "@browser-deck/deck/features/settings/model/display-settings";
 import { isHideOmnibarMessage } from "@/features/search/overlay-hide";
-import {
-  createGestureAudioContext,
-  createOverlayTransitionEngine,
-  playOverlayTransition,
-} from "@/features/search/overlay-transition-sound";
-import type { SoundEngine } from "@browser-deck/ui/sound/engine";
 
 const HOST_ID = "chrome-deck-overlay";
 const REQUEST_CLOSE = "chrome-deck:request-close";
 const CLOSED = "chrome-deck:close";
 
-let gestureContext: AudioContext | undefined;
-let transitionEngine: SoundEngine | undefined;
-
-function unlockOverlayAudio(): void {
-  if (gestureContext && gestureContext.state !== "closed") {
-    if (gestureContext.state === "suspended") void gestureContext.resume();
-    return;
-  }
-  gestureContext = createGestureAudioContext();
-  transitionEngine = gestureContext ? createOverlayTransitionEngine(gestureContext) : undefined;
-}
-
 function requestOverlayClose(host: Element): void {
-  void playOverlayTransition(transitionEngine, gestureContext, "out");
   host.dispatchEvent(new Event(REQUEST_CLOSE));
   window.setTimeout(() => {
     if (document.getElementById(HOST_ID) === host) host.remove();
@@ -50,7 +30,6 @@ if (!overlayGlobal.__chromeDeckHideBound) {
     if (!isHideOmnibarMessage(raw)) return;
     const host = document.getElementById(HOST_ID);
     if (!host) return;
-    unlockOverlayAudio();
     requestOverlayClose(host);
   });
 }
@@ -59,15 +38,11 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   registration: "runtime",
   main() {
-    unlockOverlayAudio();
-
     const existing = document.getElementById(HOST_ID);
     if (existing) {
       requestOverlayClose(existing);
       return;
     }
-
-    void playOverlayTransition(transitionEngine, gestureContext, "in");
 
     const host = document.createElement("div");
     host.id = HOST_ID;

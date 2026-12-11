@@ -38,6 +38,9 @@ export default defineConfig({
       "alarms",
       // Tab timer fire (item 1.3) and custom todo timers (item 2.3).
       "notifications",
+      // Overlay open/close whoosh: the iframe and host page cannot start
+      // Web Audio from Alt+F (no user gesture). Offscreen AUDIO_PLAYBACK can.
+      "offscreen",
     ],
     // Worker-side scripting.executeScript on GitHub/GitLab (auto names +
     // target branch) has no user gesture, so activeTab is not enough.

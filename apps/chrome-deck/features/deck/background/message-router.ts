@@ -26,6 +26,7 @@ import {
 } from "@browser-deck/deck/shared/messaging/protocol";
 import { isAllowedTimerEnd } from "@browser-deck/deck/features/timers/model/timer";
 import { hideOmnibarFromSender } from "@/features/search/overlay-hide";
+import { playOverlayWhooshFromCommand } from "@/features/search/overlay-whoosh";
 import {
   getPinnedUrl,
   replacePinnedUrlWithCurrent,
@@ -362,6 +363,7 @@ async function handle(
       });
       return undefined;
     case "hideOmnibar":
+      playOverlayWhooshFromCommand("out");
       return hideOmnibarFromSender(sender);
     case "getPinnedUrl":
       return message.tabId == null ? undefined : getPinnedUrl(message.tabId);

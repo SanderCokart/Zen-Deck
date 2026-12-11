@@ -3,6 +3,8 @@ import {
   clampVolume,
   createSoundEngine,
   DEFAULT_SOUND_VOLUME,
+  pcmToWav,
+  pcmToWavDataUrl,
   SOUND_VOICES,
   VOICE_TABLE,
 } from "./engine";
@@ -88,6 +90,18 @@ describe("voice table", () => {
   });
 });
 
+describe("pcmToWav", () => {
+  it("writes a 16-bit mono WAVE header", async () => {
+    const blob = pcmToWav(new Float32Array([0, 0.5, -0.5, 1]), 22050);
+    expect(blob.type).toBe("audio/wav");
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("RIFF");
+    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe("WAVE");
+    expect(bytes.byteLength).toBe(44 + 8);
+    expect(pcmToWavDataUrl(new Float32Array([0, 1]), 22050)).toMatch(/^data:audio\/wav;base64,/);
+  });
+});
+
 describe("clampVolume", () => {
   it("holds the volume in 0..1 and replaces non-numbers with the default", () => {
     expect(clampVolume(0.25)).toBe(0.25);
@@ -162,10 +176,11 @@ describe("createSoundEngine", () => {
     expect(to).toBeGreaterThan(spec.freq);
   });
 
-  it("resumes a suspended context", () => {
+  it("resumes a suspended context and does not schedule until it is running", () => {
     const { context, raw } = fakeContext("suspended");
     createSoundEngine({ volume: 0.4, createContext: () => context }).play("tick");
     expect(raw.resume).toHaveBeenCalled();
+    expect(raw.createBufferSource).not.toHaveBeenCalled();
   });
 
   it("scales the master gain by the clamped volume, and plays nothing at zero", () => {

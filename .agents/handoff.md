@@ -32,9 +32,19 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   2026-12-11). Cause: digit size used `62cqh` against a size container on the
   well, so opening the form grew the row and the digits together; Chrome's
   Motion `Reorder.Item` then scaled the row. Digits follow `--timer-well-h`;
-  reorder items use `layout="position"`. An open inline timer keeps the NOW
-  ring and the red selection lamp on the title line (`data-timer-open`), not
-  28% of the form. Reload `apps/chrome-deck/.output/chrome-mv3`.
+  reorder items use `layout="position"`. Reload
+  `apps/chrome-deck/.output/chrome-mv3`.
+
+- **Alt+F open/close whoosh (Chrome Deck, 2026-12-11).** Culprit: the MV3
+  worker has no DOM, so it cannot play audio; the overlay iframe's
+  AudioContext stays suspended (Alt+F is not a page gesture). An offscreen
+  document with `AUDIO_PLAYBACK` is the speaker. A first cut still stayed
+  silent because that page called `storage` (Chrome only exposes `runtime`
+  there) and tried a live AudioContext (`AUDIO_PLAYBACK` unlocks
+  `HTMLAudioElement`). The worker now reads settings, keeps the offscreen
+  page, and sends voice+volume; the page renders a WAV and plays it as
+  media. Reload `apps/chrome-deck/.output/chrome-mv3`. Uncommitted: current-tab
+  full inset ring in `packages/ui/src/styles.css`.
 
 - **Phase 5, first cut (spaces and essentials), not tried in Chrome:**
   - **Deck-owned tabs are the only mode** (user, 2026-12-11). The toolbar
