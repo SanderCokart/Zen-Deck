@@ -23,6 +23,8 @@ import {
   type DropTarget,
 } from "../model/drop";
 import { EmojiPicker } from "./EmojiPicker";
+import { TimerCountdown } from "@browser-deck/deck/features/timers/ui/TimerCountdown";
+import { itemKey, tabKey, type TabKey, type TabTimer } from "@browser-deck/deck/shared/types";
 
 /** How long a dragged tab rests on a space icon before the sidebar goes there. */
 export const SPACE_HOVER_MS = 500;
@@ -52,6 +54,8 @@ type Prompt =
 export function TabSidebar() {
   const theme = useResolvedTheme("system");
   const [tabs, setTabs] = useState<TabInfo[]>([]);
+  /** Live countdowns on the rows, as Zen shows them in its tab labels. */
+  const [timers, setTimers] = useState<Map<TabKey, TabTimer>>(new Map());
   const [folders, setFolders] = useState<OverlayFolderInfo[]>([]);
   const [spaces, setSpaces] = useState<SpaceInfo[]>([]);
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -62,13 +66,21 @@ export function TabSidebar() {
   const [overSpace, setOverSpace] = useState<string | null>(null);
   const spaceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const timerOf = (tab: TabInfo): TabTimer | undefined => {
+    // Every sidebar row is a Deck tab: no live tab here means its Deck id.
+    const key = tabKey({ ...tab, deckOwned: true });
+    return key === undefined ? undefined : timers.get(key);
+  };
+
   const refresh = useCallback(async () => {
-    const [nextTabs, nextFolders, nextSpaces] = await Promise.all([
+    const [nextTabs, nextFolders, nextSpaces, nextTimers] = await Promise.all([
       sendExtensionMessage({ type: "getTabs" }),
       sendExtensionMessage({ type: "getFolders" }),
       sendExtensionMessage({ type: "getSpaces" }).catch(() => [] as SpaceInfo[]),
+      sendExtensionMessage({ type: "getTimers" }).catch(() => [] as TabTimer[]),
     ]);
     setTabs(nextTabs);
+    setTimers(new Map(nextTimers.map((timer) => [itemKey(timer), timer])));
     setFolders(nextFolders);
     setSpaces(nextSpaces);
   }, []);
@@ -216,7 +228,8 @@ export function TabSidebar() {
 
   const draggingTab = dragging?.kind === "tab";
   const draggingEssential =
-    dragging?.kind === "tab" && tabs.some((tab) => tab.domId === dragging.id && tab.essential === true);
+    dragging?.kind === "tab" &&
+    tabs.some((tab) => tab.domId === dragging.id && tab.essential === true);
   const showEssentialSlot =
     draggingTab && !draggingEssential && sections.essentials.length < MAX_ESSENTIALS;
   const essentialTiles = sections.essentials.length + (showEssentialSlot ? 1 : 0);
@@ -305,7 +318,9 @@ export function TabSidebar() {
   const rowDropProps = (id: string) => {
     const half = (event: DragEvent): DropTarget => {
       const box = (event.currentTarget as Element).getBoundingClientRect();
-      return event.clientY > box.top + box.height / 2 ? { kind: "after", id } : { kind: "before", id };
+      return event.clientY > box.top + box.height / 2
+        ? { kind: "after", id }
+        : { kind: "before", id };
     };
     return {
       onDragOver: (event: DragEvent) => dropProps(half(event)).onDragOver(event),
@@ -314,7 +329,9 @@ export function TabSidebar() {
   };
 
   const rowDropMark = (id: string) =>
-    over && (over.kind === "before" || over.kind === "after") && over.id === id ? over.kind : undefined;
+    over && (over.kind === "before" || over.kind === "after") && over.id === id
+      ? over.kind
+      : undefined;
 
   const row = (tab: TabInfo) => {
     const id = tab.domId ?? `chrome:${tab.id}`;
@@ -348,6 +365,15 @@ export function TabSidebar() {
           <span class="cd-title-main">{labels.main}</span>
           {labels.hover && <span class="cd-title-hover">{labels.hover}</span>}
         </span>
+        {timerOf(tab) && (
+          <span class="cd-timer" data-testid="cd-timer">
+            <TimerCountdown
+              endAt={timerOf(tab)!.endAt}
+              repeat={timerOf(tab)!.repeat}
+              format="short"
+            />
+          </span>
+        )}
         {canClose && (
           <button
             type="button"
@@ -409,7 +435,9 @@ export function TabSidebar() {
           <ul
             class="cd-essentials"
             data-testid="cd-essentials"
-            style={{ gridTemplateColumns: `repeat(${essentialColumns(essentialTiles)}, minmax(0, 1fr))` }}
+            style={{
+              gridTemplateColumns: `repeat(${essentialColumns(essentialTiles)}, minmax(0, 1fr))`,
+            }}
             {...dropProps({ kind: "essentials" })}
           >
             {sections.essentials.map((tab) => {
@@ -423,7 +451,9 @@ export function TabSidebar() {
                   data-active={tab.active || undefined}
                   data-unloaded={tab.loaded === false || undefined}
                   data-drop={(target && sameTarget(over, target)) || undefined}
-                  data-dragging={(dragging?.kind === "tab" && dragging.id === tab.domId) || undefined}
+                  data-dragging={
+                    (dragging?.kind === "tab" && dragging.id === tab.domId) || undefined
+                  }
                   title={rowTitle(tab)}
                   onClick={() => open(tab)}
                   onContextMenu={(event) => {
@@ -510,7 +540,11 @@ export function TabSidebar() {
             }}
             {...spaceDropProps(space)}
           >
-            {space.icon ? <span class="cd-space-icon">{space.icon}</span> : <span class="cd-space-dot" />}
+            {space.icon ? (
+              <span class="cd-space-icon">{space.icon}</span>
+            ) : (
+              <span class="cd-space-dot" />
+            )}
           </button>
         ))}
         <button
@@ -576,7 +610,9 @@ export function TabSidebar() {
             setMenu(null);
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
             if (ids.length === 0) return;
-            void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(warn("could not remove"));
+            void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(
+              warn("could not remove"),
+            );
           }}
           onPinTabs={(picked, pinned) => {
             setMenu(null);
@@ -640,7 +676,9 @@ export function TabSidebar() {
             setMenu(null);
             if (!tab.domId) return;
             // Out of the folder, staying in the folder's section.
-            const inPinned = sections.pinnedFolders.some((entry) => entry.folder.id === tab.folderId);
+            const inPinned = sections.pinnedFolders.some(
+              (entry) => entry.folder.id === tab.folderId,
+            );
             place({ kind: "tab", id: tab.domId }, { kind: inPinned ? "pinnedEnd" : "normalStart" });
           }}
           onCreateFolder={() => {
@@ -819,10 +857,16 @@ function FolderMenu({
       role="menu"
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <MenuButton icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />} onClick={act(() => onRename(folder))}>
+      <MenuButton
+        icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />}
+        onClick={act(() => onRename(folder))}
+      >
         Rename
       </MenuButton>
-      <MenuButton icon={<path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />} onClick={act(() => onMove(folder))}>
+      <MenuButton
+        icon={<path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />}
+        onClick={act(() => onMove(folder))}
+      >
         {folder.pinned === false ? "Move to pinned" : "Move to tabs"}
       </MenuButton>
       <div class="zs-hardware-menu-separator" role="separator" />
@@ -870,12 +914,17 @@ function SpaceMenu({
       onPointerDown={(event) => event.stopPropagation()}
     >
       <MenuButton
-        icon={<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />}
+        icon={
+          <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+        }
         onClick={act(() => onIcon(space))}
       >
         Change icon…
       </MenuButton>
-      <MenuButton icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />} onClick={act(() => onRename(space))}>
+      <MenuButton
+        icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />}
+        onClick={act(() => onRename(space))}
+      >
         Rename…
       </MenuButton>
       {canDelete && (
@@ -884,7 +933,12 @@ function SpaceMenu({
           <MenuButton
             icon={<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />}
             onClick={act(() => {
-              if (!window.confirm(`Delete space “${space.name}”? Its tabs and folders are closed too.`)) return;
+              if (
+                !window.confirm(
+                  `Delete space “${space.name}”? Its tabs and folders are closed too.`,
+                )
+              )
+                return;
               return sendExtensionMessage({ type: "deleteDeckSpace", id: space.id });
             })}
           >
@@ -907,7 +961,11 @@ function MenuButton({
 }) {
   return (
     <button type="button" class="zs-hardware-menu-item w-full" role="menuitem" onClick={onClick}>
-      <svg class="zen-icon size-[var(--zen-icon-md)] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <svg
+        class="zen-icon size-[var(--zen-icon-md)] shrink-0"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
         {icon}
       </svg>
       {children}

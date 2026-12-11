@@ -30,7 +30,7 @@ afterEach(() => {
   root = undefined;
 });
 
-async function mount(tabs: TabInfo[]) {
+async function mount(tabs: TabInfo[], timers: unknown[] = []) {
   const sent: Record<string, unknown>[] = [];
   const sendMessage = vi.fn(async (message: Record<string, unknown>) => {
     sent.push(message);
@@ -39,6 +39,8 @@ async function mount(tabs: TabInfo[]) {
         return tabs;
       case "getFolders":
         return [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }];
+      case "getTimers":
+        return timers;
       case "getSpaces":
         return [
           { id: "s1", name: "Default", isActive: true },
@@ -271,5 +273,14 @@ describe("TabSidebar", () => {
       home.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
     });
     expect(sent).toContainEqual({ type: "moveDeckFolderToSpace", id: "f1", spaceId: "s2" });
+  });
+
+  it("shows a tab's timer counting down, also on an unloaded tab", async () => {
+    const endAt = Date.now() + 5 * 60_000;
+    const { root } = await mount(
+      [row("pa", { pinned: true })],
+      [{ timerId: "t", tabId: 0, domId: "pa", endAt, originalLabel: "", title: "", url: "" }],
+    );
+    expect(root.querySelector('[data-testid="cd-timer"]')?.textContent).toMatch(/[45]/);
   });
 });

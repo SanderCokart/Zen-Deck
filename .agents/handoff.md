@@ -331,7 +331,8 @@ tokens ran out). Deck-owned tabs are the only mode, so:
 Then phase 7 (fixed manifest `key`, opt-in `storage.sync`, export/import).
 
 **User still to verify phase 6 in Chrome:** status/todo/timer on unloaded
-pins; notification click opens the tab; Chrome pins imported. Not verified:
+pins; notification click opens the tab; Chrome pins imported; the sidebar
+row countdown (`cd-timer`, from `getTimers`). Not verified:
 the one-off move of old `tabValues:*` on a real profile; the toolbar timer
 popup window still needs a live tab. Add to essentials hides at
 `MAX_DECK_ESSENTIALS` (`@browser-deck/deck/shared/types`).

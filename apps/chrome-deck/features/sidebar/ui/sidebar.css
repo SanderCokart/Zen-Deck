@@ -440,3 +440,12 @@
 .cd-row[data-named]:hover .cd-title-hover {
   display: inline;
 }
+
+/* A tab's timer counting down, as Zen shows it in the tab label. */
+.cd-timer {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zen-timer, var(--zs-ink-2));
+  white-space: nowrap;
+}
