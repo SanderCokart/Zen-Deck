@@ -115,14 +115,13 @@ const SCENES: Record<string, HarnessScene> = {
     layout: "overlay",
     displaySettings: { gapPaddingRatio: 4, tabGap: 12, issueGap: 12, todoGap: 12 },
   },
-  // Forge tabs stay in the list here, so the current PR sits in its collapsed folder.
+  // Detection off, so forge tabs stay in the list here and the current PR sits in its collapsed folder.
   "collapsed-folders": {
     id: "collapsed-folders",
     surface: "search",
     layout: "overlay",
     displaySettings: {
-      filterIssuesInOverlay: false,
-      filterRequestsInOverlay: false,
+      detectForgeIssues: false,
     },
   },
   "timers-from-search": {

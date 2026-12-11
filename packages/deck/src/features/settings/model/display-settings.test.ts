@@ -16,8 +16,6 @@ describe("display settings", () => {
     const get = vi.fn(async () => ({
       displaySettings: {
         detectForgeIssues: false,
-        filterIssuesInOverlay: true,
-        filterRequestsInOverlay: true,
         groupFolders: false,
         groupSubfolders: true,
       },
@@ -37,8 +35,6 @@ describe("display settings", () => {
     await expect(readDisplaySettings()).resolves.toEqual({
       ...DEFAULT_DISPLAY_SETTINGS,
       detectForgeIssues: false,
-      filterIssuesInOverlay: false,
-      filterRequestsInOverlay: false,
       groupFolders: false,
       groupSubfolders: false,
     });
@@ -51,8 +47,6 @@ describe("display settings", () => {
     ).resolves.toEqual({
       ...DEFAULT_DISPLAY_SETTINGS,
       detectForgeIssues: false,
-      filterIssuesInOverlay: false,
-      filterRequestsInOverlay: false,
       groupFolders: false,
       groupSubfolders: false,
     });
@@ -60,35 +54,9 @@ describe("display settings", () => {
       displaySettings: {
         ...DEFAULT_DISPLAY_SETTINGS,
         detectForgeIssues: false,
-        filterIssuesInOverlay: false,
-        filterRequestsInOverlay: false,
         groupFolders: false,
         groupSubfolders: false,
       },
-    });
-  });
-
-  it("keeps overlay issue and request filters independent when detection is on", async () => {
-    const get = vi.fn(async () => ({
-      displaySettings: {
-        detectForgeIssues: true,
-        filterIssuesInOverlay: true,
-        filterRequestsInOverlay: false,
-      },
-    }));
-    Object.assign(globalThis, {
-      browser: {
-        storage: {
-          local: { get, set: vi.fn(async () => undefined) },
-          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
-        },
-      },
-    });
-
-    await expect(readDisplaySettings()).resolves.toEqual({
-      ...DEFAULT_DISPLAY_SETTINGS,
-      filterIssuesInOverlay: true,
-      filterRequestsInOverlay: false,
     });
   });
 

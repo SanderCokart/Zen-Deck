@@ -692,33 +692,7 @@ function SettingsPage({
                 checked={settings.detectForgeIssues}
                 label="Auto-detect"
                 hint="Finds GitHub and GitLab issue and request tabs and shows them in the issue navigator."
-                onChange={(checked) =>
-                  updateSettings({
-                    detectForgeIssues: checked,
-                    filterIssuesInOverlay: checked && settings.filterIssuesInOverlay,
-                    filterRequestsInOverlay: checked && settings.filterRequestsInOverlay,
-                  })
-                }
-              />
-              <HintSwitch
-                class={cn("ml-[var(--zen-space-4)]", !settings.detectForgeIssues && "opacity-50")}
-                testId="zen-filterIssuesInOverlay"
-                checked={settings.filterIssuesInOverlay}
-                disabled={!settings.detectForgeIssues}
-                label="Issues off Tabs"
-                hint="Takes issue tabs out of the overlay tab list. They stay in the issue navigator. Needs auto-detect."
-                onChange={(filterIssuesInOverlay) => updateSettings({ filterIssuesInOverlay })}
-              />
-              <HintSwitch
-                class={cn("ml-[var(--zen-space-4)]", !settings.detectForgeIssues && "opacity-50")}
-                testId="zen-filterRequestsInOverlay"
-                checked={settings.filterRequestsInOverlay}
-                disabled={!settings.detectForgeIssues}
-                label="Requests off Tabs"
-                hint="Takes merge-request and pull-request tabs out of the overlay tab list. They stay in the issue navigator. Needs auto-detect."
-                onChange={(filterRequestsInOverlay) =>
-                  updateSettings({ filterRequestsInOverlay })
-                }
+                onChange={(checked) => updateSettings({ detectForgeIssues: checked })}
               />
               <HintSwitch
                 class={cn(!settings.detectForgeIssues && "opacity-50")}

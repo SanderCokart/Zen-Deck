@@ -576,9 +576,10 @@ describe("SearchApp", () => {
       [
         { ...tabs[0], title: "Fix search", url: "https://github.com/acme/project/issues/42" },
         tabs[1]!,
+        { id: 3, title: "Plain tab", url: "https://plain.example", favIconUrl: "", windowId: 1 },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      { detectForgeIssues: true },
       [],
       [{ tabId: 2, status: "todo" }],
     );
@@ -623,7 +624,7 @@ describe("SearchApp", () => {
       await vi.waitFor(() =>
         expect(sendMessage).toHaveBeenCalledWith({
           type: "switchTab",
-          tabId: 1,
+          tabId: 3,
           domId: undefined,
         }),
       );
@@ -1408,7 +1409,6 @@ describe("SearchApp", () => {
     ];
     const { root } = mountSearchApp(vi.fn(), forgeTabs, "overlay", {
       detectForgeIssues: false,
-      filterIssuesInOverlay: true,
     });
 
     await vi.waitFor(() => expect(root.textContent).toContain("Fix search"));
@@ -2563,7 +2563,7 @@ describe("SearchApp", () => {
         { ...tabs[1] },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      { detectForgeIssues: true },
     );
     const row = () => root.querySelector("[data-testid='zen-issue-entry']")!;
     const tagButton = () =>
@@ -2644,7 +2644,7 @@ describe("SearchApp", () => {
         },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      { detectForgeIssues: true },
     );
     const issueRow = () => root.querySelector<HTMLElement>("[data-testid='zen-issue-entry']");
     await vi.waitFor(() => expect(issueRow()).not.toBeNull());
@@ -2695,7 +2695,7 @@ describe("SearchApp", () => {
       { ...tabs[1] },
     ];
     const todos = [{ tabId: 2, status: "todo" as const }];
-    const settings = { detectForgeIssues: true, filterIssuesInOverlay: false };
+    const settings = { detectForgeIssues: true };
     const on = mountSearchApp(vi.fn(), issueTabs, "overlay", settings, [], todos);
     await vi.waitFor(() =>
       expect(
@@ -2737,7 +2737,7 @@ describe("SearchApp", () => {
         { ...tabs[1] },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false, filterTodosFromTabs: false },
+      { detectForgeIssues: true, filterTodosFromTabs: false },
       [],
       [{ tabId: 2, status: "todo" }],
       [
@@ -3834,7 +3834,7 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  it("shows forge tabs in both overlay results and the issue navigator when the nested filter is off", async () => {
+  it("keeps a detected forge tab in the navigator, out of the tab list", async () => {
     const forgeTabs = [
       {
         ...tabs[0],
@@ -3844,19 +3844,20 @@ describe("SearchApp", () => {
     ];
     const { root } = mountSearchApp(vi.fn(), forgeTabs, "overlay", {
       detectForgeIssues: true,
-      filterIssuesInOverlay: false,
     });
 
     await vi.waitFor(() => expect(root.textContent).toContain("Issues and requests"));
     expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-aspect")).toBe("3/2");
-    expect(root.querySelectorAll("[data-testid='zen-search-item']")).toHaveLength(1);
-    expect(root.textContent).toContain("Fix search");
+    expect(root.querySelectorAll("[data-testid='zen-search-item']")).toHaveLength(0);
+    expect(root.querySelector("[data-testid='zen-issue-entry']")?.textContent).toContain(
+      "Fix search",
+    );
 
     render(null, root);
     root.remove();
   });
 
-  it("keeps pull-request tabs in overlay results when only issues are filtered out", async () => {
+  it("takes detected issue and request tabs out of the tab list alike", async () => {
     const forgeTabs = [
       {
         ...tabs[0],
@@ -3871,8 +3872,6 @@ describe("SearchApp", () => {
     ];
     const { root } = mountSearchApp(vi.fn(), forgeTabs, "overlay", {
       detectForgeIssues: true,
-      filterIssuesInOverlay: true,
-      filterRequestsInOverlay: false,
     });
 
     await vi.waitFor(() => expect(root.textContent).toContain("Issues and requests"));
@@ -3880,7 +3879,7 @@ describe("SearchApp", () => {
       (item) => item.textContent,
     );
     expect(tabTitles.some((title) => title?.includes("Fix search"))).toBe(false);
-    expect(tabTitles.some((title) => title?.includes("Ship it"))).toBe(true);
+    expect(tabTitles.some((title) => title?.includes("Ship it"))).toBe(false);
 
     render(null, root);
     root.remove();
@@ -4108,7 +4107,7 @@ describe("SearchApp", () => {
         },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      { detectForgeIssues: true },
     );
     const entries = () => [
       ...root.querySelectorAll<HTMLElement>("[data-testid='zen-issue-entry']"),
@@ -4187,7 +4186,7 @@ describe("SearchApp", () => {
         { ...tabs[1] },
       ],
       "overlay",
-      { detectForgeIssues: true, filterIssuesInOverlay: false },
+      { detectForgeIssues: true },
     );
     const contextMenu = () => root.querySelector("[data-testid='zen-tab-context-menu']");
     const rightClick = (target: Element) =>
@@ -4256,7 +4255,6 @@ describe("SearchApp", () => {
     ];
     const { root } = mountSearchApp(vi.fn(), issueTabs, "overlay", {
       detectForgeIssues: true,
-      filterIssuesInOverlay: true,
     });
 
     await vi.waitFor(() =>

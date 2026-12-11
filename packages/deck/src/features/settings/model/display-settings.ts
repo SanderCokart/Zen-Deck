@@ -42,10 +42,6 @@ export const OPEN_TRANSITION_OPTIONS: readonly { value: OpenTransition; label: s
  */
 const DEFAULTS = {
   detectForgeIssues: true,
-  /** Overlay only: keep issue tabs in the issue navigator instead of the tab list. */
-  filterIssuesInOverlay: true,
-  /** Overlay only: keep merge-request and pull-request tabs in the issue navigator. */
-  filterRequestsInOverlay: true,
   groupFolders: true,
   groupSubfolders: true,
   /** Leave the spaces grid out of the omnibar, including while searching. */
@@ -271,8 +267,6 @@ const displaySettingsSchema = v.pipe(
   v.fallback(
     v.object({
       detectForgeIssues: boolean(DEFAULTS.detectForgeIssues),
-      filterIssuesInOverlay: boolean(DEFAULTS.filterIssuesInOverlay),
-      filterRequestsInOverlay: boolean(DEFAULTS.filterRequestsInOverlay),
       groupFolders: boolean(DEFAULTS.groupFolders),
       groupSubfolders: boolean(DEFAULTS.groupSubfolders),
       hideSpacesInOverlay: boolean(DEFAULTS.hideSpacesInOverlay),
@@ -324,8 +318,6 @@ const displaySettingsSchema = v.pipe(
   ),
   v.transform((settings) => ({
     ...settings,
-    filterIssuesInOverlay: settings.detectForgeIssues && settings.filterIssuesInOverlay,
-    filterRequestsInOverlay: settings.detectForgeIssues && settings.filterRequestsInOverlay,
     groupSubfolders: settings.groupFolders && settings.groupSubfolders,
   })),
 );

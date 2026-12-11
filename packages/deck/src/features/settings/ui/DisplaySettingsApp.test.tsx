@@ -55,7 +55,6 @@ describe("DisplaySettingsApp", () => {
             get: vi.fn(async () => ({
               displaySettings: {
                 detectForgeIssues: true,
-                filterIssuesInOverlay: true,
                 groupFolders: true,
                 groupSubfolders: true,
               },
@@ -93,8 +92,6 @@ describe("DisplaySettingsApp", () => {
       displaySettings: {
         ...DEFAULT_DISPLAY_SETTINGS,
         detectForgeIssues: true,
-        filterIssuesInOverlay: true,
-        filterRequestsInOverlay: true,
         groupFolders: false,
         groupSubfolders: false,
       },
@@ -104,7 +101,7 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
-  it("disables overlay-only issues when issue detection is disabled", async () => {
+  it("turning issue detection off saves it and disables its switches", async () => {
     const set = vi.fn(async () => undefined);
     Object.assign(globalThis, {
       browser: {
@@ -113,7 +110,6 @@ describe("DisplaySettingsApp", () => {
             get: vi.fn(async () => ({
               displaySettings: {
                 detectForgeIssues: true,
-                filterIssuesInOverlay: true,
                 groupFolders: true,
                 groupSubfolders: true,
               },
@@ -133,22 +129,16 @@ describe("DisplaySettingsApp", () => {
       expect(input?.disabled).toBe(false);
       return input!;
     });
-    const overlayOnly = root.querySelector<HTMLInputElement>(
-      "[data-testid='zen-filterIssuesInOverlay']",
-    )!;
-    const requestsOnly = root.querySelector<HTMLInputElement>(
-      "[data-testid='zen-filterRequestsInOverlay']",
+    const confirmOrganize = root.querySelector<HTMLInputElement>(
+      "[data-testid='zen-confirmOrganizeForgeTabs']",
     )!;
     detect.click();
 
-    await vi.waitFor(() => expect(overlayOnly.disabled).toBe(true));
-    expect(requestsOnly.disabled).toBe(true);
+    await vi.waitFor(() => expect(confirmOrganize.disabled).toBe(true));
     expect(set).toHaveBeenCalledWith({
       displaySettings: {
         ...DEFAULT_DISPLAY_SETTINGS,
         detectForgeIssues: false,
-        filterIssuesInOverlay: false,
-        filterRequestsInOverlay: false,
         groupFolders: true,
         groupSubfolders: true,
       },
@@ -167,7 +157,6 @@ describe("DisplaySettingsApp", () => {
             get: vi.fn(async () => ({
               displaySettings: {
                 detectForgeIssues: true,
-                filterIssuesInOverlay: true,
                 groupFolders: true,
                 groupSubfolders: true,
                 textColor: "#ff0000",
@@ -195,8 +184,6 @@ describe("DisplaySettingsApp", () => {
         displaySettings: {
           ...DEFAULT_DISPLAY_SETTINGS,
           detectForgeIssues: true,
-          filterIssuesInOverlay: true,
-          filterRequestsInOverlay: true,
           groupFolders: true,
           groupSubfolders: true,
           textColor: "auto",
@@ -464,8 +451,6 @@ describe("DisplaySettingsApp", () => {
     expect(root.textContent).toContain("WQHD column");
     expect(root.textContent).toContain("Leave Tabs");
     expect(root.textContent).toContain("Leave Issues");
-    expect(root.textContent).toContain("Issues off Tabs");
-    expect(root.textContent).toContain("Requests off Tabs");
     expect(root.textContent).toContain("Confirm organize");
     expect(root.textContent).toContain("Auto-detect");
 

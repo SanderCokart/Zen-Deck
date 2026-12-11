@@ -2,7 +2,6 @@ import { useMemo } from "preact/hooks";
 import {
   countForgeEntriesByKind,
   filterForgeEntriesByKind,
-  hidesForgeEntryInOverlay,
   type ForgeKindFilter,
 } from "../../../forge/model/forge-filter";
 import {
@@ -213,10 +212,10 @@ export function useSearchResults({
     if (!layoutHasIssueColumns(layout) || !displaySettings.forgeTree || command !== null) {
       return taggedTabs;
     }
+    // Detected issue/request tabs live in the navigator, not the tab list
+    // (with detection off they are ordinary tabs and stay).
     const hiddenTabs = new Set(
-      allForgeEntries
-        .filter((entry) => hidesForgeEntryInOverlay(entry, displaySettings))
-        .map((entry) => entry.tab),
+      (displaySettings.detectForgeIssues ? allForgeEntries : []).map((entry) => entry.tab),
     );
     return hiddenTabs.size === 0 ? taggedTabs : taggedTabs.filter((tab) => !hiddenTabs.has(tab));
   }, [allForgeEntries, command, displaySettings, labeledTabs, layout, passesTagFilter, todos]);

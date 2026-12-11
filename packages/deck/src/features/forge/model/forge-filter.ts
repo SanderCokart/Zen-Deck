@@ -42,11 +42,3 @@ export function countForgeEntriesByKind(
 export function isForgeRequest(entry: ForgeIssueEntry): boolean {
   return entry.ref.kind !== "issue";
 }
-
-/** Whether this tab should stay out of the overlay's tab list. */
-export function hidesForgeEntryInOverlay(
-  entry: ForgeIssueEntry,
-  settings: { filterIssuesInOverlay: boolean; filterRequestsInOverlay: boolean },
-): boolean {
-  return isForgeRequest(entry) ? settings.filterRequestsInOverlay : settings.filterIssuesInOverlay;
-}

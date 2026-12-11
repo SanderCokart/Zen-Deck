@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  countForgeEntriesByKind,
-  filterForgeEntriesByKind,
-  hidesForgeEntryInOverlay,
-} from "./forge-filter";
+import { countForgeEntriesByKind, filterForgeEntriesByKind } from "./forge-filter";
 import type { ForgeIssueEntry, ForgeKind, ForgePlatform } from "./forge-label";
 
 function entry(kind: ForgeKind, id: string, platform: ForgePlatform = "gitlab"): ForgeIssueEntry {
@@ -57,37 +53,5 @@ describe("countForgeEntriesByKind", () => {
       issues: 2,
       requests: 2,
     });
-  });
-});
-
-describe("hidesForgeEntryInOverlay", () => {
-  const issue = entries[0]!;
-  const mergeRequest = entries[1]!;
-
-  it("hides each kind on its own switch", () => {
-    expect(
-      hidesForgeEntryInOverlay(issue, {
-        filterIssuesInOverlay: true,
-        filterRequestsInOverlay: false,
-      }),
-    ).toBe(true);
-    expect(
-      hidesForgeEntryInOverlay(mergeRequest, {
-        filterIssuesInOverlay: true,
-        filterRequestsInOverlay: false,
-      }),
-    ).toBe(false);
-    expect(
-      hidesForgeEntryInOverlay(issue, {
-        filterIssuesInOverlay: false,
-        filterRequestsInOverlay: true,
-      }),
-    ).toBe(false);
-    expect(
-      hidesForgeEntryInOverlay(mergeRequest, {
-        filterIssuesInOverlay: false,
-        filterRequestsInOverlay: true,
-      }),
-    ).toBe(true);
   });
 });
