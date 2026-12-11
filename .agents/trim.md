@@ -1,5 +1,8 @@
 # Chrome Deck trim
 
+> **Superseded (2026-12-11)** by `.agents/deck-state-plan.md`: Deck owns the
+> tab list again, in the side panel. Kept for history.
+
 Wishes for cutting Chrome Deck down to a **developer companion**. Side panel + New Tab confirmed. Deck-owned tab store (`deck-tabs/`) is
 stripped; Chrome's tabs are the source of truth. Zen Deck stays the full
 product.

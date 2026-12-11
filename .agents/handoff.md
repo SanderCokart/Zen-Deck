@@ -11,9 +11,10 @@ shared search UI, the app guides for app code (rows spanning both stay in the ap
 `.agents/chrome-deck-transfer.md`. One unchecked box per commit; check it off
 and point **Next** here at the following box.
 
-**Chrome Deck companion trim:** `.agents/trim.md`. Custom tab system is
-abandoned (`.agents/custom-plan.md` only if the user says so). Chrome's tabs
-are the source of truth.
+**Chrome Deck direction (2026-12-11):** `.agents/deck-state-plan.md`. Deck
+owns the tab list in the side panel and behaves like Zen; a Chrome tab exists
+only while a Deck tab is loaded. Replaces `.agents/trim.md`. The pins, bookmark
+spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Where things stand (branch `feature/monorepo`)
 
@@ -54,7 +55,9 @@ are the source of truth.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** ask the user whether Unpin and new tabs should sync to the space.
+**Next:** `.agents/deck-state-plan.md` phase 0 (Alt+F no-op on Deck New Tab,
+missing-shortcut warning), then phase 1. The Unpin/new-tab sync question is
+moot: bookmark spaces are being replaced.
 
 ## Chrome Deck, what works
 
@@ -182,6 +185,6 @@ In tabs / In bookmarks landed on `feature/custom-system` and merged into
 
 ## Next
 
-Remaining `.agents/trim.md` boxes the user still wants. Do not resume
-`.agents/custom-plan.md`. Try labels and rename in the beta. Rebuild `chrome-deck/`
-after Chrome Deck source changes (`pnpm build:chrome-beta`).
+`.agents/deck-state-plan.md`, phase 0 then phase 1. All decisions are
+settled, including Ctrl+W landing (story 4). Rebuild `chrome-deck/` after Chrome
+Deck source changes (`pnpm build:chrome-beta`).

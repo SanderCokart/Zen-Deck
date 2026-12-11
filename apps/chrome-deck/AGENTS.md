@@ -16,9 +16,11 @@ Install with `pnpm install` at the repository root, never here.
 Porting a Zen Deck feature: `.agents/chrome-deck-transfer.md` (one checkbox per
 commit; check it off when the Chrome handler exists).
 
-**Trim (developer companion):** `.agents/trim.md`. Deck-owned tab store is
-gone; Chrome's tabs are the list. Custom tab system (`.agents/custom-plan.md`)
-is abandoned; do not resume it unless the user says so.
+**Direction:** `.agents/deck-state-plan.md`. Deck owns the tab list (side
+panel, Zen behaviour); Chrome tabs exist only for loaded Deck tabs. Until
+its phases land, the code below still describes the old model (Chrome's
+tabs as the list, Zen pins, bookmark spaces). `.agents/trim.md` is
+superseded; `.agents/custom-plan.md` stays abandoned.
 
 ## Where things are
 

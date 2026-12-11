@@ -73,9 +73,11 @@ Porting Zen Deck into Chrome Deck: `.agents/chrome-deck-transfer.md`. After
 each transferred feature, check that item off and point handoff **Next** at
 the next unchecked box.
 
-Chrome Deck **custom tab system** is abandoned. Chrome's tabs are the source
-of truth (`.agents/trim.md`). Do not resume `.agents/custom-plan.md` unless
-the user says so.
+Chrome Deck **direction** (2026-12-11): Deck owns the tab list and behaves
+like Zen; the side panel is the tab list and a Chrome tab exists only while a
+Deck tab is loaded. Plan: `.agents/deck-state-plan.md`. It replaces
+`.agents/trim.md`. `.agents/custom-plan.md` stays abandoned (its UI commits
+are reused, not its model).
 
 ## Releases
 
