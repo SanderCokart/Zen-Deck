@@ -86,6 +86,8 @@ export interface TabContextMenuProps {
   onRemoveTabs?: (tabs: readonly TabInfo[]) => void;
   /** Deck owns the tabs: Add to essentials, or Remove from essentials (back to a pin). */
   onSetEssential?: (tabs: readonly TabInfo[], essential: boolean) => void;
+  /** False hides Add to essentials (the grid is full); Remove stays. */
+  canAddEssential?: boolean;
   onReloadTab?: (tabId: number) => void;
   /** `tabId` is unset for a Deck pin that is not loaded here. */
   onEditPinnedUrl: (tabId: number | undefined) => void;
@@ -142,6 +144,7 @@ export function TabContextMenu({
   onRemoveFromFolder,
   onRemoveTabs,
   onSetEssential,
+  canAddEssential = true,
   onCreateFolder,
   tags: tagSection,
 }: TabContextMenuProps) {
@@ -229,7 +232,7 @@ export function TabContextMenu({
           </button>
         )
       )}
-      {!bulk && onSetEssential && tab.domId && (
+      {!bulk && onSetEssential && tab.domId && (isEssentialTab(tab) || canAddEssential) && (
         <button
           type="button"
           class={itemClass}

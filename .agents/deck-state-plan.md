@@ -73,10 +73,13 @@ back from git history.
 
 ### 1. First run after installing
 
-Chrome Deck imports what Chrome has: Chrome's pinned tabs become Deck pins
-in a first space, open tabs become normal tabs, and the old bookmark spaces
-become spaces. Chrome's pins are unpinned. The side panel opens and shows
-it all.
+Onboarding asks first, as an explicit step (decided 2026-12-11): "Import
+your open tabs?" with what it will do. Yes: Chrome's pinned tabs become Deck
+pins in the first space, open tabs become normal tabs, Chrome's pins are
+unpinned. No: Deck starts empty and the tabs stay open as they are. The old
+Chrome Deck bookmark spaces are **not** imported: the extension was never
+released, so there is nothing to stay compatible with or clean up. The
+side panel opens and shows it all.
 
 The setup card, and a warning bar in the side panel until it is fixed,
 asks for the **Ctrl+W** and **Alt+F** bindings. The manifest leaves them
@@ -419,14 +422,25 @@ handoff entry.
    `previous-space` (Alt+Shift+→/←: Chrome refuses Ctrl+Alt); drag a tab
    over a space icon to go there, or drop on it to move it; Add to /
    Remove from essentials in the menu. Open: folders across spaces.
-6. **First run and migration** (story 1): Chrome pins, open tabs and
-   bookmark spaces imported; per-tab metadata re-keyed to Deck ids.
+6. **First run** (story 1), decided 2026-12-11: an explicit import step in
+   onboarding (Chrome pins → Deck pins, open tabs → normal tabs; no
+   bookmark spaces). Per-tab extras (timers, labels, todos, tags, status)
+   are keyed by Deck id so they survive unload and restarts, and work
+   exactly as in Zen Deck.
 7. **Sync and backup:** fixed manifest `key`, opt-in `storage.sync` of
-   spaces, export/import JSON.
+   spaces (Chrome's own sync, no server), export/import JSON of all spaces.
 8. **Remove what this replaces:** `zenPins`, `pin-store`, `active-space`,
-   bookmark spaces as truth, `window-queue`, `unloadWhenReady`,
-   discard-based unload, Organize "In tabs" / "In bookmarks" (Organize
-   becomes "into a folder" or "into a space").
+   bookmark spaces, `window-queue`, `unloadWhenReady`, discard-based
+   unload, Organize "In tabs" / "In bookmarks", bookmark stash. Organize
+   becomes Zen Deck's: arrange tabs in the issues pane's structure.
+   Issues and requests always leave the tab list for the issues pane
+   (no setting), unless the Issues feature is off in Settings.
+
+**Later, not for the first version:** the MCP bridge and the rest of the
+transfer checklist. **Releases:** Chrome Deck aims for the Chrome Web Store
+(it uses no experimental APIs); a GitHub release with its own tag prefix
+and an in-extension updater is the fallback, and Zen Deck's updater must
+skip Chrome releases.
 
 ## Settled decisions
 

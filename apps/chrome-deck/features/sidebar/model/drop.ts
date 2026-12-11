@@ -1,7 +1,9 @@
 import { allFolders, type SidebarSections } from "./sections";
 
+import { MAX_DECK_ESSENTIALS } from "@browser-deck/deck/shared/types";
+
 /** Zen's essentials grid holds at most 4 columns by 3 rows. */
-export const MAX_ESSENTIALS = 12;
+export const MAX_ESSENTIALS = MAX_DECK_ESSENTIALS;
 
 /** Columns for the essentials grid: one per tile, up to 4 (Zen). */
 export function essentialColumns(tiles: number): number {

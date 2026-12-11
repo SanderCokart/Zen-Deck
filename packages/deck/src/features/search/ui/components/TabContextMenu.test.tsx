@@ -382,6 +382,37 @@ describe("TabContextMenu", () => {
     expect(remove.textContent).toContain("Remove from essentials");
     remove.click();
     expect(onSetEssential).toHaveBeenLastCalledWith([essential], false);
+    // A full grid: no Add, but an essential can still be removed.
+    const full = (row: TabInfo) =>
+      render(
+        <TabContextMenu
+          tab={row}
+          x={0}
+          y={0}
+          isTodo={false}
+          actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+          onRename={vi.fn()}
+          onCopyLink={vi.fn()}
+          onOpenTimer={vi.fn()}
+          onOpenHostOverrides={vi.fn()}
+          onSetTodo={vi.fn()}
+          onSetLight={vi.fn()}
+          onCloseTab={vi.fn()}
+          onSetEssential={onSetEssential}
+          canAddEssential={false}
+          onEditPinnedUrl={vi.fn()}
+          onReplacePinnedUrl={vi.fn()}
+          onMoveToFolder={vi.fn()}
+          onRemoveFromFolder={vi.fn()}
+        />,
+        root,
+      );
+    full(normal);
+    expect(root.querySelector("[data-testid='zen-essential-menu']")).toBeNull();
+    full(essential);
+    expect(root.querySelector("[data-testid='zen-essential-menu']")?.textContent).toContain(
+      "Remove from essentials",
+    );
     render(null, root);
     root.remove();
   });

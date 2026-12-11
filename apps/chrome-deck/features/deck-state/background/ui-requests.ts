@@ -178,14 +178,30 @@ export async function handleDeckRequest(
     case "renameDeckTab":
       await deps.dispatch({ type: "renameTab", deckTabId: message.deckTabId, name: message.name });
       return undefined;
-    case "placeDeckFolder":
+    case "placeDeckFolder": {
+      // Placed in this window's space: a folder brought over from another
+      // space (held on its icon while dragging) moves here with its tabs.
+      const spaceId = windowSpaceId((await deps.read()).session, windowId);
       await deps.dispatch({
         type: "placeFolder",
         folderId: message.folderId,
         pinned: message.pinned,
         ...(message.beforeFolderId ? { beforeFolderId: message.beforeFolderId } : {}),
+        ...(spaceId ? { spaceId } : {}),
       });
       return undefined;
+    }
+    case "moveDeckFolderToSpace": {
+      const folder = (await deps.read()).state.folders.find((row) => row.id === message.id);
+      if (!folder || folder.spaceId === message.spaceId) return undefined;
+      await deps.dispatch({
+        type: "placeFolder",
+        folderId: folder.id,
+        pinned: folder.pinned !== false,
+        spaceId: message.spaceId,
+      });
+      return undefined;
+    }
     case "toggleDeckFolder":
       await deps.dispatch({ type: "toggleFolder", folderId: message.folderId });
       return undefined;

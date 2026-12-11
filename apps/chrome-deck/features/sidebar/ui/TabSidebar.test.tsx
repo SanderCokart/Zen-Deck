@@ -256,4 +256,20 @@ describe("TabSidebar", () => {
       "Drop to add to essentials",
     );
   });
+
+  it("a folder dropped on another space's icon moves there", async () => {
+    const { root, sent } = await mount([row("pf", { pinned: true, folderId: "f1" })]);
+    const head = root.querySelector<HTMLElement>(".cd-folder-head")!;
+    await act(async () => {
+      head.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    const home = root.querySelectorAll<HTMLElement>('[data-testid="cd-space"]')[1]!;
+    await act(async () => {
+      home.dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      home.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
+    });
+    expect(sent).toContainEqual({ type: "moveDeckFolderToSpace", id: "f1", spaceId: "s2" });
+  });
 });

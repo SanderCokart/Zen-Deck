@@ -535,6 +535,12 @@ export const extensionRequestSchema = v.variant("type", [
     ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
     spaceId: v.pipe(v.string(), v.minLength(1)),
   }),
+  /** Moves a folder and its tabs to another space, same section. */
+  v.object({
+    type: v.literal("moveDeckFolderToSpace"),
+    id: v.pipe(v.string(), v.minLength(1)),
+    spaceId: v.pipe(v.string(), v.minLength(1)),
+  }),
   /** Add to essentials (last), or back out as a pin of the window's space. */
   v.object({
     type: v.literal("setDeckTabsEssential"),
@@ -739,6 +745,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "setDeckTabsPinned",
   "closeDeckTabs",
   "removeDeckTabs",
+  "moveDeckFolderToSpace",
   "moveDeckTabsToSpace",
   "setDeckTabsEssential",
   "createDeckSpace",
@@ -861,6 +868,7 @@ export type ExtensionSuccessMap = {
   setDeckTabsPinned: void;
   closeDeckTabs: void;
   removeDeckTabs: void;
+  moveDeckFolderToSpace: void;
   moveDeckTabsToSpace: void;
   setDeckTabsEssential: void;
   createDeckSpace: void;
@@ -1040,6 +1048,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "setDeckTabsPinned":
     case "closeDeckTabs":
     case "removeDeckTabs":
+    case "moveDeckFolderToSpace":
     case "moveDeckTabsToSpace":
     case "setDeckTabsEssential":
     case "createDeckSpace":

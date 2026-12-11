@@ -52,7 +52,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     spaces). Let go on the icon: `moveDeckTabsToSpace` (pins stay pins).
     Switching removes the dragged row, so the sidebar also ends a drag on
     the next `pointermove` (unverified in Chrome: whether the drag survives
-    its source row going away). Folders do not cross spaces yet.
+    its source row going away). Folders cross the same way (`placeFolder` with `spaceId`,
+    `moveDeckFolderToSpace` on the icon); their tabs go along.
     A tab brought over that way is in neither section of the new space,
     so both areas show ("Drop to pin" and "Drop in tabs").
   - **Essentials grid** (Zen): one column per tile up to 4, at most 12
@@ -295,8 +296,11 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** the user tries phase 5 in Chrome, then phase 6 (first run and
-migration).
+**Next:** phase 6 as decided 2026-12-11 (see the plan): an explicit import
+step in onboarding, and per-tab extras keyed by Deck id working as in Zen
+Deck. Then phase 8 (old code out; Organize as in Zen Deck; issues always
+leave the tab list), then phase 7. Add to essentials is hidden once the
+grid holds `MAX_DECK_ESSENTIALS` (in `@browser-deck/deck/shared/types`).
 
 ## Chrome Deck, what works
 

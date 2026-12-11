@@ -1160,3 +1160,23 @@ describe("essentials cap", () => {
     expect(reordered.state.tabs[0]?.id).toBe("e5");
   });
 });
+
+describe("folders across spaces", () => {
+  it("a folder placed in another space takes its tabs along, same section", () => {
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      folders: [folder("f", "s1")],
+      tabs: [pinned("p", "s1", 0, { folderId: "f" }), normal("a", "s1")],
+    });
+    const { model: after } = run(start, [
+      { type: "placeFolder", folderId: "f", pinned: true, spaceId: "s2" },
+    ]);
+    expect(after.state.folders[0]).toMatchObject({ id: "f", spaceId: "s2" });
+    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({
+      kind: "pinned",
+      spaceId: "s2",
+      folderId: "f",
+    });
+    expect(after.state.tabs.find((tab) => tab.id === "a")?.spaceId).toBe("s1");
+  });
+});

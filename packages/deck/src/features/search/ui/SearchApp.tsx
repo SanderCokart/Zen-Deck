@@ -86,6 +86,7 @@ import type { OmnibarView } from "../../../shared/messaging/protocol";
 import {
   isActivatableTab,
   isEssentialTab,
+  MAX_DECK_ESSENTIALS,
   tabBrowserId,
   tabBrowserIds,
   type SearchItem,
@@ -1778,6 +1779,9 @@ export function SearchApp({
                           }).catch((error) => debugError("Could not pin tabs:", error));
                         }
                       : undefined
+                  }
+                  canAddEssential={
+                    tabs.filter((item) => isEssentialTab(item)).length < MAX_DECK_ESSENTIALS
                   }
                   onSetEssential={
                     contextMenu.tab.deckOwned === true

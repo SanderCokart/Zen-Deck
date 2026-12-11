@@ -177,7 +177,7 @@ export function TabSidebar() {
    */
   const spaceDropProps = (space: SpaceInfo) => ({
     onDragOver: (event: DragEvent) => {
-      if (dragging?.kind !== "tab") return;
+      if (!dragging) return;
       event.preventDefault();
       event.stopPropagation();
       if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
@@ -205,10 +205,12 @@ export function TabSidebar() {
       event.stopPropagation();
       const what = dragging;
       endDrag();
-      if (what?.kind !== "tab" || space.isActive) return;
-      void sendExtensionMessage({ type: "moveDeckTabsToSpace", ids: [what.id], spaceId: space.id }).catch(
-        warn("could not move the tab to the space"),
-      );
+      if (!what || space.isActive) return;
+      void sendExtensionMessage(
+        what.kind === "folder"
+          ? { type: "moveDeckFolderToSpace", id: what.id, spaceId: space.id }
+          : { type: "moveDeckTabsToSpace", ids: [what.id], spaceId: space.id },
+      ).catch(warn("could not move to the space"));
     },
   });
 
@@ -231,7 +233,9 @@ export function TabSidebar() {
    * section here, so both areas show and it can land above or below the line.
    */
   const draggingForeign =
-    dragging?.kind === "tab" && !tabs.some((tab) => tab.domId === dragging.id);
+    dragging?.kind === "tab"
+      ? !tabs.some((tab) => tab.domId === dragging.id)
+      : dragging?.kind === "folder" && !folders.some((folder) => folder.id === dragging.id);
   const showPinZone = dragging != null && (draggingForeign || !draggingPinned);
   const showUnpinZone = dragging != null && (draggingForeign || draggingPinned);
 
@@ -559,6 +563,7 @@ export function TabSidebar() {
             setMenu(null);
             picked.forEach(close);
           }}
+          canAddEssential={sections.essentials.length < MAX_ESSENTIALS}
           onSetEssential={(picked, essential) => {
             setMenu(null);
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));

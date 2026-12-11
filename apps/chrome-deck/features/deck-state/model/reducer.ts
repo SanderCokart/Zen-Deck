@@ -15,6 +15,7 @@
  *   placeholder, and focusing that window pulls the live tab over (story 11).
  */
 import { normalizeComparableUrl } from "@browser-deck/core/search/reuse-url";
+import { MAX_DECK_ESSENTIALS } from "@browser-deck/deck/shared/types";
 import { ctrlWLanding } from "./landing";
 import type { DeckFolder, DeckModel, DeckSession, DeckSpace, DeckState, DeckTab } from "./schema";
 
@@ -114,7 +115,8 @@ export type DeckEvent =
    * Drag a folder: into the pinned or the normal section, before another
    * folder or last. Its tabs become pins or normal tabs with it.
    */
-  | { type: "placeFolder"; folderId: string; pinned: boolean; beforeFolderId?: string }
+  /** `spaceId`: the folder and its tabs move to that space too. */
+  | { type: "placeFolder"; folderId: string; pinned: boolean; beforeFolderId?: string; spaceId?: string }
   | { type: "toggleFolder"; folderId: string }
   | { type: "createSpace"; name: string; windowId?: number }
   | { type: "renameSpace"; spaceId: string; name: string }
@@ -185,7 +187,7 @@ export type DeckResult = { model: DeckModel; effects: DeckEffect[] };
 
 const NAME_MAX = 80;
 /** Essentials fill at most a 4 by 3 grid. */
-export const MAX_ESSENTIALS = 12;
+export const MAX_ESSENTIALS = MAX_DECK_ESSENTIALS;
 /** Room for one emoji, family and flag sequences included. */
 const ICON_MAX = 16;
 
@@ -322,7 +324,7 @@ class Draft {
       case "deleteFolder":
         return this.deleteFolder(event.folderId);
       case "placeFolder":
-        return this.placeFolder(event.folderId, event.pinned, event.beforeFolderId);
+        return this.placeFolder(event.folderId, event.pinned, event.beforeFolderId, event.spaceId);
       case "toggleFolder":
         return this.toggleFolder(event.folderId);
       case "createSpace":
@@ -690,18 +692,26 @@ class Draft {
     }
   }
 
-  private placeFolder(id: string, pinned: boolean, beforeFolderId: string | undefined): void {
+  private placeFolder(
+    id: string,
+    pinned: boolean,
+    beforeFolderId: string | undefined,
+    spaceId?: string,
+  ): void {
     const folder = this.state.folders.find((row) => row.id === id);
     if (!folder || beforeFolderId === id) return;
+    if (spaceId && !this.state.spaces.some((space) => space.id === spaceId)) return;
+    const target = spaceId ?? folder.spaceId;
     folder.pinned = pinned;
+    folder.spaceId = target;
     this.state.folders = this.state.folders.filter((row) => row !== folder);
     const at = beforeFolderId ? this.state.folders.findIndex((row) => row.id === beforeFolderId) : -1;
     if (at === -1) this.state.folders.push(folder);
     else this.state.folders.splice(at, 0, folder);
     const kind = pinned ? "pinned" : "normal";
     this.state.tabs = this.state.tabs.map((tab) =>
-      tab.folderId === id && tab.kind !== kind
-        ? { ...asKind(tab, kind, tab.spaceId), folderId: id }
+      tab.folderId === id && (tab.kind !== kind || tab.spaceId !== target)
+        ? { ...asKind(tab, kind, target), folderId: id }
         : tab,
     );
   }
