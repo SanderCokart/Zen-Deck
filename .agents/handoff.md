@@ -30,9 +30,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 - **Section area while dragging** (sidebar): something below the divider
   gets a "Drop to pin" strip above it; a pin or pinned folder gets "Drop to
-  unpin" / "Drop to move to tabs" below it, never the other. It grows on
-  hover, shrinks at once over any other target, lingers 400 ms when the
-  pointer leaves to nothing. A row takes a drop above itself on its upper
+  unpin" / "Drop to move to tabs" below it, never the other. Full size
+  for the whole drag (user's call), lit while it is the drop target. A row takes a drop above itself on its upper
   half and below on its lower half (`after` target), so a pin can go after
   the last pin without falling past the divider. The divider is only a line, never a
   drop target: pinning and unpinning go through the section areas. Insertion marks are a neutral ink line (they

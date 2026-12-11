@@ -43,17 +43,6 @@ export function TabSidebar() {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<Dragged | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
-  // The "Drop to pin" area stays grown a moment after the pointer leaves it.
-  const [pinHot, setPinHot] = useState(false);
-  const pinCool = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const heatPinZone = () => {
-    clearTimeout(pinCool.current);
-    setPinHot(true);
-  };
-  const coolPinZone = (delay: number) => {
-    clearTimeout(pinCool.current);
-    pinCool.current = setTimeout(() => setPinHot(false), delay);
-  };
 
   const refresh = useCallback(async () => {
     const [nextTabs, nextFolders, nextSpaces] = await Promise.all([
@@ -138,7 +127,6 @@ export function TabSidebar() {
   const endDrag = () => {
     setDragging(null);
     setOver(null);
-    coolPinZone(0);
   };
 
   /** Is the dragged tab or folder above the divider now? */
@@ -151,8 +139,8 @@ export function TabSidebar() {
 
   /**
    * Zen's section area while dragging: "Drop to pin" for something below the
-   * divider, "Drop to unpin" for something above it. A slim strip that grows
-   * under the pointer and lingers a moment after it leaves.
+   * divider, "Drop to unpin" for something above it. Full size for the
+   * whole drag; it lights up while it is the drop target.
    */
   const sectionZone = (mode: "pin" | "unpin") => {
     const target: DropTarget = mode === "pin" ? { kind: "pinnedEnd" } : { kind: "normalStart" };
@@ -161,18 +149,10 @@ export function TabSidebar() {
     return (
       <div
         class="cd-pin-zone"
-        data-hot={pinHot || undefined}
+        data-hot={sameTarget(over, target) || undefined}
         data-testid={mode === "pin" ? "cd-pin-zone" : "cd-unpin-zone"}
-        onDragEnter={(event: DragEvent) => {
-          event.preventDefault();
-          heatPinZone();
-        }}
-        onDragOver={(event: DragEvent) => {
-          drop.onDragOver(event);
-          heatPinZone();
-        }}
-        onDragLeave={() => coolPinZone(400)}
-        onDrop={drop.onDrop}
+        onDragEnter={(event: DragEvent) => event.preventDefault()}
+        {...drop}
       >
         <PinIcon />
         <span>
@@ -191,10 +171,6 @@ export function TabSidebar() {
   const dropProps = (target: DropTarget) => ({
     onDragOver: (event: DragEvent) => {
       if (!dragging) return;
-      // Anywhere else, the section area shrinks back at once.
-      if (pinHot && event.currentTarget instanceof Element && !event.currentTarget.classList.contains("cd-pin-zone")) {
-        coolPinZone(0);
-      }
       event.preventDefault();
       // The innermost target wins; lists behind a row must not take it too.
       event.stopPropagation();
