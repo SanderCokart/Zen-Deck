@@ -43,8 +43,12 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   there) and tried a live AudioContext (`AUDIO_PLAYBACK` unlocks
   `HTMLAudioElement`). The worker now reads settings, keeps the offscreen
   page, and sends voice+volume; the page renders a WAV and plays it as
-  media. Reload `apps/chrome-deck/.output/chrome-mv3`. Uncommitted: current-tab
-  full inset ring in `packages/ui/src/styles.css`.
+  media. Reload `apps/chrome-deck/.output/chrome-mv3`.
+
+- **Current tab: full 2px inset ring** (user, 2026-12-11). Outline missed the
+  corner radius and a title-only mark jumped when the inline timer opened.
+  `box-shadow: inset 0 0 0 2px` on `[data-current]`; the left lamp is hidden
+  on that row so the ring is the only current-tab mark.
 
 - **Phase 5, first cut (spaces and essentials), not tried in Chrome:**
   - **Deck-owned tabs are the only mode** (user, 2026-12-11). The toolbar

@@ -1086,8 +1086,8 @@
   }
 
   /*
-   * An open inline timer makes the row taller. Keep the lamp on the title
-   * line (28% inset of --zen-row-height), not 28% of the form.
+   * An open inline timer makes the row taller. Keep the selection lamp on the
+   * title line so it does not become a half-height stripe down the form.
    */
   .zs-row[data-timer-open][data-selected="true"]::before,
   .zs-row[data-timer-open][data-issue-selected="true"]::before,
@@ -1098,29 +1098,20 @@
   }
 
   /*
-   * The tab the overlay was opened over, wherever it is listed: a ring and a NOW
-   * tag, so it stands out with every folder open. An outline, not a shadow, so
-   * it sits over an essential tile's hairline and any status tint.
+   * The tab the overlay was opened over: a ring and a NOW tag. Box-shadow
+   * follows the row radius on every side (outline often only paints part of
+   * the curve). Inset, so opening the inline timer grows the same ring
+   * instead of swapping marks. The left lamp is dropped — the ring is the
+   * current-tab mark.
    */
   .zs-row[data-current="true"] {
-    outline: 1px solid color-mix(in srgb, var(--zs-red) 55%, transparent);
-    outline-offset: -1px;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--zs-red) 55%, transparent);
   }
 
-  .zs-row[data-current="true"][data-timer-open] {
-    outline: none;
-  }
-
-  .zs-row[data-current="true"][data-timer-open]::after {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: var(--zen-row-pad-y, 0px);
-    height: var(--zen-row-height);
-    border-radius: var(--zen-radius);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zs-red) 55%, transparent);
+  .zs-row[data-current="true"][data-selected="true"]::before,
+  .zs-row[data-current="true"][data-issue-selected="true"]::before,
+  .zs-row[data-current="true"][data-todo-selected="true"]::before {
+    content: none;
   }
 
   .zs-now-tag {
