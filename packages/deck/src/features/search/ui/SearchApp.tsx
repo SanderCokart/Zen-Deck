@@ -259,7 +259,9 @@ export function SearchApp({
   );
   const { setupDone, completeSetup } = useComplexitySetup();
   const [setupDraft, setSetupDraft] = useState<ComplexityFlags>(() => applyPreset("simple"));
-  const setupInProgress = layout === "overlay" && !setupDone;
+  // First run: the New Tab page is often the first surface people see, so it
+  // gets the setup card too, not only the Alt+F overlay.
+  const setupInProgress = (layout === "overlay" || isNewTab) && !setupDone;
   const [deckSpaces, setDeckSpaces] = useState<ChromeDeckSpace[]>([]);
 
   useEffect(() => {

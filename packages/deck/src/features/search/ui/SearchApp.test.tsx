@@ -5583,6 +5583,35 @@ describe("complexity flags", () => {
     root.remove();
   });
 
+  it("shows the first-run card on the New Tab page too", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async () => ({
+            tabs,
+            spaces: [],
+            timers: [],
+            todos: [],
+            statuses: [],
+          })),
+          onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+        storage: {
+          local: { get: vi.fn(async () => ({})), set: vi.fn(async () => undefined) },
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(<SearchApp onClose={vi.fn()} layout="newtab" />, root);
+    await vi.waitFor(() => expect(root.textContent).toContain("Pick a preset"));
+    expect(root.querySelector("[data-omnibar]")?.getAttribute("data-omnibar-layout")).toBe("setup");
+    expect(root.querySelector("[data-testid='zen-search-input']")).toBeNull();
+    render(null, root);
+    root.remove();
+  });
+
   it("shows a detached first-run card on Simple until Continue", async () => {
     const set = vi.fn(async () => undefined);
     Object.assign(globalThis, {

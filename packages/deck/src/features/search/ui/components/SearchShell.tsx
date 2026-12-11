@@ -187,7 +187,8 @@ export function SearchShell({
     );
   }
 
-  if (layout === "sidepanel" || layout === "newtab") {
+  // First-run setup on New Tab uses the overlay's detached setup chassis.
+  if (layout === "sidepanel" || (layout === "newtab" && chassis !== "setup")) {
     return frame(
       <div
         ref={layout === "newtab" ? setOverlay : undefined}
