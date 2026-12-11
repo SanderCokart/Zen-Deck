@@ -43,6 +43,8 @@ export function deckTabInfos(model: DeckModel, windowId: number): TabInfo[] {
       favIconUrl: tab.favicon ?? "",
       windowId,
       ...(folder ? { folderId: folder.id, folderName: folder.name } : {}),
+      ...(tab.name ? { customLabel: tab.name } : {}),
+      ...(tab.pinnedUrl ? { pinnedUrl: tab.pinnedUrl } : {}),
       ...(tab.kind === "essential" ? { essential: true } : {}),
       ...(tab.kind === "pinned" ? { pinned: true } : {}),
       ...(tab.lastUsed > 0 ? { lastOpenedAt: tab.lastUsed } : {}),

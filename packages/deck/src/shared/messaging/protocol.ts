@@ -38,6 +38,8 @@ export const tabInfoSchema = v.object({
    * behind the Deck tab). The row is drawn dimmed. Absent means loaded.
    */
   loaded: v.optional(v.boolean()),
+  /** Chrome Deck pins: the page closing goes back to. */
+  pinnedUrl: v.optional(v.string()),
   /** The branch an MR/PR tab merges into, once its page has been read. */
   forgeTargetBranch: v.optional(v.string()),
   /** The GitHub/GitLab labels an issue/MR/PR tab's page showed, once read. */
@@ -459,6 +461,12 @@ export const extensionRequestSchema = v.variant("type", [
     folderId: v.pipe(v.string(), v.minLength(1)),
   }),
   v.object({
+    /** Names a Deck pin; blank clears the name. */
+    type: v.literal("renameDeckTab"),
+    deckTabId: v.pipe(v.string(), v.minLength(1)),
+    name: v.pipe(v.string(), v.maxLength(120)),
+  }),
+  v.object({
     /** Drags a Deck folder to the pinned or normal section, before another folder or last. */
     type: v.literal("placeDeckFolder"),
     folderId: v.pipe(v.string(), v.minLength(1)),
@@ -682,6 +690,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "arrangeDeckTabs",
   "toggleDeckFolder",
   "placeDeckFolder",
+  "renameDeckTab",
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
@@ -795,6 +804,7 @@ export type ExtensionSuccessMap = {
   arrangeDeckTabs: void;
   toggleDeckFolder: void;
   placeDeckFolder: void;
+  renameDeckTab: void;
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
@@ -965,6 +975,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "arrangeDeckTabs":
     case "toggleDeckFolder":
     case "placeDeckFolder":
+    case "renameDeckTab":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

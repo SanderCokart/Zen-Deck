@@ -66,7 +66,8 @@ export function withCustomLabels(tabs: TabInfo[], labels: SnapshotLabel[]): TabI
     labels.flatMap((row) => (row.tabId != null ? [[row.tabId, row.value] as const] : [])),
   );
   return tabs.map((tab) => {
-    const customLabel = tab.id != null ? byId.get(tab.id) : undefined;
+    // A Deck pin's own name wins over a per-Chrome-tab label.
+    const customLabel = tab.customLabel ?? (tab.id != null ? byId.get(tab.id) : undefined);
     return customLabel ? { ...tab, customLabel } : tab;
   });
 }

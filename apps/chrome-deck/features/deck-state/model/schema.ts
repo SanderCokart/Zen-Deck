@@ -32,8 +32,17 @@ export const deckTabSchema = v.object({
   spaceId: v.optional(idSchema),
   /** Pins only. */
   folderId: v.optional(idSchema),
-  /** Pins and essentials: where Reset goes back to. */
+  /** Pins and essentials: where Reset and closing go back to. */
   pinnedUrl: v.optional(v.string()),
+  /** The title and icon the pinned URL had, shown again after closing. */
+  pinnedTitle: v.optional(v.string()),
+  pinnedFavicon: v.optional(v.string()),
+  /**
+   * Pins and essentials: the user's own name for the pin. The list shows it
+   * while the tab is at its pinned URL; elsewhere it shows the live title and
+   * the name on hover.
+   */
+  name: v.optional(v.string()),
   /** `Date.now()` when last opened or activated; 0 = never. Drives Ctrl+W. */
   lastUsed: v.optional(v.number(), 0),
 });

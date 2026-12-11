@@ -101,6 +101,8 @@ export type DeckEvent =
   | { type: "resetPinnedUrl"; deckTabId: string }
   /** No `url`: the page the tab shows now becomes its pinned URL. */
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
+  /** A pin's own name; blank clears it. Normal tabs have none. */
+  | { type: "renameTab"; deckTabId: string; name: string }
   | { type: "createFolder"; spaceId: string; name: string }
   | { type: "renameFolder"; folderId: string; name: string }
   /** The folder and every tab in it go (closed for good). */
@@ -293,6 +295,8 @@ class Draft {
         return this.resetPinnedUrl(event.deckTabId);
       case "setPinnedUrl":
         return this.setPinnedUrl(event.deckTabId, event.url);
+      case "renameTab":
+        return this.renameTab(event.deckTabId, event.name);
       case "createFolder":
         return this.createFolder(event.spaceId, event.name);
       case "renameFolder":
@@ -480,7 +484,11 @@ class Draft {
 
   /** A normal tab closes everywhere; a pin unloads and keeps its placeholders. */
   private dropOrUnload(tab: DeckTab): void {
-    if (isKept(tab)) this.unlink(tab.id);
+    if (isKept(tab)) {
+      this.unlink(tab.id);
+      backToPin(tab);
+      return;
+    }
     else this.removeTabRow(tab.id);
   }
 
@@ -566,6 +574,14 @@ class Draft {
     this.insertBefore(moved, to.beforeId);
   }
 
+  private renameTab(id: string, name: string): void {
+    const tab = this.tab(id);
+    if (!tab || tab.kind === "normal") return;
+    const cleaned = name.trim().replace(/\s+/g, " ");
+    if (cleaned) tab.name = cleaned;
+    else delete tab.name;
+  }
+
   private resetPinnedUrl(id: string): void {
     const tab = this.tab(id);
     if (!tab?.pinnedUrl || tab.url === tab.pinnedUrl) return;
@@ -578,7 +594,18 @@ class Draft {
     const tab = this.tab(id);
     if (!tab || tab.kind === "normal") return;
     const next = (url ?? tab.url).trim();
-    if (next) tab.pinnedUrl = next;
+    if (!next) return;
+    tab.pinnedUrl = next;
+    if (next === tab.url) {
+      tab.pinnedTitle = tab.title;
+      if (tab.favicon) tab.pinnedFavicon = tab.favicon;
+      else delete tab.pinnedFavicon;
+    } else {
+      delete tab.pinnedTitle;
+      delete tab.pinnedFavicon;
+      // Not loaded: it already shows the new pinned page.
+      if (!this.link(id)) backToPin(tab);
+    }
   }
 
   // ------------------------------------------------------------ folders
@@ -794,6 +821,8 @@ class Draft {
         this.session.windows[String(link.windowId)]?.activeChromeTabId === event.chromeTabId);
     if (wasActive && link) this.land(tab, link.windowId);
     if (!isKept(tab)) this.removeTabRow(tab.id);
+    // Closed by the user (not with its window): the pin goes back to its URL.
+    else backToPin(tab);
   }
 
   private chromeTabAttached(chromeTabId: number, windowId: number): void {
@@ -883,9 +912,38 @@ class Draft {
 }
 
 /** The tab as another kind, with the fields that kind keeps (no folder on normal tabs, etc). */
+/** A closed pin shows its pinned page again: URL, and its title and icon when known. */
+function backToPin(tab: DeckTab): void {
+  if (!tab.pinnedUrl || tab.url === tab.pinnedUrl) return;
+  tab.url = tab.pinnedUrl;
+  tab.title = tab.pinnedTitle ?? tab.pinnedUrl;
+  if (tab.pinnedFavicon) tab.favicon = tab.pinnedFavicon;
+  else delete tab.favicon;
+}
+
 function asKind(tab: DeckTab, kind: DeckTab["kind"], spaceId: string | undefined): DeckTab {
-  const { folderId: _folder, pinnedUrl, spaceId: _space, ...rest } = tab;
+  const {
+    folderId: _folder,
+    pinnedUrl,
+    pinnedTitle,
+    pinnedFavicon,
+    name,
+    spaceId: _space,
+    ...rest
+  } = tab;
   if (kind === "normal") return { ...rest, kind, ...(spaceId ? { spaceId } : {}) };
-  const kept = { ...rest, kind, pinnedUrl: pinnedUrl ?? tab.url };
+  // Pinning remembers the page it is on now (Zen).
+  const pin = pinnedUrl
+    ? {
+        pinnedUrl,
+        ...(pinnedTitle ? { pinnedTitle } : {}),
+        ...(pinnedFavicon ? { pinnedFavicon } : {}),
+      }
+    : {
+        pinnedUrl: tab.url,
+        pinnedTitle: tab.title,
+        ...(tab.favicon ? { pinnedFavicon: tab.favicon } : {}),
+      };
+  const kept = { ...rest, kind, ...pin, ...(name ? { name } : {}) };
   return kind === "essential" ? kept : { ...kept, ...(spaceId ? { spaceId } : {}) };
 }

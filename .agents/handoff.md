@@ -28,6 +28,20 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Pins remember their page (Zen):** pinning records `pinnedUrl`,
+  `pinnedTitle`, `pinnedFavicon` from the page it is on. Closing a pin
+  (Ctrl+W, ×, Chrome's × — not a closing window, not Unload) puts it back
+  on that page (`backToPin`). Edit pinned URL on an unloaded pin shows the
+  new page at once; Replace with current takes the page's title and icon.
+- **Pin names:** `DeckTab.name` (`renameTab`, request `renameDeckTab`, pins
+  and essentials only, dropped on unpin). Snapshot sends it as
+  `customLabel` (it wins over Chrome-tab labels in `withCustomLabels`) plus
+  `pinnedUrl`. Sidebar `rowLabels`: the name while at the pinned page or
+  unloaded; browsed elsewhere the live title, the name on hover. Rename
+  is in the sidebar's tab menu (`canRenameTab` allows Chrome Deck pins,
+  which carry `pinnedUrl`, even unloaded). Alt+F's Rename still writes the
+  old per-Chrome-tab label; route it to `renameDeckTab` later.
+
 - **Section area while dragging** (sidebar): something below the divider
   gets a "Drop to pin" strip above it; a pin or pinned folder gets "Drop to
   unpin" / "Drop to move to tabs" below it, never the other. Full size

@@ -14,7 +14,7 @@ import { TabContextMenu } from "@browser-deck/deck/features/search/ui/components
 import { TextPromptDialog } from "@browser-deck/deck/features/search/ui/components/TextPromptDialog";
 import { useClampedPosition } from "@browser-deck/deck/features/search/ui/hooks/useClampedPosition";
 import { useResolvedTheme } from "@browser-deck/ui/theme";
-import { rowTitle, sidebarSections, type SidebarFolder } from "../model/sections";
+import { rowLabels, rowTitle, sidebarSections, type SidebarFolder } from "../model/sections";
 import { dropPlan, type Dragged, type DropTarget } from "../model/drop";
 
 const warn = (what: string) => (error: unknown) => console.warn(`[chrome-deck] ${what}`, error);
@@ -25,6 +25,7 @@ type Menu =
 
 type Prompt =
   | { kind: "pinnedUrl"; tab: TabInfo; value: string }
+  | { kind: "renameTab"; tab: TabInfo; value: string }
   | { kind: "newFolder"; tab?: TabInfo; value: string }
   | { kind: "renameFolder"; folder: OverlayFolderInfo; value: string };
 
@@ -217,12 +218,14 @@ export function TabSidebar() {
     const loaded = tab.loaded !== false;
     // A pin's × unloads it (or goes back to its pinned URL); only loaded pins have one.
     const canClose = !tab.pinned || loaded;
+    const labels = rowLabels(tab);
     return (
       <li
         key={id}
         class="cd-row"
         data-active={tab.active || undefined}
         data-unloaded={!loaded || undefined}
+        data-named={labels.hover ? "" : undefined}
         data-drop={rowDropMark(id)}
         data-dragging={(dragging?.kind === "tab" && dragging.id === tab.domId) || undefined}
         title={tab.url}
@@ -238,7 +241,10 @@ export function TabSidebar() {
         {...rowDropProps(id)}
       >
         <Favicon tab={tab} />
-        <span class="cd-title">{rowTitle(tab)}</span>
+        <span class="cd-title">
+          <span class="cd-title-main">{labels.main}</span>
+          {labels.hover && <span class="cd-title-hover">{labels.hover}</span>}
+        </span>
         {canClose && (
           <button
             type="button"
@@ -378,11 +384,16 @@ export function TabSidebar() {
             timers: false,
             statusColors: false,
             hosts: false,
-            rename: false,
+            // Only pins and essentials have names; a normal tab shows its page title.
+            rename: menu.tab.pinned === true || menu.tab.essential === true,
             reload: menu.tab.id != null,
             deckFolders: true,
           }}
-          onRename={() => undefined}
+          onRename={() => {
+            const tab = menu.tab;
+            setMenu(null);
+            setPrompt({ kind: "renameTab", tab, value: tab.customLabel ?? "" });
+          }}
           onOpenTimer={() => undefined}
           onOpenHostOverrides={() => undefined}
           onSetTodo={() => undefined}
@@ -503,6 +514,27 @@ export function TabSidebar() {
               ...(tab.id != null ? { tabId: tab.id } : {}),
               ...(tab.domId ? { deckTabId: tab.domId } : {}),
             }).catch(warn("could not set the pinned URL"));
+          }}
+        />
+      )}
+      {prompt?.kind === "renameTab" && (
+        <TextPromptDialog
+          title="Rename tab"
+          fieldLabel="Name"
+          description="Shown while the tab is on its pinned page; elsewhere it shows on hover. Leave empty to use the page title."
+          value={prompt.value}
+          error={null}
+          onChange={(value) => setPrompt({ ...prompt, value })}
+          onCancel={() => setPrompt(null)}
+          onSubmit={(raw) => {
+            const deckTabId = prompt.tab.domId;
+            setPrompt(null);
+            if (!deckTabId) return;
+            void sendExtensionMessage({
+              type: "renameDeckTab",
+              deckTabId,
+              name: raw.trim().replace(/\s+/g, " "),
+            }).catch(warn("could not rename the tab"));
           }}
         />
       )}

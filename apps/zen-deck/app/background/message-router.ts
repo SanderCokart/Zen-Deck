@@ -259,6 +259,7 @@ function handleParsedRequest(
     case "arrangeDeckTabs":
     case "toggleDeckFolder":
     case "placeDeckFolder":
+    case "renameDeckTab":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

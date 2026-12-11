@@ -1017,3 +1017,52 @@ describe("folders in the normal section", () => {
     expect(after.state.tabs.find((tab) => tab.id === "p")?.folderId).toBeUndefined();
   });
 });
+
+describe("pins remember where they were pinned (Zen)", () => {
+  it("pinning keeps the current page; closing after browsing goes back to it", () => {
+    const start = model({ tabs: [normal("a", "s1", 0, "https://youtube.com/")], links: { a: 100 } });
+    start.state.tabs[0]!.title = "YouTube";
+    start.state.tabs[0]!.favicon = "yt.ico";
+    const { model: after } = run(start, [
+      { type: "pin", deckTabIds: ["a"] },
+      { type: "chromeTabChanged", chromeTabId: 100, windowId: 1, url: "https://google.com/", title: "Google", favicon: "g.ico" },
+      { type: "closeOrUnload", deckTabId: "a", windowId: 1, active: false },
+    ]);
+    expect(after.state.tabs[0]).toMatchObject({
+      kind: "pinned",
+      url: "https://youtube.com/",
+      title: "YouTube",
+      favicon: "yt.ico",
+      pinnedUrl: "https://youtube.com/",
+    });
+    expect(after.session.links.a).toBeUndefined();
+  });
+
+  it("Chrome's × on a pin goes back too; a closing window keeps the page", () => {
+    const start = model({ tabs: [pinned("a", "s1")], links: { a: 100 } });
+    start.state.tabs[0]!.url = "https://elsewhere.test/";
+    const closed = run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false }]);
+    expect(closed.model.state.tabs[0]?.url).toBe("https://x.test/a");
+    const shut = run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: true }]);
+    expect(shut.model.state.tabs[0]?.url).toBe("https://elsewhere.test/");
+  });
+
+  it("editing the pinned URL of an unloaded pin shows the new page", () => {
+    const { model: after } = run(model({ tabs: [pinned("a", "s1")] }), [
+      { type: "setPinnedUrl", deckTabId: "a", url: "https://new.test/" },
+    ]);
+    expect(after.state.tabs[0]).toMatchObject({ url: "https://new.test/", pinnedUrl: "https://new.test/" });
+  });
+
+  it("a pin can be named; blank clears it; unpinning drops it", () => {
+    const named = run(model({ tabs: [pinned("a", "s1")] }), [
+      { type: "renameTab", deckTabId: "a", name: "  My   tube " },
+    ]).model;
+    expect(named.state.tabs[0]?.name).toBe("My tube");
+    expect(run(named, [{ type: "renameTab", deckTabId: "a", name: " " }]).model.state.tabs[0]?.name).toBeUndefined();
+    const unpinned = run(named, [{ type: "unpin", deckTabIds: ["a"], spaceId: "s1" }]).model;
+    expect(unpinned.state.tabs[0]?.name).toBeUndefined();
+    const plain = run(model({ tabs: [normal("n", "s1")] }), [{ type: "renameTab", deckTabId: "n", name: "x" }]).model;
+    expect(plain.state.tabs[0]?.name).toBeUndefined();
+  });
+});

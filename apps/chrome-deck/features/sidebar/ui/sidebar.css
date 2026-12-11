@@ -309,3 +309,22 @@
   top: auto;
   bottom: -1px;
 }
+
+/* A named pin browsed away from its pinned page: hover shows its name. */
+.cd-title-main,
+.cd-title-hover {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-title-hover {
+  display: none;
+}
+
+.cd-row[data-named]:hover .cd-title-main {
+  display: none;
+}
+
+.cd-row[data-named]:hover .cd-title-hover {
+  display: inline;
+}
