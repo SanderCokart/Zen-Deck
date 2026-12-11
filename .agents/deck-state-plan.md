@@ -151,11 +151,27 @@ they don't.
 
 ### 6. New tabs Deck did not open
 
-- **A link that opens in a new tab** (`target=_blank`, Ctrl+click): a
-  normal tab placed right after its opener, as in Zen.
-- **An external link** (Slack, mail, terminal): if its URL matches a Deck
-  tab (reuse-url matcher), that tab loads or is focused and the duplicate is
-  removed. Otherwise a new normal tab at the top of the normal list.
+- **A link clicked inside a page** that stays in the same tab: just a
+  navigation; the row follows the page (story 7). Not a new tab.
+- **A link that opens in a new tab** (`target=_blank`, Ctrl+click,
+  `window.open`): a normal tab placed right after its opener, as in Zen.
+  Chrome names the opener in `openerTabId`, and
+  `webNavigation.onCreatedNavigationTarget` gives the source tab even for
+  `rel=noopener` links.
+- **An external link**, meaning one that **another application** hands to
+  Chrome (Slack, mail, terminal, a banking or OAuth app returning to the
+  browser): if its URL matches a Deck tab (reuse-url matcher), that tab
+  loads or is focused and the duplicate is removed. Otherwise a new normal
+  tab at the **top** of the normal list, so it is easy to find (Zen puts it
+  at the bottom; deviating on purpose, decided 2026-12-11).
+  Chrome has no API that says "this came from another app" (Zen Deck uses
+  its `consumeExternalTab` experiment). Chrome Deck infers it: a tab
+  created **with a real URL already set** (`pendingUrl`) and **no opener**.
+  It cannot stop the tab from being created, only act on it in
+  `tabs.onCreated` before the page loads, so a reused tab shows a brief
+  flash of the duplicate. The same signature also matches a bookmark
+  opened in a new tab and links opened by other extensions; those are
+  treated as external too, which is harmless.
 - **Ctrl+T**: Deck's New Tab page. Not a Deck tab until you go somewhere.
 - **Ctrl+Shift+T** (Chrome's reopen): Chrome makes a tab; Deck adopts it.
   Deck's own **Reopen closed tab** command puts it back where it was, with
