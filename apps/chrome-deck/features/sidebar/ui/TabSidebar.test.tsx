@@ -1,0 +1,79 @@
+import { render } from "preact";
+import { act } from "preact/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TabInfo } from "@browser-deck/deck/shared/messaging/protocol";
+import { TabSidebar } from "./TabSidebar";
+
+const row = (domId: string, extra: Partial<TabInfo> = {}): TabInfo => ({
+  id: null,
+  domId,
+  title: `Title ${domId}`,
+  url: `https://x.test/${domId}`,
+  favIconUrl: "",
+  windowId: 1,
+  ...extra,
+});
+
+let root: HTMLDivElement | undefined;
+afterEach(() => {
+  if (root) render(null, root);
+  root?.remove();
+  root = undefined;
+});
+
+async function mount(tabs: TabInfo[]) {
+  const sent: Record<string, unknown>[] = [];
+  const sendMessage = vi.fn(async (message: Record<string, unknown>) => {
+    sent.push(message);
+    switch (message.type) {
+      case "getTabs":
+        return tabs;
+      case "getFolders":
+        return [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }];
+      case "listChromeDeckSpaces":
+        return [{ id: "s1", name: "Default", active: true, deck: true }];
+      default:
+        return undefined;
+    }
+  });
+  Object.assign(globalThis, {
+    browser: { runtime: { sendMessage, onMessage: { addListener: vi.fn(), removeListener: vi.fn() } } },
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  root = document.createElement("div");
+  document.body.appendChild(root);
+  await act(async () => {
+    render(<TabSidebar />, root!);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  return { root, sent };
+}
+
+describe("TabSidebar", () => {
+  it("lists pins, folders and normal tabs, unloaded ones dimmed, and nothing else", async () => {
+    const { root } = await mount([
+      row("p", { pinned: true }),
+      row("pf", { pinned: true, folderId: "f1" }),
+      row("n", { id: 7, active: true, loaded: true }),
+      row("u", { loaded: false }),
+    ]);
+    const text = root.textContent ?? "";
+    for (const title of ["Title p", "Title pf", "Title n", "Title u", "Work", "New Tab", "Default"]) {
+      expect(text).toContain(title);
+    }
+    expect(root.querySelector("input")).toBeNull();
+    const unloaded = [...root.querySelectorAll(".cd-row")].find((el) => el.textContent?.includes("Title u"));
+    expect(unloaded?.getAttribute("data-unloaded")).toBe("true");
+  });
+
+  it("a click opens by Deck id; × on a normal tab closes it", async () => {
+    const { root, sent } = await mount([row("n", { id: 7 })]);
+    const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n"))!;
+    await act(async () => rowEl.click());
+    expect(sent).toContainEqual({ type: "switchTab", domId: "n", tabId: 7, senderWindowId: undefined });
+    await act(async () => rowEl.querySelector<HTMLButtonElement>(".cd-close")!.click());
+    expect(sent.some((message) => message.type === "closeDeckTabs")).toBe(true);
+  });
+});

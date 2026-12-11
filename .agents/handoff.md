@@ -28,6 +28,20 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **The side panel is now only Deck's tab list** (user, 2026-12-11: "a
+  replacement of Google's tab sidebar or Zen's sidebar … just a tab view").
+  `features/sidebar/ui/TabSidebar.tsx` replaces `SearchApp` there:
+  essentials grid, space name, loose pins, folders (collapse stored in Deck
+  state via `toggleDeckFolder`; a shut folder still shows its active tab),
+  divider, New Tab row, normal tabs, space dots when there is more than one
+  space. Unloaded rows are dimmed. Click opens; × or middle-click closes a
+  normal tab and unloads a pin. Native drag and drop: across the divider
+  pins/unpins, onto a folder header (or a row in it) files the pin there,
+  onto the pinned area takes it out of its folder (`model/drop.ts`). Own
+  right-click menu (pin, unload, pinned URL, folders, copy link, close).
+  The unbound-shortcut warning is no longer in the side panel (popup and
+  New Tab still show it). Not tried in Chrome.
+
 - **Phase 3, second cut (side panel):** a divider splits loose pins from
   normal tabs; drag a tab across it to pin or unpin (`arrangeDeckTabs` →
   reducer `arrange`, tested). "Unload" in the tab menu (`sleepTabs`).
@@ -188,8 +202,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** try the divider and Unload in Chrome; then phase 3's last gaps
-(folder collapse in Deck state, drag into folders), then phase 4.
+**Next:** try the new side panel in Chrome, fix what shows up, then
+phase 4 (Ctrl+W, Chrome's ×, reopen closed tab).
 
 ## Chrome Deck, what works
 

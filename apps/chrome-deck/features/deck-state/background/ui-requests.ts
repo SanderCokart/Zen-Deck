@@ -120,6 +120,9 @@ export async function handleDeckRequest(
     case "reorderDeckTabs":
       await deps.dispatch({ type: "reorder", deckTabIds: message.ids });
       return undefined;
+    case "toggleDeckFolder":
+      await deps.dispatch({ type: "toggleFolder", folderId: message.folderId });
+      return undefined;
     case "arrangeDeckTabs": {
       const spaceId = windowSpaceId((await deps.read()).session, windowId);
       if (!spaceId) return undefined;

@@ -457,6 +457,11 @@ export const extensionRequestSchema = v.variant("type", [
     folderId: v.pipe(v.string(), v.minLength(1)),
   }),
   v.object({
+    /** Opens or shuts a Deck folder; every window follows. */
+    type: v.literal("toggleDeckFolder"),
+    folderId: v.pipe(v.string(), v.minLength(1)),
+  }),
+  v.object({
     /** The loose pins (above the divider) and normal tabs (below), in order. */
     type: v.literal("arrangeDeckTabs"),
     pinned: v.array(v.pipe(v.string(), v.minLength(1))),
@@ -666,6 +671,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "moveTabToFolder",
   "reorderDeckTabs",
   "arrangeDeckTabs",
+  "toggleDeckFolder",
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
@@ -777,6 +783,7 @@ export type ExtensionSuccessMap = {
   moveTabToFolder: void;
   reorderDeckTabs: void;
   arrangeDeckTabs: void;
+  toggleDeckFolder: void;
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
@@ -945,6 +952,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "moveTabToFolder":
     case "reorderDeckTabs":
     case "arrangeDeckTabs":
+    case "toggleDeckFolder":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

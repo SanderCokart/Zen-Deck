@@ -257,6 +257,7 @@ function handleParsedRequest(
         : Promise.resolve();
     case "reorderDeckTabs":
     case "arrangeDeckTabs":
+    case "toggleDeckFolder":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

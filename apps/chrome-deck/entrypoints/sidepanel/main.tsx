@@ -1,21 +1,14 @@
 import { render } from "preact";
 import { setSenderWindow } from "@browser-deck/deck/shared/messaging/client";
 import {
-  createSearchSessionCache,
-  SearchApp,
-} from "@browser-deck/deck/features/search/ui/SearchApp";
-import {
-  CHROME_SEARCH_INTERACTION,
-  CHROME_SETTINGS_CAPABILITIES,
-} from "@browser-deck/deck/features/settings/model/complexity";
-import {
   CLOSE_SIDE_PANEL,
   SIDE_PANEL_CLOSED,
   SIDE_PANEL_OPENED,
 } from "@/features/side-panel/chrome-side-panel";
-import { CHROME_REQUIRED_SHORTCUTS } from "@/features/search/required-shortcuts";
+import { TabSidebar } from "@/features/sidebar/ui/TabSidebar";
 import "@browser-deck/ui/fonts.css";
 import "@browser-deck/deck/styles.css";
+import "@/features/sidebar/ui/sidebar.css";
 
 for (const el of [document.documentElement, document.body, document.getElementById("app")!]) {
   el.style.height = "100%";
@@ -45,16 +38,5 @@ void (async () => {
 // No tab of its own: every request names this page's window.
 setSenderWindow(browser.windows.getCurrent().then((window) => window.id));
 
-render(
-  <SearchApp
-    onClose={() => undefined}
-    pageJump={5}
-    layout="sidepanel"
-    cache={createSearchSessionCache()}
-    reveal={1}
-    settingsCapabilities={CHROME_SETTINGS_CAPABILITIES}
-    searchInteraction={CHROME_SEARCH_INTERACTION}
-    requiredShortcuts={CHROME_REQUIRED_SHORTCUTS}
-  />,
-  root,
-);
+// Deck's tab list and nothing else; search, issues and timers live in Alt+F.
+render(<TabSidebar />, root);

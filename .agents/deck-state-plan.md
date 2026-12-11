@@ -393,8 +393,10 @@ handoff entry.
    normal tabs (`SearchResultsList` `onArrange`, `arrangeDeckTabs`, reducer
    `arrange`): dragging across it pins or unpins. "Unload" in the tab menu.
    Pinned-URL requests take a `deckTabId`, so unloaded pins have them.
-   **Still to do:** folder collapse stored in Deck state (the list keeps
-   its own collapse today), dragging a pin into or out of a folder.
+   **Third cut:** the side panel is its own tab list
+   (`features/sidebar`), not `SearchApp`; folder collapse lives in Deck
+   state; drag into and out of folders. Phase 3 is done once tried in
+   Chrome.
    Original scope: essentials grid, pinned section with
    folders, normal tabs, space switcher, loaded dot, drag reorder,
    multi-pick, context menu with pinned-URL actions. Bring back the UI from
