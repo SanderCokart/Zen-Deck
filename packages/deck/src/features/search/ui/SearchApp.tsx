@@ -346,6 +346,9 @@ export function SearchApp({
     () => results.navigatorEntries.map((entry) => forgeListId(entry)),
     [results.navigatorEntries],
   );
+  // The tab on screen: the pick model always keeps it picked in the tab list.
+  const activeTabRow = tabs.find((tab) => tab.active);
+  const activePickId = activeTabRow ? tabListId(activeTabRow) : undefined;
 
   const onTimerFormClose = useCallback(() => setTimerTabId(null), []);
   const timerActions = useTimerActions({
@@ -1465,9 +1468,32 @@ export function SearchApp({
                           onSelect={(index) => navigation.selectTabIndex(index)}
                           clickOpensTab={searchInteraction.clickOpensTab}
                           pickedIds={tabPick.selection.ids}
-                          onListClick={(tab, event) =>
-                            tabPick.click(tabPickOrder, tabListId(tab), event)
-                          }
+                          onListClick={(tab, event) => {
+                            const result = tabPick.click(
+                              tabPickOrder,
+                              tabListId(tab),
+                              event,
+                              activePickId,
+                            );
+                            // A modifier click that hands over "active" (shift-click's
+                            // tab, or the topmost remaining pick) opens under the
+                            // overlay; the overlay itself stays up for the bulk menu.
+                            if (!result.activate && result.activateId) {
+                              const target = tabs.find(
+                                (item) => tabListId(item) === result.activateId,
+                              );
+                              if (target) {
+                                void sendExtensionMessage({
+                                  type: "switchTab",
+                                  tabId: tabBrowserId(target),
+                                  domId: target.domId,
+                                }).catch((error) =>
+                                  debugError("Could not open tab:", error),
+                                );
+                              }
+                            }
+                            return result.activate;
+                          }}
                           onReorder={
                             searchInteraction.reorderTabs && !query.trim()
                               ? (ids) => {
@@ -1570,9 +1596,26 @@ export function SearchApp({
                     }
                     onActivate={activateForgeEntry}
                     pickedIds={forgePick.selection.ids}
-                    onListClick={(entry, event) =>
-                      forgePick.click(forgePickOrder, forgeListId(entry), event)
-                    }
+                    onListClick={(entry, event) => {
+                      const result = forgePick.click(
+                        forgePickOrder,
+                        forgeListId(entry),
+                        event,
+                      );
+                      if (!result.activate && result.activateId) {
+                        const target = results.navigatorEntries.find(
+                          (item) => forgeListId(item) === result.activateId,
+                        )?.tab;
+                        if (target) {
+                          void sendExtensionMessage({
+                            type: "switchTab",
+                            tabId: tabBrowserId(target),
+                            domId: target.domId,
+                          }).catch((error) => debugError("Could not open tab:", error));
+                        }
+                      }
+                      return result.activate;
+                    }}
                     onOpenProject={(url) => {
                       const tab = tabs.find((item) => tabMatchesForgeProjectHome(item.url, url));
                       if (tab && isActivatableTab(tab)) {
