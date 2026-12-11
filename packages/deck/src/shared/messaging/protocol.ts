@@ -457,14 +457,30 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("closeTab"),
     tabId: tabIdSchema,
   }),
-  v.object({
-    type: v.literal("reloadTabs"),
-    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
-  }),
-  v.object({
-    type: v.literal("sleepTabs"),
-    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
-  }),
+  // Chrome ids for tabs live here; Deck ids for Deck tabs that are live in
+  // another window or unloaded (the background resolves them).
+  v.pipe(
+    v.object({
+      type: v.literal("reloadTabs"),
+      tabIds: v.optional(v.array(tabIdSchema), []),
+      deckTabIds: v.optional(v.array(v.pipe(v.string(), v.minLength(1)))),
+    }),
+    v.check(
+      (message) => message.tabIds.length > 0 || (message.deckTabIds?.length ?? 0) > 0,
+      "No tabs to reload.",
+    ),
+  ),
+  v.pipe(
+    v.object({
+      type: v.literal("sleepTabs"),
+      tabIds: v.optional(v.array(tabIdSchema), []),
+      deckTabIds: v.optional(v.array(v.pipe(v.string(), v.minLength(1)))),
+    }),
+    v.check(
+      (message) => message.tabIds.length > 0 || (message.deckTabIds?.length ?? 0) > 0,
+      "No tabs to unload.",
+    ),
+  ),
   v.object({
     type: v.literal("groupTabs"),
     tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),

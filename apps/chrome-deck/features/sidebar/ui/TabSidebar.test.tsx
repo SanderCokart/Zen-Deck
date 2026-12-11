@@ -1229,6 +1229,35 @@ describe("TabSidebar", () => {
     );
   });
 
+  it("an essential not live here offers Reload and Unload by Deck id; an unloaded one only Reload", async () => {
+    const { root, sent } = await mount([
+      row("e", { essential: true, loaded: true }),
+      row("n1"),
+    ]);
+    const rightClickTile = async () => {
+      await act(async () => {
+        root
+          .querySelector<HTMLElement>(".cd-essential")!
+          .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: 5 }));
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+    await rightClickTile();
+    expect(root.querySelector('[data-testid="zen-reload-menu"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="zen-unload-menu"]')).not.toBeNull();
+    await act(async () => tabMenuItem(root, "zen-unload-menu").click());
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "sleepTabs", tabIds: [], deckTabIds: ["e"] }),
+    );
+    await rightClickTile();
+    await act(async () => tabMenuItem(root, "zen-reload-menu").click());
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "reloadTabs", tabIds: [], deckTabIds: ["e"] }),
+    );
+  });
+
   it("shows a tab's timer counting down, also on an unloaded tab", async () => {
     const endAt = Date.now() + 5 * 60_000;
     const { root } = await mount(

@@ -168,10 +168,32 @@ export async function handleDeckRequest(
     case "reopenClosedDeckTab":
       await deps.dispatch({ type: "reopenClosedTab", windowId });
       return undefined;
+    case "reloadTabs": {
+      if (!message.deckTabIds?.length) return NOT_HANDLED;
+      const model = await deps.read();
+      const chromeIds: number[] = [];
+      for (const id of message.deckTabIds) {
+        const link = model.session.links[id];
+        if (link) chromeIds.push(link.chromeTabId);
+        // Unloaded: reloading loads it in this window.
+        else if (findTab(model.state, id)) {
+          await deps.dispatch({ type: "open", deckTabId: id, windowId });
+        }
+      }
+      await Promise.all(
+        [...message.tabIds, ...chromeIds].map((chromeTabId) => browser.tabs.reload(chromeTabId)),
+      );
+      return undefined;
+    }
     case "sleepTabs": {
-      const { deck, chrome } = byChromeIds(await deps.read(), message.tabIds);
-      if (deck.length > 0) {
-        await deps.dispatch({ type: "unload", deckTabIds: deck.map((tab) => tab.id) });
+      const model = await deps.read();
+      const { deck, chrome } = byChromeIds(model, message.tabIds);
+      const deckIds = [
+        ...deck.map((tab) => tab.id),
+        ...(message.deckTabIds ?? []).filter((id) => findTab(model.state, id)),
+      ];
+      if (deckIds.length > 0) {
+        await deps.dispatch({ type: "unload", deckTabIds: deckIds });
       }
       return chrome.length > 0 ? NOT_HANDLED : undefined;
     }

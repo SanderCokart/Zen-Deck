@@ -538,6 +538,23 @@ export function SearchApp({
     [forgePick, openContextMenu, results.listedForgeIssueEntries, results.navigatorEntries],
   );
 
+  /** Reload by Chrome id where live here; by Deck id where live elsewhere or unloaded (loads it). */
+  const reloadPickedTabs = useCallback((picked: readonly TabInfo[]) => {
+    const tabIds = picked.flatMap((tab) => {
+      const tabId = tabBrowserId(tab);
+      return tabId != null ? [tabId] : [];
+    });
+    const deckTabIds = picked.flatMap((tab) =>
+      tabBrowserId(tab) == null && tab.domId ? [tab.domId] : [],
+    );
+    if (tabIds.length === 0 && deckTabIds.length === 0) return;
+    void sendExtensionMessage({
+      type: "reloadTabs",
+      tabIds,
+      ...(deckTabIds.length > 0 ? { deckTabIds } : {}),
+    }).catch((error) => debugError("Could not reload tabs:", error));
+  }, []);
+
   const closeDeckRows = useCallback(
     (picked: readonly TabInfo[]) => {
       tabPick.clear();
@@ -1527,9 +1544,7 @@ export function SearchApp({
                                   type: "switchTab",
                                   tabId: tabBrowserId(target),
                                   domId: target.domId,
-                                }).catch((error) =>
-                                  debugError("Could not open tab:", error),
-                                );
+                                }).catch((error) => debugError("Could not open tab:", error));
                               }
                             }
                             return result.activate;
@@ -1637,11 +1652,7 @@ export function SearchApp({
                     onActivate={activateForgeEntry}
                     pickedIds={forgePick.selection.ids}
                     onListClick={(entry, event) => {
-                      const result = forgePick.click(
-                        forgePickOrder,
-                        forgeListId(entry),
-                        event,
-                      );
+                      const result = forgePick.click(forgePickOrder, forgeListId(entry), event);
                       if (!result.activate && result.activateId) {
                         const target = results.navigatorEntries.find(
                           (item) => forgeListId(item) === result.activateId,
@@ -1920,24 +1931,15 @@ export function SearchApp({
                         }
                       : undefined
                   }
-                  onReloadTab={(tabId) => {
+                  onReloadTab={(_tabId, tab) => {
                     setContextMenu(null);
-                    void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(
-                      (error) => debugError("Could not reload tab:", error),
-                    );
+                    reloadPickedTabs([tab]);
                   }}
                   onReloadTabs={
                     searchInteraction.deckBulkTabActions
                       ? (picked) => {
                           setContextMenu(null);
-                          const tabIds = picked.flatMap((item) => {
-                            const tabId = tabBrowserId(item);
-                            return tabId != null ? [tabId] : [];
-                          });
-                          if (tabIds.length === 0) return;
-                          void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch(
-                            (error) => debugError("Could not reload tabs:", error),
-                          );
+                          reloadPickedTabs(picked);
                         }
                       : undefined
                   }
@@ -1981,11 +1983,13 @@ export function SearchApp({
                   }
                   onUnloadTab={
                     searchInteraction.manageDeckFolders
-                      ? (tabId) => {
+                      ? (tabId, tab) => {
                           setContextMenu(null);
-                          void sendExtensionMessage({ type: "sleepTabs", tabIds: [tabId] }).catch(
-                            (error) => debugError("Could not unload tab:", error),
-                          );
+                          void sendExtensionMessage(
+                            tabId != null
+                              ? { type: "sleepTabs", tabIds: [tabId] }
+                              : { type: "sleepTabs", tabIds: [], deckTabIds: [tab.domId!] },
+                          ).catch((error) => debugError("Could not unload tab:", error));
                         }
                       : undefined
                   }
@@ -2078,9 +2082,9 @@ export function SearchApp({
                     onClick={() => {
                       setListMenu(null);
                       if (typeof browser.tabs?.create === "function") {
-                        void browser.tabs.create({ active: true }).catch((error) =>
-                          debugError("Could not open a new tab:", error),
-                        );
+                        void browser.tabs
+                          .create({ active: true })
+                          .catch((error) => debugError("Could not open a new tab:", error));
                       }
                     }}
                   >
@@ -2106,17 +2110,12 @@ export function SearchApp({
                     class="zs-hardware-menu-item w-full"
                     role="menuitem"
                     data-testid="zen-list-reload-menu"
-                    disabled={!listPickedTabs.some((tab) => tabBrowserId(tab) != null)}
+                    disabled={
+                      !listPickedTabs.some((tab) => tabBrowserId(tab) != null || Boolean(tab.domId))
+                    }
                     onClick={() => {
                       setListMenu(null);
-                      const tabIds = listPickedTabs.flatMap((tab) => {
-                        const tabId = tabBrowserId(tab);
-                        return tabId != null ? [tabId] : [];
-                      });
-                      if (tabIds.length === 0) return;
-                      void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch((error) =>
-                        debugError("Could not reload tabs:", error),
-                      );
+                      reloadPickedTabs(listPickedTabs);
                     }}
                   >
                     Reload selected tabs
@@ -2222,8 +2221,8 @@ export function SearchApp({
                           );
                           setFolderMenu(null);
                           if (tabIds.length === 0) return;
-                          void sendExtensionMessage({ type: "sleepTabs", tabIds }).catch(
-                            (error) => debugError("Could not unload tabs:", error),
+                          void sendExtensionMessage({ type: "sleepTabs", tabIds }).catch((error) =>
+                            debugError("Could not unload tabs:", error),
                           );
                         }}
                       >
@@ -2334,9 +2333,7 @@ export function SearchApp({
                   description="Bookmarks are kept in a folder with this name in the bookmarks bar."
                   value={bookmarkPrompt.value}
                   error={bookmarkPrompt.error}
-                  onChange={(value) =>
-                    setBookmarkPrompt({ ...bookmarkPrompt, value, error: null })
-                  }
+                  onChange={(value) => setBookmarkPrompt({ ...bookmarkPrompt, value, error: null })}
                   onCancel={() => setBookmarkPrompt(null)}
                   onSubmit={(value) => {
                     const name = value.trim();

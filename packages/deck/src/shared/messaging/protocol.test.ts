@@ -44,6 +44,21 @@ describe("parseExtensionRequest", () => {
       name: "Work",
     });
     expect(() => parseExtensionRequest({ type: "sleepTabs", tabIds: [] })).toThrow();
+    expect(() => parseExtensionRequest({ type: "reloadTabs" })).toThrow();
+    expect(
+      parseExtensionRequest({ type: "reloadTabs", tabIds: [], deckTabIds: ["deck-a"] }),
+    ).toEqual({
+      type: "reloadTabs",
+      tabIds: [],
+      deckTabIds: ["deck-a"],
+    });
+    expect(
+      parseExtensionRequest({ type: "sleepTabs", tabIds: [3], deckTabIds: ["deck-b"] }),
+    ).toEqual({
+      type: "sleepTabs",
+      tabIds: [3],
+      deckTabIds: ["deck-b"],
+    });
   });
 
   it("accepts Deck reorder and folder moves", () => {
@@ -58,9 +73,7 @@ describe("parseExtensionRequest", () => {
       ids: ["a"],
       folderId: "work",
     });
-    expect(
-      parseExtensionRequest({ type: "setDeckTabsPinned", ids: ["a"], pinned: true }),
-    ).toEqual({
+    expect(parseExtensionRequest({ type: "setDeckTabsPinned", ids: ["a"], pinned: true })).toEqual({
       type: "setDeckTabsPinned",
       ids: ["a"],
       pinned: true,
@@ -83,9 +96,7 @@ describe("parseExtensionRequest", () => {
       name: "Later",
       pinned: false,
     });
-    expect(
-      parseExtensionRequest({ type: "renameDeckFolder", id: "work", name: "Jobs" }),
-    ).toEqual({
+    expect(parseExtensionRequest({ type: "renameDeckFolder", id: "work", name: "Jobs" })).toEqual({
       type: "renameDeckFolder",
       id: "work",
       name: "Jobs",
@@ -116,9 +127,7 @@ describe("parseExtensionRequest", () => {
       type: "organizeForgeIssueTabs",
       mode: "byIssue",
     });
-    expect(
-      parseExtensionRequest({ type: "organizeForgeIssueTabs", mode: "pin" }),
-    ).toEqual({
+    expect(parseExtensionRequest({ type: "organizeForgeIssueTabs", mode: "pin" })).toEqual({
       type: "organizeForgeIssueTabs",
       mode: "pin",
     });

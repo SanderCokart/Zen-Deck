@@ -70,7 +70,12 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   anywhere. A single **essential can move to a folder** (`canMove` in
   `TabContextMenu`: Deck id + deckFolders). Kept as decided: Clear confirms
   first; Close sidebar is the panel's `window.close()`; essential tiles
-  have no hover × (menu-only Close/Unload). `pnpm check` green; beta
+  have no hover × (menu-only Close/Unload). Follow-up: essentials not live
+  here (live in another window or unloaded) now offer **Reload** in the
+  divider section, and **Unload** while loaded anywhere, both by Deck id
+  (`reloadTabs`/`sleepTabs` gained optional `deckTabIds`; the Chrome
+  background reloads the live Chrome tab wherever it is, loads an unloaded
+  one, and unloads by Deck id). `pnpm check` green; beta
   rebuilt. **Not tried in Chrome**: the per-space pick restore, keyboard
   cursor scroll, hover-slot drag feel, and reopen of a tab whose space or
   folder was deleted since (falls back to the window's space).

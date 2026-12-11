@@ -1,9 +1,6 @@
 import { render } from "preact";
 import { describe, expect, it, vi } from "vitest";
-import {
-  TabContextMenu,
-  type TabContextMenuTags,
-} from "./TabContextMenu";
+import { TabContextMenu, type TabContextMenuTags } from "./TabContextMenu";
 import type { TagDefinition } from "../../../tags/model/tags";
 import type { TabInfo } from "../../../../shared/types";
 
@@ -168,7 +165,7 @@ describe("TabContextMenu", () => {
       root,
     );
     root.querySelector<HTMLButtonElement>("[data-testid='zen-reload-menu']")!.click();
-    expect(onReloadTab).toHaveBeenCalledWith(1);
+    expect(onReloadTab).toHaveBeenCalledWith(1, tab);
     render(null, root);
     root.remove();
   });
@@ -310,7 +307,13 @@ describe("TabContextMenu", () => {
         x={0}
         y={0}
         isTodo={false}
-        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+        }}
         onRename={vi.fn()}
         onCopyLink={vi.fn()}
         onOpenTimer={vi.fn()}
@@ -354,7 +357,13 @@ describe("TabContextMenu", () => {
           x={0}
           y={0}
           isTodo={false}
-          actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+          actions={{
+            todos: false,
+            copyLink: false,
+            timers: false,
+            statusColors: false,
+            hosts: false,
+          }}
           onRename={vi.fn()}
           onCopyLink={vi.fn()}
           onOpenTimer={vi.fn()}
@@ -390,7 +399,13 @@ describe("TabContextMenu", () => {
           x={0}
           y={0}
           isTodo={false}
-          actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+          actions={{
+            todos: false,
+            copyLink: false,
+            timers: false,
+            statusColors: false,
+            hosts: false,
+          }}
           onRename={vi.fn()}
           onCopyLink={vi.fn()}
           onOpenTimer={vi.fn()}
@@ -437,7 +452,13 @@ describe("TabContextMenu", () => {
         x={0}
         y={0}
         isTodo={false}
-        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+        }}
         onRename={vi.fn()}
         onCopyLink={vi.fn()}
         onOpenTimer={vi.fn()}
@@ -486,7 +507,13 @@ describe("TabContextMenu", () => {
         x={0}
         y={0}
         isTodo={false}
-        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+        }}
         pickedTabs={[tab, other]}
         onRename={vi.fn()}
         onCopyLink={vi.fn()}
@@ -541,7 +568,13 @@ describe("TabContextMenu", () => {
         x={0}
         y={0}
         isTodo={false}
-        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+        }}
         pickedTabs={[deckTab, other]}
         onRename={vi.fn()}
         onCopyLink={vi.fn()}
@@ -734,7 +767,13 @@ describe("TabContextMenu", () => {
         x={0}
         y={0}
         isTodo={false}
-        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+        }}
         pickedTabs={[tab, pinned, extra]}
         onRename={vi.fn()}
         onCopyLink={vi.fn()}
@@ -797,9 +836,10 @@ describe("Deck-owned tabs", () => {
 
   it("offers Unload for a loaded Deck tab", () => {
     const onUnload = vi.fn();
-    const root = mountDeck({ ...tab, domId: "d1" }, onUnload);
+    const item: TabInfo = { ...tab, domId: "d1" };
+    const root = mountDeck(item, onUnload);
     root.querySelector<HTMLButtonElement>('[data-testid="zen-unload-menu"]')!.click();
-    expect(onUnload).toHaveBeenCalledWith(1);
+    expect(onUnload).toHaveBeenCalledWith(1, item);
   });
 
   it("Close tab removes a loaded Deck pin outright; Unload is separate", () => {
@@ -842,7 +882,7 @@ describe("Deck-owned tabs", () => {
     expect(onRemoveTabs).toHaveBeenCalledWith([pin]);
     expect(onCloseTab).not.toHaveBeenCalled();
     menu.querySelector<HTMLButtonElement>('[data-testid="zen-unload-menu"]')!.click();
-    expect(onUnload).toHaveBeenCalledWith(1);
+    expect(onUnload).toHaveBeenCalledWith(1, pin);
     render(null, root);
     root.remove();
   });
@@ -895,10 +935,80 @@ describe("Deck-owned tabs", () => {
     expect(root.querySelector('[data-testid="zen-unload-menu"]')).toBeNull();
   });
 
+  it("an essential not live here offers Reload by Deck id, and Unload while loaded somewhere", () => {
+    Object.assign(globalThis, {
+      browser: { runtime: { sendMessage: vi.fn(async () => []) } },
+    });
+    const onReloadTab = vi.fn();
+    const onUnloadTab = vi.fn();
+    const show = (item: TabInfo) => {
+      const root = document.createElement("div");
+      document.body.appendChild(root);
+      render(
+        <TabContextMenu
+          tab={item}
+          x={0}
+          y={0}
+          isTodo={false}
+          actions={{ reload: true, todos: false, timers: false, statusColors: false, hosts: false }}
+          onRename={vi.fn()}
+          onCopyLink={vi.fn()}
+          onOpenTimer={vi.fn()}
+          onOpenHostOverrides={vi.fn()}
+          onSetTodo={vi.fn()}
+          onSetLight={vi.fn()}
+          onCloseTab={vi.fn()}
+          onReloadTab={onReloadTab}
+          onUnloadTab={onUnloadTab}
+          onRemoveTabs={vi.fn()}
+          onSetEssential={vi.fn()}
+          onEditPinnedUrl={vi.fn()}
+          onReplacePinnedUrl={vi.fn()}
+          onMoveToFolder={vi.fn()}
+          onRemoveFromFolder={vi.fn()}
+        />,
+        root,
+      );
+      return root;
+    };
+
+    // Live in another window: no Chrome id here, but loaded — both items, by Deck id.
+    const elsewhere: TabInfo = {
+      ...tab,
+      id: null,
+      domId: "deck-e",
+      essential: true,
+      deckOwned: true,
+      loaded: true,
+    };
+    const root = show(elsewhere);
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    menu.querySelector<HTMLButtonElement>('[data-testid="zen-reload-menu"]')!.click();
+    expect(onReloadTab).toHaveBeenCalledWith(undefined, elsewhere);
+    menu.querySelector<HTMLButtonElement>('[data-testid="zen-unload-menu"]')!.click();
+    expect(onUnloadTab).toHaveBeenCalledWith(undefined, elsewhere);
+    render(null, root);
+    root.remove();
+
+    // Unloaded: Reload (which loads it) stays, Unload goes.
+    const unloaded: TabInfo = { ...elsewhere, loaded: false };
+    const root2 = show(unloaded);
+    expect(root2.querySelector('[data-testid="zen-reload-menu"]')).not.toBeNull();
+    expect(root2.querySelector('[data-testid="zen-unload-menu"]')).toBeNull();
+    render(null, root2);
+    root2.remove();
+  });
+
   it("an unloaded pin still offers its pinned URL", () => {
     const onEdit = vi.fn();
-    const root = mountDeck({ ...tab, id: null, domId: "d1", pinned: true, loaded: false }, vi.fn(), onEdit);
-    const edit = [...root.querySelectorAll("button")].find((b) => b.textContent?.includes("Edit pinned URL"));
+    const root = mountDeck(
+      { ...tab, id: null, domId: "d1", pinned: true, loaded: false },
+      vi.fn(),
+      onEdit,
+    );
+    const edit = [...root.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Edit pinned URL"),
+    );
     edit!.click();
     expect(onEdit).toHaveBeenCalledWith(undefined);
   });

@@ -96,7 +96,8 @@ export interface TabContextMenuProps {
   onSetEssential?: (tabs: readonly TabInfo[], essential: boolean) => void;
   /** False hides Add to essentials (the grid is full); Remove stays. */
   canAddEssential?: boolean;
-  onReloadTab?: (tabId: number) => void;
+  /** `tabId` is unset for a Deck tab not live here (live elsewhere or unloaded); `tab` names it by Deck id. */
+  onReloadTab?: (tabId: number | undefined, tab: TabInfo) => void;
   /** Reload a picked set at once (bulk only; the single tab has Reload above). */
   onReloadTabs?: (tabs: readonly TabInfo[]) => void;
   /** Bookmark one tab, or a picked set in bulk. */
@@ -108,8 +109,8 @@ export interface TabContextMenuProps {
   /** `tabId` is unset for a Deck pin that is not loaded here. */
   onEditPinnedUrl: (tabId: number | undefined) => void;
   onReplacePinnedUrl: (tabId: number | undefined) => void;
-  /** Deck owns the tabs: close the Chrome tab, keep the row. */
-  onUnloadTab?: (tabId: number) => void;
+  /** Deck owns the tabs: close the Chrome tab, keep the row. `tabId` unset when not live here; `tab` names it. */
+  onUnloadTab?: (tabId: number | undefined, tab: TabInfo) => void;
   onMoveToFolder: (tabId: number | undefined, folderId: string) => void;
   onRemoveFromFolder: (tabId: number | undefined) => void;
   onCreateFolder?: () => void;
@@ -178,8 +179,9 @@ export function TabContextMenu({
   const toClose = bulk?.filter((item) => !isPinnedTab(item)) ?? [];
   /** Pins in a bulk Close go through removal (Close deletes them), not the normal close path. */
   const toRemove =
-    bulk?.filter((item) => isPinnedTab(item) && Boolean(item.domId) && onRemoveTabs !== undefined) ??
-    [];
+    bulk?.filter(
+      (item) => isPinnedTab(item) && Boolean(item.domId) && onRemoveTabs !== undefined,
+    ) ?? [];
   const canCloseDeck = Boolean(tab.domId) && onCloseTabs !== undefined && !isPinnedTab(tab);
   /** A Deck pin or essential: Close tab deletes the row, loaded or not. Unload keeps it. */
   const canRemovePin = Boolean(onRemoveTabs && tab.domId && isPinnedTab(tab));
@@ -197,7 +199,8 @@ export function TabContextMenu({
     (!isEssentialTab(tab) && tabId !== undefined);
   const pinned = isPinnedTab(tab);
   /** Bulk sets for the pick-wide items: only tabs those actions can touch. */
-  const toReload = bulk?.filter((item) => tabBrowserId(item) !== undefined) ?? [];
+  const toReload =
+    bulk?.filter((item) => tabBrowserId(item) !== undefined || Boolean(item.domId)) ?? [];
   const toBookmark = bulk?.filter((item) => Boolean(item.url)) ?? [];
   const bulkCanMove =
     bulk !== undefined &&
@@ -365,13 +368,13 @@ export function TabContextMenu({
         </button>
       )}
       {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
-      {!bulk && showReload && tabId !== undefined && (
+      {!bulk && showReload && (tabId !== undefined || Boolean(tab.domId)) && (
         <button
           type="button"
           class={itemClass}
           role="menuitem"
           data-testid="zen-reload-menu"
-          onClick={() => onReloadTab?.(tabId)}
+          onClick={() => onReloadTab?.(tabId, tab)}
         >
           <MenuIcon>
             <ReloadPaths />
@@ -379,20 +382,22 @@ export function TabContextMenu({
           Reload
         </button>
       )}
-      {!bulk && tabId !== undefined && Boolean(tab.domId) && onUnloadTab && (
-        <button
-          type="button"
-          class={itemClass}
-          role="menuitem"
-          data-testid="zen-unload-menu"
-          onClick={() => onUnloadTab(tabId)}
-        >
-          <MenuIcon>
-            <path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3" />
-          </MenuIcon>
-          Unload
-        </button>
-      )}
+      {!bulk &&
+        onUnloadTab &&
+        (tabId !== undefined || (Boolean(tab.domId) && tab.loaded === true)) && (
+          <button
+            type="button"
+            class={itemClass}
+            role="menuitem"
+            data-testid="zen-unload-menu"
+            onClick={() => onUnloadTab(tabId, tab)}
+          >
+            <MenuIcon>
+              <path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3" />
+            </MenuIcon>
+            Unload
+          </button>
+        )}
       {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
       {!bulk && actions.rename !== false && canRenameTab(tab) && (
         <button type="button" class={itemClass} role="menuitem" onClick={onRename}>
@@ -464,7 +469,7 @@ export function TabContextMenu({
                   key={folder.id}
                   type="button"
                   class={itemClass}
-                  data-selected={!bulk && tab.folderId === folder.id || undefined}
+                  data-selected={(!bulk && tab.folderId === folder.id) || undefined}
                   role="menuitem"
                   onClick={() =>
                     bulk ? onMoveTabsToFolder?.(bulk, folder.id) : onMoveToFolder(tabId, folder.id)

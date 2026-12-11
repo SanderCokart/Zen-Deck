@@ -50,6 +50,16 @@ export const SPACE_HOVER_MS = 500;
 
 const warn = (what: string) => (error: unknown) => console.warn(`[chrome-deck] ${what}`, error);
 
+/** A reloadTabs request: Chrome ids for tabs live here, Deck ids for tabs live elsewhere or unloaded. */
+function reloadRequest(picked: readonly TabInfo[]) {
+  const deckTabIds = picked.flatMap((tab) => (tab.id == null && tab.domId ? [tab.domId] : []));
+  return {
+    type: "reloadTabs" as const,
+    tabIds: picked.flatMap((tab) => (tab.id != null ? [tab.id] : [])),
+    ...(deckTabIds.length > 0 ? { deckTabIds } : {}),
+  };
+}
+
 type Menu =
   | { kind: "tab"; tab: TabInfo; x: number; y: number; pickedTabs: readonly TabInfo[] }
   | { kind: "folder"; folder: OverlayFolderInfo; x: number; y: number }
@@ -964,7 +974,7 @@ export function TabSidebar() {
             statusColors: true,
             hosts: false,
             rename: true,
-            reload: menu.tab.id != null,
+            reload: true,
             deckFolders: true,
           }}
           onRename={() => {
@@ -1064,19 +1074,13 @@ export function TabSidebar() {
               warn("could not pin"),
             );
           }}
-          onReloadTab={(tabId) => {
+          onReloadTab={(_tabId, tab) => {
             setMenu(null);
-            void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(
-              warn("could not reload"),
-            );
+            void sendExtensionMessage(reloadRequest([tab])).catch(warn("could not reload"));
           }}
           onReloadTabs={(picked) => {
             setMenu(null);
-            const tabIds = picked.flatMap((tab) => (tab.id != null ? [tab.id] : []));
-            if (tabIds.length === 0) return;
-            void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch(
-              warn("could not reload"),
-            );
+            void sendExtensionMessage(reloadRequest(picked)).catch(warn("could not reload"));
           }}
           onBookmarkTabs={(picked) => openBookmarkPrompt(picked)}
           onMoveTabsToFolder={(picked, folderId) => {
@@ -1096,11 +1100,13 @@ export function TabSidebar() {
               value: "",
             });
           }}
-          onUnloadTab={(tabId) => {
+          onUnloadTab={(tabId, tab) => {
             setMenu(null);
-            void sendExtensionMessage({ type: "sleepTabs", tabIds: [tabId] }).catch(
-              warn("could not unload"),
-            );
+            void sendExtensionMessage(
+              tabId != null
+                ? { type: "sleepTabs", tabIds: [tabId] }
+                : { type: "sleepTabs", tabIds: [], deckTabIds: [tab.domId!] },
+            ).catch(warn("could not unload"));
           }}
           onEditPinnedUrl={(tabId) => {
             const tab = menu.tab;
@@ -1209,18 +1215,14 @@ export function TabSidebar() {
       {menu?.kind === "sidebar" && (
         <SidebarMenu
           menu={menu}
-          canReload={selectedTabs.some((tab) => tab.id != null)}
+          canReload={selectedTabs.some((tab) => tab.id != null || Boolean(tab.domId))}
           canBookmark={selectedTabs.some((tab) => Boolean(tab.url))}
           onDone={() => setMenu(null)}
           onCloseSidebar={() => window.close()}
           onNewTab={newTab}
           onNewFolder={() => setPrompt({ kind: "newFolder", pinned: menu.pinned, value: "" })}
           onReload={() => {
-            const tabIds = selectedTabs.flatMap((tab) => (tab.id != null ? [tab.id] : []));
-            if (tabIds.length === 0) return;
-            void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch(
-              warn("could not reload"),
-            );
+            void sendExtensionMessage(reloadRequest(selectedTabs)).catch(warn("could not reload"));
           }}
           onBookmark={() => openBookmarkPrompt(selectedTabs)}
           onSelectAll={selectAllTabs}
