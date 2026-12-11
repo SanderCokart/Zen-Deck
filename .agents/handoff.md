@@ -36,12 +36,20 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     request; the router reads it before validating.
   - Chrome's `onActivated` for the placeholder Deck had just opened was
     read as the user picking it. Now a placeholder pulls only when it was
-    not already the window's active tab. Focus: `register.ts` waits until
-    Chrome's focus events have been quiet for 120 ms, then reports the
-    window `windows.getLastFocused` says really has focus; the reducer
-    pulls whenever that window shows a placeholder. (A 1.5 s ignore-window
-    after each move was tried first; it swallowed fast clicks and left the
-    tab stuck.)
+    not already the window's active tab. Focus (`background/focus.ts`):
+    after 120 ms of quiet, report the window `windows.getLastFocused` says
+    really has focus; the reducer ignores focus for `MOVE_SETTLE_MS`
+    (500 ms) after its own move, because a placeholder opened active in
+    the other window can raise that window on Windows _after_ Deck focused
+    the right one (that ping-pong broke the state). While the focused
+    window still shows a placeholder, focus is asked again every 300 ms
+    (5 tries), so a click inside the settle time is not lost.
+  - `background/fake-chrome.ts` + `two-windows.test.ts`: the adapter and
+    reducer against a fake Chrome that sends Chrome's echo events and the
+    late raise; the reported sequence plus 30 seeded random runs checking
+    consistency and that the picked tab ends on screen. Verified to fail
+    with the settle guard off. When a two-window bug comes in, reproduce
+    it here first.
   - Every move leaves a placeholder in the window the tab left, also for
     a tab in that window's background (`createPlaceholder.active: false`,
     no screenshot). Before, such a tab just vanished from that window.

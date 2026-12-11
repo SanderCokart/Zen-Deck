@@ -9,6 +9,7 @@ import { browserDeckStoreAreas } from "./store";
 import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
 import { findTabByChromeId, type DeckEvent } from "../model/reducer";
 import type { DeckModel } from "../model/schema";
+import { FOCUS_QUIET_MS, FOCUS_RECHECK_MS, focusedShowsPlaceholder } from "./focus";
 
 export const DECK_STATE_ENABLED_KEY = "deckStateEnabled";
 
@@ -179,9 +180,32 @@ export async function deckCtrlW(): Promise<boolean> {
   return true;
 }
 
-/** How long Chrome's focus events must be quiet before Deck acts on focus. */
-const FOCUS_SETTLE_MS = 120;
 let focusTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Report the window that really has focus once Chrome is quiet (`focus.ts`).
+ * Popups, devtools and "outside Chrome" count as no Deck window. While the
+ * focused window still shows a placeholder, look again a little later.
+ */
+function checkFocusSoon(delay: number, tries = 0): void {
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => {
+    void enqueue(async () => {
+      if (!(await isDeckStateOn())) return;
+      const window = await browser.windows.getLastFocused().catch(() => undefined);
+      const windowId = window?.focused ? window.id : undefined;
+      const deck = deckAdapter();
+      await deck.dispatch({
+        type: "windowFocused",
+        ...(windowId != null && (await isDeckWindow(windowId)) ? { windowId } : {}),
+      });
+      // A few tries cover the settle time; then a new focus event is needed.
+      if (tries < 5 && (await focusedShowsPlaceholder(deck))) {
+        checkFocusSoon(FOCUS_RECHECK_MS, tries + 1);
+      }
+    });
+  }, delay);
+}
 
 export function registerDeckState(): void {
   browser.storage.onChanged.addListener((changes, area) => {
@@ -221,22 +245,7 @@ export function registerDeckState(): void {
     normalWindows.delete(windowId);
     if (deck !== false) send({ type: "windowClosed", windowId });
   });
-  browser.windows.onFocusChanged.addListener(() => {
-    // Chrome sends bursts (Deck's own move can raise the other window for a
-    // moment). Wait for them to settle, then report the window that really
-    // has focus. Popups, devtools and "outside Chrome" count as no Deck window.
-    clearTimeout(focusTimer);
-    focusTimer = setTimeout(() => {
-      send(async () => {
-        const window = await browser.windows.getLastFocused().catch(() => undefined);
-        const windowId = window?.focused ? window.id : undefined;
-        return {
-          type: "windowFocused",
-          ...(windowId != null && (await isDeckWindow(windowId)) ? { windowId } : {}),
-        };
-      });
-    }, FOCUS_SETTLE_MS);
-  });
+  browser.windows.onFocusChanged.addListener(() => checkFocusSoon(FOCUS_QUIET_MS));
 
   void syncDeckStateWithChrome();
 }
