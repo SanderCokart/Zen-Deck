@@ -43,6 +43,11 @@ export const deckFolderSchema = v.object({
   spaceId: idSchema,
   name: v.string(),
   collapsed: v.optional(v.boolean(), false),
+  /**
+   * Which section the folder sits in. Its tabs take that kind: pins in a
+   * pinned folder, normal tabs (closed for good by Ctrl+W) in a normal one.
+   */
+  pinned: v.optional(v.boolean(), true),
 });
 
 export const deckSpaceSchema = v.object({

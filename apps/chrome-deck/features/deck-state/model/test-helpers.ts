@@ -18,7 +18,7 @@ export function space(id: string, name = id): DeckSpace {
 }
 
 export function folder(id: string, spaceId: string, name = id): DeckFolder {
-  return { id, spaceId, name, collapsed: false };
+  return { id, spaceId, name, collapsed: false, pinned: true };
 }
 
 export function normal(id: string, spaceId: string, lastUsed = 0, url = `https://x.test/${id}`): DeckTab {

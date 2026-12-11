@@ -120,6 +120,14 @@ export async function handleDeckRequest(
     case "reorderDeckTabs":
       await deps.dispatch({ type: "reorder", deckTabIds: message.ids });
       return undefined;
+    case "placeDeckFolder":
+      await deps.dispatch({
+        type: "placeFolder",
+        folderId: message.folderId,
+        pinned: message.pinned,
+        ...(message.beforeFolderId ? { beforeFolderId: message.beforeFolderId } : {}),
+      });
+      return undefined;
     case "toggleDeckFolder":
       await deps.dispatch({ type: "toggleFolder", folderId: message.folderId });
       return undefined;

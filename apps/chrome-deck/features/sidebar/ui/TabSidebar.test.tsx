@@ -76,4 +76,15 @@ describe("TabSidebar", () => {
     await act(async () => rowEl.querySelector<HTMLButtonElement>(".cd-close")!.click());
     expect(sent.some((message) => message.type === "closeDeckTabs")).toBe(true);
   });
+
+  it("right-click opens the shared tab menu, with Pin", async () => {
+    const { root, sent } = await mount([row("n", { id: 7 })]);
+    const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n"))!;
+    await act(async () => {
+      rowEl.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: 5 }));
+    });
+    expect(root.querySelector('[data-testid="zen-tab-context-menu"]')).not.toBeNull();
+    await act(async () => root.querySelector<HTMLButtonElement>('[data-testid="zen-pin-tab-menu"]')!.click());
+    expect(sent).toContainEqual(expect.objectContaining({ type: "setDeckTabsPinned", ids: ["n"], pinned: true }));
+  });
 });

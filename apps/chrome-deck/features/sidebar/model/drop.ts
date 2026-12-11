@@ -1,10 +1,10 @@
-import type { SidebarSections } from "./sections";
+import { allFolders, type SidebarSections } from "./sections";
 
 /** Where a dragged row is let go. */
 export type DropTarget =
   /** On a row: the dragged tab goes just above it, in that row's section. */
   | { kind: "before"; id: string }
-  /** On a folder's header: into the folder (pinning it). */
+  /** On a folder's header: a tab goes into the folder; a folder goes before it. */
   | { kind: "folder"; folderId: string }
   /** Empty space in the pinned section: last loose pin. */
   | { kind: "pinnedEnd" }
@@ -16,12 +16,60 @@ export type DropTarget =
 export type DropPlan =
   | { kind: "folder"; folderId: string }
   /** `arrangeDeckTabs`: loose pins above the divider, normal tabs below. */
-  | { kind: "arrange"; pinned: string[]; normal: string[] };
+  | { kind: "arrange"; pinned: string[]; normal: string[] }
+  /** `placeDeckFolder`. */
+  | { kind: "placeFolder"; folderId: string; pinned: boolean; beforeFolderId?: string };
+
+/** What is being dragged: a tab (by Deck id) or a whole folder. */
+export type Dragged = { kind: "tab"; id: string } | { kind: "folder"; id: string };
 
 const ids = (tabs: { domId?: string }[]) => tabs.flatMap((tab) => (tab.domId ? [tab.domId] : []));
 
-/** What dropping Deck tab `dragged` on `target` asks of Deck, or null for nothing. */
-export function dropPlan(sections: SidebarSections, dragged: string, target: DropTarget): DropPlan | null {
+/** What dropping `dragged` on `target` asks of Deck, or null for nothing. */
+export function dropPlan(sections: SidebarSections, dragged: Dragged, target: DropTarget): DropPlan | null {
+  return dragged.kind === "folder"
+    ? folderDropPlan(sections, dragged.id, target)
+    : tabDropPlan(sections, dragged.id, target);
+}
+
+/**
+ * A folder lands in the section it is dropped in: before the folder whose
+ * header it is dropped on, first among the normal folders on the divider,
+ * else last in that section.
+ */
+function folderDropPlan(sections: SidebarSections, id: string, target: DropTarget): DropPlan | null {
+  const place = (pinned: boolean, beforeFolderId?: string): DropPlan => ({
+    kind: "placeFolder",
+    folderId: id,
+    pinned,
+    ...(beforeFolderId ? { beforeFolderId } : {}),
+  });
+  switch (target.kind) {
+    case "folder": {
+      if (target.folderId === id) return null;
+      const pinned = sections.pinnedFolders.some((entry) => entry.folder.id === target.folderId);
+      return place(pinned, target.folderId);
+    }
+    case "pinnedEnd":
+      return place(true);
+    case "normalStart": {
+      const first = sections.normalFolders.find((entry) => entry.folder.id !== id);
+      return place(false, first?.folder.id);
+    }
+    case "normalEnd":
+      return place(false);
+    case "before": {
+      const inPinned =
+        ids(sections.pinned).includes(target.id) ||
+        sections.pinnedFolders.some((entry) => ids(entry.tabs).includes(target.id));
+      const owner = allFolders(sections).find((entry) => ids(entry.tabs).includes(target.id));
+      if (owner?.folder.id === id) return null;
+      return place(inPinned);
+    }
+  }
+}
+
+function tabDropPlan(sections: SidebarSections, dragged: string, target: DropTarget): DropPlan | null {
   if (ids(sections.essentials).includes(dragged)) return null;
   if (target.kind === "folder") return { kind: "folder", folderId: target.folderId };
   if (target.kind === "before" && target.id === dragged) return null;
@@ -39,7 +87,7 @@ export function dropPlan(sections: SidebarSections, dragged: string, target: Dro
       normal.push(dragged);
       break;
     case "before": {
-      const folder = sections.folders.find((entry) => ids(entry.tabs).includes(target.id));
+      const folder = allFolders(sections).find((entry) => ids(entry.tabs).includes(target.id));
       if (folder) return { kind: "folder", folderId: folder.folder.id };
       const list = pinned.includes(target.id) ? pinned : normal.includes(target.id) ? normal : null;
       if (!list) return null;

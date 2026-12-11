@@ -48,7 +48,7 @@ describe("deckTabInfos", () => {
 
   it("lists the space's folders", () => {
     expect(deckFolderInfos(start(), 1)).toEqual([
-      { id: "f1", name: "f1", spaceId: "s1", spaceName: "s1", collapsed: false },
+      { id: "f1", name: "f1", spaceId: "s1", spaceName: "s1", collapsed: false, pinned: true },
     ]);
   });
 });

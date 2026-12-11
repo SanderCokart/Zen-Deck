@@ -222,6 +222,8 @@ export const overlayFolderInfoSchema = v.object({
   spaceName: v.string(),
   parentId: v.optional(v.string()),
   collapsed: v.fallback(v.boolean(), false),
+  /** Chrome Deck: false when the folder sits among the normal tabs. */
+  pinned: v.optional(v.boolean()),
 });
 
 export const forgeOrganizeModeSchema = v.picklist(["tree", "byIssue", "pin"]);
@@ -457,6 +459,13 @@ export const extensionRequestSchema = v.variant("type", [
     folderId: v.pipe(v.string(), v.minLength(1)),
   }),
   v.object({
+    /** Drags a Deck folder to the pinned or normal section, before another folder or last. */
+    type: v.literal("placeDeckFolder"),
+    folderId: v.pipe(v.string(), v.minLength(1)),
+    pinned: v.boolean(),
+    beforeFolderId: v.optional(v.pipe(v.string(), v.minLength(1))),
+  }),
+  v.object({
     /** Opens or shuts a Deck folder; every window follows. */
     type: v.literal("toggleDeckFolder"),
     folderId: v.pipe(v.string(), v.minLength(1)),
@@ -672,6 +681,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "reorderDeckTabs",
   "arrangeDeckTabs",
   "toggleDeckFolder",
+  "placeDeckFolder",
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
@@ -784,6 +794,7 @@ export type ExtensionSuccessMap = {
   reorderDeckTabs: void;
   arrangeDeckTabs: void;
   toggleDeckFolder: void;
+  placeDeckFolder: void;
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
@@ -953,6 +964,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "reorderDeckTabs":
     case "arrangeDeckTabs":
     case "toggleDeckFolder":
+    case "placeDeckFolder":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

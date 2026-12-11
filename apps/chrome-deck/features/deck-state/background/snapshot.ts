@@ -66,5 +66,6 @@ export function deckFolderInfos(model: DeckModel, windowId: number): OverlayFold
       spaceId: space.id,
       spaceName: space.name,
       collapsed: folder.collapsed,
+      pinned: folder.pinned !== false,
     }));
 }

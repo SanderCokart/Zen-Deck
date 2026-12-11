@@ -14,7 +14,7 @@ describe("parseDeckState", () => {
     const state = {
       version: DECK_STATE_VERSION,
       spaces: [{ id: "s1", name: "Work" }],
-      folders: [{ id: "f", spaceId: "s1", name: "Docs", collapsed: false }],
+      folders: [{ id: "f", spaceId: "s1", name: "Docs", collapsed: false, pinned: true }],
       tabs: [
         { id: "e", url: "https://e.test", title: "E", kind: "essential", pinnedUrl: "https://e.test", lastUsed: 0 },
         {

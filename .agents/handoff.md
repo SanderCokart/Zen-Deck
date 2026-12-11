@@ -28,6 +28,17 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Folders have a section** (`DeckFolder.pinned`, default true). A folder
+  below the divider holds normal tabs, so Ctrl+W/× closes them for good; a
+  tab filed into a folder takes the folder's kind (`move`). Dragging a
+  folder (sidebar, `placeDeckFolder` → reducer `placeFolder`) moves it and
+  turns its tabs into pins or normal tabs; folders keep their dropped order.
+  **Deleting a folder deletes its tabs** (Chrome tabs and placeholders
+  closed; a window showing one lands first). The sidebar shows pinned
+  folders after the loose pins and normal folders above the loose normal
+  tabs. Its tab right-click menu is the shared `TabContextMenu` (which now
+  has a single-tab Pin/Unpin); the folder menu uses the same look.
+
 - **The side panel is now only Deck's tab list** (user, 2026-12-11: "a
   replacement of Google's tab sidebar or Zen's sidebar … just a tab view").
   `features/sidebar/ui/TabSidebar.tsx` replaces `SearchApp` there:

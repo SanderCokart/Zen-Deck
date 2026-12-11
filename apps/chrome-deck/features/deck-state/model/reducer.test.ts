@@ -368,12 +368,19 @@ describe("story 8: pinning, unpinning, folders", () => {
     expect(after.state.tabs[0]?.kind).toBe("normal");
   });
 
-  it("deleting a folder keeps its pins, outside any folder", () => {
-    const start = model({ folders: [folder("f", "s1")], tabs: [pinned("p", "s1", 0, { folderId: "f" })] });
-    const { model: after } = run(start, [{ type: "deleteFolder", folderId: "f" }]);
+  it("deleting a folder deletes its tabs, closing their Chrome tabs; the window on one lands", () => {
+    const start = model({
+      folders: [folder("f", "s1")],
+      tabs: [pinned("p", "s1", 0, { folderId: "f" }), pinned("q", "s1", 0, { folderId: "f" }), normal("n", "s1", 5)],
+      links: { p: 100, n: 102 },
+      active: { 1: 100 },
+    });
+    const { model: after, effects } = run(start, [{ type: "deleteFolder", folderId: "f" }]);
     expect(after.state.folders).toEqual([]);
-    expect(after.state.tabs[0]).toMatchObject({ kind: "pinned" });
-    expect(after.state.tabs[0]?.folderId).toBeUndefined();
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["n"]);
+    expect(effects).toContainEqual({ kind: "activateTab", chromeTabId: 102, windowId: 1 });
+    expect(effects).toContainEqual({ kind: "removeTab", chromeTabId: 100 });
+    expect(after.session.links.p).toBeUndefined();
   });
 
   it("creates, renames and collapses folders, rejecting blank names", () => {
@@ -387,7 +394,7 @@ describe("story 8: pinning, unpinning, folders", () => {
       ],
       testContext(),
     );
-    expect(after.state.folders).toEqual([{ id: "new-1", spaceId: "s1", name: "Work", collapsed: true }]);
+    expect(after.state.folders).toEqual([{ id: "new-1", spaceId: "s1", name: "Work", collapsed: true, pinned: true }]);
   });
 
   it("moving a loaded tab to another space leaves its Chrome tab where it is", () => {
@@ -965,5 +972,48 @@ describe("the pinned/normal divider", () => {
     ]);
     expect(after.state.tabs.find((tab) => tab.id === "x")?.kind).toBe("normal");
     expect(after.state.tabs.find((tab) => tab.id === "e")?.kind).toBe("essential");
+  });
+});
+
+describe("folders in the normal section", () => {
+  const start = () =>
+    model({
+      folders: [folder("f", "s1")],
+      tabs: [pinned("p", "s1", 0, { folderId: "f" }), normal("n", "s1")],
+    });
+
+  it("dragging a folder below the divider turns its pins into normal tabs", () => {
+    const { model: after } = run(start(), [{ type: "placeFolder", folderId: "f", pinned: false }]);
+    expect(after.state.folders[0]?.pinned).toBe(false);
+    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({ kind: "normal", folderId: "f" });
+    expect(after.state.tabs.find((tab) => tab.id === "p")?.pinnedUrl).toBeUndefined();
+  });
+
+  it("a tab filed into a normal folder stays normal, so Ctrl+W closes it for good", () => {
+    const { model: after } = run(start(), [
+      { type: "placeFolder", folderId: "f", pinned: false },
+      { type: "move", deckTabIds: ["n"], to: { section: "pinned", spaceId: "s1", folderId: "f" } },
+      { type: "closeOrUnload", deckTabId: "n", windowId: 1, active: false },
+    ]);
+    expect(after.state.tabs.some((tab) => tab.id === "n")).toBe(false);
+  });
+
+  it("dragging it back above pins its tabs again; folders keep the dropped order", () => {
+    const two = start();
+    two.state.folders.push(folder("g", "s1"));
+    const { model: after } = run(two, [
+      { type: "placeFolder", folderId: "f", pinned: false },
+      { type: "placeFolder", folderId: "f", pinned: true, beforeFolderId: "g" },
+    ]);
+    expect(after.state.folders.map((row) => row.id)).toEqual(["f", "g"]);
+    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({ kind: "pinned", folderId: "f" });
+  });
+
+  it("a tab dragged out of a normal folder onto the loose list leaves the folder", () => {
+    const { model: after } = run(start(), [
+      { type: "placeFolder", folderId: "f", pinned: false },
+      { type: "arrange", spaceId: "s1", pinned: [], normal: ["p", "n"] },
+    ]);
+    expect(after.state.tabs.find((tab) => tab.id === "p")?.folderId).toBeUndefined();
   });
 });

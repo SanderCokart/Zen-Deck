@@ -1949,7 +1949,7 @@ export function SearchApp({
                     onClick={() => {
                       const { id, name } = folderMenu;
                       setFolderMenu(null);
-                      if (!window.confirm(`Delete folder “${name}”? Tabs stay in the list.`)) {
+                      if (!window.confirm(`Delete folder “${name}”? Its tabs are closed too.`)) {
                         return;
                       }
                       void sendExtensionMessage({ type: "deleteDeckFolder", id }).catch((error) =>

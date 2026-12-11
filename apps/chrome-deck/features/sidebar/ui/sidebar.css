@@ -260,3 +260,24 @@
   position: fixed;
   z-index: 50;
 }
+
+/* A folder dragged onto another folder goes before it: a line, not a box. */
+.cd-folder-head[data-drop-folder] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.cd-folder-head[data-drop-folder]::before {
+  position: absolute;
+  top: -1px;
+  right: 6px;
+  left: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--zs-red);
+  content: "";
+}
+
+.cd-folder[data-dragging] {
+  opacity: 0.4;
+}

@@ -21,12 +21,15 @@ const sections = sidebarSections(
     row("n1"),
     row("n2"),
   ],
-  [{ id: "f1", name: "F", spaceId: "s1", spaceName: "Default", collapsed: false }],
+  [
+    { id: "f1", name: "F", spaceId: "s1", spaceName: "Default", collapsed: false },
+    { id: "g1", name: "G", spaceId: "s1", spaceName: "Default", collapsed: false, pinned: false },
+  ],
 );
 
 describe("dropPlan", () => {
   it("dropping a normal tab on a pin pins it just above that pin", () => {
-    expect(dropPlan(sections, "n2", { kind: "before", id: "p2" })).toEqual({
+    expect(dropPlan(sections, { kind: "tab", id: "n2" }, { kind: "before", id: "p2" })).toEqual({
       kind: "arrange",
       pinned: ["p1", "n2", "p2"],
       normal: ["n1"],
@@ -34,7 +37,7 @@ describe("dropPlan", () => {
   });
 
   it("dropping a pin on the divider makes it the first normal tab", () => {
-    expect(dropPlan(sections, "p1", { kind: "normalStart" })).toEqual({
+    expect(dropPlan(sections, { kind: "tab", id: "p1" }, { kind: "normalStart" })).toEqual({
       kind: "arrange",
       pinned: ["p2"],
       normal: ["p1", "n1", "n2"],
@@ -42,7 +45,7 @@ describe("dropPlan", () => {
   });
 
   it("reorders within the normal tabs", () => {
-    expect(dropPlan(sections, "n2", { kind: "before", id: "n1" })).toEqual({
+    expect(dropPlan(sections, { kind: "tab", id: "n2" }, { kind: "before", id: "n1" })).toEqual({
       kind: "arrange",
       pinned: ["p1", "p2"],
       normal: ["n2", "n1"],
@@ -50,12 +53,12 @@ describe("dropPlan", () => {
   });
 
   it("a folder header or a row inside a folder moves the tab into that folder", () => {
-    expect(dropPlan(sections, "n1", { kind: "folder", folderId: "f1" })).toEqual({ kind: "folder", folderId: "f1" });
-    expect(dropPlan(sections, "n1", { kind: "before", id: "pf" })).toEqual({ kind: "folder", folderId: "f1" });
+    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "folder", folderId: "f1" })).toEqual({ kind: "folder", folderId: "f1" });
+    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "before", id: "pf" })).toEqual({ kind: "folder", folderId: "f1" });
   });
 
   it("a folder pin dropped in the pinned space leaves its folder", () => {
-    expect(dropPlan(sections, "pf", { kind: "pinnedEnd" })).toEqual({
+    expect(dropPlan(sections, { kind: "tab", id: "pf" }, { kind: "pinnedEnd" })).toEqual({
       kind: "arrange",
       pinned: ["p1", "p2", "pf"],
       normal: ["n1", "n2"],
@@ -63,7 +66,37 @@ describe("dropPlan", () => {
   });
 
   it("essentials and drops on itself do nothing", () => {
-    expect(dropPlan(sections, "e", { kind: "normalEnd" })).toBeNull();
-    expect(dropPlan(sections, "n1", { kind: "before", id: "n1" })).toBeNull();
+    expect(dropPlan(sections, { kind: "tab", id: "e" }, { kind: "normalEnd" })).toBeNull();
+    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "before", id: "n1" })).toBeNull();
+  });
+});
+
+describe("dragging a folder", () => {
+  const folderDrop = (target: Parameters<typeof dropPlan>[2]) => dropPlan(sections, { kind: "folder", id: "f1" }, target);
+
+  it("onto the divider or the normal tabs moves it below the divider", () => {
+    expect(folderDrop({ kind: "normalStart" })).toEqual({
+      kind: "placeFolder",
+      folderId: "f1",
+      pinned: false,
+      beforeFolderId: "g1",
+    });
+    expect(folderDrop({ kind: "before", id: "n1" })).toEqual({ kind: "placeFolder", folderId: "f1", pinned: false });
+    expect(folderDrop({ kind: "normalEnd" })).toEqual({ kind: "placeFolder", folderId: "f1", pinned: false });
+  });
+
+  it("onto another folder's header goes before it, in that folder's section", () => {
+    expect(folderDrop({ kind: "folder", folderId: "g1" })).toEqual({
+      kind: "placeFolder",
+      folderId: "f1",
+      pinned: false,
+      beforeFolderId: "g1",
+    });
+  });
+
+  it("onto the pins keeps it pinned; onto itself does nothing", () => {
+    expect(folderDrop({ kind: "before", id: "p1" })).toEqual({ kind: "placeFolder", folderId: "f1", pinned: true });
+    expect(folderDrop({ kind: "folder", folderId: "f1" })).toBeNull();
+    expect(folderDrop({ kind: "before", id: "pf" })).toBeNull();
   });
 });

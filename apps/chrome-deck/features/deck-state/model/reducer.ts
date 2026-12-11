@@ -53,7 +53,7 @@ export type DeckEffect =
 export type MoveTarget =
   | { section: "essentials"; beforeId?: string }
   | { section: "pinned"; spaceId: string; folderId?: string; beforeId?: string }
-  | { section: "normal"; spaceId: string; beforeId?: string };
+  | { section: "normal"; spaceId: string; folderId?: string; beforeId?: string };
 
 export type DeckEvent =
   // From the side panel, search and commands.
@@ -103,7 +103,13 @@ export type DeckEvent =
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
   | { type: "createFolder"; spaceId: string; name: string }
   | { type: "renameFolder"; folderId: string; name: string }
+  /** The folder and every tab in it go (closed for good). */
   | { type: "deleteFolder"; folderId: string }
+  /**
+   * Drag a folder: into the pinned or the normal section, before another
+   * folder or last. Its tabs become pins or normal tabs with it.
+   */
+  | { type: "placeFolder"; folderId: string; pinned: boolean; beforeFolderId?: string }
   | { type: "toggleFolder"; folderId: string }
   | { type: "createSpace"; name: string; windowId?: number }
   | { type: "renameSpace"; spaceId: string; name: string }
@@ -221,6 +227,10 @@ export function spaceTabs(state: DeckState, spaceId: string | undefined): DeckTa
   return state.tabs.filter((tab) => tab.kind === "essential" || tab.spaceId === spaceId);
 }
 
+function findTabIdByChromeId(session: DeckSession, chromeTabId: number): string | undefined {
+  return Object.entries(session.links).find(([, link]) => link.chromeTabId === chromeTabId)?.[0];
+}
+
 function isKept(tab: DeckTab): boolean {
   return tab.kind !== "normal";
 }
@@ -289,6 +299,8 @@ class Draft {
         return this.renameFolder(event.folderId, event.name);
       case "deleteFolder":
         return this.deleteFolder(event.folderId);
+      case "placeFolder":
+        return this.placeFolder(event.folderId, event.pinned, event.beforeFolderId);
       case "toggleFolder":
         return this.toggleFolder(event.folderId);
       case "createSpace":
@@ -492,7 +504,7 @@ class Draft {
     const pins = pinned.filter(inSpace);
     const rest = normal.filter(inSpace);
     const toPin = pins.filter((id) => this.tab(id)?.kind !== "pinned" || this.tab(id)?.folderId);
-    const toUnpin = rest.filter((id) => this.tab(id)?.kind !== "normal");
+    const toUnpin = rest.filter((id) => this.tab(id)?.kind !== "normal" || this.tab(id)?.folderId);
     if (toPin.length > 0) this.move(toPin, { section: "pinned", spaceId });
     if (toUnpin.length > 0) this.move(toUnpin, { section: "normal", spaceId });
     if (pins.length > 0) this.reorder(pins);
@@ -536,21 +548,20 @@ class Draft {
     const wanted = new Set(ids);
     if (to.beforeId && wanted.has(to.beforeId)) return;
     if (to.section !== "essentials" && !this.state.spaces.some((space) => space.id === to.spaceId)) return;
-    if (
-      to.section === "pinned" &&
-      to.folderId &&
-      !this.state.folders.some((folder) => folder.id === to.folderId && folder.spaceId === to.spaceId)
-    ) {
-      return;
-    }
+    const folder =
+      to.section !== "essentials" && to.folderId
+        ? this.state.folders.find((row) => row.id === to.folderId && row.spaceId === to.spaceId)
+        : undefined;
+    if (to.section !== "essentials" && to.folderId && !folder) return;
+    // A folder decides its tabs' kind, whatever section was asked for.
+    const section = folder ? (folder.pinned === false ? "normal" : "pinned") : to.section;
     const moving = this.state.tabs.filter((tab) => wanted.has(tab.id));
     if (moving.length === 0) return;
     this.state.tabs = this.state.tabs.filter((tab) => !wanted.has(tab.id));
     const moved = moving.map((tab) => {
       if (to.section === "essentials") return asKind(tab, "essential", undefined);
-      if (to.section === "normal") return asKind(tab, "normal", to.spaceId);
-      const pinned = asKind(tab, "pinned", to.spaceId);
-      return to.folderId ? { ...pinned, folderId: to.folderId } : pinned;
+      const kinded = asKind(tab, section === "normal" ? "normal" : "pinned", to.spaceId);
+      return folder ? { ...kinded, folderId: folder.id } : kinded;
     });
     this.insertBefore(moved, to.beforeId);
   }
@@ -575,7 +586,7 @@ class Draft {
   private createFolder(spaceId: string, name: string): void {
     const cleaned = cleanName(name);
     if (!cleaned || !this.state.spaces.some((space) => space.id === spaceId)) return;
-    const folder: DeckFolder = { id: this.ctx.newId(), spaceId, name: cleaned, collapsed: false };
+    const folder: DeckFolder = { id: this.ctx.newId(), spaceId, name: cleaned, collapsed: false, pinned: true };
     this.state.folders.push(folder);
   }
 
@@ -585,10 +596,47 @@ class Draft {
     if (folder && cleaned) folder.name = cleaned;
   }
 
-  /** The folder goes; its pins stay pinned, outside any folder. */
+  /** The folder and its tabs go. A window showing one of them lands first. */
   private deleteFolder(id: string): void {
+    if (!this.state.folders.some((folder) => folder.id === id)) return;
+    const doomed = this.state.tabs.filter((tab) => tab.folderId === id);
+    const doomedIds = new Set(doomed.map((tab) => tab.id));
     this.state.folders = this.state.folders.filter((folder) => folder.id !== id);
-    for (const tab of this.state.tabs) if (tab.folderId === id) delete tab.folderId;
+    this.state.tabs = this.state.tabs.filter((tab) => !doomedIds.has(tab.id));
+    for (const [key, view] of Object.entries(this.session.windows)) {
+      const shown = view.activeChromeTabId;
+      if (shown == null) continue;
+      const deckTabId =
+        this.placeholder(shown)?.deckTabId ?? findTabIdByChromeId(this.session, shown);
+      const leaving = doomed.find((tab) => tab.id === deckTabId);
+      if (leaving) this.land(leaving, Number(key));
+    }
+    for (const tab of doomed) {
+      const link = this.link(tab.id);
+      if (link) this.effects.push({ kind: "removeTab", chromeTabId: link.chromeTabId });
+      for (const [chromeTabId, placeholder] of Object.entries(this.session.placeholders)) {
+        if (placeholder.deckTabId === tab.id) {
+          this.effects.push({ kind: "removeTab", chromeTabId: Number(chromeTabId) });
+        }
+      }
+      this.removeTabRow(tab.id);
+    }
+  }
+
+  private placeFolder(id: string, pinned: boolean, beforeFolderId: string | undefined): void {
+    const folder = this.state.folders.find((row) => row.id === id);
+    if (!folder || beforeFolderId === id) return;
+    folder.pinned = pinned;
+    this.state.folders = this.state.folders.filter((row) => row !== folder);
+    const at = beforeFolderId ? this.state.folders.findIndex((row) => row.id === beforeFolderId) : -1;
+    if (at === -1) this.state.folders.push(folder);
+    else this.state.folders.splice(at, 0, folder);
+    const kind = pinned ? "pinned" : "normal";
+    this.state.tabs = this.state.tabs.map((tab) =>
+      tab.folderId === id && tab.kind !== kind
+        ? { ...asKind(tab, kind, tab.spaceId), folderId: id }
+        : tab,
+    );
   }
 
   private toggleFolder(id: string): void {

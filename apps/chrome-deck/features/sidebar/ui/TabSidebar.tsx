@@ -10,10 +10,12 @@ import type {
   TabInfo,
 } from "@browser-deck/deck/shared/messaging/protocol";
 import { EditPinnedUrlDialog } from "@browser-deck/deck/features/search/ui/components/EditPinnedUrlDialog";
+import { TabContextMenu } from "@browser-deck/deck/features/search/ui/components/TabContextMenu";
 import { TextPromptDialog } from "@browser-deck/deck/features/search/ui/components/TextPromptDialog";
+import { useClampedPosition } from "@browser-deck/deck/features/search/ui/hooks/useClampedPosition";
 import { useResolvedTheme } from "@browser-deck/ui/theme";
-import { rowTitle, sidebarSections, type SidebarSections } from "../model/sections";
-import { dropPlan, type DropTarget } from "../model/drop";
+import { rowTitle, sidebarSections, type SidebarFolder } from "../model/sections";
+import { dropPlan, type Dragged, type DropTarget } from "../model/drop";
 
 const warn = (what: string) => (error: unknown) => console.warn(`[chrome-deck] ${what}`, error);
 
@@ -28,9 +30,9 @@ type Prompt =
 
 /**
  * The side panel: Deck's tab list for this window, as Zen's sidebar shows it.
- * Essentials, then the space's pins and folders, a divider, then normal
- * tabs. Unloaded tabs stay listed, dimmed. Nothing else: no search, issues
- * or timers (those are Alt+F's).
+ * Essentials, then the space's pins and pinned folders, a divider, New Tab,
+ * normal folders and normal tabs. Unloaded tabs stay listed, dimmed.
+ * Nothing else: search, issues and timers are Alt+F's.
  */
 export function TabSidebar() {
   const theme = useResolvedTheme("system");
@@ -39,7 +41,7 @@ export function TabSidebar() {
   const [spaces, setSpaces] = useState<ChromeDeckSpace[]>([]);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
-  const [dragging, setDragging] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<Dragged | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
 
   const refresh = useCallback(async () => {
@@ -55,7 +57,9 @@ export function TabSidebar() {
 
   useEffect(() => {
     void refresh().catch(warn("could not read the tab list"));
-    return subscribeToSnapshotChanged(() => void refresh().catch(warn("could not read the tab list")));
+    return subscribeToSnapshotChanged(
+      () => void refresh().catch(warn("could not read the tab list")),
+    );
   }, [refresh]);
 
   useEffect(() => {
@@ -81,7 +85,9 @@ export function TabSidebar() {
   };
   const close = (tab: TabInfo) => {
     if (tab.domId) {
-      void sendExtensionMessage({ type: "closeDeckTabs", ids: [tab.domId] }).catch(warn("could not close"));
+      void sendExtensionMessage({ type: "closeDeckTabs", ids: [tab.domId] }).catch(
+        warn("could not close"),
+      );
     } else if (tab.id != null) {
       void sendExtensionMessage({ type: "closeTab", tabId: tab.id }).catch(warn("could not close"));
     }
@@ -93,28 +99,37 @@ export function TabSidebar() {
       .catch(warn("could not open a New Tab"));
   };
 
-  const drop = (target: DropTarget) => {
-    const id = dragging;
-    setDragging(null);
-    setOver(null);
-    if (id) place(id, target);
-  };
-
-  const place = (id: string, target: DropTarget) => {
-    const plan = dropPlan(sections, id, target);
+  const place = (what: Dragged, target: DropTarget) => {
+    const plan = dropPlan(sections, what, target);
     if (!plan) return;
     if (plan.kind === "folder") {
-      void sendExtensionMessage({ type: "moveDeckTabsToFolder", ids: [id], folderId: plan.folderId }).catch(
-        warn("could not move to the folder"),
-      );
+      void sendExtensionMessage({
+        type: "moveDeckTabsToFolder",
+        ids: [what.id],
+        folderId: plan.folderId,
+      }).catch(warn("could not move to the folder"));
+    } else if (plan.kind === "placeFolder") {
+      void sendExtensionMessage({
+        type: "placeDeckFolder",
+        folderId: plan.folderId,
+        pinned: plan.pinned,
+        ...(plan.beforeFolderId ? { beforeFolderId: plan.beforeFolderId } : {}),
+      }).catch(warn("could not move the folder"));
     } else {
-      void sendExtensionMessage({ type: "arrangeDeckTabs", pinned: plan.pinned, normal: plan.normal }).catch(
-        warn("could not move the tab"),
-      );
+      void sendExtensionMessage({
+        type: "arrangeDeckTabs",
+        pinned: plan.pinned,
+        normal: plan.normal,
+      }).catch(warn("could not move the tab"));
     }
   };
 
-  const dragProps = (target: DropTarget) => ({
+  const endDrag = () => {
+    setDragging(null);
+    setOver(null);
+  };
+
+  const dropProps = (target: DropTarget) => ({
     onDragOver: (event: DragEvent) => {
       if (!dragging) return;
       event.preventDefault();
@@ -126,16 +141,29 @@ export function TabSidebar() {
     onDrop: (event: DragEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      drop(target);
+      const what = dragging;
+      endDrag();
+      if (what) place(what, target);
     },
   });
 
-  const row = (tab: TabInfo, place: "pinned" | "normal" | "folder") => {
+  const dragProps = (what: Dragged | undefined, label: string) => ({
+    draggable: what != null,
+    onDragStart: (event: DragEvent) => {
+      if (!what) return;
+      event.stopPropagation();
+      event.dataTransfer?.setData("text/plain", label);
+      setDragging(what);
+    },
+    onDragEnd: endDrag,
+  });
+
+  const row = (tab: TabInfo) => {
     const id = tab.domId ?? `chrome:${tab.id}`;
     const target: DropTarget = { kind: "before", id };
     const loaded = tab.loaded !== false;
     // A pin's × unloads it (or goes back to its pinned URL); only loaded pins have one.
-    const canClose = place === "normal" || loaded;
+    const canClose = !tab.pinned || loaded;
     return (
       <li
         key={id}
@@ -143,8 +171,7 @@ export function TabSidebar() {
         data-active={tab.active || undefined}
         data-unloaded={!loaded || undefined}
         data-drop={sameTarget(over, target) || undefined}
-        data-dragging={dragging === tab.domId || undefined}
-        draggable={Boolean(tab.domId)}
+        data-dragging={(dragging?.kind === "tab" && dragging.id === tab.domId) || undefined}
         title={tab.url}
         onClick={() => open(tab)}
         onAuxClick={(event) => {
@@ -154,16 +181,8 @@ export function TabSidebar() {
           event.preventDefault();
           setMenu({ kind: "tab", tab, x: event.clientX, y: event.clientY });
         }}
-        onDragStart={(event) => {
-          if (!tab.domId) return;
-          event.dataTransfer?.setData("text/plain", tab.url);
-          setDragging(tab.domId);
-        }}
-        onDragEnd={() => {
-          setDragging(null);
-          setOver(null);
-        }}
-        {...dragProps(target)}
+        {...dragProps(tab.domId ? { kind: "tab", id: tab.domId } : undefined, tab.url)}
+        {...dropProps(target)}
       >
         <Favicon tab={tab} />
         <span class="cd-title">{rowTitle(tab)}</span>
@@ -171,7 +190,7 @@ export function TabSidebar() {
           <button
             type="button"
             class="cd-close"
-            aria-label={place === "normal" ? "Close tab" : "Unload tab"}
+            aria-label={tab.pinned ? "Unload tab" : "Close tab"}
             onClick={(event) => {
               event.stopPropagation();
               close(tab);
@@ -180,6 +199,43 @@ export function TabSidebar() {
             <CloseIcon />
           </button>
         )}
+      </li>
+    );
+  };
+
+  const folderBlock = ({ folder, tabs: inFolder }: SidebarFolder) => {
+    const shown = folder.collapsed ? inFolder.filter((tab) => tab.active) : inFolder;
+    const target: DropTarget = { kind: "folder", folderId: folder.id };
+    return (
+      <li
+        key={folder.id}
+        class="cd-folder"
+        data-open={!folder.collapsed || undefined}
+        data-dragging={(dragging?.kind === "folder" && dragging.id === folder.id) || undefined}
+      >
+        <div
+          class="cd-folder-head"
+          data-drop={sameTarget(over, target) || undefined}
+          data-drop-folder={(sameTarget(over, target) && dragging?.kind === "folder") || undefined}
+          onClick={() =>
+            void sendExtensionMessage({ type: "toggleDeckFolder", folderId: folder.id }).catch(
+              warn("could not toggle the folder"),
+            )
+          }
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setMenu({ kind: "folder", folder, x: event.clientX, y: event.clientY });
+          }}
+          {...dragProps({ kind: "folder", id: folder.id }, folder.name)}
+          {...dropProps(target)}
+        >
+          <FolderIcon open={!folder.collapsed} />
+          <span class="cd-title">{folder.name}</span>
+          {folder.collapsed && inFolder.length > 0 && (
+            <span class="cd-count">{inFolder.length}</span>
+          )}
+        </div>
+        {shown.length > 0 && <ul class="cd-list cd-folder-kids">{shown.map(row)}</ul>}
       </li>
     );
   };
@@ -210,42 +266,16 @@ export function TabSidebar() {
 
         {activeSpace && <div class="cd-space-name">{activeSpace.name || "Space"}</div>}
 
-        <ul class="cd-list" {...dragProps({ kind: "pinnedEnd" })}>
-          {sections.pinned.map((tab) => row(tab, "pinned"))}
-          {sections.folders.map(({ folder, tabs: inFolder }) => {
-            const shown = folder.collapsed ? inFolder.filter((tab) => tab.active) : inFolder;
-            const target: DropTarget = { kind: "folder", folderId: folder.id };
-            return (
-              <li key={folder.id} class="cd-folder" data-open={!folder.collapsed || undefined}>
-                <div
-                  class="cd-folder-head"
-                  data-drop={sameTarget(over, target) || undefined}
-                  onClick={() =>
-                    void sendExtensionMessage({ type: "toggleDeckFolder", folderId: folder.id }).catch(
-                      warn("could not toggle the folder"),
-                    )
-                  }
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    setMenu({ kind: "folder", folder, x: event.clientX, y: event.clientY });
-                  }}
-                  {...dragProps(target)}
-                >
-                  <FolderIcon open={!folder.collapsed} />
-                  <span class="cd-title">{folder.name}</span>
-                  {folder.collapsed && inFolder.length > 0 && <span class="cd-count">{inFolder.length}</span>}
-                </div>
-                {shown.length > 0 && <ul class="cd-list cd-folder-kids">{shown.map((tab) => row(tab, "folder"))}</ul>}
-              </li>
-            );
-          })}
+        <ul class="cd-list cd-pinned" {...dropProps({ kind: "pinnedEnd" })}>
+          {sections.pinned.map(row)}
+          {sections.pinnedFolders.map(folderBlock)}
         </ul>
 
         <div
           class="cd-divider"
           data-drop={sameTarget(over, { kind: "normalStart" }) || undefined}
           role="separator"
-          {...dragProps({ kind: "normalStart" })}
+          {...dropProps({ kind: "normalStart" })}
         />
 
         <button type="button" class="cd-row cd-new-tab" onClick={newTab}>
@@ -253,11 +283,12 @@ export function TabSidebar() {
           <span class="cd-title">New Tab</span>
         </button>
 
-        <ul class="cd-list cd-normal" {...dragProps({ kind: "normalEnd" })}>
-          {sections.normal.map((tab) => row(tab, "normal"))}
+        <ul class="cd-list cd-normal" {...dropProps({ kind: "normalEnd" })}>
+          {sections.normalFolders.map(folderBlock)}
+          {sections.normal.map(row)}
         </ul>
         {/* The empty space below the list takes drops too. */}
-        <div class="cd-tail" {...dragProps({ kind: "normalEnd" })} />
+        <div class="cd-tail" {...dropProps({ kind: "normalEnd" })} />
       </div>
 
       {spaces.length > 1 && (
@@ -270,9 +301,11 @@ export function TabSidebar() {
               data-active={space.active || undefined}
               title={space.name}
               onClick={() =>
-                void sendExtensionMessage({ type: "switchChromeDeckSpace", spaceId: space.id, mode: "pin" }).catch(
-                  warn("could not switch space"),
-                )
+                void sendExtensionMessage({
+                  type: "switchChromeDeckSpace",
+                  spaceId: space.id,
+                  mode: "pin",
+                }).catch(warn("could not switch space"))
               }
             >
               {(space.name || "?").slice(0, 1).toUpperCase()}
@@ -282,27 +315,109 @@ export function TabSidebar() {
       )}
 
       {menu?.kind === "tab" && (
-        <TabMenu
-          menu={menu}
-          folders={folders}
-          onDone={() => setMenu(null)}
-          onClose={close}
-          onEditPinnedUrl={(tab) => {
+        <TabContextMenu
+          tab={menu.tab}
+          x={menu.x}
+          y={menu.y}
+          isTodo={false}
+          actions={{
+            todos: false,
+            timers: false,
+            statusColors: false,
+            hosts: false,
+            rename: false,
+            reload: menu.tab.id != null,
+            deckFolders: true,
+          }}
+          onRename={() => undefined}
+          onOpenTimer={() => undefined}
+          onOpenHostOverrides={() => undefined}
+          onSetTodo={() => undefined}
+          onSetLight={() => undefined}
+          onCopyLink={() => {
+            const url = menu.tab.url;
+            setMenu(null);
+            void navigator.clipboard.writeText(url).catch(warn("could not copy the link"));
+          }}
+          onCloseTab={() => {
+            const tab = menu.tab;
+            setMenu(null);
+            close(tab);
+          }}
+          onCloseTabs={(picked) => {
+            setMenu(null);
+            picked.forEach(close);
+          }}
+          onPinTabs={(picked, pinned) => {
+            setMenu(null);
+            const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+            if (ids.length === 0) return;
+            void sendExtensionMessage({ type: "setDeckTabsPinned", ids, pinned }).catch(
+              warn("could not pin"),
+            );
+          }}
+          onReloadTab={(tabId) => {
+            setMenu(null);
+            void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(
+              warn("could not reload"),
+            );
+          }}
+          onUnloadTab={(tabId) => {
+            setMenu(null);
+            void sendExtensionMessage({ type: "sleepTabs", tabIds: [tabId] }).catch(
+              warn("could not unload"),
+            );
+          }}
+          onEditPinnedUrl={(tabId) => {
+            const tab = menu.tab;
+            setMenu(null);
             setPrompt({ kind: "pinnedUrl", tab, value: tab.url });
             void sendExtensionMessage({
               type: "getPinnedUrl",
-              ...(tab.id != null ? { tabId: tab.id } : {}),
+              ...(tabId != null ? { tabId } : {}),
               ...(tab.domId ? { deckTabId: tab.domId } : {}),
             })
               .then((url) =>
                 setPrompt((current) =>
-                  current?.kind === "pinnedUrl" && current.tab === tab && url ? { ...current, value: url } : current,
+                  current?.kind === "pinnedUrl" && current.tab === tab && url
+                    ? { ...current, value: url }
+                    : current,
                 ),
               )
               .catch(warn("could not read the pinned URL"));
           }}
-          onNewFolder={(tab) => setPrompt({ kind: "newFolder", tab, value: "" })}
-          onArrange={place}
+          onReplacePinnedUrl={(tabId) => {
+            const tab = menu.tab;
+            setMenu(null);
+            void sendExtensionMessage({
+              type: "replacePinnedUrlWithCurrent",
+              ...(tabId != null ? { tabId } : {}),
+              ...(tab.domId ? { deckTabId: tab.domId } : {}),
+            }).catch(warn("could not replace the pinned URL"));
+          }}
+          onMoveToFolder={(_tabId, folderId) => {
+            const tab = menu.tab;
+            setMenu(null);
+            if (!tab.domId) return;
+            void sendExtensionMessage({
+              type: "moveDeckTabsToFolder",
+              ids: [tab.domId],
+              folderId,
+            }).catch(warn("could not move to the folder"));
+          }}
+          onRemoveFromFolder={() => {
+            const tab = menu.tab;
+            setMenu(null);
+            if (!tab.domId) return;
+            // Out of the folder, staying in the folder's section.
+            const inPinned = sections.pinnedFolders.some((entry) => entry.folder.id === tab.folderId);
+            place({ kind: "tab", id: tab.domId }, { kind: inPinned ? "pinnedEnd" : "normalStart" });
+          }}
+          onCreateFolder={() => {
+            const tab = menu.tab;
+            setMenu(null);
+            setPrompt({ kind: "newFolder", tab, value: "" });
+          }}
         />
       )}
       {menu?.kind === "folder" && (
@@ -310,6 +425,12 @@ export function TabSidebar() {
           menu={menu}
           onDone={() => setMenu(null)}
           onRename={(folder) => setPrompt({ kind: "renameFolder", folder, value: folder.name })}
+          onMove={(folder) =>
+            place(
+              { kind: "folder", id: folder.id },
+              { kind: folder.pinned === false ? "pinnedEnd" : "normalStart" },
+            )
+          }
         />
       )}
 
@@ -346,9 +467,11 @@ export function TabSidebar() {
             setPrompt(null);
             if (!name) return;
             if (current.kind === "renameFolder") {
-              void sendExtensionMessage({ type: "renameDeckFolder", id: current.folder.id, name }).catch(
-                warn("could not rename the folder"),
-              );
+              void sendExtensionMessage({
+                type: "renameDeckFolder",
+                id: current.folder.id,
+                name,
+              }).catch(warn("could not rename the folder"));
               return;
             }
             void sendExtensionMessage({ type: "createDeckFolder", name })
@@ -374,151 +497,70 @@ function sameTarget(a: DropTarget | null, b: DropTarget): boolean {
   return a != null && JSON.stringify(a) === JSON.stringify(b);
 }
 
-function TabMenu({
-  menu,
-  folders,
-  onDone,
-  onClose,
-  onEditPinnedUrl,
-  onNewFolder,
-  onArrange,
-}: {
-  menu: Extract<Menu, { kind: "tab" }>;
-  folders: OverlayFolderInfo[];
-  onDone: () => void;
-  onClose: (tab: TabInfo) => void;
-  onEditPinnedUrl: (tab: TabInfo) => void;
-  onNewFolder: (tab: TabInfo) => void;
-  onArrange: (domId: string, target: DropTarget) => void;
-}) {
-  const { tab } = menu;
-  const domId = tab.domId;
-  const loaded = tab.loaded !== false && tab.id != null;
-  const act = (run: () => unknown) => () => {
-    onDone();
-    void Promise.resolve(run()).catch(warn("menu action failed"));
-  };
-  const ids = domId ? [domId] : [];
-  return (
-    <MenuBox x={menu.x} y={menu.y}>
-      {domId && !tab.essential && (
-        <Item
-          onClick={act(() => sendExtensionMessage({ type: "setDeckTabsPinned", ids, pinned: !tab.pinned }))}
-        >
-          {tab.pinned ? "Unpin" : "Pin"}
-        </Item>
-      )}
-      {domId && loaded && (
-        <Item onClick={act(() => sendExtensionMessage({ type: "sleepTabs", tabIds: [tab.id!] }))}>Unload</Item>
-      )}
-      {domId && (tab.pinned || tab.essential) && (
-        <>
-          <Separator />
-          <Item onClick={act(() => onEditPinnedUrl(tab))}>Edit pinned URL</Item>
-          <Item
-            onClick={act(() =>
-              sendExtensionMessage({
-                type: "replacePinnedUrlWithCurrent",
-                deckTabId: domId,
-                ...(tab.id != null ? { tabId: tab.id } : {}),
-              }),
-            )}
-          >
-            Replace pinned URL with current
-          </Item>
-        </>
-      )}
-      {domId && !tab.essential && (
-        <>
-          <Separator />
-          {folders
-            .filter((folder) => folder.id !== tab.folderId)
-            .map((folder) => (
-              <Item
-                key={folder.id}
-                onClick={act(() =>
-                  sendExtensionMessage({ type: "moveDeckTabsToFolder", ids, folderId: folder.id }),
-                )}
-              >
-                Move to {folder.name}
-              </Item>
-            ))}
-          {tab.folderId && (
-            <Item onClick={act(() => onArrange(domId, { kind: "pinnedEnd" }))}>
-              Remove from folder
-            </Item>
-          )}
-          <Item onClick={act(() => onNewFolder(tab))}>New folder…</Item>
-        </>
-      )}
-      <Separator />
-      <Item onClick={act(() => navigator.clipboard.writeText(tab.url))}>Copy link</Item>
-      <Item onClick={act(() => onClose(tab))}>
-        {tab.pinned || tab.essential ? (loaded ? "Unload" : "Reset") : "Close tab"}
-      </Item>
-    </MenuBox>
-  );
-}
-
+/** The folder's right-click menu, in the tab menu's own look. */
 function FolderMenu({
   menu,
   onDone,
   onRename,
+  onMove,
 }: {
   menu: Extract<Menu, { kind: "folder" }>;
   onDone: () => void;
   onRename: (folder: OverlayFolderInfo) => void;
+  onMove: (folder: OverlayFolderInfo) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const position = useClampedPosition(ref, menu.x, menu.y);
+  const { folder } = menu;
   const act = (run: () => unknown) => () => {
     onDone();
     void Promise.resolve(run()).catch(warn("menu action failed"));
   };
   return (
-    <MenuBox x={menu.x} y={menu.y}>
-      <Item onClick={act(() => onRename(menu.folder))}>Rename…</Item>
-      <Item
-        onClick={act(() => sendExtensionMessage({ type: "deleteDeckFolder", id: menu.folder.id }))}
-      >
-        Delete folder (keeps its tabs)
-      </Item>
-    </MenuBox>
-  );
-}
-
-function MenuBox({ x, y, children }: { x: number; y: number; children: ComponentChildren }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState({ left: x, top: y });
-  useEffect(() => {
-    const box = ref.current?.getBoundingClientRect();
-    if (!box) return;
-    setPlace({
-      left: Math.max(4, Math.min(x, window.innerWidth - box.width - 4)),
-      top: Math.max(4, Math.min(y, window.innerHeight - box.height - 4)),
-    });
-  }, [x, y]);
-  return (
     <div
       ref={ref}
-      class="zs-menu zs-hardware-menu cd-menu"
-      style={{ left: `${place.left}px`, top: `${place.top}px` }}
+      class="zs-menu zs-hardware-menu fixed z-50"
+      style={{ left: `${position.left}px`, top: `${position.top}px` }}
       role="menu"
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {children}
+      <MenuButton icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />} onClick={act(() => onRename(folder))}>
+        Rename
+      </MenuButton>
+      <MenuButton icon={<path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />} onClick={act(() => onMove(folder))}>
+        {folder.pinned === false ? "Move to pinned" : "Move to tabs"}
+      </MenuButton>
+      <div class="zs-hardware-menu-separator" role="separator" />
+      <MenuButton
+        icon={<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />}
+        onClick={act(() => {
+          if (!window.confirm(`Delete folder “${folder.name}”? Its tabs are closed too.`)) return;
+          return sendExtensionMessage({ type: "deleteDeckFolder", id: folder.id });
+        })}
+      >
+        Delete folder
+      </MenuButton>
     </div>
   );
 }
 
-function Item({ onClick, children }: { onClick: () => void; children: ComponentChildren }) {
+function MenuButton({
+  icon,
+  onClick,
+  children,
+}: {
+  icon: ComponentChildren;
+  onClick: () => void;
+  children: ComponentChildren;
+}) {
   return (
     <button type="button" class="zs-hardware-menu-item w-full" role="menuitem" onClick={onClick}>
+      <svg class="zen-icon size-[var(--zen-icon-md)] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        {icon}
+      </svg>
       {children}
     </button>
   );
-}
-
-function Separator() {
-  return <div class="zs-hardware-menu-separator" role="separator" />;
 }
 
 function Favicon({ tab }: { tab: TabInfo }) {
@@ -552,13 +594,7 @@ function PlusIcon() {
 function FolderIcon({ open }: { open: boolean }) {
   return (
     <svg class="cd-favicon" viewBox="0 0 24 24" aria-hidden="true">
-      {open ? (
-        <path d="M3 7h6l2 2h10v9H3zM3 11h18" />
-      ) : (
-        <path d="M3 6h6l2 2h10v10H3z" />
-      )}
+      {open ? <path d="M3 7h6l2 2h10v9H3zM3 11h18" /> : <path d="M3 6h6l2 2h10v10H3z" />}
     </svg>
   );
 }
-
-export type { SidebarSections };

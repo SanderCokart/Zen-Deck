@@ -223,6 +223,20 @@ export function TabContextMenu({
           </button>
         )
       )}
+      {!bulk && onPinTabs && tab.domId && !isEssentialTab(tab) && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid={pinned ? "zen-unpin-tab-menu" : "zen-pin-tab-menu"}
+          onClick={() => onPinTabs([tab], !pinned)}
+        >
+          <MenuIcon>
+            <path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />
+          </MenuIcon>
+          {pinned ? "Unpin" : "Pin"}
+        </button>
+      )}
       {bulk && onPinTabs && toPin.length > 0 && (
         <button
           type="button"
