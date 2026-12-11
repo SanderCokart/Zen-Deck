@@ -82,6 +82,8 @@ export interface TabContextMenuProps {
   pickedTabs?: readonly TabInfo[];
   onCloseTabs?: (tabs: readonly TabInfo[]) => void;
   onPinTabs?: (tabs: readonly TabInfo[], pinned: boolean) => void;
+  /** Deck owns the tabs: delete a pin or essential, which Close only unloads. */
+  onRemoveTabs?: (tabs: readonly TabInfo[]) => void;
   onReloadTab?: (tabId: number) => void;
   /** `tabId` is unset for a Deck pin that is not loaded here. */
   onEditPinnedUrl: (tabId: number | undefined) => void;
@@ -136,6 +138,7 @@ export function TabContextMenu({
   onReplacePinnedUrl,
   onMoveToFolder,
   onRemoveFromFolder,
+  onRemoveTabs,
   onCreateFolder,
   tags: tagSection,
 }: TabContextMenuProps) {
@@ -222,6 +225,20 @@ export function TabContextMenu({
             {tabId === undefined ? "Remove" : "Close tab"}
           </button>
         )
+      )}
+      {!bulk && onRemoveTabs && tab.domId && isPinnedTab(tab) && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-remove-pin-menu"
+          onClick={() => onRemoveTabs([tab])}
+        >
+          <MenuIcon>
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+          </MenuIcon>
+          Remove
+        </button>
       )}
       {!bulk && onPinTabs && tab.domId && !isEssentialTab(tab) && (
         <button

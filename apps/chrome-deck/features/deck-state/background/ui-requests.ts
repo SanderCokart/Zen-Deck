@@ -110,6 +110,9 @@ export async function handleDeckRequest(
       }
       return undefined;
     }
+    case "removeDeckTabs":
+      await deps.dispatch({ type: "removeTabs", deckTabIds: message.ids });
+      return undefined;
     case "sleepTabs": {
       const { deck, chrome } = byChromeIds(await deps.read(), message.tabIds);
       if (deck.length > 0) {

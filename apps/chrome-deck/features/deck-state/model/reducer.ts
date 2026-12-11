@@ -108,6 +108,8 @@ export type DeckEvent =
    * tabs too). A tab on screen lands like Ctrl+W first.
    */
   | { type: "unload"; deckTabIds: string[] }
+  /** Deletes the tabs whatever their kind; Reopen closed tab can bring them back. */
+  | { type: "removeTabs"; deckTabIds: string[] }
   | { type: "resetPinnedUrl"; deckTabId: string }
   /** No `url`: the page the tab shows now becomes its pinned URL. */
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
@@ -312,6 +314,8 @@ class Draft {
         return this.resetPinnedUrl(event.deckTabId);
       case "setPinnedUrl":
         return this.setPinnedUrl(event.deckTabId, event.url);
+      case "removeTabs":
+        return this.removeTabs(event.deckTabIds.flatMap((id) => this.tab(id) ?? []), true);
       case "reopenClosed":
         return this.reopenClosed(event.windowId);
       case "renameTab":
@@ -648,9 +652,21 @@ class Draft {
   /** The folder and its tabs go. A window showing one of them lands first. */
   private deleteFolder(id: string): void {
     if (!this.state.folders.some((folder) => folder.id === id)) return;
-    const doomed = this.state.tabs.filter((tab) => tab.folderId === id);
-    const doomedIds = new Set(doomed.map((tab) => tab.id));
     this.state.folders = this.state.folders.filter((folder) => folder.id !== id);
+    this.removeTabs(
+      this.state.tabs.filter((tab) => tab.folderId === id),
+      false,
+    );
+  }
+
+  /**
+   * Deletes the rows and their Chrome tabs and placeholders. A window showing
+   * one of them lands elsewhere first (story 4's rule).
+   */
+  private removeTabs(doomed: DeckTab[], remember: boolean): void {
+    if (doomed.length === 0) return;
+    if (remember) doomed.forEach((tab) => this.rememberClosed(tab));
+    const doomedIds = new Set(doomed.map((tab) => tab.id));
     this.state.tabs = this.state.tabs.filter((tab) => !doomedIds.has(tab.id));
     for (const [key, view] of Object.entries(this.session.windows)) {
       const shown = view.activeChromeTabId;
@@ -668,7 +684,7 @@ class Draft {
           this.effects.push({ kind: "removeTab", chromeTabId: Number(chromeTabId) });
         }
       }
-      this.removeTabRow(tab.id, true);
+      this.removeTabRow(tab.id);
     }
   }
 

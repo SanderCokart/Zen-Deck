@@ -411,6 +411,12 @@ export function TabSidebar() {
             setMenu(null);
             picked.forEach(close);
           }}
+          onRemoveTabs={(picked) => {
+            setMenu(null);
+            const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+            if (ids.length === 0) return;
+            void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(warn("could not remove"));
+          }}
           onPinTabs={(picked, pinned) => {
             setMenu(null);
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));

@@ -163,6 +163,7 @@ export function installBrowserMock(
       case "moveDeckTabsToFolder":
       case "setDeckTabsPinned":
       case "closeDeckTabs":
+      case "removeDeckTabs":
       case "renameDeckFolder":
       case "deleteDeckFolder":
       case "removeTabFromFolder":

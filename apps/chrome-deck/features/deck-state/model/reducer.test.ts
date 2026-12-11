@@ -1131,3 +1131,21 @@ describe("reopen closed tab", () => {
     expect(after.state.closed ?? []).toEqual([]);
   });
 });
+
+describe("remove", () => {
+  it("deletes an unloaded pin, which Close would only leave unloaded", () => {
+    const start = model({ tabs: [pinned("p", "s1"), normal("a", "s1")] });
+    const { model: after } = run(start, [{ type: "removeTabs", deckTabIds: ["p"] }]);
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);
+  });
+
+  it("closes a loaded pin's Chrome tab, lands the window, and can be reopened", () => {
+    const start = model({ tabs: [pinned("p", "s1"), normal("a", "s1")], links: { p: 100, a: 101 }, active: { 1: 100 } });
+    const { model: after, effects } = run(start, [{ type: "removeTabs", deckTabIds: ["p"] }]);
+    expect(effects).toContainEqual({ kind: "removeTab", chromeTabId: 100 });
+    expect(after.session.links.p).toBeUndefined();
+    const back = run(after, [{ type: "reopenClosed", windowId: 1 }]).model;
+    // Each list is its kind's rows in array order, so only the pin's own list matters.
+    expect(back.state.tabs.find((tab) => tab.id === "p")).toMatchObject({ kind: "pinned", spaceId: "s1" });
+  });
+});

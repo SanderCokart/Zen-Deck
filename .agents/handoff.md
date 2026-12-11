@@ -28,12 +28,16 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
-- **Side panel toggle race fixed** (`features/side-panel/panel-toggle.ts`):
-  each press flips the last press's intent instead of waiting on the
-  panel's open/closed messages; messages carry a `pageId` so an old page's
-  late "closed" is ignored; 400 ms after presses stop, `runtime.getContexts`
-  (Chrome's list of panel pages) corrects the state. `close()` falling
-  back to asking the page to close itself is kept.
+- **Side panel toggle** (`features/side-panel/panel-toggle.ts`): each
+  press flips the last press's intent; reports carry a `pageId` so an old
+  page's late "closed" is ignored; 400 ms after presses stop the worker
+  pings each window's panel page (`PING_SIDE_PANEL`, the page answers
+  `true`) and corrects the state. Do **not** use `runtime.getContexts` for
+  this: with it every open panel read as closed and Alt+S stopped closing
+  (inferred, its side panel entries do not name their window reliably).
+- **Remove** for pins and essentials (menu item `zen-remove-pin-menu`,
+  request `removeDeckTabs`, reducer `removeTabs`, remembered for Reopen
+  closed tab). Close still only unloads a pin.
 
 - **Phase 4 done** (see the plan): link reuse for tabs from other apps and
   **Reopen closed tab** (`reopen-closed-tab`, no default key). Also fixed:

@@ -1827,6 +1827,18 @@ export function SearchApp({
                         }
                       : undefined
                   }
+                  onRemoveTabs={
+                    contextMenu.tab.deckOwned === true
+                      ? (picked) => {
+                          setContextMenu(null);
+                          const ids = picked.flatMap((item) => (item.domId ? [item.domId] : []));
+                          if (ids.length === 0) return;
+                          void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch((error) =>
+                            debugError("Could not remove tabs:", error),
+                          );
+                        }
+                      : undefined
+                  }
                   onReloadTab={(tabId) => {
                     setContextMenu(null);
                     void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(

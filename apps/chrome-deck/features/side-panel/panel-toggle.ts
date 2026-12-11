@@ -82,6 +82,11 @@ export class PanelToggle {
     }
   }
 
+  /** The windows this toggle has heard of, to ask about in `reconcile`. */
+  knownWindows(): number[] {
+    return [...this.windows.keys()];
+  }
+
   /** The press counter, to hand to `reconcile` later. */
   get lastPress(): number {
     return this.presses;

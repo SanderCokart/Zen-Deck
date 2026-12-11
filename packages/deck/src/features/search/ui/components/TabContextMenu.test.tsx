@@ -334,6 +334,51 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 
+  it("offers Remove for an unloaded Deck pin, which has no Close", () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders" ? [] : undefined,
+          ),
+        },
+      },
+    });
+    const pin: TabInfo = { ...tab, id: null, domId: "deck-p", pinned: true };
+    const onRemoveTabs = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={pin}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onCloseTabs={vi.fn()}
+        onRemoveTabs={onRemoveTabs}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    expect(menu.querySelector("[data-testid='zen-remove-tab-menu']")).toBeNull();
+    (menu.querySelector("[data-testid='zen-remove-pin-menu']") as HTMLButtonElement).click();
+    expect(onRemoveTabs).toHaveBeenCalledWith([pin]);
+    render(null, root);
+    root.remove();
+  });
+
   it("shows bulk close and pin when several tabs are picked", () => {
     Object.assign(globalThis, {
       browser: {

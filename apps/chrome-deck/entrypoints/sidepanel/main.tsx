@@ -2,6 +2,7 @@ import { render } from "preact";
 import { setSenderWindow } from "@browser-deck/deck/shared/messaging/client";
 import {
   CLOSE_SIDE_PANEL,
+  PING_SIDE_PANEL,
   SIDE_PANEL_CLOSED,
   SIDE_PANEL_OPENED,
 } from "@/features/side-panel/chrome-side-panel";
@@ -29,8 +30,13 @@ void (async () => {
     void browser.runtime.sendMessage({ type: SIDE_PANEL_CLOSED, windowId, pageId }).catch(() => {});
   };
   window.addEventListener("pagehide", closed);
-  browser.runtime.onMessage.addListener((raw: unknown) => {
+  browser.runtime.onMessage.addListener((raw: unknown, _sender, sendResponse) => {
     const message = raw as { type?: string; windowId?: number } | null;
+    if (message?.type === PING_SIDE_PANEL) {
+      // Only this window's panel answers; others stay silent.
+      if (message.windowId === windowId) sendResponse(true);
+      return;
+    }
     if (message?.type !== CLOSE_SIDE_PANEL) return;
     if (message.windowId != null && message.windowId !== windowId) return;
     window.close();

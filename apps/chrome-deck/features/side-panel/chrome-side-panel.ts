@@ -11,11 +11,11 @@ type SidePanelApi = {
 
 type CommandTab = { id?: number; windowId?: number };
 
-type ExtensionContext = { contextType?: string; windowId?: number };
-
 export const SIDE_PANEL_OPENED = "chrome-deck:side-panel-opened";
 export const SIDE_PANEL_CLOSED = "chrome-deck:side-panel-closed";
 export const CLOSE_SIDE_PANEL = "chrome-deck:close-side-panel";
+/** The worker asks a window's panel page whether it is there; it answers `true`. */
+export const PING_SIDE_PANEL = "chrome-deck:ping-side-panel";
 
 /**
  * `sidePanel.open()` must run in the same turn as the user gesture. Awaiting
@@ -56,24 +56,24 @@ function isSidePanelPresenceMessage(raw: unknown): raw is {
   );
 }
 
-/** The windows with a side panel page, or `undefined` when Chrome cannot say. */
-async function openPanelWindows(): Promise<Set<number> | undefined> {
-  const runtime = (
-    globalThis as {
-      chrome?: {
-        runtime?: {
-          getContexts?: (filter: { contextTypes: string[] }) => Promise<ExtensionContext[]>;
-        };
-      };
-    }
-  ).chrome?.runtime;
-  if (runtime?.getContexts == null) return undefined;
+/**
+ * Whether a panel page answers for this window. `runtime.getContexts` is not
+ * used: its side panel entries do not reliably name their window, which
+ * made every open panel look closed.
+ */
+async function panelAnswers(windowId: number): Promise<boolean> {
   try {
-    const contexts = await runtime.getContexts({ contextTypes: ["SIDE_PANEL"] });
-    return new Set(contexts.flatMap((context) => (context.windowId != null ? [context.windowId] : [])));
+    return (await browser.runtime.sendMessage({ type: PING_SIDE_PANEL, windowId })) === true;
   } catch {
-    return undefined;
+    return false;
   }
+}
+
+/** The windows (of those asked) whose panel page answers. */
+async function openPanelWindows(windowIds: Iterable<number>): Promise<Set<number>> {
+  const ids = [...windowIds];
+  const answers = await Promise.all(ids.map(panelAnswers));
+  return new Set(ids.filter((_, index) => answers[index]));
 }
 
 /** Once presses stop, Chrome's list of panel pages replaces the guess. */
@@ -82,9 +82,7 @@ function scheduleReconcile(): void {
   reconcileTimer = setTimeout(() => {
     reconcileTimer = undefined;
     const press = toggle.lastPress;
-    void openPanelWindows().then((open) => {
-      if (open) toggle.reconcile(open, press);
-    });
+    void openPanelWindows(toggle.knownWindows()).then((open) => toggle.reconcile(open, press));
   }, RECONCILE_MS);
 }
 
@@ -162,9 +160,13 @@ export function registerOpenSidePanelCommand(): void {
 
 /** Track which windows show the panel so the command can close it. */
 export function registerSidePanelLifecycle(): void {
-  void openPanelWindows().then((open) => {
-    if (open) toggle.reconcile(open, toggle.lastPress);
-  });
+  // A worker restart forgets everything: ask every window's panel.
+  const press = toggle.lastPress;
+  void browser.windows
+    .getAll()
+    .then((windows) => openPanelWindows(windows.flatMap((window) => (window.id != null ? [window.id] : []))))
+    .then((open) => toggle.reconcile(open, press))
+    .catch(() => undefined);
   browser.windows.onRemoved.addListener((windowId) => toggle.windowRemoved(windowId));
   browser.runtime.onMessage.addListener((raw: unknown) => {
     if (!isSidePanelPresenceMessage(raw)) return;

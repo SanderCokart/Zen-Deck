@@ -507,6 +507,11 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("closeDeckTabs"),
     ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
   }),
+  /** Deletes Deck tabs of any kind (a pin too), instead of unloading. */
+  v.object({
+    type: v.literal("removeDeckTabs"),
+    ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
+  }),
   v.object({
     type: v.literal("createDeckFolder"),
     name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
@@ -699,6 +704,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
+  "removeDeckTabs",
   "createDeckFolder",
   "renameDeckFolder",
   "deleteDeckFolder",
@@ -813,6 +819,7 @@ export type ExtensionSuccessMap = {
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
+  removeDeckTabs: void;
   createDeckFolder: { id: string };
   renameDeckFolder: void;
   deleteDeckFolder: void;
@@ -984,6 +991,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":
+    case "removeDeckTabs":
     case "renameDeckFolder":
     case "deleteDeckFolder":
     case "removeTabFromFolder":
