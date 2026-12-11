@@ -55,6 +55,12 @@
       },
       "description": "Open the Chrome Deck side panel"
     },
+    "set-tab-timer": {
+      "description": "Set a timer on the current tab (Alt+T)"
+    },
+    "rename-tab": {
+      "description": "Rename the current tab (Alt+R)"
+    },
     "next-space": {
       "suggested_key": {
         "default": "Alt+Shift+Right"
