@@ -210,6 +210,8 @@ export function SearchApp({
   } | null>(null);
   const tabPick = useListMultiSelect();
   const forgePick = useListMultiSelect();
+  /** Right-click on the tab list's empty space (the list background menu). */
+  const [listMenu, setListMenu] = useState<{ x: number; y: number } | null>(null);
 
   // A tab's status menu has `tabId`; a custom todo's has `customId` instead.
   const [statusMenu, setStatusMenu] = useState<{
@@ -359,6 +361,8 @@ export function SearchApp({
   // The tab on screen: the pick model always keeps it picked in the tab list.
   const activeTabRow = tabs.find((tab) => tab.active);
   const activePickId = activeTabRow ? tabListId(activeTabRow) : undefined;
+  /** The pick the list background menu acts on. */
+  const listPickedTabs = listedTabs.filter((tab) => tabPick.selection.ids.has(tabListId(tab)));
 
   const onTimerFormClose = useCallback(() => setTimerTabId(null), []);
   const timerActions = useTimerActions({
@@ -414,6 +418,10 @@ export function SearchApp({
     setContextMenu(null),
   );
 
+  useCloseOnOutsideClick(listMenu !== null, "[data-testid='zen-list-context-menu']", () =>
+    setListMenu(null),
+  );
+
   useCloseOnOutsideClick(folderMenu !== null, "[data-testid='zen-folder-context-menu']", () =>
     setFolderMenu(null),
   );
@@ -462,10 +470,30 @@ export function SearchApp({
     [swapsViews, timerActions],
   );
 
+  /** Empty space in the tab list: the list background menu (rows keep their own). */
+  const openListContextMenu = (event: MouseEvent) => {
+    if (searchInteraction.listBackgroundMenu !== true) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (
+      target?.closest(
+        "[data-testid='zen-search-item'], [data-testid='zen-folder-group'], [role='option'], button, input, [role='menu'], [role='dialog']",
+      )
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    setStatusMenu(null);
+    closeTagMenu();
+    setContextMenu(null);
+    setListMenu({ x: event.clientX, y: event.clientY });
+    sound.play("open");
+  };
+
   const openContextMenu = useCallback(
     (tab: TabInfo, event: MouseEvent, pickedTabs: TabInfo[] = [tab]) => {
       if (!displaySettings.contextMenu && !searchInteraction.deckBulkTabActions) return;
       event.preventDefault();
+      setListMenu(null);
       setStatusMenu(null);
       closeTagMenu();
       setContextMenu({ tab, x: event.clientX, y: event.clientY, pickedTabs });
@@ -803,6 +831,7 @@ export function SearchApp({
     setTimerTabId(null);
     setShowTimers(false);
     setContextMenu(null);
+    setListMenu(null);
     setStatusMenu(null);
     closeTagMenu();
     setPinnedUrlDialog(null);
@@ -1459,6 +1488,7 @@ export function SearchApp({
                           compact && "min-h-[60px]",
                         )}
                         role="listbox"
+                        onContextMenu={openListContextMenu}
                       >
                         <SearchResultsList
                           groups={results.itemGroups}
@@ -2030,6 +2060,110 @@ export function SearchApp({
                   }
                   tags={contextMenuTags}
                 />
+              )}
+
+              {listMenu && (
+                <div
+                  class="zs-menu zs-hardware-menu fixed z-50"
+                  style={{ left: `${listMenu.x}px`, top: `${listMenu.y}px` }}
+                  data-testid="zen-list-context-menu"
+                  role="menu"
+                  onPointerDown={(event) => event.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    data-testid="zen-list-new-tab"
+                    onClick={() => {
+                      setListMenu(null);
+                      if (typeof browser.tabs?.create === "function") {
+                        void browser.tabs.create({ active: true }).catch((error) =>
+                          debugError("Could not open a new tab:", error),
+                        );
+                      }
+                    }}
+                  >
+                    New tab
+                  </button>
+                  {searchInteraction.manageDeckFolders && (
+                    <button
+                      type="button"
+                      class="zs-hardware-menu-item w-full"
+                      role="menuitem"
+                      data-testid="zen-list-new-folder"
+                      onClick={() => {
+                        setListMenu(null);
+                        setFolderPrompt({ mode: "create", pinned: true, value: "", error: null });
+                      }}
+                    >
+                      New folder
+                    </button>
+                  )}
+                  <div class="zs-hardware-menu-separator" role="separator" />
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    data-testid="zen-list-reload-menu"
+                    disabled={!listPickedTabs.some((tab) => tabBrowserId(tab) != null)}
+                    onClick={() => {
+                      setListMenu(null);
+                      const tabIds = listPickedTabs.flatMap((tab) => {
+                        const tabId = tabBrowserId(tab);
+                        return tabId != null ? [tabId] : [];
+                      });
+                      if (tabIds.length === 0) return;
+                      void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch((error) =>
+                        debugError("Could not reload tabs:", error),
+                      );
+                    }}
+                  >
+                    Reload selected tabs
+                  </button>
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    data-testid="zen-list-bookmark-menu"
+                    disabled={
+                      !listPickedTabs.some((tab) => Boolean(tab.url)) ||
+                      typeof browser.bookmarks?.create !== "function"
+                    }
+                    onClick={() => {
+                      setListMenu(null);
+                      setBookmarkPrompt({ tabs: listPickedTabs, value: "", error: null });
+                    }}
+                  >
+                    Bookmark selected tabs
+                  </button>
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    data-testid="zen-list-select-all-menu"
+                    onClick={() => {
+                      setListMenu(null);
+                      tabPick.selectAll(tabPickOrder);
+                    }}
+                  >
+                    Select all tabs
+                  </button>
+                  <button
+                    type="button"
+                    class="zs-hardware-menu-item w-full"
+                    role="menuitem"
+                    data-testid="zen-list-reopen-menu"
+                    onClick={() => {
+                      setListMenu(null);
+                      void sendExtensionMessage({ type: "reopenClosedDeckTab" }).catch((error) =>
+                        debugError("Could not reopen closed tab:", error),
+                      );
+                    }}
+                  >
+                    Reopen closed tab
+                  </button>
+                </div>
               )}
 
               {folderMenu && (

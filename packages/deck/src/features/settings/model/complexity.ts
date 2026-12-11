@@ -236,6 +236,8 @@ export type SearchInteraction = {
   stashForgeBookmarks: boolean;
   /** Chrome's issue Organize choices (In tabs / In bookmarks). */
   chromeDeckSpaces: boolean;
+  /** Right-clicking the tab list's empty space opens the list background menu. */
+  listBackgroundMenu?: boolean;
   /** Shown at the top of the first-run setup card. */
   setupIntro?: string;
 };
@@ -268,6 +270,7 @@ export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   renameTabs: true,
   stashForgeBookmarks: true,
   chromeDeckSpaces: true,
+  listBackgroundMenu: true,
   setupIntro:
     "Your open tabs are in Chrome Deck now: tabs you had pinned are pins, the rest are normal tabs. They are listed in the side panel (Alt+S), where Deck's tabs live from now on.",
 };

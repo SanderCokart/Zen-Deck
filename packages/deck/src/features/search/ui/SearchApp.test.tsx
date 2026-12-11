@@ -228,11 +228,18 @@ function mountSearchApp(
     value: { writeText },
   });
   const bookmarkCreates: Record<string, unknown>[] = [];
+  const createdTabs: Record<string, unknown>[] = [];
   Object.assign(globalThis, {
     browser: {
       runtime: {
         sendMessage,
         onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+      },
+      tabs: {
+        create: vi.fn(async (props: Record<string, unknown>) => {
+          createdTabs.push(props);
+          return { id: 99, ...props };
+        }),
       },
       bookmarks: {
         getTree: async () => [{ children: [{ id: "1", title: "Bookmarks bar", children: [] }] }],
@@ -270,7 +277,7 @@ function mountSearchApp(
     />,
     root,
   );
-  return { root, onClose, sendMessage, writeText, bookmarkCreates };
+  return { root, onClose, sendMessage, writeText, bookmarkCreates, createdTabs };
 }
 
 function resolvedMotion() {
@@ -3294,6 +3301,102 @@ describe("SearchApp", () => {
     );
 
     confirm.mockRestore();
+    render(null, root);
+    root.remove();
+  });
+
+  it("right-clicking the tab list background opens the list menu; rows keep their own menu", async () => {
+    const chromeTabs: Partial<TabInfo>[] = [
+      { id: 1, domId: "a", title: "First", url: "https://a.example", favIconUrl: "", windowId: 1, active: true },
+      { id: 2, domId: "b", title: "Second", url: "https://b.example", favIconUrl: "", windowId: 1 },
+    ];
+    const { root, sendMessage, bookmarkCreates, createdTabs } = mountSearchApp(
+      vi.fn(),
+      chromeTabs,
+      "overlay",
+      undefined,
+      [],
+      [],
+      [],
+      undefined,
+      [],
+      false,
+      undefined,
+      undefined,
+      DECK_OWNED_TAB_INTERACTION,
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Second"));
+    const list = () => root.querySelector<HTMLElement>("ul[role='listbox']")!;
+    const openListMenu = async () => {
+      list().dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+      );
+      await vi.waitFor(() =>
+        expect(root.querySelector("[data-testid='zen-list-context-menu']")).toBeTruthy(),
+      );
+    };
+    const item = (testid: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid='${testid}']`)!;
+
+    await openListMenu();
+    const labels = [
+      ...root.querySelectorAll<HTMLButtonElement>("[data-testid='zen-list-context-menu'] button"),
+    ].map((el) => el.textContent?.trim());
+    expect(labels).toEqual([
+      "New tab",
+      "New folder",
+      "Reload selected tabs",
+      "Bookmark selected tabs",
+      "Select all tabs",
+      "Reopen closed tab",
+    ]);
+    expect(item("zen-list-reload-menu").disabled).toBe(true);
+
+    // New tab opens one; Select all picks the list, then Reload/Bookmark act on it.
+    item("zen-list-new-tab").click();
+    expect(createdTabs).toEqual([expect.objectContaining({ active: true })]);
+
+    await openListMenu();
+    item("zen-list-select-all-menu").click();
+    await vi.waitFor(() =>
+      expect(
+        [...root.querySelectorAll("[data-testid='zen-search-item']")].every(
+          (row) => row.getAttribute("data-picked") === "true",
+        ),
+      ).toBe(true),
+    );
+
+    await openListMenu();
+    item("zen-list-reload-menu").click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "reloadTabs", tabIds: [1, 2] }),
+    );
+
+    await openListMenu();
+    item("zen-list-bookmark-menu").click();
+    await vi.waitFor(() => expect(root.querySelector(".zs-dialog-field")).toBeTruthy());
+    const input = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
+    input.value = "Reading";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(bookmarkCreates.length).toBeGreaterThan(1));
+    expect(bookmarkCreates[0]).toEqual({ parentId: "1", title: "Reading" });
+
+    await openListMenu();
+    item("zen-list-reopen-menu").click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "reopenClosedDeckTab" }),
+    );
+
+    // A row right-click still opens the tab menu, not the list menu.
+    root.querySelector("[data-testid='zen-search-item']")!.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+    );
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tab-context-menu']")).toBeTruthy(),
+    );
+    expect(root.querySelector("[data-testid='zen-list-context-menu']")).toBeNull();
+
     render(null, root);
     root.remove();
   });
