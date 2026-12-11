@@ -1192,6 +1192,7 @@ export function SearchApp({
             <ComplexitySetupCard
               settings={{ ...displaySettings, ...setupDraft }}
               capabilities={settingsCapabilities}
+              {...(searchInteraction.setupIntro ? { intro: searchInteraction.setupIntro } : {})}
               onChange={setSetupDraft}
               onOpenTransitionChange={(openTransition) => {
                 const next = { ...displaySettings, openTransition };

@@ -147,7 +147,7 @@ export class FakeChrome {
         }
         return { id, windowId: target };
       },
-      updateTab: async (id, { active, url }) => {
+      updateTab: async (id, { active, url }: { active?: boolean; url?: string; pinned?: boolean }) => {
         this.busy();
         const tab = this.tabs.get(id);
         if (!tab) throw new Error(`No tab with id: ${id}.`);

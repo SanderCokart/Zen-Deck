@@ -10,7 +10,7 @@ import { tabValueHub, type TabValues } from "./tab-values";
 const tagIdsSchema = v.array(v.pipe(v.string(), v.minLength(1)));
 
 export function createTabTagStore(values: TabValues<string[]>) {
-  const set = (tabId: number, tagIds: string[]): Promise<void> => {
+  const set = (tabId: number | string, tagIds: string[]): Promise<void> => {
     const unique = [...new Set(tagIds)];
     return values.set(tabId, unique.length === 0 ? undefined : unique);
   };
@@ -27,8 +27,7 @@ export function createTabTagStore(values: TabValues<string[]>) {
           .filter(({ value }) => value.includes(tagId))
           .map((row) => {
             const next = row.value.filter((id) => id !== tagId);
-            if (row.tabId === undefined) return undefined;
-            return set(row.tabId, next);
+            return set(row.deckId, next);
           }),
       );
     },

@@ -1,13 +1,12 @@
 /**
  * Per-tab timers. Chrome has no sessions.setTabValue and cannot write a
  * countdown onto the tab strip, so the payload lives in the per-tab store
- * and the overlay reads it from the snapshot. Alarms are keyed by timerId
- * because tab IDs change across restarts.
+ * and the overlay reads it from the snapshot. The payload is kept with the
+ * Deck tab, so it survives unloading; alarms are keyed by timerId.
  */
 import * as v from "valibot";
 import { debugWarn } from "@browser-deck/core/debug";
 import { formatError } from "@browser-deck/deck/shared/log";
-import { isUsableTabId } from "@browser-deck/deck/shared/types";
 import { nextRepeatEndAt } from "@browser-deck/deck/features/timers/model/repeat";
 import {
   isAllowedTimerEnd,
@@ -22,15 +21,15 @@ import {
 import { searchSnapshot } from "./snapshot";
 import { tabLabels } from "./tab-labels";
 import {
-  isChromeTabValueKey,
   liveTabFromBrowserTab,
   tabValueHub,
+  tabValuesStorageKey,
   type LiveTab,
   type TabValues,
 } from "./tab-values";
 
 const LOG = "[chrome-deck]";
-export const TAB_TIMERS_STORAGE_KEY = "tabValues:timers";
+export const TAB_TIMERS_STORAGE_KEY = tabValuesStorageKey("timers");
 export const TAB_TIMER_ALARM_PREFIX = "tab-timer:";
 
 const storedTimerSchema = v.object({
@@ -70,20 +69,10 @@ export function parseStoredTabTimers(raw: unknown): TabTimer[] {
   if (raw == null || typeof raw !== "object") return [];
   const out: TabTimer[] = [];
   for (const [id, entry] of Object.entries(raw as Record<string, unknown>)) {
-    if (id === "") continue;
-    const tabId = isChromeTabValueKey(id) ? Number(id) : 0;
-    if (isChromeTabValueKey(id) && !isUsableTabId(tabId)) continue;
-    if (entry == null || typeof entry !== "object") continue;
+    // Alarm diffing needs only timer ids and end times: rows carry tab id 0.
+    if (id === "" || entry == null || typeof entry !== "object") continue;
     const parsed = v.safeParse(storedTimerSchema, (entry as { value?: unknown }).value);
-    if (!parsed.success) continue;
-    const meta = entry as { url?: unknown; title?: unknown };
-    out.push(
-      toTabTimer(tabId, {
-        ...parsed.output,
-        url: typeof meta.url === "string" && meta.url ? meta.url : parsed.output.url,
-        title: typeof meta.title === "string" && meta.title ? meta.title : parsed.output.title,
-      }),
-    );
+    if (parsed.success) out.push(toTabTimer(0, parsed.output));
   }
   return out;
 }
@@ -149,7 +138,7 @@ export function createTabTimerStore(
         url: tab?.url || existing?.value.url || "",
         ...(repeat !== undefined ? { repeat } : {}),
       };
-      await values.set(tabId, stored, tab);
+      await values.set(tabId, stored);
       return toTabTimer(tabId, stored);
     },
     async clear(tabId: number): Promise<boolean> {
@@ -160,26 +149,21 @@ export function createTabTimerStore(
     },
     async clearAll(): Promise<number> {
       const current = await values.entries();
-      await Promise.all(
-        current.map((row) =>
-          row.tabId !== undefined ? values.set(row.tabId, undefined) : Promise.resolve(),
-        ),
-      );
+      await Promise.all(current.map((row) => values.set(row.deckId, undefined)));
       return current.length;
     },
     async dropByTimerId(timerId: string): Promise<boolean> {
       const match = (await values.entries()).find(({ value }) => value.timerId === timerId);
       if (!match) return false;
-      if (match.tabId !== undefined) await values.set(match.tabId, undefined);
+      await values.set(match.deckId, undefined);
       return true;
     },
     async findByTimerId(timerId: string): Promise<TabTimer | undefined> {
       return (await list()).find((timer) => timer.timerId === timerId);
     },
-    async reschedule(tabId: number, endAt: number): Promise<void> {
-      const [existing] = await values.get([tabId]);
-      if (!existing) return;
-      await values.set(tabId, { ...existing.value, endAt });
+    async reschedule(timerId: string, endAt: number): Promise<void> {
+      const match = (await values.entries()).find(({ value }) => value.timerId === timerId);
+      if (match) await values.set(match.deckId, { ...match.value, endAt });
     },
   };
 }
@@ -187,7 +171,7 @@ export function createTabTimerStore(
 export type TabTimerAlarmsDependencies = {
   findByTimerId: (timerId: string) => Promise<TabTimer | undefined>;
   dropByTimerId: (timerId: string) => Promise<boolean>;
-  reschedule: (tabId: number, endAt: number) => Promise<void>;
+  reschedule: (timerId: string, endAt: number) => Promise<void>;
   now?: () => number;
 };
 
@@ -223,7 +207,7 @@ export function createTabTimerAlarms({
   async function complete(timer: TabTimer): Promise<void> {
     const repeatAt = timer.repeat ? nextRepeatEndAt(timer.repeat, new Date(now())) : null;
     if (repeatAt !== null) {
-      await reschedule(timer.tabId, repeatAt);
+      await reschedule(timer.timerId, repeatAt);
     } else {
       await dropByTimerId(timer.timerId);
     }
@@ -287,7 +271,7 @@ export function registerTabTimers(): void {
   const alarms = createTabTimerAlarms({
     findByTimerId: (timerId) => tabTimers.findByTimerId(timerId),
     dropByTimerId: (timerId) => tabTimers.dropByTimerId(timerId),
-    reschedule: (tabId, endAt) => tabTimers.reschedule(tabId, endAt),
+    reschedule: (timerId, endAt) => tabTimers.reschedule(timerId, endAt),
   });
 
   browser.alarms.onAlarm.addListener((alarm) => {

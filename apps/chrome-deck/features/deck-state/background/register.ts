@@ -5,6 +5,7 @@
  * bookmark spaces) keeps running. Listeners are added synchronously at worker
  * start, as MV3 requires; each one checks the switch when it fires.
  */
+import { tabValueHub } from "@/features/deck/background/tab-values";
 import { browserDeckStoreAreas } from "./store";
 import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
 import { findTabByChromeId, isPlaceholderUrl, type DeckEvent } from "../model/reducer";
@@ -40,6 +41,7 @@ export function deckAdapter(): DeckAdapter {
     onChange: () => {
       for (const listener of changeListeners) listener();
     },
+    forgetTabValues: (deckTabId) => tabValueHub.forget(deckTabId),
   });
   return adapter;
 }
@@ -146,6 +148,7 @@ async function syncNow(force: boolean): Promise<void> {
         title: tab.title ?? "",
         active: tab.active,
         ...(tab.favIconUrl ? { favicon: tab.favIconUrl } : {}),
+        ...(tab.pinned ? { pinned: true } : {}),
       });
     }
   }
@@ -236,7 +239,8 @@ export function registerDeckState(): void {
       });
     }
   });
-  browser.tabs.onUpdated.addListener((_tabId, change, tab) => {
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.pinned === true && !tab.incognito) send({ type: "chromeTabPinned", chromeTabId: tabId }, tab.windowId);
     if (change.url == null && change.title == null && change.favIconUrl == null) return;
     const event = tabEvent(tab);
     if (event) send(event, tab.windowId);

@@ -19,7 +19,6 @@ import {
   pickTabToActivateAfterClose,
   pinCloseAction,
 } from "@/features/pins/background/close-action";
-import { liveTabFromBrowserTab, tabValueHub } from "@/features/deck/background/tab-values";
 import {
   loadPins as load,
   reconcilePins,
@@ -155,7 +154,6 @@ async function unloadWhenReady(tabId: number) {
         pins[discarded.id] = pin;
         await save(pins);
       }
-      await tabValueHub.rematch();
     }
   } catch (error) {
     console.warn("[chrome-deck] discard failed", tabId, error);
@@ -370,7 +368,6 @@ export default defineBackground(() => {
   void isDeckStateOn().then((on) => {
     if (!on) void syncPins();
   });
-  void tabValueHub.rematch();
   browser.windows.onRemoved.addListener((windowId) => {
     forgetSettingsPopupWindow(windowId);
     forgetTimerPopupWindow(windowId);
@@ -416,10 +413,6 @@ export default defineBackground(() => {
 
   // Chrome's own Pin/Unpin make and drop Zen pins; keep slot info fresh.
   browser.tabs.onUpdated.addListener(async (tabId, change, tab) => {
-    if (change.url != null || change.title != null) {
-      const live = liveTabFromBrowserTab(tab);
-      if (live) void tabValueHub.touch(live);
-    }
     if (await isDeckStateOn()) return;
     if (change.pinned !== undefined) {
       scheduleSyncPins();
@@ -443,13 +436,11 @@ export default defineBackground(() => {
 
   // The core trick: a closed pin comes back, unloaded, at its pinned URL.
   browser.tabs.onRemoved.addListener(async (tabId, { isWindowClosing, windowId }) => {
-    // Deck-owned tabs: per-tab values stay (unloading removes the Chrome tab);
-    // they move to Deck ids in plan phase 6.
+    // Deck-owned tabs keep per-tab values by Deck id; the reducer's forgetTab drops them.
     if (await isDeckStateOn()) return;
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) {
-      void tabValueHub.forget(tabId);
       if (!isWindowClosing && Object.keys(pins).length > 0) await ensureUnpinnedTab(windowId);
       return;
     }
@@ -470,7 +461,6 @@ export default defineBackground(() => {
     if (tab.id == null) return;
     pins[tab.id] = { ...pin, index: tab.index };
     await save(pins);
-    void tabValueHub.rematch();
     await unloadWhenReady(tab.id);
     await ensureUnpinnedTab(pin.windowId);
   });

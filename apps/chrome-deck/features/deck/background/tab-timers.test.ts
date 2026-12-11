@@ -39,7 +39,7 @@ function store(tab: LiveTab = docs) {
   return createTabTimerStore(
     createTabValues("timers", storedTimerSchema, {
       storage: memoryStorage(),
-      lookupTab: async (tabId) => (tabId === tab.id ? tab : undefined),
+      index: async () => ({ links: new Map([1, 2, 3, 4].map((id) => [`d${id}`, id])), tabs: [] }),
     }),
     {
       lookupTab: async (tabId) => (tabId === tab.id ? tab : undefined),
@@ -94,8 +94,8 @@ function alarmsFor(timers: ReturnType<typeof timerRow>[]) {
       timers.splice(index, 1);
       return true;
     }),
-    reschedule: vi.fn(async (tabId, endAt) => {
-      const match = timers.find((timer) => timer.tabId === tabId);
+    reschedule: vi.fn(async (timerId, endAt) => {
+      const match = timers.find((timer) => timer.timerId === timerId);
       if (match) match.endAt = endAt;
     }),
     now: () => NOW,
@@ -151,7 +151,7 @@ describe("createTabTimerStore", () => {
     const other: LiveTab = { id: 2, url: "https://other.example", title: "Other" };
     const values = createTabValues("timers", storedTimerSchema, {
       storage: memoryStorage(),
-      lookupTab: async (tabId) => (tabId === 1 ? docs : tabId === 2 ? other : undefined),
+      index: async () => ({ links: new Map([1, 2, 3, 4].map((id) => [`d${id}`, id])), tabs: [] }),
     });
     const timers = createTabTimerStore(values, {
       lookupTab: async (tabId) => (tabId === 1 ? docs : tabId === 2 ? other : undefined),
@@ -251,26 +251,6 @@ describe("tab timer alarm names", () => {
 });
 
 describe("parseStoredTabTimers", () => {
-  it("reads hub rows into TabTimer objects", () => {
-    const stored: Record<string, { url: string; title: string; value: StoredChromeTabTimer }> = {
-      "7": {
-        url: "https://docs.example",
-        title: "Docs",
-        value: { timerId: "t7", endAt: NOW + 1000, originalLabel: "", title: "Docs", url: "" },
-      },
-    };
-    expect(parseStoredTabTimers(stored)).toEqual([
-      {
-        timerId: "t7",
-        tabId: 7,
-        endAt: NOW + 1000,
-        originalLabel: "",
-        title: "Docs",
-        url: "https://docs.example",
-      },
-    ]);
-  });
-
   it("keeps a Deck-keyed timer for alarm sync", () => {
     const stored: Record<string, { url: string; title: string; value: StoredChromeTabTimer }> = {
       "deck-docs": {

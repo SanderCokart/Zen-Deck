@@ -1180,3 +1180,25 @@ describe("folders across spaces", () => {
     expect(after.state.tabs.find((tab) => tab.id === "a")?.spaceId).toBe("s1");
   });
 });
+
+describe("story 1: importing Chrome's tabs", () => {
+  it("a tab pinned on Chrome's strip becomes a Deck pin and is unpinned in Chrome", () => {
+    const { model: after, effects } = run(model({ tabs: [] }), [
+      { type: "chromeTabFound", chromeTabId: 100, windowId: 1, url: "https://mail.test/", title: "Mail", active: false, pinned: true },
+      { type: "chromeTabFound", chromeTabId: 101, windowId: 1, url: "https://docs.test/", title: "Docs", active: true },
+    ]);
+    expect(after.state.tabs.map((tab) => [tab.url, tab.kind])).toEqual([
+      ["https://mail.test/", "pinned"],
+      ["https://docs.test/", "normal"],
+    ]);
+    expect(after.state.tabs[0]?.pinnedUrl).toBe("https://mail.test/");
+    expect(effects).toContainEqual({ kind: "unpinChromeTab", chromeTabId: 100 });
+  });
+
+  it("pinning a tab on Chrome's strip later makes it a Deck pin", () => {
+    const start = model({ tabs: [normal("a", "s1")], links: { a: 100 } });
+    const { model: after, effects } = run(start, [{ type: "chromeTabPinned", chromeTabId: 100 }]);
+    expect(after.state.tabs[0]?.kind).toBe("pinned");
+    expect(effects).toEqual([{ kind: "unpinChromeTab", chromeTabId: 100 }]);
+  });
+});

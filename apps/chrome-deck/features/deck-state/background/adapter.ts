@@ -22,7 +22,7 @@ export type DeckChromePort = {
     active: boolean;
     index?: number;
   }): Promise<{ id?: number; windowId?: number }>;
-  updateTab(chromeTabId: number, options: { active?: boolean; url?: string }): Promise<void>;
+  updateTab(chromeTabId: number, options: { active?: boolean; url?: string; pinned?: boolean }): Promise<void>;
   removeTab(chromeTabId: number): Promise<void>;
   focusWindow(windowId: number): Promise<void>;
   moveTabs(chromeTabIds: number[], windowId: number): Promise<void>;
@@ -62,6 +62,8 @@ export type DeckAdapterDeps = {
   warn?: (message: string, error?: unknown) => void;
   /** After an event that changed the model, so open lists can re-fetch. */
   onChange?: () => void;
+  /** A Deck tab was removed: drop its labels, timers, todos, tags and status. */
+  forgetTabValues?: (deckTabId: string) => Promise<void>;
 };
 
 export type DeckAdapter = {
@@ -188,6 +190,8 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
         return chrome.removeTab(effect.chromeTabId);
       case "navigateTab":
         return chrome.updateTab(effect.chromeTabId, { url: effect.url });
+      case "unpinChromeTab":
+        return chrome.updateTab(effect.chromeTabId, { pinned: false });
       case "moveTabs":
         return chrome.moveTabs(effect.chromeTabIds, effect.windowId);
       case "openNewTab":
@@ -196,8 +200,7 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
       case "focusWindow":
         return chrome.focusWindow(effect.windowId);
       case "forgetTab":
-        // Per-tab metadata is still keyed by Chrome tab id until plan phase 6.
-        return;
+        return deps.forgetTabValues?.(effect.deckTabId);
     }
   }
 

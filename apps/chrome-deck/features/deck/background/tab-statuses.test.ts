@@ -16,13 +16,12 @@ function memoryStorage(): TabValueStorage {
   };
 }
 
-const docs = { id: 1, url: "https://docs.example", title: "Docs" };
 
 function statuses() {
   return createTabStatusStore(
     createTabValues("statuses", v.picklist(TRAFFIC_LIGHTS), {
       storage: memoryStorage(),
-      lookupTab: async () => docs,
+      index: async () => ({ links: new Map([1, 2, 3, 4].map((id) => [`d${id}`, id])), tabs: [] }),
     }),
   );
 }

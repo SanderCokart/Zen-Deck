@@ -16,15 +16,10 @@ function memoryStorage(): TabValueStorage {
 }
 
 function tags() {
-  const docs: Record<number, { id: number; url: string; title: string }> = {
-    1: { id: 1, url: "https://a.example", title: "A" },
-    2: { id: 2, url: "https://b.example", title: "B" },
-    3: { id: 3, url: "https://c.example", title: "C" },
-  };
   return createTabTagStore(
     createTabValues("tags", v.array(v.pipe(v.string(), v.minLength(1))), {
       storage: memoryStorage(),
-      lookupTab: async (id) => docs[id],
+      index: async () => ({ links: new Map([1, 2, 3, 4].map((id) => [`d${id}`, id])), tabs: [] }),
     }),
   );
 }

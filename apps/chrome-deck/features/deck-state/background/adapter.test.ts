@@ -196,3 +196,20 @@ describe("Chrome busy with a tab-strip click", () => {
     expect(after.session.placeholders).toEqual({});
   });
 });
+
+describe("per-tab values", () => {
+  it("a removed Deck tab's labels, timers and todos are forgotten", async () => {
+    const forgetTabValues = vi.fn(async () => undefined);
+    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")] });
+    const deck = createDeckAdapter({
+      areas: {
+        local: memoryArea({ [DECK_STATE_KEY]: start.state }),
+        session: memoryArea({ [DECK_SESSION_KEY]: start.session }),
+      },
+      chrome: fakeChrome().port,
+      forgetTabValues,
+    });
+    await deck.dispatch({ type: "removeTabs", deckTabIds: ["a"] });
+    expect(forgetTabValues).toHaveBeenCalledWith("a");
+  });
+});

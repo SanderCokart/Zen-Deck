@@ -3,8 +3,9 @@ import * as v from "valibot";
 import {
   createTabValueHub,
   createTabValues,
-  rematchStoredTabValues,
-  type LiveTab,
+  moveLegacyTabValues,
+  tabValuesStorageKey,
+  type DeckTabIndex,
   type TabValueStorage,
 } from "./tab-values";
 
@@ -20,199 +21,115 @@ function memoryStorage(initial: Record<string, unknown> = {}): TabValueStorage &
     async set(key, value) {
       data[key] = value;
     },
+    async remove(key) {
+      delete data[key];
+    },
   };
 }
 
-const tabs = {
-  docs: { id: 1, url: "https://docs.example", title: "Docs" },
-  mail: { id: 2, url: "https://mail.example", title: "Mail" },
-  otherDocs: { id: 3, url: "https://docs.example", title: "Docs copy" },
-} as const satisfies Record<string, LiveTab>;
+/** Deck tabs `docs` (loaded as Chrome tab 1), `mail` (tab 2) and `notes` (unloaded). */
+function deck(links: Record<string, number> = { docs: 1, mail: 2 }) {
+  const index: DeckTabIndex = {
+    links: new Map(Object.entries(links)),
+    tabs: [
+      { id: "docs", url: "https://docs.example", title: "Docs" },
+      { id: "mail", url: "https://mail.example", title: "Mail" },
+      { id: "notes", url: "https://notes.example", title: "Notes" },
+    ],
+  };
+  return { index: async () => index, set: (next: Record<string, number>) => (index.links = new Map(Object.entries(next))) };
+}
 
 describe("createTabValues", () => {
-  it("stores a parsed value under the live tab id", async () => {
-    const values = createTabValues("todos", v.string(), {
-      storage: memoryStorage(),
-      lookupTab: async () => tabs.docs,
-    });
+  it("keeps a value with the Deck tab, through unloading and a new Chrome tab", async () => {
+    const tabs = deck();
+    const storage = memoryStorage();
+    const values = createTabValues("todos", v.string(), { storage, index: tabs.index });
 
     await values.set(1, "buy milk");
+    expect(storage.data[tabValuesStorageKey("todos")]).toEqual({ docs: { value: "buy milk" } });
 
-    await expect(values.get([1, 2])).resolves.toEqual([{ tabId: 1, value: "buy milk" }]);
+    tabs.set({ mail: 2 }); // docs unloaded
+    await expect(values.get([1, 2])).resolves.toEqual([]);
+    await expect(values.getByDeckIds(["docs"])).resolves.toEqual([{ deckId: "docs", value: "buy milk" }]);
+
+    tabs.set({ docs: 9, mail: 2 }); // loaded again as Chrome tab 9
+    await expect(values.get([9])).resolves.toEqual([{ tabId: 9, value: "buy milk" }]);
+  });
+
+  it("sets an unloaded tab by Deck id, and refuses a Chrome tab Deck does not have", async () => {
+    const values = createTabValues("todos", v.string(), { storage: memoryStorage(), index: deck().index });
+    await values.set("notes", "read");
+    await expect(values.entries()).resolves.toEqual([{ deckId: "notes", value: "read" }]);
+    await expect(values.set(77, "x")).rejects.toThrow("That tab is not in Chrome Deck.");
   });
 
   it("drops a value the schema rejects", async () => {
-    const storage = memoryStorage({
-      "tabValues:todos": { "1": { url: tabs.docs.url, title: tabs.docs.title, value: 12 } },
-    });
-    const values = createTabValues("todos", v.string(), { storage });
-
+    const storage = memoryStorage({ [tabValuesStorageKey("todos")]: { docs: { value: 12 } } });
+    const values = createTabValues("todos", v.string(), { storage, index: deck().index });
     await expect(values.get([1])).resolves.toEqual([]);
   });
 
-  it("forgets a closed tab", async () => {
-    const values = createTabValues("todos", v.string(), {
-      storage: memoryStorage(),
-      lookupTab: async () => tabs.docs,
-    });
+  it("forgets a removed Deck tab", async () => {
+    const values = createTabValues("todos", v.string(), { storage: memoryStorage(), index: deck().index });
     await values.set(1, "buy milk");
-
-    await values.forget(1);
-
+    await values.forget("docs");
     await expect(values.get([1])).resolves.toEqual([]);
-    await expect(values.entries()).resolves.toEqual([]);
   });
 
-  it("rejects an unusable tab id", async () => {
-    const values = createTabValues("todos", v.string(), { storage: memoryStorage() });
-    await expect(values.set(-1, "nope")).rejects.toThrow("Invalid tab ID.");
+  it("moves values an older build saved by Chrome id, once", async () => {
+    const storage = memoryStorage({
+      "tabValues:todos": {
+        "1": { url: "https://docs.example", title: "Docs", value: "a" },
+        "55": { url: "https://notes.example", title: "", value: "b" },
+        "56": { url: "https://gone.example", title: "Gone", value: "c" },
+      },
+    });
+    const values = createTabValues("todos", v.string(), { storage, index: deck().index });
+    await expect(values.entries()).resolves.toEqual([
+      { deckId: "docs", tabId: 1, value: "a" },
+      { deckId: "notes", value: "b" },
+    ]);
+    expect(storage.data["tabValues:todos"]).toBeUndefined();
   });
-
 });
 
-describe("rematchStoredTabValues", () => {
-  const stored = {
-    "10": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
-    "11": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" },
+describe("moveLegacyTabValues", () => {
+  const index: DeckTabIndex = {
+    links: new Map([["docs", 1]]),
+    tabs: [
+      { id: "docs", url: "https://docs.example", title: "Docs" },
+      { id: "copy", url: "https://docs.example", title: "Docs copy" },
+      { id: "renamed", url: "https://new.example", title: "Plan" },
+    ],
   };
 
-  it("keeps a row whose tab id is still open", () => {
+  it("matches by Chrome id, then an unclaimed url, then title", () => {
     expect(
-      rematchStoredTabValues(stored, [
-        { id: 10, url: "https://docs.example/new", title: "Docs now" },
-        { id: 11, url: tabs.mail.url, title: tabs.mail.title },
-      ]),
-    ).toEqual({
-      "10": { url: "https://docs.example/new", title: "Docs now", value: "docs-todo" },
-      "11": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" },
-    });
-  });
-
-  it("rebinds a leftover row by url after a restart", () => {
-    expect(rematchStoredTabValues(stored, [tabs.docs, tabs.mail])).toEqual({
-      "1": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
-      "2": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" },
-    });
-  });
-
-  it("rebinds by title when the url no longer matches", () => {
-    expect(
-      rematchStoredTabValues(
-        { "10": { url: "https://old.example", title: "Docs", value: "docs-todo" } },
-        [tabs.docs],
-      ),
-    ).toEqual({
-      "1": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
-    });
-  });
-
-  it("prefers url over title when both could match different tabs", () => {
-    expect(
-      rematchStoredTabValues(
-        { "10": { url: tabs.mail.url, title: tabs.docs.title, value: "mail-todo" } },
-        [tabs.docs, tabs.mail],
-      ),
-    ).toEqual({
-      "2": { url: tabs.mail.url, title: tabs.mail.title, value: "mail-todo" },
-    });
-  });
-
-  it("rebinds leftover Deck-keyed rows onto a live Chrome tab by url", () => {
-    expect(
-      rematchStoredTabValues(
-        { "deck-docs": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" } },
-        [tabs.docs],
-      ),
-    ).toEqual({
-      "1": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
-    });
-  });
-
-  it("drops a Deck-keyed row with no live tab", () => {
-    expect(
-      rematchStoredTabValues(
-        { "deck-docs": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" } },
-        [tabs.mail],
-      ),
-    ).toEqual({});
-  });
-
-  it("gives duplicate urls to leftovers in store order", () => {
-    expect(
-      rematchStoredTabValues(
+      moveLegacyTabValues(
         {
-          "10": { url: tabs.docs.url, title: "A", value: "first" },
-          "11": { url: tabs.docs.url, title: "B", value: "second" },
+          "1": { url: "https://docs.example", title: "Docs", value: "a" },
+          "2": { url: "https://docs.example", title: "Docs", value: "b" },
+          "3": { url: "https://old.example", title: "Plan", value: "c" },
+          "4": { url: "", title: "", value: "d" },
         },
-        [tabs.docs, tabs.otherDocs],
+        v.string(),
+        index,
       ),
-    ).toEqual({
-      "1": { url: tabs.docs.url, title: tabs.docs.title, value: "first" },
-      "3": { url: tabs.otherDocs.url, title: tabs.otherDocs.title, value: "second" },
-    });
-  });
-
-  it("drops a row with no live tab", () => {
-    expect(rematchStoredTabValues(stored, [tabs.docs])).toEqual({
-      "1": { url: tabs.docs.url, title: tabs.docs.title, value: "docs-todo" },
-    });
-  });
-
-  it("does not bind empty urls or titles together", () => {
-    expect(
-      rematchStoredTabValues(
-        { "10": { url: "", title: "", value: "orphan" } },
-        [{ id: 99, url: "", title: "" }],
-      ),
-    ).toEqual({});
+    ).toEqual({ docs: "a", copy: "b", renamed: "c" });
   });
 });
 
 describe("createTabValueHub", () => {
-  it("rematches every namespace from the live tab list", async () => {
+  it("forgets a removed Deck tab in every namespace", async () => {
     const storage = memoryStorage();
-    const hub = createTabValueHub({
-      storage,
-      lookupTab: async (tabId) => (tabId === 10 ? { ...tabs.docs, id: 10 } : undefined),
-      queryTabs: async () => [tabs.docs],
-    });
-    const todos = hub.of("todos", v.string());
-    await todos.set(10, "buy milk");
-
-    await hub.rematch();
-
-    await expect(todos.get([1])).resolves.toEqual([{ tabId: 1, value: "buy milk" }]);
-    await expect(todos.get([10])).resolves.toEqual([]);
-  });
-
-  it("forgets a closed tab in every namespace", async () => {
-    const hub = createTabValueHub({
-      storage: memoryStorage(),
-      lookupTab: async () => tabs.docs,
-    });
+    const hub = createTabValueHub({ storage, index: deck().index });
     const todos = hub.of("todos", v.string());
     const tags = hub.of("tags", v.array(v.string()));
-    await todos.set(1, "buy milk");
-    await tags.set(1, ["later"]);
-
-    await hub.forget(1);
-
-    await expect(todos.get([1])).resolves.toEqual([]);
-    await expect(tags.get([1])).resolves.toEqual([]);
-  });
-
-  it("updates stored url and title when the live tab changes", async () => {
-    const storage = memoryStorage();
-    const hub = createTabValueHub({
-      storage,
-      lookupTab: async () => tabs.docs,
-    });
-    const todos = hub.of("todos", v.string());
-    await todos.set(1, "buy milk");
-
-    await hub.touch({ id: 1, url: "https://docs.example/later", title: "Later" });
-    await hub.rematch([{ id: 50, url: "https://docs.example/later", title: "Later" }]);
-
-    await expect(todos.get([50])).resolves.toEqual([{ tabId: 50, value: "buy milk" }]);
+    await todos.set(1, "x");
+    await tags.set(1, ["a"]);
+    await hub.forget("docs");
+    await expect(todos.entries()).resolves.toEqual([]);
+    await expect(tags.entries()).resolves.toEqual([]);
   });
 });

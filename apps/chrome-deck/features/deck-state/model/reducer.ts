@@ -32,6 +32,8 @@ export type DeckEffect =
   | { kind: "activateTab"; chromeTabId: number; windowId: number }
   | { kind: "removeTab"; chromeTabId: number }
   | { kind: "navigateTab"; chromeTabId: number; url: string }
+  /** Deck's pins replace Chrome's: a tab pinned on Chrome's strip is unpinned there. */
+  | { kind: "unpinChromeTab"; chromeTabId: number }
   | { kind: "moveTabs"; chromeTabIds: number[]; windowId: number }
   | { kind: "openNewTab"; windowId: number }
   /**
@@ -177,7 +179,11 @@ export type DeckEvent =
       title: string;
       favicon?: string;
       active: boolean;
+      /** Pinned on Chrome's strip: imported as a Deck pin (story 1). */
+      pinned?: boolean;
     }
+  /** The user pinned a tab on Chrome's strip: it becomes a Deck pin instead. */
+  | { type: "chromeTabPinned"; chromeTabId: number }
   /** `windows.onFocusChanged`; `windowId` undefined when no Chrome window has focus. */
   | { type: "windowFocused"; windowId?: number }
   | { type: "windowOpened"; windowId: number }
@@ -360,6 +366,8 @@ class Draft {
         return this.chromeTabReplaced(event.addedChromeTabId, event.removedChromeTabId);
       case "chromeTabFound":
         return this.chromeTabFound(event);
+      case "chromeTabPinned":
+        return this.chromeTabPinned(event.chromeTabId);
       case "windowFocused":
         return this.windowFocused(event.windowId);
       case "windowOpened":
@@ -861,9 +869,9 @@ class Draft {
   }
 
   /** A Chrome tab Deck did not create becomes a normal tab (story 6). */
-  private adopt(event: Extract<DeckEvent, { type: "chromeTabChanged" }>): void {
+  private adopt(event: Extract<DeckEvent, { type: "chromeTabChanged" }>): DeckTab | undefined {
     const spaceId = windowSpaceId(this.session, event.windowId) ?? this.ensureWindowSpace(event.windowId);
-    if (!spaceId) return;
+    if (!spaceId) return undefined;
     const tab: DeckTab = {
       id: this.ctx.newId(),
       url: event.url,
@@ -882,6 +890,7 @@ class Draft {
       this.insertAtTop([tab], (row) => row.kind === "normal" && row.spaceId === spaceId);
     }
     this.session.links[tab.id] = { chromeTabId: event.chromeTabId, windowId: event.windowId };
+    return tab;
   }
 
   private chromeTabActivated(chromeTabId: number, windowId: number): void {
@@ -956,12 +965,22 @@ class Draft {
     const match =
       this.state.tabs.find((tab) => unloaded(tab) && (tab.kind === "essential" || tab.spaceId === spaceId)) ??
       this.state.tabs.find(unloaded);
+    if (event.pinned) this.effects.push({ kind: "unpinChromeTab", chromeTabId: event.chromeTabId });
     if (match) {
       this.session.links[match.id] = { chromeTabId: event.chromeTabId, windowId: event.windowId };
       if (event.title) match.title = event.title;
       return;
     }
-    this.adopt({ ...event, type: "chromeTabChanged" });
+    const { pinned, ...found } = event;
+    const adopted = this.adopt({ ...found, type: "chromeTabChanged" });
+    if (pinned && adopted?.spaceId) this.move([adopted.id], { section: "pinned", spaceId: adopted.spaceId });
+  }
+
+  private chromeTabPinned(chromeTabId: number): void {
+    const tab = findTabByChromeId(this.model, chromeTabId);
+    if (!tab) return;
+    this.effects.push({ kind: "unpinChromeTab", chromeTabId });
+    if (tab.kind === "normal" && tab.spaceId) this.move([tab.id], { section: "pinned", spaceId: tab.spaceId });
   }
 
   /** Focusing a window whose tab on screen is a placeholder pulls the live tab over. */
