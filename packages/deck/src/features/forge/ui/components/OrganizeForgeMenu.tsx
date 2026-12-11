@@ -4,8 +4,6 @@ import {
   organizeForgePreviewTree,
   type ForgeOrganizeMode,
 } from "../../model/forge-tab-organize";
-import { ForgeLayoutDialog } from "./ForgeLayoutDialog";
-import { TextPromptDialog } from "../../../search/ui/components/TextPromptDialog";
 import { TooltipButton } from "../../../search/ui/components/TooltipButton";
 import { cn } from "@browser-deck/ui/cn";
 import { ConfirmWell } from "@browser-deck/ui/primitives/ConfirmWell";
@@ -32,32 +30,19 @@ function OrganizeBoxesIcon({ class: className }: { class?: string }) {
   );
 }
 
-type OrganizePreview = ForgeOrganizeMode | "bookmarks";
-
-function defaultStashName(now = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
 export function OrganizeForgeMenu({
   tabCount,
   confirm,
   onOrganize,
   onConfirmChange,
-  onStashInBookmarks,
-  chromeLayout = false,
 }: {
   tabCount: number;
   confirm: boolean;
   onOrganize: (mode: ForgeOrganizeMode) => void;
   onConfirmChange?: (confirm: boolean) => void;
-  onStashInBookmarks?: (name: string) => void;
-  chromeLayout?: boolean;
 }) {
   const [pending, setPending] = useState<ForgeOrganizeMode | null>(null);
-  const [tabsDialog, setTabsDialog] = useState(false);
-  const [stashName, setStashName] = useState<string | null>(null);
-  const [stashError, setStashError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<OrganizePreview | null>(null);
+  const [preview, setPreview] = useState<ForgeOrganizeMode | null>(null);
   const [dontAsk, setDontAsk] = useState(false);
   // Mirrors `dontAsk` for `runPending`: a tick of the checkbox and a click on
   // Organize can land before Preact re-renders, so the closure would be stale.
@@ -66,7 +51,7 @@ export function OrganizeForgeMenu({
   const disabled = tabCount === 0;
   const dropdown = useDropdown("[data-testid='zen-organize-forge-wrap']");
 
-  const showPreview = (mode: OrganizePreview) => {
+  const showPreview = (mode: ForgeOrganizeMode) => {
     window.clearTimeout(previewTimer.current ?? undefined);
     previewTimer.current = window.setTimeout(() => setPreview(mode), TOOLTIP_DELAY_MS);
   };
@@ -97,7 +82,7 @@ export function OrganizeForgeMenu({
     setPending(null);
   };
 
-  const zenOptions = [
+  const options = [
     {
       mode: "tree" as const,
       label: "As in this list",
@@ -108,22 +93,6 @@ export function OrganizeForgeMenu({
       label: "Group with issues",
       testId: "zen-organize-forge-by-issue",
     },
-  ];
-  const chromeOptions = [
-    {
-      mode: "tabs" as const,
-      label: "In tabs",
-      testId: "zen-organize-forge-tabs",
-    },
-    ...(onStashInBookmarks
-      ? [
-          {
-            mode: "bookmarks" as const,
-            label: "In bookmarks",
-            testId: "zen-organize-forge-bookmarks",
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -156,37 +125,26 @@ export function OrganizeForgeMenu({
             onPointerDown={(event) => event.stopPropagation()}
             onMouseLeave={hidePreview}
           >
-            {(chromeLayout ? chromeOptions : zenOptions).map((option) => (
+            {options.map((option) => (
               <button
                 key={option.mode}
                 type="button"
                 role="menuitem"
                 data-testid={option.testId}
                 class="zs-label text-zen-subtle hover:text-zen-text cursor-pointer border-0 bg-transparent px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-left font-[inherit]"
-                onMouseEnter={() =>
-                  showPreview(option.mode === "tabs" ? "tree" : option.mode)
-                }
-                onFocus={() => showPreview(option.mode === "tabs" ? "tree" : option.mode)}
+                onMouseEnter={() => showPreview(option.mode)}
+                onFocus={() => showPreview(option.mode)}
                 onBlur={hidePreview}
                 onClick={() => {
                   hidePreview();
                   dropdown.close();
-                  if (option.mode === "bookmarks") {
-                    setStashError(null);
-                    setStashName(defaultStashName());
-                    return;
-                  }
-                  if (option.mode === "tabs") {
-                    setTabsDialog(true);
-                    return;
-                  }
                   choose(option.mode);
                 }}
               >
                 {option.label}
               </button>
             ))}
-            {preview && !chromeLayout && (
+            {preview && (
               <div
                 class={cn(
                   "zs-lcd pointer-events-none absolute top-0 right-full mr-[var(--zen-space-2)]",
@@ -229,42 +187,6 @@ export function OrganizeForgeMenu({
             Don&apos;t ask this again
           </label>
         </ConfirmWell>
-      )}
-      {tabsDialog && (
-        <ForgeLayoutDialog
-          title="Organize in tabs"
-          description="Chrome tab groups are one level, so nested folders flatten. Pins stay out of groups."
-          confirmLabel="Organize"
-          testId="zen-organize-forge-tabs-dialog"
-          onCancel={() => setTabsDialog(false)}
-          onChoose={(mode) => {
-            setTabsDialog(false);
-            onOrganize(mode);
-          }}
-        />
-      )}
-      {stashName !== null && onStashInBookmarks && (
-        <TextPromptDialog
-          title="Name this space"
-          fieldLabel="Saved under Chrome Deck"
-          description="Dates are fine as a default. A project, sprint, or client name is easier to find later. Issues and pull requests are saved together in this folder so Chrome can open them all. Each MR/PR name keeps its target branch (Title → branch)."
-          value={stashName}
-          error={stashError}
-          onChange={(value) => {
-            setStashName(value);
-            setStashError(null);
-          }}
-          onCancel={() => setStashName(null)}
-          onSubmit={(value) => {
-            const name = value.trim();
-            if (!name) {
-              setStashError("Enter a name for this space.");
-              return;
-            }
-            onStashInBookmarks(name);
-            setStashName(null);
-          }}
-        />
       )}
     </>
   );

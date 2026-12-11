@@ -6,15 +6,9 @@ import {
   forgeProjectFolderName,
   issueGroupFolderName,
   matchExistingFolder,
-  forgeFolderPlansToBookmarkDrafts,
-  forgeBookmarkTitle,
-  forgeIssueBookmarksFlat,
-  forgeTabFromBookmark,
   organizeForgeConfirmMessage,
   organizeForgePreviewTree,
-  parseForgeBookmarkTarget,
   planForgeTabFolders,
-  uniqueChildTitle,
 } from "./forge-tab-organize";
 
 function tab(partial: Partial<TabInfo> & Pick<TabInfo, "id" | "url">): TabInfo {
@@ -449,115 +443,9 @@ describe("folder naming helpers", () => {
     expect(organizeForgePreviewTree("byIssue")).toContain("#12 Title");
     expect(organizeForgePreviewTree("byIssue")).toContain("Merge requests");
     expect(organizeForgePreviewTree("byIssue")).not.toContain("└─ branch");
-    expect(organizeForgePreviewTree("bookmarks")).toContain("Chrome Deck");
-    expect(organizeForgePreviewTree("bookmarks")).toContain("space name");
-    expect(organizeForgePreviewTree("bookmarks")).toContain("→ target");
     expect(organizeForgePreviewTree("pin")).toContain("pins");
   });
 
-  it("nests bookmark drafts the way the issue list is nested", () => {
-    const tabs = new Map([
-      [1, { title: "Login", url: "https://gitlab.com/acme/app/-/issues/4" }],
-      [2, { title: "Fix login", url: "https://gitlab.com/acme/app/-/merge_requests/8" }],
-    ]);
-    expect(
-      forgeFolderPlansToBookmarkDrafts(
-        [
-          {
-            name: "app",
-            tabIds: [],
-            children: [
-              { name: "Issues", tabIds: [1], children: [] },
-              {
-                name: "MRs",
-                tabIds: [],
-                children: [{ name: "main", tabIds: [2], children: [] }],
-              },
-            ],
-          },
-        ],
-        tabs,
-      ),
-    ).toEqual([
-      {
-        title: "app",
-        children: [
-          { title: "Issues", children: [{ title: "Login", url: "https://gitlab.com/acme/app/-/issues/4" }] },
-          {
-            title: "MRs",
-            children: [
-              {
-                title: "main",
-                children: [
-                  { title: "Fix login", url: "https://gitlab.com/acme/app/-/merge_requests/8" },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ]);
-  });
-
-  it("makes a unique stash name among siblings", () => {
-    expect(uniqueChildTitle("Sprint", [])).toBe("Sprint");
-    expect(uniqueChildTitle("Sprint", ["Sprint"])).toBe("Sprint (2)");
-    expect(uniqueChildTitle("  ", ["Stash"])).toBe("Stash (2)");
-  });
-
-  it("flattens issues and pull requests into one bookmark folder", () => {
-    const tabs = [
-      tab({
-        id: 1,
-        url: "https://gitlab.com/acme/app/-/issues/4",
-        customLabel: "ISSUE: #4 - Login",
-      }),
-      tab({
-        id: 2,
-        url: "https://gitlab.com/acme/app/-/merge_requests/8",
-        customLabel: "MR: !8 - Login",
-        forgeTargetBranch: "main",
-      }),
-    ];
-    expect(
-      forgeIssueBookmarksFlat(
-        entries(tabs),
-        new Map(tabs.map((item) => [item.id as number, item])),
-      ),
-    ).toEqual([
-      { title: "ISSUE: #4 - Login", url: "https://gitlab.com/acme/app/-/issues/4" },
-      {
-        title: "MR: !8 - Login → main",
-        url: "https://gitlab.com/acme/app/-/merge_requests/8",
-      },
-    ]);
-  });
-
-  it("stores and reads the MR/PR target from the bookmark title", () => {
-    expect(forgeBookmarkTitle("MR: !8 - Login", { kind: "merge_request", targetBranch: "main" })).toBe(
-      "MR: !8 - Login → main",
-    );
-    expect(forgeBookmarkTitle("ISSUE: #4 - Login", { kind: "issue", targetBranch: "main" })).toBe(
-      "ISSUE: #4 - Login",
-    );
-    expect(parseForgeBookmarkTarget("MR: !8 - Login → release/1.2")).toEqual({
-      title: "MR: !8 - Login",
-      targetBranch: "release/1.2",
-    });
-    expect(
-      forgeTabFromBookmark("PR: !8 - Login → develop", "https://github.com/acme/app/pull/8"),
-    ).toEqual({
-      customLabel: "PR: !8 - Login",
-      forgeTargetBranch: "develop",
-    });
-    expect(
-      forgeTabFromBookmark("ISSUE: #4 - Login → nope", "https://gitlab.com/acme/app/-/issues/4"),
-    ).toEqual({ customLabel: "ISSUE: #4 - Login → nope" });
-    const long = `PR: #12860 - !13076 - ${"overflow ".repeat(20)}(#12860)`;
-    const named = forgeBookmarkTitle(long, { kind: "pull_request", targetBranch: "main" });
-    expect(named.endsWith(" → main")).toBe(true);
-    expect(named.length).toBeLessThanOrEqual(200);
-  });
 });
 
 describe("applyForgeFolderPlan", () => {

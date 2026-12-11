@@ -232,10 +232,6 @@ export type SearchInteraction = {
   manageDeckFolders: boolean;
   /** Context-menu rename. Chrome keeps the name in Deck's own state, not the strip. */
   renameTabs: boolean;
-  /** Stash the issue tree under a Chrome Deck bookmark folder. */
-  stashForgeBookmarks: boolean;
-  /** Chrome's issue Organize choices (In tabs / In bookmarks). */
-  chromeDeckSpaces: boolean;
   /** Right-clicking the tab list's empty space opens the list background menu. */
   listBackgroundMenu?: boolean;
   /** Shown at the top of the first-run setup card. */
@@ -250,15 +246,12 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
   deckBulkTabActions: false,
   manageDeckFolders: false,
   renameTabs: true,
-  stashForgeBookmarks: false,
-  chromeDeckSpaces: false,
 };
 
 /**
  * Chrome Deck: the list is Deck's own tabs (deck-state plan phase 3) with
  * Deck order, drag reorder, pin/unpin and folders. Rows carry Deck ids in
- * `domId`; with Deck-owned tabs switched off they do not, and these actions
- * have nothing to act on.
+ * `domId`, which these actions send.
  */
 export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   clickOpensTab: true,
@@ -268,8 +261,6 @@ export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   deckBulkTabActions: true,
   manageDeckFolders: true,
   renameTabs: true,
-  stashForgeBookmarks: true,
-  chromeDeckSpaces: true,
   listBackgroundMenu: true,
   setupIntro:
     "Your open tabs are in Chrome Deck now: tabs you had pinned are pins, the rest are normal tabs. They are listed in the side panel (Alt+S), where Deck's tabs live from now on.",

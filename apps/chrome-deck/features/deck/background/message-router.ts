@@ -40,9 +40,7 @@ import {
   moveTabGroupsInOrder,
   overlayFoldersFromChromeGroups,
 } from "./tab-groups";
-import { fetchForgeTargetBranch } from "@/features/forge/background/page-info";
 import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
-import { chromeBookmarkPort, stashForgeTabsInBookmarks } from "@/features/forge/background/stash-forge-bookmarks";
 
 type Sender = Browser.runtime.MessageSender;
 
@@ -238,16 +236,6 @@ async function handle(
       });
       notifySnapshotChanged();
       return result;
-    }
-    case "stashForgeTabsInBookmarks": {
-      const snapshot = await getSnapshot(sender);
-      return stashForgeTabsInBookmarks({
-        tabs: snapshot.tabs,
-        name: message.name,
-        tabIds: message.tabIds,
-        bookmarks: chromeBookmarkPort(),
-        fetchTargetBranch: fetchForgeTargetBranch,
-      });
     }
     case "listChromeDeckSpaces":
       return deckSpacesForWindow((await chromeWindowForSender(sender)).windowId);

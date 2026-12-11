@@ -1721,24 +1721,6 @@ export function SearchApp({
                         tabIds,
                       }).catch((error) => debugError("Could not organize issue tabs:", error));
                     }}
-                    chromeLayout={searchInteraction.chromeDeckSpaces}
-                    onStashInBookmarks={
-                      searchInteraction.stashForgeBookmarks
-                        ? (name) => {
-                            sound.play("tick");
-                            const tabIds = tabBrowserIds(
-                              results.listedForgeIssueEntries.map((entry) => entry.tab),
-                            );
-                            void sendExtensionMessage({
-                              type: "stashForgeTabsInBookmarks",
-                              name,
-                              tabIds,
-                            }).catch((error) =>
-                              debugError("Could not stash issue tabs in bookmarks:", error),
-                            );
-                          }
-                        : undefined
-                    }
                     onConfirmOrganizeChange={(confirm) => {
                       const next = { ...displaySettings, confirmOrganizeForgeTabs: confirm };
                       setDisplaySettings(next);

@@ -4546,7 +4546,6 @@ function mountOverlay({
   displaySettings,
   stored = {},
   searchInteraction,
-  chromeSpaces = [],
 }: {
   snapshotTabs: Partial<TabInfo>[];
   timers?: Record<string, unknown>[];
@@ -4554,7 +4553,6 @@ function mountOverlay({
   displaySettings?: Record<string, unknown>;
   stored?: Record<string, unknown>;
   searchInteraction?: SearchInteraction;
-  chromeSpaces?: { id: string; name: string }[];
 }) {
   const set = vi.fn(async (_items: Record<string, unknown>) => undefined);
   const sendMessage = vi.fn(async ({ type }: { type: string }) => {
@@ -4563,15 +4561,6 @@ function mountOverlay({
     }
     if (type === "getTodos") {
       return todos;
-    }
-    if (type === "listChromeDeckSpaces") {
-      return chromeSpaces;
-    }
-    if (type === "stashForgeTabsInBookmarks") {
-      return { foldersCreated: 1, bookmarksCreated: 1, skipped: 0 };
-    }
-    if (type === "switchChromeDeckSpace") {
-      return { tabsOpened: 1, foldersCreated: 1, tabsMoved: 1 };
     }
     if (type === "organizeForgeIssueTabs") {
       return { foldersCreated: 1, tabsMoved: snapshotTabs.length, skipped: 0 };
@@ -4783,72 +4772,6 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
       }),
     );
     expect(root.querySelector("[data-testid='zen-organize-forge-confirm']")).toBeNull();
-    unmount();
-  });
-
-  it("opens a layout dialog from In tabs on Chrome Deck", async () => {
-    const { root, sendMessage, unmount } = mountOverlay({
-      snapshotTabs: forgeSnapshotTabs(),
-      searchInteraction: CHROME_SEARCH_INTERACTION,
-    });
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-organize-forge']")).not.toBeNull(),
-    );
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge']")!.click();
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-organize-forge-tabs']")).not.toBeNull(),
-    );
-    expect(root.querySelector("[data-testid='zen-organize-forge-tree']")).toBeNull();
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge-tabs']")!.click();
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-organize-forge-tabs-dialog']")).not.toBeNull(),
-    );
-    root.querySelector<HTMLLabelElement>("[data-testid='zen-organize-forge-tabs-dialog-pin']")!.click();
-    await vi.waitFor(() =>
-      expect(
-        root.querySelector<HTMLInputElement>(
-          "[data-testid='zen-organize-forge-tabs-dialog-pin'] input",
-        )?.checked,
-      ).toBe(true),
-    );
-    root
-      .querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge-tabs-dialog-confirm']")!
-      .click();
-    await vi.waitFor(() =>
-      expect(sendMessage).toHaveBeenCalledWith({
-        type: "organizeForgeIssueTabs",
-        mode: "pin",
-        tabIds: expect.any(Array),
-      }),
-    );
-    unmount();
-  });
-
-  it("asks for a name and stashes the issue tree in bookmarks", async () => {
-    const { root, sendMessage, unmount } = mountOverlay({
-      snapshotTabs: forgeSnapshotTabs(),
-      searchInteraction: CHROME_SEARCH_INTERACTION,
-    });
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-organize-forge']")).not.toBeNull(),
-    );
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge']")!.click();
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-organize-forge-bookmarks']")).not.toBeNull(),
-    );
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-organize-forge-bookmarks']")!.click();
-    await vi.waitFor(() => expect(root.querySelector(".zs-dialog-field")).not.toBeNull());
-    const field = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
-    field.value = "Sprint 12";
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-    root.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await vi.waitFor(() =>
-      expect(sendMessage).toHaveBeenCalledWith({
-        type: "stashForgeTabsInBookmarks",
-        name: "Sprint 12",
-        tabIds: expect.any(Array),
-      }),
-    );
     unmount();
   });
 
