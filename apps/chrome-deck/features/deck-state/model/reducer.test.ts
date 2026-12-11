@@ -522,6 +522,7 @@ describe("story 11: two windows, one state", () => {
       { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100 },
       { kind: "moveTabs", chromeTabIds: [100], windowId: 2 },
       { kind: "activateTab", chromeTabId: 100, windowId: 2 },
+      { kind: "focusWindow", windowId: 2 },
     ]);
   });
 
@@ -544,6 +545,7 @@ describe("story 11: two windows, one state", () => {
       { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100 },
       { kind: "moveTabs", chromeTabIds: [100], windowId: 2 },
       { kind: "activateTab", chromeTabId: 100, windowId: 2 },
+      { kind: "focusWindow", windowId: 2 },
     ]);
     expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 2 });
     expect(after.session.placeholders).toEqual({ 900: { deckTabId: "a", windowId: 1 } });
@@ -554,7 +556,7 @@ describe("story 11: two windows, one state", () => {
     const start = shared();
     start.session.windows["1"] = { spaceId: "s1", activeChromeTabId: 555 };
     const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 2 }]);
-    expect(effects.map((effect) => effect.kind)).toEqual(["moveTabs", "activateTab"]);
+    expect(effects.map((effect) => effect.kind)).toEqual(["moveTabs", "activateTab", "focusWindow"]);
   });
 
   it("focusing the window with the placeholder pulls the live tab back, and the other window gets one", () => {
@@ -568,6 +570,7 @@ describe("story 11: two windows, one state", () => {
       { kind: "moveTabs", chromeTabIds: [100], windowId: 1 },
       { kind: "activateTab", chromeTabId: 100, windowId: 1 },
       { kind: "removeTab", chromeTabId: 900 },
+      { kind: "focusWindow", windowId: 1 },
     ]);
     expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 1 });
     expect(after.session.placeholders).toEqual({});
@@ -623,6 +626,7 @@ describe("story 11: two windows, one state", () => {
       "moveTabs",
       "activateTab",
       "removeTab",
+      "focusWindow",
     ]);
   });
 
@@ -642,6 +646,7 @@ describe("story 11: two windows, one state", () => {
       "moveTabs",
       "activateTab",
       "removeTab",
+      "focusWindow",
     ]);
   });
 

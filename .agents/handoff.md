@@ -39,6 +39,9 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     not already the window's active tab, and `windowFocused` pulls only on a
     real focus change and not within `FOCUS_SETTLE_MS` (1.5 s) of Deck's
     own move (`session.movedAt`).
+  - After moving a tab between windows Deck focuses the receiving window
+    (`focusWindow` effect): opening the placeholder in the other window
+    raised that window on Windows.
   - The stale page follows `deckState` in `storage.local`: title and
     address update when the live tab navigates; the screenshot does not.
 

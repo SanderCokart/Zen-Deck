@@ -38,6 +38,8 @@ export type DeckEffect =
    * placeholder page active in its place and report `placeholderLinked`.
    */
   | { kind: "createPlaceholder"; deckTabId: string; windowId: number; chromeTabId: number }
+  /** Bring a window to the front (after Deck moved a tab into it). */
+  | { kind: "focusWindow"; windowId: number }
   /** Drop the tab's labels, timers, todos, tags and status. */
   | { kind: "forgetTab"; deckTabId: string };
 
@@ -361,7 +363,8 @@ class Draft {
       this.dropPlaceholders(tab.id, windowId);
       return;
     }
-    if (link.windowId !== windowId) {
+    const moved = link.windowId !== windowId;
+    if (moved) {
       const from = link.windowId;
       if (this.session.windows[String(from)]?.activeChromeTabId === link.chromeTabId) {
         this.effects.push({ kind: "createPlaceholder", deckTabId: tab.id, windowId: from, chromeTabId: link.chromeTabId });
@@ -373,6 +376,9 @@ class Draft {
     this.effects.push({ kind: "activateTab", chromeTabId: link.chromeTabId, windowId });
     this.view(windowId).activeChromeTabId = link.chromeTabId;
     this.dropPlaceholders(tab.id, windowId);
+    // Opening the placeholder in the other window can raise that window
+    // (Windows does); focus stays where the user just clicked.
+    if (moved) this.effects.push({ kind: "focusWindow", windowId });
   }
 
   // ------------------------------------------------------------ Ctrl+W

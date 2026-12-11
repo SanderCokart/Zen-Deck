@@ -24,6 +24,7 @@ export type DeckChromePort = {
   }): Promise<{ id?: number; windowId?: number }>;
   updateTab(chromeTabId: number, options: { active?: boolean; url?: string }): Promise<void>;
   removeTab(chromeTabId: number): Promise<void>;
+  focusWindow(windowId: number): Promise<void>;
   moveTabs(chromeTabIds: number[], windowId: number): Promise<void>;
   tabIndex(chromeTabId: number): Promise<number | undefined>;
   /** JPEG data URL of what `windowId` shows, or undefined when Chrome refuses. */
@@ -129,6 +130,8 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
       case "openNewTab":
         await chrome.createTab({ windowId: effect.windowId, active: true });
         return;
+      case "focusWindow":
+        return chrome.focusWindow(effect.windowId);
       case "forgetTab":
         // Per-tab metadata is still keyed by Chrome tab id until plan phase 6.
         return;
@@ -160,6 +163,9 @@ export function browserDeckChromePort(): DeckChromePort {
     },
     async removeTab(chromeTabId) {
       await browser.tabs.remove(chromeTabId);
+    },
+    async focusWindow(windowId) {
+      await browser.windows.update(windowId, { focused: true });
     },
     async moveTabs(chromeTabIds, windowId) {
       await browser.tabs.move(chromeTabIds, { windowId, index: -1 });

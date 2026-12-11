@@ -28,6 +28,9 @@ function fakeChrome() {
     removeTab: vi.fn(async (id) => {
       calls.push(`remove ${id}`);
     }),
+    focusWindow: vi.fn(async (id) => {
+      calls.push(`focus ${id}`);
+    }),
     moveTabs: vi.fn(async (ids, windowId) => {
       calls.push(`move ${ids.join(",")} to ${windowId}`);
     }),
@@ -93,6 +96,7 @@ describe("deck adapter", () => {
       "create stale:a:a in 1",
       "move 100 to 2",
       'update 100 {"active":true}',
+      "focus 2",
     ]);
     expect(chrome.port.createTab).toHaveBeenCalledWith({
       windowId: 1,
