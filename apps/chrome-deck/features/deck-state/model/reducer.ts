@@ -10,18 +10,12 @@
  *   loaded (`session.links`). Deck never discards and never Chrome-pins.
  * - Nothing is removed unless the user closes it. Ctrl+W closes a normal
  *   tab and unloads a pin or essential.
- * - A window shows one space; a space shows in at most one window. Loaded
- *   tabs of every space stay loaded when the window switches space.
+ * - A window shows one space; several windows may show the same space.
+ *   A Deck tab is live in one window; another window showing it gets a
+ *   placeholder, and focusing that window pulls the live tab over (story 11).
  */
 import { ctrlWLanding } from "./landing";
-import type {
-  DeckFolder,
-  DeckModel,
-  DeckSession,
-  DeckSpace,
-  DeckState,
-  DeckTab,
-} from "./schema";
+import type { DeckFolder, DeckModel, DeckSession, DeckSpace, DeckState, DeckTab } from "./schema";
 
 export type { DeckModel } from "./schema";
 
@@ -38,6 +32,12 @@ export type DeckEffect =
   | { kind: "navigateTab"; chromeTabId: number; url: string }
   | { kind: "moveTabs"; chromeTabIds: number[]; windowId: number }
   | { kind: "openNewTab"; windowId: number }
+  /**
+   * Stand-in for `deckTabId` in `windowId`, which is about to lose the live
+   * tab. Capture `chromeTabId` (still on screen there) first, then open the
+   * placeholder page active in its place and report `placeholderLinked`.
+   */
+  | { kind: "createPlaceholder"; deckTabId: string; windowId: number; chromeTabId: number }
   /** Drop the tab's labels, timers, todos, tags and status. */
   | { kind: "forgetTab"; deckTabId: string };
 
@@ -78,6 +78,8 @@ export type DeckEvent =
   // From Chrome.
   /** The Chrome tab a `createTab` effect made. */
   | { type: "linked"; deckTabId: string; chromeTabId: number; windowId: number }
+  /** The Chrome tab a `createPlaceholder` effect made. */
+  | { type: "placeholderLinked"; deckTabId: string; chromeTabId: number; windowId: number }
   /** `tabs.onCreated` / `onUpdated` for any tab, linked or not. */
   | {
       type: "chromeTabChanged";
@@ -91,6 +93,8 @@ export type DeckEvent =
     }
   | { type: "chromeTabActivated"; chromeTabId: number; windowId: number }
   | { type: "chromeTabRemoved"; chromeTabId: number; windowClosing: boolean; wasActive: boolean }
+  /** `windows.onFocusChanged`; `windowId` undefined when no Chrome window has focus. */
+  | { type: "windowFocused"; windowId?: number }
   | { type: "windowOpened"; windowId: number }
   | { type: "windowClosed"; windowId: number };
 
@@ -104,13 +108,16 @@ export function cleanName(name: string): string | undefined {
   return cleaned;
 }
 
-/** Pages that are not a tab of their own: Deck's New Tab, blanks. */
+/** Pages that are not a tab of their own: Deck's New Tab, placeholders, blanks. */
 export function isPlaceholderUrl(url: string): boolean {
   if (url === "" || url === "about:blank") return true;
   if (url.startsWith("chrome://newtab")) return true;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "chrome-extension:" && parsed.pathname.endsWith("/newtab.html");
+    return (
+      parsed.protocol === "chrome-extension:" &&
+      (parsed.pathname.endsWith("/newtab.html") || parsed.pathname.endsWith("/stale.html"))
+    );
   } catch {
     return false;
   }
@@ -138,14 +145,6 @@ export function findTabByChromeId(model: DeckModel, chromeTabId: number): DeckTa
 
 export function windowSpaceId(session: DeckSession, windowId: number): string | undefined {
   return session.windows[String(windowId)]?.spaceId;
-}
-
-/** The window showing `spaceId`, if any. */
-export function windowShowing(session: DeckSession, spaceId: string): number | undefined {
-  for (const [windowId, view] of Object.entries(session.windows)) {
-    if (view.spaceId === spaceId) return Number(windowId);
-  }
-  return undefined;
 }
 
 /** Everything a space shows: the essentials, then its own tabs. */
@@ -216,12 +215,16 @@ class Draft {
         return this.switchSpace(event.windowId, event.spaceId);
       case "linked":
         return this.linked(event.deckTabId, event.chromeTabId, event.windowId);
+      case "placeholderLinked":
+        return this.placeholderLinked(event.deckTabId, event.chromeTabId, event.windowId);
       case "chromeTabChanged":
         return this.chromeTabChanged(event);
       case "chromeTabActivated":
         return this.chromeTabActivated(event.chromeTabId, event.windowId);
       case "chromeTabRemoved":
         return this.chromeTabRemoved(event);
+      case "windowFocused":
+        return this.windowFocused(event.windowId);
       case "windowOpened":
         return this.windowOpened(event.windowId);
       case "windowClosed":
@@ -243,43 +246,36 @@ class Draft {
     delete this.session.links[id];
   }
 
+  private view(windowId: number) {
+    const key = String(windowId);
+    this.session.windows[key] ??= {};
+    return this.session.windows[key];
+  }
+
+  private placeholder(chromeTabId: number) {
+    return this.session.placeholders[String(chromeTabId)];
+  }
+
+  /** Removes the placeholders of `deckTabId`, all of them or only those in one window. */
+  private dropPlaceholders(deckTabId: string, windowId?: number): void {
+    for (const [chromeTabId, placeholder] of Object.entries(this.session.placeholders)) {
+      if (placeholder.deckTabId !== deckTabId) continue;
+      if (windowId != null && placeholder.windowId !== windowId) continue;
+      delete this.session.placeholders[chromeTabId];
+      this.effects.push({ kind: "removeTab", chromeTabId: Number(chromeTabId) });
+    }
+  }
+
   private removeTabRow(id: string): void {
     this.state.tabs = this.state.tabs.filter((tab) => tab.id !== id);
     this.unlink(id);
+    this.dropPlaceholders(id);
     this.effects.push({ kind: "forgetTab", deckTabId: id });
   }
 
-  private setWindowSpace(windowId: number, spaceId: string | undefined): void {
-    this.session.windows[String(windowId)] = spaceId ? { spaceId } : {};
-  }
-
-  /**
-   * Make `windowId` show `spaceId`. A space shows in one window only, so if
-   * another window had it, the two windows swap spaces, and the loaded tabs
-   * of each follow their space into its window.
-   */
   private showSpace(windowId: number, spaceId: string): void {
+    this.view(windowId).spaceId = spaceId;
     this.state.lastSpaceId = spaceId;
-    const previous = windowSpaceId(this.session, windowId);
-    if (previous === spaceId) return;
-    const other = windowShowing(this.session, spaceId);
-    this.setWindowSpace(windowId, spaceId);
-    if (other != null && other !== windowId) this.setWindowSpace(other, previous);
-    this.moveLoadedTabs(spaceId, windowId);
-    if (other != null && other !== windowId && previous) this.moveLoadedTabs(previous, other);
-  }
-
-  /** Loaded tabs of `spaceId` that live in another window move to `windowId`. */
-  private moveLoadedTabs(spaceId: string, windowId: number): void {
-    const chromeTabIds: number[] = [];
-    for (const tab of this.state.tabs) {
-      if (tab.kind === "essential" || tab.spaceId !== spaceId) continue;
-      const link = this.link(tab.id);
-      if (!link || link.windowId === windowId) continue;
-      link.windowId = windowId;
-      chromeTabIds.push(link.chromeTabId);
-    }
-    if (chromeTabIds.length > 0) this.effects.push({ kind: "moveTabs", chromeTabIds, windowId });
   }
 
   /** Insert `tabs` at the top of a list (before its first tab), or at the end when it is empty. */
@@ -301,44 +297,53 @@ class Draft {
 
   // ------------------------------------------------------------ open
 
+  /**
+   * Put the tab on screen in `windowId`: focus it there, pull it over from
+   * the window it is live in (leaving a placeholder if it was on screen
+   * there), or load it.
+   */
   private open(deckTabId: string, windowId: number): void {
     const tab = this.tab(deckTabId);
     if (!tab) return;
     this.touch(tab);
+    if (tab.spaceId) this.showSpace(windowId, tab.spaceId);
     const link = this.link(tab.id);
-    if (link) {
-      if (tab.spaceId) this.showSpace(link.windowId, tab.spaceId);
-      this.effects.push({ kind: "activateTab", chromeTabId: link.chromeTabId, windowId: link.windowId });
+    if (!link) {
+      this.effects.push({ kind: "createTab", deckTabId: tab.id, windowId, url: tab.url, active: true });
+      this.dropPlaceholders(tab.id, windowId);
       return;
     }
-    let target = windowId;
-    if (tab.spaceId) {
-      target = windowShowing(this.session, tab.spaceId) ?? windowId;
-      this.showSpace(target, tab.spaceId);
+    if (link.windowId !== windowId) {
+      const from = link.windowId;
+      if (this.session.windows[String(from)]?.activeChromeTabId === link.chromeTabId) {
+        this.effects.push({ kind: "createPlaceholder", deckTabId: tab.id, windowId: from, chromeTabId: link.chromeTabId });
+      }
+      this.effects.push({ kind: "moveTabs", chromeTabIds: [link.chromeTabId], windowId });
+      link.windowId = windowId;
     }
-    this.effects.push({
-      kind: "createTab",
-      deckTabId: tab.id,
-      windowId: target,
-      url: tab.url,
-      active: true,
-    });
+    this.effects.push({ kind: "activateTab", chromeTabId: link.chromeTabId, windowId });
+    this.view(windowId).activeChromeTabId = link.chromeTabId;
+    this.dropPlaceholders(tab.id, windowId);
   }
 
   // ------------------------------------------------------------ Ctrl+W
 
   private closeOrUnload(event: Extract<DeckEvent, { type: "closeOrUnload" }>): void {
-    const tab = event.deckTabId
-      ? this.tab(event.deckTabId)
-      : event.chromeTabId != null
-        ? findTabByChromeId(this.model, event.chromeTabId)
-        : undefined;
+    let tab: DeckTab | undefined;
+    if (event.deckTabId) tab = this.tab(event.deckTabId);
+    else if (event.chromeTabId != null) {
+      const placeholder = this.placeholder(event.chromeTabId);
+      tab = placeholder
+        ? this.tab(placeholder.deckTabId)
+        : findTabByChromeId(this.model, event.chromeTabId);
+    }
     // Not a Deck tab: Deck's New Tab page. Ctrl+W does nothing there.
     if (!tab) return;
     const link = this.link(tab.id);
-    const windowId = link?.windowId ?? event.windowId;
-    if (event.active) this.land(tab, windowId);
+    if (event.active) this.land(tab, event.windowId);
     if (link) this.effects.push({ kind: "removeTab", chromeTabId: link.chromeTabId });
+    // This window is done with the tab; other windows keep a pin's placeholder.
+    if (isKept(tab)) this.dropPlaceholders(tab.id, event.windowId);
     this.dropOrUnload(tab);
   }
 
@@ -354,6 +359,7 @@ class Draft {
     else this.effects.push({ kind: "openNewTab", windowId });
   }
 
+  /** A normal tab closes everywhere; a pin unloads and keeps its placeholders. */
   private dropOrUnload(tab: DeckTab): void {
     if (isKept(tab)) this.unlink(tab.id);
     else this.removeTabRow(tab.id);
@@ -362,9 +368,9 @@ class Draft {
   // ------------------------------------------------------------ pins
 
   private pin(ids: string[]): void {
-    const moving = ids.map((id) => this.tab(id)).filter((tab) => tab?.kind === "normal");
-    for (const tab of moving) {
-      if (!tab?.spaceId) continue;
+    for (const id of ids) {
+      const tab = this.tab(id);
+      if (tab?.kind !== "normal" || !tab.spaceId) continue;
       this.move([tab.id], { section: "pinned", spaceId: tab.spaceId });
     }
   }
@@ -378,7 +384,6 @@ class Draft {
       const list = (row: DeckTab) => row.kind === "normal" && row.spaceId === target;
       this.state.tabs = this.state.tabs.filter((row) => row.id !== id);
       this.insertAtTop([asKind(tab, "normal", target)], list);
-      this.followSpace(tab.id, target);
     }
   }
 
@@ -403,16 +408,6 @@ class Draft {
       return to.folderId ? { ...pinned, folderId: to.folderId } : pinned;
     });
     this.insertBefore(moved, to.beforeId);
-    if (to.section !== "essentials") for (const tab of moved) this.followSpace(tab.id, to.spaceId);
-  }
-
-  /** A loaded tab that changed space goes to the window showing that space, if any. */
-  private followSpace(deckTabId: string, spaceId: string): void {
-    const link = this.link(deckTabId);
-    const windowId = windowShowing(this.session, spaceId);
-    if (!link || windowId == null || link.windowId === windowId) return;
-    link.windowId = windowId;
-    this.effects.push({ kind: "moveTabs", chromeTabIds: [link.chromeTabId], windowId });
   }
 
   private resetPinnedUrl(id: string): void {
@@ -483,17 +478,16 @@ class Draft {
     this.state.folders = this.state.folders.filter((folder) => folder.spaceId !== id);
     this.state.spaces = this.state.spaces.filter((space) => space.id !== id);
     if (this.state.lastSpaceId === id) this.state.lastSpaceId = this.state.spaces[0]?.id;
-    const windowId = windowShowing(this.session, id);
-    if (windowId != null) {
-      this.setWindowSpace(windowId, this.unshownSpace()?.id);
-      const next = windowSpaceId(this.session, windowId);
-      if (next) this.switchSpace(windowId, next, true);
+    const fallback = this.state.spaces[0]?.id;
+    for (const [windowId, view] of Object.entries(this.session.windows)) {
+      if (view.spaceId === id && fallback) this.switchSpace(Number(windowId), fallback, true);
     }
   }
 
   /**
-   * Show `spaceId` in the window and focus its last-used tab, loading it if
-   * needed, or Deck's New Tab when the space is empty (story 9).
+   * Show `spaceId` in the window and put its last-used tab on screen, loading
+   * it or pulling it from another window if needed, or Deck's New Tab when
+   * the space is empty (story 9).
    */
   private switchSpace(windowId: number, spaceId: string, force = false): void {
     if (!this.state.spaces.some((space) => space.id === spaceId)) return;
@@ -508,19 +502,10 @@ class Draft {
     else this.effects.push({ kind: "openNewTab", windowId });
   }
 
-  /** The space a new window should show: the last one used, else the first not shown anywhere. */
-  private unshownSpace(): DeckSpace | undefined {
-    const shown = new Set(Object.values(this.session.windows).map((view) => view.spaceId));
-    const last = this.state.spaces.find((space) => space.id === this.state.lastSpaceId);
-    if (last && !shown.has(last.id)) return last;
-    return this.state.spaces.find((space) => !shown.has(space.id));
-  }
-
   // ------------------------------------------------------------ Chrome events
 
   private linked(deckTabId: string, chromeTabId: number, windowId: number): void {
-    const tab = this.tab(deckTabId);
-    if (!tab) {
+    if (!this.tab(deckTabId)) {
       // Closed while Chrome was still creating it.
       this.effects.push({ kind: "removeTab", chromeTabId });
       return;
@@ -528,7 +513,17 @@ class Draft {
     this.session.links[deckTabId] = { chromeTabId, windowId };
   }
 
+  private placeholderLinked(deckTabId: string, chromeTabId: number, windowId: number): void {
+    if (!this.tab(deckTabId)) {
+      this.effects.push({ kind: "removeTab", chromeTabId });
+      return;
+    }
+    this.session.placeholders[String(chromeTabId)] = { deckTabId, windowId };
+    this.view(windowId).activeChromeTabId = chromeTabId;
+  }
+
   private chromeTabChanged(event: Extract<DeckEvent, { type: "chromeTabChanged" }>): void {
+    if (this.placeholder(event.chromeTabId)) return;
     const tab = findTabByChromeId(this.model, event.chromeTabId);
     if (tab) {
       if (event.url && !isPlaceholderUrl(event.url)) tab.url = event.url;
@@ -565,6 +560,15 @@ class Draft {
   }
 
   private chromeTabActivated(chromeTabId: number, windowId: number): void {
+    this.view(windowId).activeChromeTabId = chromeTabId;
+    const placeholder = this.placeholder(chromeTabId);
+    if (placeholder) {
+      // The user picked the placeholder in the window they are in: bring the
+      // live tab here. A placeholder Deck just made in a background window
+      // also activates, and must stay put.
+      if (this.session.focusedWindowId === windowId) this.open(placeholder.deckTabId, windowId);
+      return;
+    }
     const tab = findTabByChromeId(this.model, chromeTabId);
     if (!tab) return;
     this.touch(tab);
@@ -574,39 +578,58 @@ class Draft {
 
   /** Chrome's ×, middle-click, "Close other tabs": the Ctrl+W rule, after the fact (story 5). */
   private chromeTabRemoved(event: Extract<DeckEvent, { type: "chromeTabRemoved" }>): void {
+    const key = String(event.chromeTabId);
+    if (this.session.placeholders[key]) {
+      delete this.session.placeholders[key];
+      return;
+    }
     const tab = findTabByChromeId(this.model, event.chromeTabId);
     if (!tab) return;
     const link = this.link(tab.id);
-    if (event.windowClosing) {
-      this.unlink(tab.id);
-      return;
-    }
     this.unlink(tab.id);
+    if (event.windowClosing) return;
     if (event.wasActive && link) this.land(tab, link.windowId);
     if (!isKept(tab)) this.removeTabRow(tab.id);
   }
 
+  /** Focusing a window whose tab on screen is a placeholder pulls the live tab over. */
+  private windowFocused(windowId: number | undefined): void {
+    if (windowId == null) {
+      delete this.session.focusedWindowId;
+      return;
+    }
+    this.session.focusedWindowId = windowId;
+    const active = this.session.windows[String(windowId)]?.activeChromeTabId;
+    const placeholder = active != null ? this.placeholder(active) : undefined;
+    if (placeholder) this.open(placeholder.deckTabId, windowId);
+  }
+
   private windowOpened(windowId: number): void {
-    if (this.session.windows[String(windowId)]) return;
+    if (this.session.windows[String(windowId)]?.spaceId) return;
     this.ensureWindowSpace(windowId);
   }
 
+  /** A new window shows the last space used (story 11). */
   private ensureWindowSpace(windowId: number): string | undefined {
-    let space = this.unshownSpace();
-    if (!space) {
-      space = { id: this.ctx.newId(), name: `Space ${this.state.spaces.length + 1}` };
+    let spaceId = this.state.lastSpaceId ?? this.state.spaces[0]?.id;
+    if (!spaceId) {
+      const space: DeckSpace = { id: this.ctx.newId(), name: "Space 1" };
       this.state.spaces.push(space);
+      spaceId = space.id;
     }
-    this.setWindowSpace(windowId, space.id);
-    this.state.lastSpaceId = space.id;
-    return space.id;
+    this.showSpace(windowId, spaceId);
+    return spaceId;
   }
 
   /** Every tab in it unloads; nothing is removed from Deck (story 10). */
   private windowClosed(windowId: number): void {
     delete this.session.windows[String(windowId)];
+    if (this.session.focusedWindowId === windowId) delete this.session.focusedWindowId;
     for (const [id, link] of Object.entries(this.session.links)) {
       if (link.windowId === windowId) this.unlink(id);
+    }
+    for (const [chromeTabId, placeholder] of Object.entries(this.session.placeholders)) {
+      if (placeholder.windowId === windowId) delete this.session.placeholders[chromeTabId];
     }
   }
 }

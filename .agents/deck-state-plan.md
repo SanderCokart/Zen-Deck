@@ -44,17 +44,18 @@ back from git history.
 
 ## Vocabulary
 
-| Term          | Meaning                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **Deck tab**  | One row Deck owns: stable UUID, URL, title, favicon, kind (essential / pinned / normal), folder, space, order, last used |
-| **Loaded**    | Has a Chrome tab right now (`chromeTabId`). Only loaded tabs use memory                                                  |
-| **Unloaded**  | No Chrome tab. Still listed and searchable, with labels, timers and todos                                                |
-| **Pinned**    | Kept across restarts. Has a pinned URL. Ctrl+W unloads it. Lives in a space, optionally in a folder                      |
-| **Essential** | A pin shown in every space                                                                                               |
-| **Normal**    | Kept across restarts, unloaded, like Zen. Ctrl+W closes it (removes it from Deck)                                        |
-| **Folder**    | Holds pinned tabs, as in Zen. Never a Chrome tab group                                                                   |
-| **Space**     | Pins, folders and normal tabs. A window shows one space at a time                                                        |
-| **Stranger**  | A Chrome tab Deck did not create (link with `target=_blank`, external app, restore). Adopted as a normal tab             |
+| Term            | Meaning                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Deck tab**    | One row Deck owns: stable UUID, URL, title, favicon, kind (essential / pinned / normal), folder, space, order, last used |
+| **Loaded**      | Has a Chrome tab right now (`chromeTabId`). Only loaded tabs use memory                                                  |
+| **Unloaded**    | No Chrome tab. Still listed and searchable, with labels, timers and todos                                                |
+| **Pinned**      | Kept across restarts. Has a pinned URL. Ctrl+W unloads it. Lives in a space, optionally in a folder                      |
+| **Essential**   | A pin shown in every space                                                                                               |
+| **Normal**      | Kept across restarts, unloaded, like Zen. Ctrl+W closes it (removes it from Deck)                                        |
+| **Folder**      | Holds pinned tabs, as in Zen. Never a Chrome tab group                                                                   |
+| **Space**       | Pins, folders and normal tabs. A window shows one space at a time; windows may share one                                 |
+| **Placeholder** | A Deck page standing in for a tab that is live in another window (story 11). Not a Deck tab                              |
+| **Stranger**    | A Chrome tab Deck did not create (link with `target=_blank`, external app, restore). Adopted as a normal tab             |
 
 ## The contract
 
@@ -199,9 +200,29 @@ Every tab in it unloads. Nothing is removed from Deck (story 2).
 
 ### 11. A second window
 
-Each window shows one space. A new window shows the last space not open in
-another window. One space cannot be shown in two windows at once: picking it
-moves it there.
+As in Zen (decided 2026-12-11). Each window shows one space, and **two
+windows may show the same space**. The state is the same for both: one
+tab list, one set of pins. What they cannot share is a **tab**: a Deck tab
+has one Chrome tab, and a Chrome tab lives in one window.
+
+- A new window shows the last space used.
+- **Opening a tab that is loaded in another window** moves its Chrome tab
+  into this window (`tabs.move`, so the page keeps its state) and makes it
+  active here. If it was the tab on screen in the other window, that window
+  gets a **stale placeholder** in its place: a Deck page showing a dimmed
+  screenshot of the tab (`tabs.captureVisibleTab` just before the move)
+  and the tab's title, like Zen's locked tab.
+- **Focusing a window whose active tab is a placeholder** (clicking into
+  it, or Alt+Tab) pulls the real tab back the same way: the tab moves to
+  the focused window, the placeholder there is removed, and the window it
+  left gets a placeholder. So the window in focus always has the live tab.
+- **Closing the tab** (Ctrl+W, ×, the side panel) closes it everywhere: the
+  real tab and every placeholder of it go. A window that was showing the
+  placeholder is left on whatever Chrome selects next.
+- A placeholder of a tab that unloaded (its window closed) opens the tab
+  again when its window is focused.
+- Placeholders are not Deck tabs: they are never adopted, never listed,
+  never a Ctrl+W landing spot.
 
 ### 12. Issues and requests
 
@@ -329,8 +350,10 @@ handoff entry.
    (corrupt state is copied to `deckStateCorrupt` before starting over),
    `background/access-level.ts` (called at worker start). Not wired to
    Chrome yet. Story 6's reuse-url match is not in it (phase 4).
-2. **Chrome adapter:** the queue, Chrome events → reducer, effects →
-   `chrome.tabs`, expected effects, adopting strangers, MRU tracking.
+2. **Chrome adapter:** the queue, Chrome events → reducer (including
+   `windows.onFocusChanged`), effects → `chrome.tabs`, adopting strangers.
+   The `stale.html` placeholder page (dimmed screenshot + title) and the
+   `createPlaceholder` effect (`captureVisibleTab` before the move).
 3. **Side panel as the tab list:** essentials grid, pinned section with
    folders, normal tabs, space switcher, loaded dot, drag reorder,
    multi-pick, context menu with pinned-URL actions. Bring back the UI from
@@ -369,6 +392,9 @@ handoff entry.
   hood. Deck only reacts to a Chrome tab being removed.
 - `storage.sync` is off by default, behind a **Sync spaces** switch in
   Settings.
+- Two windows may show the same space. A tab live in one window shows as a
+  stale placeholder in the other; focusing that window pulls the tab over
+  (story 11).
 
 ## Open decisions
 

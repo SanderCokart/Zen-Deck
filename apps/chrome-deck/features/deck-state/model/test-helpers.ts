@@ -49,6 +49,11 @@ export type ModelInput = {
   linkWindows?: Record<string, number>;
   /** Window id → space id. Defaults to window 1 showing the first space. */
   windows?: Record<number, string | undefined>;
+  /** Window id → the Chrome tab on screen there. */
+  active?: Record<number, number>;
+  /** Placeholder Chrome tab id → [Deck tab id, window id]. */
+  placeholders?: Record<number, [string, number]>;
+  focused?: number;
 };
 
 export function model(input: ModelInput = {}): DeckModel {
@@ -60,6 +65,13 @@ export function model(input: ModelInput = {}): DeckModel {
   const windows: DeckModel["session"]["windows"] = {};
   const views = input.windows ?? { 1: spaces[0]?.id };
   for (const [id, spaceId] of Object.entries(views)) windows[id] = spaceId ? { spaceId } : {};
+  for (const [id, chromeTabId] of Object.entries(input.active ?? {})) {
+    windows[id] = { ...windows[id], activeChromeTabId: chromeTabId };
+  }
+  const placeholders: DeckModel["session"]["placeholders"] = {};
+  for (const [chromeTabId, [deckTabId, windowId]] of Object.entries(input.placeholders ?? {})) {
+    placeholders[chromeTabId] = { deckTabId, windowId };
+  }
   return {
     state: {
       version: DECK_STATE_VERSION,
@@ -68,7 +80,12 @@ export function model(input: ModelInput = {}): DeckModel {
       tabs: input.tabs ?? [],
       ...(spaces[0] ? { lastSpaceId: spaces[0].id } : {}),
     },
-    session: { links, windows },
+    session: {
+      links,
+      windows,
+      placeholders,
+      ...(input.focused != null ? { focusedWindowId: input.focused } : {}),
+    },
   };
 }
 

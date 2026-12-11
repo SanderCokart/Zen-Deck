@@ -24,7 +24,7 @@ describe("deck store", () => {
     const session = fakeArea();
     const loaded = await loadDeckModel({ local: local.area, session: session.area }, testContext()());
     expect(loaded.state.spaces).toEqual([{ id: "new-1", name: "Space 1" }]);
-    expect(loaded.session).toEqual({ links: {}, windows: {} });
+    expect(loaded.session).toEqual({ links: {}, windows: {}, placeholders: {} });
   });
 
   it("round-trips a model", async () => {

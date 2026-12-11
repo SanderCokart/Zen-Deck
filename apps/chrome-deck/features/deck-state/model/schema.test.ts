@@ -95,11 +95,17 @@ describe("ensureSpace", () => {
 
 describe("parseDeckSession", () => {
   it("keeps a good session and starts empty on garbage", () => {
-    const session = { links: { a: { chromeTabId: 1, windowId: 2 } }, windows: { "2": { spaceId: "s1" } } };
+    const session = {
+      links: { a: { chromeTabId: 1, windowId: 2 } },
+      windows: { "2": { spaceId: "s1", activeChromeTabId: 1 } },
+      placeholders: { "9": { deckTabId: "a", windowId: 3 } },
+      focusedWindowId: 2,
+    };
     expect(parseDeckSession(session)).toEqual(session);
     expect(parseDeckSession({ links: { a: { chromeTabId: -1, windowId: 2 } } })).toEqual({
       links: {},
       windows: {},
+      placeholders: {},
     });
   });
 });

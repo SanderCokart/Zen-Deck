@@ -390,7 +390,7 @@ describe("story 8: pinning, unpinning, folders", () => {
     expect(after.state.folders).toEqual([{ id: "new-1", spaceId: "s1", name: "Work", collapsed: true }]);
   });
 
-  it("moving a loaded tab to a space shown in another window moves its Chrome tab", () => {
+  it("moving a loaded tab to another space leaves its Chrome tab where it is", () => {
     const start = model({
       spaces: [space("s1"), space("s2")],
       tabs: [normal("a", "s1")],
@@ -400,8 +400,9 @@ describe("story 8: pinning, unpinning, folders", () => {
     const { effects, model: after } = run(start, [
       { type: "move", deckTabIds: ["a"], to: { section: "normal", spaceId: "s2" } },
     ]);
-    expect(effects).toEqual([{ kind: "moveTabs", chromeTabIds: [100], windowId: 2 }]);
-    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 2 });
+    expect(effects).toEqual([]);
+    expect(after.state.tabs[0]?.spaceId).toBe("s2");
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 1 });
   });
 });
 
@@ -415,7 +416,7 @@ describe("story 9: switching space", () => {
     const { effects, model: after } = run(start, [{ type: "switchSpace", windowId: 1, spaceId: "s2" }]);
     expect(effects).toEqual([{ kind: "activateTab", chromeTabId: 102, windowId: 1 }]);
     expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 1 });
-    expect(after.session.windows["1"]).toEqual({ spaceId: "s2" });
+    expect(after.session.windows["1"]?.spaceId).toBe("s2");
   });
 
   it("an empty space shows Deck's New Tab", () => {
@@ -437,14 +438,14 @@ describe("story 9: switching space", () => {
     });
     const { model: after, effects } = run(start, [{ type: "chromeTabActivated", chromeTabId: 200, windowId: 1 }]);
     expect(effects).toEqual([]);
-    expect(after.session.windows["1"]).toEqual({ spaceId: "s2" });
+    expect(after.session.windows["1"]?.spaceId).toBe("s2");
     expect(after.state.tabs[1]?.lastUsed).toBeGreaterThan(0);
   });
 
   it("activating an essential keeps the window's space", () => {
     const start = model({ spaces: [space("s1"), space("s2")], tabs: [essential("e")], links: { e: 100 } });
     const { model: after } = run(start, [{ type: "chromeTabActivated", chromeTabId: 100, windowId: 1 }]);
-    expect(after.session.windows["1"]).toEqual({ spaceId: "s1" });
+    expect(after.session.windows["1"]?.spaceId).toBe("s1");
   });
 
   it("creates a space and switches the window to it", () => {
@@ -464,7 +465,7 @@ describe("story 9: switching space", () => {
     expect(effects).toContainEqual({ kind: "removeTab", chromeTabId: 200 });
     expect(effects).toContainEqual({ kind: "forgetTab", deckTabId: "b" });
     expect(ids(after.state.tabs)).toEqual(["a"]);
-    expect(after.session.windows["1"]).toEqual({ spaceId: "s1" });
+    expect(after.session.windows["1"]?.spaceId).toBe("s1");
   });
 
   it("the last space cannot be deleted", () => {
@@ -484,21 +485,16 @@ describe("story 10: closing a window", () => {
     ]);
     expect(closing.effects).toEqual([]);
     expect(ids(closing.model.state.tabs)).toEqual(["a", "p"]);
-    expect(closing.model.session).toEqual({ links: {}, windows: {} });
+    expect(closing.model.session).toEqual({ links: {}, windows: {}, placeholders: {} });
   });
 });
 
-describe("story 11: a second window", () => {
-  it("a new window shows a space no other window shows", () => {
+describe("story 11: two windows, one state", () => {
+  it("a new window shows the last space used, even when another window shows it", () => {
     const start = model({ spaces: [space("s1"), space("s2")] });
     const { model: after } = run(start, [{ type: "windowOpened", windowId: 2 }]);
-    expect(after.session.windows["2"]).toEqual({ spaceId: "s2" });
-  });
-
-  it("makes a new space when every space is already shown", () => {
-    const { model: after } = run(model(), [{ type: "windowOpened", windowId: 2 }], testContext());
-    expect(after.state.spaces.map((s) => s.name)).toEqual(["s1", "Space 2"]);
-    expect(after.session.windows["2"]).toEqual({ spaceId: "new-1" });
+    expect(after.session.windows["2"]).toEqual({ spaceId: "s1" });
+    expect(after.state.spaces).toHaveLength(2);
   });
 
   it("the first window after a restart gets the last space used", () => {
@@ -509,21 +505,172 @@ describe("story 11: a second window", () => {
     });
   });
 
-  it("picking a space shown in another window swaps the two, and their loaded tabs follow", () => {
+  it("both windows can show one space without moving anything", () => {
     const start = model({
       spaces: [space("s1"), space("s2")],
-      tabs: [normal("a", "s1"), normal("b", "s2")],
+      tabs: [normal("a", "s1", 10), normal("b", "s2", 10)],
       links: { a: 100, b: 200 },
       linkWindows: { b: 2 },
       windows: { 1: "s1", 2: "s2" },
+      active: { 1: 100, 2: 200 },
     });
-    const { model: after, effects } = run(start, [{ type: "switchSpace", windowId: 1, spaceId: "s2" }]);
-    expect(after.session.windows).toEqual({ 1: { spaceId: "s2" }, 2: { spaceId: "s1" } });
+    const { model: after, effects } = run(start, [{ type: "switchSpace", windowId: 2, spaceId: "s1" }]);
+    expect(after.session.windows["1"]?.spaceId).toBe("s1");
+    expect(after.session.windows["2"]?.spaceId).toBe("s1");
+    // s1's last-used tab is on screen in window 1, so window 2 takes it and 1 gets a placeholder.
     expect(effects).toEqual([
-      { kind: "moveTabs", chromeTabIds: [200], windowId: 1 },
+      { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100 },
       { kind: "moveTabs", chromeTabIds: [100], windowId: 2 },
-      { kind: "activateTab", chromeTabId: 200, windowId: 1 },
+      { kind: "activateTab", chromeTabId: 100, windowId: 2 },
     ]);
+  });
+
+  const shared = () =>
+    model({
+      tabs: [normal("a", "s1", 20), normal("b", "s1", 10)],
+      links: { a: 100, b: 101 },
+      linkWindows: { b: 2 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100, 2: 101 },
+      focused: 2,
+    });
+
+  it("opening a tab that is on screen in the other window moves it here and leaves a placeholder", () => {
+    const { model: after, effects } = run(shared(), [
+      { type: "open", deckTabId: "a", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1 },
+    ]);
+    expect(effects).toEqual([
+      { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100 },
+      { kind: "moveTabs", chromeTabIds: [100], windowId: 2 },
+      { kind: "activateTab", chromeTabId: 100, windowId: 2 },
+    ]);
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 2 });
+    expect(after.session.placeholders).toEqual({ 900: { deckTabId: "a", windowId: 1 } });
+    expect(after.session.windows["1"]?.activeChromeTabId).toBe(900);
+  });
+
+  it("no placeholder when the tab was live in the other window but not on screen there", () => {
+    const start = shared();
+    start.session.windows["1"] = { spaceId: "s1", activeChromeTabId: 555 };
+    const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 2 }]);
+    expect(effects.map((effect) => effect.kind)).toEqual(["moveTabs", "activateTab"]);
+  });
+
+  it("focusing the window with the placeholder pulls the live tab back, and the other window gets one", () => {
+    const { model: after, perEvent } = run(shared(), [
+      { type: "open", deckTabId: "a", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1 },
+      { type: "windowFocused", windowId: 1 },
+    ]);
+    expect(perEvent[2]).toEqual([
+      { kind: "createPlaceholder", deckTabId: "a", windowId: 2, chromeTabId: 100 },
+      { kind: "moveTabs", chromeTabIds: [100], windowId: 1 },
+      { kind: "activateTab", chromeTabId: 100, windowId: 1 },
+      { kind: "removeTab", chromeTabId: 900 },
+    ]);
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 1 });
+    expect(after.session.placeholders).toEqual({});
+  });
+
+  it("a placeholder Deck activates in a background window stays put; one the user picks pulls", () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100 },
+      placeholders: { 900: ["a", 2] },
+      focused: 1,
+    });
+    const background = run(start, [{ type: "chromeTabActivated", chromeTabId: 900, windowId: 2 }]);
+    expect(background.effects).toEqual([]);
+    start.session.focusedWindowId = 2;
+    const picked = run(start, [{ type: "chromeTabActivated", chromeTabId: 900, windowId: 2 }]);
+    expect(picked.effects.map((effect) => effect.kind)).toEqual([
+      "createPlaceholder",
+      "moveTabs",
+      "activateTab",
+      "removeTab",
+    ]);
+  });
+
+  it("closing a normal tab removes it from both windows", () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100, 2: 900 },
+      placeholders: { 900: ["a", 2] },
+    });
+    const { effects, model: after } = run(start, [
+      { type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: true },
+    ]);
+    expect(effects).toEqual([
+      { kind: "openNewTab", windowId: 1 },
+      { kind: "removeTab", chromeTabId: 100 },
+      { kind: "removeTab", chromeTabId: 900 },
+      { kind: "forgetTab", deckTabId: "a" },
+    ]);
+    expect(after.session.placeholders).toEqual({});
+  });
+
+  it("an unloaded pin keeps its placeholder elsewhere; focusing that window loads it there", () => {
+    const start = model({
+      tabs: [pinned("p", "s1")],
+      links: { p: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100, 2: 900 },
+      placeholders: { 900: ["p", 2] },
+      focused: 1,
+    });
+    const { model: after, perEvent } = run(start, [
+      { type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: true },
+      { type: "windowFocused", windowId: 2 },
+    ]);
+    expect(perEvent[0]).toEqual([
+      { kind: "openNewTab", windowId: 1 },
+      { kind: "removeTab", chromeTabId: 100 },
+    ]);
+    expect(perEvent[1]).toEqual([
+      { kind: "createTab", deckTabId: "p", windowId: 2, url: "https://x.test/p", active: true },
+      { kind: "removeTab", chromeTabId: 900 },
+    ]);
+    expect(after.session.placeholders).toEqual({});
+  });
+
+  it("Ctrl+W on a placeholder acts on the tab it stands for", () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      placeholders: { 900: ["a", 2] },
+    });
+    const { model: after } = run(start, [
+      { type: "closeOrUnload", windowId: 2, chromeTabId: 900, active: true },
+    ]);
+    expect(after.state.tabs).toEqual([]);
+  });
+
+  it("placeholders are never adopted, and go away with their window or when closed", () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      placeholders: { 900: ["a", 2], 901: ["a", 3] },
+    });
+    const { model: after } = run(start, [
+      {
+        type: "chromeTabChanged",
+        chromeTabId: 900,
+        windowId: 2,
+        url: "chrome-extension://abc/stale.html?deck=a",
+        title: "a",
+      },
+      { type: "windowClosed", windowId: 2 },
+      { type: "chromeTabRemoved", chromeTabId: 901, windowClosing: false, wasActive: true },
+    ]);
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);
+    expect(after.session.placeholders).toEqual({});
   });
 });
 

@@ -80,13 +80,22 @@ export type DeckLink = { chromeTabId: number; windowId: number };
 
 export type DeckWindowView = {
   spaceId?: string;
+  /** The Chrome tab on screen in this window (a Deck tab, a placeholder, or a New Tab). */
+  activeChromeTabId?: number;
 };
+
+/** A Deck page standing in for a tab that is live in another window (plan story 11). */
+export type DeckPlaceholder = { deckTabId: string; windowId: number };
 
 export type DeckSession = {
   /** Deck tab id → its Chrome tab. Present only while the Deck tab is loaded. */
   links: Record<string, DeckLink>;
-  /** Chrome window id → what it shows. */
+  /** Chrome window id → what it shows. Several windows may show one space. */
   windows: Record<string, DeckWindowView>;
+  /** Placeholder Chrome tab id → the Deck tab it stands in for. */
+  placeholders: Record<string, DeckPlaceholder>;
+  /** The Chrome window with focus, if any. */
+  focusedWindowId?: number;
 };
 
 /** Everything the reducer reads and writes. */
@@ -97,7 +106,7 @@ export function emptyDeckState(): DeckState {
 }
 
 export function emptyDeckSession(): DeckSession {
-  return { links: {}, windows: {} };
+  return { links: {}, windows: {}, placeholders: {} };
 }
 
 function parseItems<T>(raw: unknown[], schema: v.GenericSchema<unknown, T>): T[] {
@@ -152,7 +161,15 @@ function normalizeTab(tab: DeckTab, folderIds: ReadonlySet<string>): DeckTab {
 
 const sessionSchema = v.object({
   links: v.record(v.string(), v.object({ chromeTabId: chromeIdSchema, windowId: chromeIdSchema })),
-  windows: v.record(v.string(), v.object({ spaceId: v.optional(idSchema) })),
+  windows: v.record(
+    v.string(),
+    v.object({ spaceId: v.optional(idSchema), activeChromeTabId: v.optional(chromeIdSchema) }),
+  ),
+  placeholders: v.optional(
+    v.record(v.string(), v.object({ deckTabId: idSchema, windowId: chromeIdSchema })),
+    {},
+  ),
+  focusedWindowId: v.optional(chromeIdSchema),
 });
 
 /** A session that does not parse starts empty; the adapter relinks from Chrome. */

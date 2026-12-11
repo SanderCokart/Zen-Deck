@@ -40,9 +40,17 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   - `chromeTabChanged` covers both `onCreated` and `onUpdated`; a tab with
     a placeholder URL (New Tab, `about:blank`) is adopted only once it has
     a real one.
-  - Spaces: switching swaps spaces between windows when the target is
-    shown elsewhere (`moveTabs` for both sides). Deleting a space deletes its
-    tabs; the last space cannot be deleted.
+  - Windows (story 11, as in Zen): several windows may show one space.
+    A Deck tab is live in one window; opening it in another moves the
+    Chrome tab there (`moveTabs`) and, if it was on screen in the old
+    window, emits `createPlaceholder` first (capture the tab, then open
+    `stale.html` active in its place, then report `placeholderLinked`).
+    `windowFocused` on a window whose active tab is a placeholder pulls the
+    live tab back. A placeholder activating in an unfocused window is
+    ignored, so Deck's own placeholder does not pull straight back.
+    Closing a normal tab removes its placeholders; a pin unloading keeps
+    them in other windows.
+  - Deleting a space deletes its tabs; the last space cannot be deleted.
   - `restrictStorageToTrustedContexts()` now runs at worker start: content
     scripts can no longer read `storage.local` / `sync`. Nothing in the
     overlay content script used them; not yet tried in Chrome.
