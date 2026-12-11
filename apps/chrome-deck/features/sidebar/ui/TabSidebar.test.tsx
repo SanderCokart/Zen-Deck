@@ -56,13 +56,20 @@ afterEach(() => {
 
 async function mount(tabs: TabInfo[], timers: unknown[] = []) {
   const sent: Record<string, unknown>[] = [];
+  const folderRows: Record<string, unknown>[] = [
+    { id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false },
+  ];
+  const spaceRows: Record<string, unknown>[] = [
+    { id: "s1", name: "Default", isActive: true },
+    { id: "s2", name: "Home", icon: "🏠", isActive: false },
+  ];
   const sendMessage = vi.fn(async (message: Record<string, unknown>) => {
     sent.push(message);
     switch (message.type) {
       case "getTabs":
         return tabs;
       case "getFolders":
-        return [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }];
+        return folderRows;
       case "createDeckFolder":
         return { id: "f-new" };
       case "getSnapshot":
@@ -70,10 +77,7 @@ async function mount(tabs: TabInfo[], timers: unknown[] = []) {
       case "getTodos":
         return [];
       case "getSpaces":
-        return [
-          { id: "s1", name: "Default", isActive: true },
-          { id: "s2", name: "Home", icon: "🏠", isActive: false },
-        ];
+        return spaceRows;
       default:
         return undefined;
     }
@@ -120,15 +124,26 @@ async function mount(tabs: TabInfo[], timers: unknown[] = []) {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  /** Swaps the listed tabs, as a space switch does, and tells the sidebar. */
-  const showTabs = async (next: TabInfo[]) => {
-    tabs.splice(0, tabs.length, ...next);
+  const notify = async () => {
     await act(async () => {
       for (const listener of listeners) listener({ type: "snapshotChanged" });
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   };
-  return { root, sent, showTabs, bookmarkCreates, restoredSessions };
+  /** Swaps the listed tabs, as a space switch does, and tells the sidebar. */
+  const showTabs = async (next: TabInfo[]) => {
+    tabs.splice(0, tabs.length, ...next);
+    await notify();
+  };
+  const showSpaces = async (next: Record<string, unknown>[]) => {
+    spaceRows.splice(0, spaceRows.length, ...next);
+    await notify();
+  };
+  const showFolders = async (next: Record<string, unknown>[]) => {
+    folderRows.splice(0, folderRows.length, ...next);
+    await notify();
+  };
+  return { root, sent, showTabs, showSpaces, showFolders, bookmarkCreates, restoredSessions };
 }
 
 describe("TabSidebar", () => {
@@ -1126,6 +1141,65 @@ describe("TabSidebar", () => {
     expect(findRow(root, "n1").getAttribute("data-picked")).toBeNull();
     await key({ key: "ArrowUp" });
     expect(findRow(root, "n1").getAttribute("data-cursor")).toBe("true");
+  });
+
+  it("each space keeps its own pick; switching shows nothing picked, coming back restores it", async () => {
+    const s1Tabs = () => [row("e", { essential: true }), row("n1"), row("n2")];
+    const { root, showTabs, showSpaces } = await mount(s1Tabs());
+    const tile = () => root.querySelector<HTMLElement>(".cd-essential")!;
+    await modifiedClick(tile(), { ctrlKey: true });
+    await modifiedClick(findRow(root, "n1"), { ctrlKey: true });
+    expect(tile().getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n1").getAttribute("data-picked")).toBe("true");
+
+    // Switch to s2: its list shows no pick, essentials included.
+    await showSpaces([
+      { id: "s1", name: "Default", isActive: false },
+      { id: "s2", name: "Home", icon: "🏠", isActive: true },
+    ]);
+    await showTabs([row("e", { essential: true }), row("m1")]);
+    expect(tile().getAttribute("data-picked")).toBeNull();
+    expect(findRow(root, "m1").getAttribute("data-picked")).toBeNull();
+
+    await modifiedClick(findRow(root, "m1"), { ctrlKey: true });
+    expect(findRow(root, "m1").getAttribute("data-picked")).toBe("true");
+
+    // Back in s1 the first pick is as it was; s2 kept its own, unseen.
+    await showSpaces([
+      { id: "s1", name: "Default", isActive: true },
+      { id: "s2", name: "Home", icon: "🏠", isActive: false },
+    ]);
+    await showTabs(s1Tabs());
+    expect(tile().getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n1").getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBeNull();
+  });
+
+  it("picks inside a shut folder stay picked and still count for bulk actions", async () => {
+    const { root, sent, showFolders } = await mount([
+      row("pf1", { pinned: true, folderId: "f1" }),
+      row("pf2", { pinned: true, folderId: "f1" }),
+      row("n1"),
+    ]);
+    await modifiedClick(findRow(root, "pf1"), { ctrlKey: true });
+    await modifiedClick(findRow(root, "pf2"), { ctrlKey: true });
+    const shut = [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: true }];
+    const open = [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }];
+    await showFolders(shut);
+    // The rows are hidden behind the shut folder…
+    expect(root.textContent).not.toContain("Title pf1");
+    // …and reopening shows them still picked.
+    await showFolders(open);
+    expect(findRow(root, "pf1").getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "pf2").getAttribute("data-picked")).toBe("true");
+    // Shut again, Delete still acts on the unseen pick.
+    await showFolders(shut);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Delete" }));
+    });
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "removeDeckTabs", ids: ["pf1", "pf2"] }),
+    );
   });
 
   it("shows a tab's timer counting down, also on an unloaded tab", async () => {

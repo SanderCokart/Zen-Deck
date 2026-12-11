@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import {
   sendExtensionMessage,
@@ -94,8 +94,13 @@ export function TabSidebar() {
    * the anchor. Essentials pick like any other row; they sit first in
    * display order, so a range anchored below them never sweeps them up.
    */
-  const [selection, setSelection] = useState<ListSelection<string>>(emptyListSelection);
-  const clearPick = useCallback(() => setSelection(emptyListSelection<string>()), []);
+  /**
+   * Picks are kept per space: switching space shows that space's own pick
+   * (essentials included) and keeps the other space's pick unseen, ready
+   * when the window comes back. The live pick for the shown space is
+   * derived below, once the active space is known.
+   */
+  const [picksBySpace, setPicksBySpace] = useState<Record<string, ListSelection<string>>>({});
   /** The row the arrow keys sit on (Enter opens it plainly). */
   const [cursorId, setCursorId] = useState<string | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
@@ -153,6 +158,28 @@ export function TabSidebar() {
   const sections = sidebarSections(tabs, folders);
   const activeSpace = spaces.find((space) => space.isActive);
 
+  /** The shown space's pick (ids pruned to tabs that still exist; a shut folder's picks stay). */
+  const activeSpaceId = activeSpace?.id ?? "__starting";
+  const storedPick = picksBySpace[activeSpaceId];
+  const selection: ListSelection<string> = useMemo(() => {
+    const ids = new Set<string>();
+    if (storedPick) {
+      const existing = new Set(tabs.map(tabListId));
+      for (const id of storedPick.ids) if (existing.has(id)) ids.add(id);
+    }
+    return { ids, anchor: storedPick?.anchor ?? null };
+  }, [storedPick, tabs]);
+  const setSelection = useCallback(
+    (next: ListSelection<string>) => {
+      setPicksBySpace((current) => ({ ...current, [activeSpaceId]: next }));
+    },
+    [activeSpaceId],
+  );
+  const clearPick = useCallback(
+    () => setSelection(emptyListSelection<string>()),
+    [setSelection],
+  );
+
   /** Visible rows in display order, for Shift-click ranges (a shut folder shows its active tab). */
   const orderedPickIds = [
     ...sections.essentials.map(tabListId),
@@ -169,11 +196,12 @@ export function TabSidebar() {
     [...sections.pinnedFolders, ...sections.normalFolders].find(
       (entry) => entry.folder.id === folderId,
     )?.tabs ?? [];
+  /**
+   * Picked tabs in list order, including picks inside a shut folder: they
+   * stay picked (unseen) and still count for bulk actions and drags.
+   */
   const tabsForIds = (picked: ReadonlySet<string>): TabInfo[] =>
-    orderedPickIds.flatMap((id) => {
-      const tab = tabs.find((item) => tabListId(item) === id);
-      return tab && picked.has(id) ? [tab] : [];
-    });
+    tabs.filter((tab) => picked.has(tabListId(tab)));
   /** The tab on screen: always picked, and where an unanchored Shift-click ranges from. */
   const activeTab = tabs.find((tab) => tab.active);
   const activePickId = activeTab ? tabListId(activeTab) : undefined;
@@ -601,9 +629,12 @@ export function TabSidebar() {
       if (!what) return;
       event.stopPropagation();
       event.dataTransfer?.setData("text/plain", label);
-      // Dragging a picked row carries the whole pick, in list order.
+      // Dragging a picked row carries the whole pick, in list order (dormant picks included).
       if (what.kind === "tab" && selection.ids.has(what.id) && selection.ids.size > 1) {
-        const block = orderedPickIds.filter((id) => selection.ids.has(id));
+        const block = tabs.flatMap((tab) => {
+          const id = tabListId(tab);
+          return selection.ids.has(id) ? [id] : [];
+        });
         setDragging({ kind: "tab", id: what.id, ids: block });
         return;
       }
