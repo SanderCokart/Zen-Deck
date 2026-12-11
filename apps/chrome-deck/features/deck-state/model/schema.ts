@@ -38,9 +38,8 @@ export const deckTabSchema = v.object({
   pinnedTitle: v.optional(v.string()),
   pinnedFavicon: v.optional(v.string()),
   /**
-   * Pins and essentials: the user's own name for the pin. The list shows it
-   * while the tab is at its pinned URL; elsewhere it shows the live title and
-   * the name on hover.
+   * The user's own name for the tab. A pin shows it while at its pinned
+   * URL; elsewhere the live title, and the name on hover.
    */
   name: v.optional(v.string()),
   /** `Date.now()` when last opened or activated; 0 = never. Drives Ctrl+W. */

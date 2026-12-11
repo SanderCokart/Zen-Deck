@@ -33,14 +33,14 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   (Ctrl+W, ×, Chrome's × — not a closing window, not Unload) puts it back
   on that page (`backToPin`). Edit pinned URL on an unloaded pin shows the
   new page at once; Replace with current takes the page's title and icon.
-- **Pin names:** `DeckTab.name` (`renameTab`, request `renameDeckTab`, pins
-  and essentials only, dropped on unpin). Snapshot sends it as
-  `customLabel` (it wins over Chrome-tab labels in `withCustomLabels`) plus
-  `pinnedUrl`. Sidebar `rowLabels`: the name while at the pinned page or
-  unloaded; browsed elsewhere the live title, the name on hover. Rename
-  is in the sidebar's tab menu (`canRenameTab` allows Chrome Deck pins,
-  which carry `pinnedUrl`, even unloaded). Alt+F's Rename still writes the
-  old per-Chrome-tab label; route it to `renameDeckTab` later.
+- **Tab names:** `DeckTab.name` on any tab kind (`renameTab`, request
+  `renameDeckTab`; kept through pin/unpin). Snapshot sends `customLabel`
+  (wins over Chrome-tab labels in `withCustomLabels`), `pinnedUrl` and
+  `deckOwned: true`. `canRenameTab` allows any `deckOwned` row (loaded or
+  not); Alt+F's Rename (`useTabRename`) sends `renameDeckTab` for those.
+  Sidebar `rowLabels`: a pin shows its name at its pinned page or
+  unloaded, else the live title with the name on hover; a normal tab
+  always shows its name.
 
 - **Section area while dragging** (sidebar): something below the divider
   gets a "Drop to pin" strip above it; a pin or pinned folder gets "Drop to

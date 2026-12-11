@@ -33,6 +33,25 @@ export function useTabRename({ essentialNames, setEssentialNames, setTabs }: Use
     if (!dialog) return;
     const { tab } = dialog;
 
+    // Chrome Deck's own tabs keep their name in Deck state, every list follows.
+    if (tab.deckOwned === true && tab.domId) {
+      const deckTabId = tab.domId;
+      void sendExtensionMessage({ type: "renameDeckTab", deckTabId, name })
+        .then(() => {
+          setTabs((current) =>
+            current.map((item) =>
+              item.domId === deckTabId ? { ...item, customLabel: name || undefined } : item,
+            ),
+          );
+          setDialog(null);
+        })
+        .catch((cause) => {
+          debugError("Could not rename tab:", cause);
+          setError(RENAME_FAILED);
+        });
+      return;
+    }
+
     if (isEssentialTab(tab)) {
       const domId = tab.domId;
       if (!domId) {

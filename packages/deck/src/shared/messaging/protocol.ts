@@ -40,6 +40,11 @@ export const tabInfoSchema = v.object({
   loaded: v.optional(v.boolean()),
   /** Chrome Deck pins: the page closing goes back to. */
   pinnedUrl: v.optional(v.string()),
+  /**
+   * Chrome Deck: the row is a Deck tab (`domId` is its Deck id), so its name
+   * lives in Deck state (`renameDeckTab`), loaded or not.
+   */
+  deckOwned: v.optional(v.boolean()),
   /** The branch an MR/PR tab merges into, once its page has been read. */
   forgeTargetBranch: v.optional(v.string()),
   /** The GitHub/GitLab labels an issue/MR/PR tab's page showed, once read. */

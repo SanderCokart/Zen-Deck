@@ -384,8 +384,7 @@ export function TabSidebar() {
             timers: false,
             statusColors: false,
             hosts: false,
-            // Only pins and essentials have names; a normal tab shows its page title.
-            rename: menu.tab.pinned === true || menu.tab.essential === true,
+            rename: true,
             reload: menu.tab.id != null,
             deckFolders: true,
           }}

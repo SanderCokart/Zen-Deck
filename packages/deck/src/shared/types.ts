@@ -76,10 +76,9 @@ export function tabBrowserIds(tabs: readonly TabInfo[]): number[] {
 }
 
 export function canRenameTab(tab: TabInfo): boolean {
+  if (tab.deckOwned === true) return Boolean(tab.domId);
   if (isEssentialTab(tab)) {
     return typeof tab.domId === "string" && tab.domId.length > 0;
   }
-  // Chrome Deck pins (they carry `pinnedUrl`) are named in Deck state, loaded or not.
-  if (tab.pinned === true && tab.pinnedUrl !== undefined && Boolean(tab.domId)) return true;
   return tabBrowserId(tab) !== undefined;
 }

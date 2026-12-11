@@ -101,7 +101,7 @@ export type DeckEvent =
   | { type: "resetPinnedUrl"; deckTabId: string }
   /** No `url`: the page the tab shows now becomes its pinned URL. */
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
-  /** A pin's own name; blank clears it. Normal tabs have none. */
+  /** The tab's own name, any kind; blank clears it. */
   | { type: "renameTab"; deckTabId: string; name: string }
   | { type: "createFolder"; spaceId: string; name: string }
   | { type: "renameFolder"; folderId: string; name: string }
@@ -576,7 +576,7 @@ class Draft {
 
   private renameTab(id: string, name: string): void {
     const tab = this.tab(id);
-    if (!tab || tab.kind === "normal") return;
+    if (!tab) return;
     const cleaned = name.trim().replace(/\s+/g, " ");
     if (cleaned) tab.name = cleaned;
     else delete tab.name;
@@ -931,7 +931,8 @@ function asKind(tab: DeckTab, kind: DeckTab["kind"], spaceId: string | undefined
     spaceId: _space,
     ...rest
   } = tab;
-  if (kind === "normal") return { ...rest, kind, ...(spaceId ? { spaceId } : {}) };
+  const named = name ? { name } : {};
+  if (kind === "normal") return { ...rest, ...named, kind, ...(spaceId ? { spaceId } : {}) };
   // Pinning remembers the page it is on now (Zen).
   const pin = pinnedUrl
     ? {
@@ -944,6 +945,6 @@ function asKind(tab: DeckTab, kind: DeckTab["kind"], spaceId: string | undefined
         pinnedTitle: tab.title,
         ...(tab.favicon ? { pinnedFavicon: tab.favicon } : {}),
       };
-  const kept = { ...rest, kind, ...pin, ...(name ? { name } : {}) };
+  const kept = { ...rest, kind, ...pin, ...named };
   return kind === "essential" ? kept : { ...kept, ...(spaceId ? { spaceId } : {}) };
 }

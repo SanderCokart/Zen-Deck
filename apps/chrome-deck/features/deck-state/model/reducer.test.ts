@@ -1054,15 +1054,15 @@ describe("pins remember where they were pinned (Zen)", () => {
     expect(after.state.tabs[0]).toMatchObject({ url: "https://new.test/", pinnedUrl: "https://new.test/" });
   });
 
-  it("a pin can be named; blank clears it; unpinning drops it", () => {
+  it("any tab can be named; blank clears it; the name survives pin and unpin", () => {
     const named = run(model({ tabs: [pinned("a", "s1")] }), [
       { type: "renameTab", deckTabId: "a", name: "  My   tube " },
     ]).model;
     expect(named.state.tabs[0]?.name).toBe("My tube");
     expect(run(named, [{ type: "renameTab", deckTabId: "a", name: " " }]).model.state.tabs[0]?.name).toBeUndefined();
     const unpinned = run(named, [{ type: "unpin", deckTabIds: ["a"], spaceId: "s1" }]).model;
-    expect(unpinned.state.tabs[0]?.name).toBeUndefined();
+    expect(unpinned.state.tabs[0]?.name).toBe("My tube");
     const plain = run(model({ tabs: [normal("n", "s1")] }), [{ type: "renameTab", deckTabId: "n", name: "x" }]).model;
-    expect(plain.state.tabs[0]?.name).toBeUndefined();
+    expect(plain.state.tabs[0]?.name).toBe("x");
   });
 });
