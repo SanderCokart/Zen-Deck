@@ -8,6 +8,7 @@
 import { browserDeckStoreAreas } from "./store";
 import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
 import { findTabByChromeId, type DeckEvent } from "../model/reducer";
+import { isDeckNewTabTab } from "@/features/search/deck-new-tab";
 import type { DeckModel } from "../model/schema";
 import { FOCUS_QUIET_MS, FOCUS_RECHECK_MS, focusedShowsPlaceholder } from "./focus";
 
@@ -217,6 +218,18 @@ export function registerDeckState(): void {
   browser.tabs.onCreated.addListener((tab) => {
     const event = tabEvent(tab);
     if (event) send(event, tab.windowId);
+    // One New Tab page per window: Ctrl+T replaces an older one.
+    if (isDeckNewTabTab(tab) && tab.id != null) {
+      const created = tab.id;
+      void enqueue(async () => {
+        if (!(await isDeckStateOn()) || !(await isDeckWindow(tab.windowId))) return;
+        const others = await browser.tabs.query({ windowId: tab.windowId });
+        const older = others.flatMap((other) =>
+          other.id != null && other.id !== created && isDeckNewTabTab(other) ? [other.id] : [],
+        );
+        if (older.length > 0) await browser.tabs.remove(older).catch(() => undefined);
+      });
+    }
   });
   browser.tabs.onUpdated.addListener((_tabId, change, tab) => {
     if (change.url == null && change.title == null && change.favIconUrl == null) return;
@@ -224,7 +237,19 @@ export function registerDeckState(): void {
     if (event) send(event, tab.windowId);
   });
   browser.tabs.onActivated.addListener(({ tabId, windowId }) => {
-    send({ type: "chromeTabActivated", chromeTabId: tabId, windowId }, windowId);
+    void enqueue(async () => {
+      if (!(await isDeckStateOn()) || !(await isDeckWindow(windowId))) return;
+      const deck = deckAdapter();
+      const left = (await deck.read()).session.windows[String(windowId)]?.activeChromeTabId;
+      await deck.dispatch({ type: "chromeTabActivated", chromeTabId: tabId, windowId });
+      // Leaving Deck's New Tab page closes it (as in Zen there is no New Tab
+      // to go back to); Ctrl+T or an empty window brings one back.
+      if (left == null || left === tabId) return;
+      const model = await deck.read();
+      if (findTabByChromeId(model, left) || model.session.placeholders[String(left)]) return;
+      const page = await browser.tabs.get(left).catch(() => undefined);
+      if (page && isDeckNewTabTab(page)) await browser.tabs.remove(left).catch(() => undefined);
+    });
   });
   browser.tabs.onRemoved.addListener((tabId, { isWindowClosing }) => {
     send({ type: "chromeTabRemoved", chromeTabId: tabId, windowClosing: isWindowClosing });

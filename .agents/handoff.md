@@ -31,7 +31,11 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 - **Picking a tab while on Deck's New Tab closes that New Tab** (as in
   Zen): `open.replaceChromeTabId`, filled by the router when the window's
   active tab is Deck's New Tab (`isDeckNewTabTab`). Never a Deck tab or a
-  placeholder. Leaving New Tab via Chrome's own strip still keeps it.
+  placeholder. Leaving New Tab any other way (Chrome's strip, Alt+Tab to
+  a tab) also closes it, and Ctrl+T closes an older New Tab in that window
+  (`register.ts`, onActivated/onCreated): New Tab exists only when the
+  window has nothing else or you asked for it. Alt+F is the search over a
+  page. Decided with the user 2026-12-11.
 
 - **Two-window bounce fixed.** Opening a tab from window B's panel while it
   was on screen in window A pulled it straight back. Two causes:
