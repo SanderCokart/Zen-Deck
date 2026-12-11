@@ -379,7 +379,17 @@ handoff entry.
    Zen-pin model runs as before. On: Zen-pin listeners and external-tab
    reuse stand aside, Ctrl+W goes through the model. No UI shows Deck tabs
    until phase 3.
-3. **Side panel as the tab list:** essentials grid, pinned section with
+3. **First cut (2026-12-11).** The shared search list shows Deck state:
+   `background/snapshot.ts` (`deckTabInfos`: essentials, the space's pins,
+   normal tabs; `domId` = Deck id, `id` = Chrome id only when live in this
+   window, `loaded: false` rows dimmed) and `background/ui-requests.ts`
+   (open, close, unload, reorder, pin/unpin, folders, pinned URL → reducer
+   events). The model notifies open lists on every change, so every window
+   mirrors it. `CHROME_SEARCH_INTERACTION` turns on reorder, bulk pin/close
+   and folders. **Still to do:** a visible pinned/normal split, drag
+   between sections (pin by dragging), pinned-URL actions on unloaded pins
+   (they need a Chrome id today), an "Unload" menu item, folder collapse.
+   Original scope: essentials grid, pinned section with
    folders, normal tabs, space switcher, loaded dot, drag reorder,
    multi-pick, context menu with pinned-URL actions. Bring back the UI from
    the commits above.

@@ -1,0 +1,180 @@
+/**
+ * The search UI's tab-list requests, answered from Deck state while Deck
+ * owns the tabs (plan phase 3). `handleDeckRequest` returns `NOT_HANDLED`
+ * for requests that stay on the Chrome path (timers, labels, forge, …).
+ */
+import type {
+  ExtensionRequest,
+  SearchSnapshot,
+  TabInfo,
+} from "@browser-deck/deck/shared/messaging/protocol";
+import { findTab, findTabByChromeId, windowSpaceId, type DeckEvent } from "../model/reducer";
+import type { DeckModel, DeckTab } from "../model/schema";
+import { deckFolderInfos, deckTabInfos } from "./snapshot";
+
+export const NOT_HANDLED = Symbol("not handled");
+
+export type DeckRequestDeps = {
+  read(): Promise<DeckModel>;
+  dispatch(event: DeckEvent): Promise<void>;
+  /** Adds timers, labels and forge data to the rows, as the Chrome path does. */
+  compose(tabs: TabInfo[]): Promise<SearchSnapshot>;
+};
+
+/** Whether the tab is the one on screen in the window it is live in. */
+export function isOnScreen(model: DeckModel, deckTabId: string): boolean {
+  const link = model.session.links[deckTabId];
+  if (!link) return false;
+  return model.session.windows[String(link.windowId)]?.activeChromeTabId === link.chromeTabId;
+}
+
+function closeEvent(model: DeckModel, tab: DeckTab, windowId: number): DeckEvent {
+  const link = model.session.links[tab.id];
+  return {
+    type: "closeOrUnload",
+    windowId: link?.windowId ?? windowId,
+    deckTabId: tab.id,
+    active: isOnScreen(model, tab.id),
+  };
+}
+
+function byChromeIds(model: DeckModel, chromeTabIds: readonly number[]) {
+  const deck: DeckTab[] = [];
+  const chrome: number[] = [];
+  for (const id of chromeTabIds) {
+    const tab = findTabByChromeId(model, id);
+    if (tab) deck.push(tab);
+    else chrome.push(id);
+  }
+  return { deck, chrome };
+}
+
+export async function handleDeckRequest(
+  message: ExtensionRequest,
+  windowId: number,
+  deps: DeckRequestDeps,
+): Promise<unknown> {
+  switch (message.type) {
+    case "getSnapshot":
+      return deps.compose(deckTabInfos(await deps.read(), windowId));
+    case "getTabs":
+      return (await deps.compose(deckTabInfos(await deps.read(), windowId))).tabs;
+    case "getTab": {
+      const rows = (await deps.compose(deckTabInfos(await deps.read(), windowId))).tabs;
+      const row = rows.find(
+        (candidate) =>
+          (message.deckTabId != null && candidate.domId === message.deckTabId) ||
+          (message.tabId != null && candidate.id === message.tabId),
+      );
+      return row ?? NOT_HANDLED;
+    }
+    case "getFolders":
+      return deckFolderInfos(await deps.read(), windowId);
+    case "switchTab": {
+      const model = await deps.read();
+      const tab = message.domId
+        ? findTab(model.state, message.domId)
+        : message.tabId != null
+          ? findTabByChromeId(model, message.tabId)
+          : undefined;
+      if (!tab) return NOT_HANDLED;
+      await deps.dispatch({ type: "open", deckTabId: tab.id, windowId });
+      return undefined;
+    }
+    case "closeTab": {
+      const model = await deps.read();
+      const tab = findTabByChromeId(model, message.tabId);
+      if (!tab) return NOT_HANDLED;
+      await deps.dispatch(closeEvent(model, tab, windowId));
+      return undefined;
+    }
+    case "closeDeckTabs": {
+      for (const id of message.ids) {
+        const model = await deps.read();
+        const tab = findTab(model.state, id);
+        if (tab) await deps.dispatch(closeEvent(model, tab, windowId));
+      }
+      return undefined;
+    }
+    case "sleepTabs": {
+      const { deck, chrome } = byChromeIds(await deps.read(), message.tabIds);
+      if (deck.length > 0) {
+        await deps.dispatch({ type: "unload", deckTabIds: deck.map((tab) => tab.id) });
+      }
+      return chrome.length > 0 ? NOT_HANDLED : undefined;
+    }
+    case "reorderDeckTabs":
+      await deps.dispatch({ type: "reorder", deckTabIds: message.ids });
+      return undefined;
+    case "setDeckTabsPinned": {
+      const spaceId = windowSpaceId((await deps.read()).session, windowId);
+      await deps.dispatch(
+        message.pinned
+          ? { type: "pin", deckTabIds: message.ids }
+          : { type: "unpin", deckTabIds: message.ids, ...(spaceId ? { spaceId } : {}) },
+      );
+      return undefined;
+    }
+    case "moveDeckTabsToFolder": {
+      const model = await deps.read();
+      const spaceId = windowSpaceId(model.session, windowId) ?? model.state.lastSpaceId;
+      if (!spaceId) return undefined;
+      await deps.dispatch({
+        type: "move",
+        deckTabIds: message.ids,
+        to: {
+          section: "pinned",
+          spaceId,
+          ...(message.folderId ? { folderId: message.folderId } : {}),
+        },
+      });
+      return undefined;
+    }
+    case "removeTabFromFolder": {
+      const model = await deps.read();
+      const tab = findTabByChromeId(model, message.tabId);
+      if (!tab?.spaceId) return NOT_HANDLED;
+      await deps.dispatch({
+        type: "move",
+        deckTabIds: [tab.id],
+        to: { section: "pinned", spaceId: tab.spaceId },
+      });
+      return undefined;
+    }
+    case "createDeckFolder": {
+      const before = await deps.read();
+      const spaceId = windowSpaceId(before.session, windowId) ?? before.state.lastSpaceId;
+      if (!spaceId) throw new Error("No space to add the folder to.");
+      const known = new Set(before.state.folders.map((folder) => folder.id));
+      await deps.dispatch({ type: "createFolder", spaceId, name: message.name });
+      const created = (await deps.read()).state.folders.find((folder) => !known.has(folder.id));
+      if (!created) throw new Error("Could not create the folder.");
+      return { id: created.id };
+    }
+    case "renameDeckFolder":
+      await deps.dispatch({ type: "renameFolder", folderId: message.id, name: message.name });
+      return undefined;
+    case "deleteDeckFolder":
+      await deps.dispatch({ type: "deleteFolder", folderId: message.id });
+      return undefined;
+    case "getPinnedUrl": {
+      const tab = findTabByChromeId(await deps.read(), message.tabId);
+      if (!tab) return NOT_HANDLED;
+      return tab.pinnedUrl ?? tab.url;
+    }
+    case "setPinnedUrl": {
+      const tab = findTabByChromeId(await deps.read(), message.tabId);
+      if (!tab) return NOT_HANDLED;
+      await deps.dispatch({ type: "setPinnedUrl", deckTabId: tab.id, url: message.url });
+      return undefined;
+    }
+    case "replacePinnedUrlWithCurrent": {
+      const tab = findTabByChromeId(await deps.read(), message.tabId);
+      if (!tab) return NOT_HANDLED;
+      await deps.dispatch({ type: "setPinnedUrl", deckTabId: tab.id });
+      return undefined;
+    }
+    default:
+      return NOT_HANDLED;
+  }
+}

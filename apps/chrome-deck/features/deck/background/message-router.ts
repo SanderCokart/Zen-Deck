@@ -6,10 +6,14 @@
  * not ported yet return an error, which the UI already shows like any failed action.
  */
 import {
+  deckDispatch,
+  deckRead,
   deckSpacesForWindow,
   deckSwitchSpace,
   isDeckStateOn,
+  onDeckChanged,
 } from "@/features/deck-state/background/register";
+import { handleDeckRequest, NOT_HANDLED } from "@/features/deck-state/background/ui-requests";
 import {
   type ExtensionRequest,
   type SearchSnapshot,
@@ -162,6 +166,16 @@ async function handle(
   sender: Sender,
   handlers: DeckHandlers,
 ): Promise<unknown> {
+  // Deck owns the tabs: the tab list comes from Deck state (plan phase 3).
+  if (await isDeckStateOn()) {
+    const { windowId } = await chromeWindowForSender(sender);
+    const answer = await handleDeckRequest(message, windowId, {
+      read: deckRead,
+      dispatch: deckDispatch,
+      compose: (tabs) => searchSnapshot.compose(tabs),
+    });
+    if (answer !== NOT_HANDLED) return answer;
+  }
   switch (message.type) {
     case "getSnapshot":
       return getSnapshot(sender);
@@ -356,6 +370,7 @@ async function handle(
 }
 
 export function registerDeckMessageRouter(handlers: DeckHandlers): void {
+  onDeckChanged(notifySnapshotChanged);
   browser.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
     const type = (raw as { type?: unknown } | null)?.type;
     if (!isExtensionRequestType(type)) return false;

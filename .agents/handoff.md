@@ -28,6 +28,15 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Deck-state plan phase 3, first cut:** the side panel, popup and New Tab
+  list Deck's tabs (all windows mirror one state). Rows: `domId` is the Deck
+  id; `id` is a Chrome id only when the tab is live in that window;
+  `loaded: false` (new optional `TabInfo` field) dims the row. List
+  requests go through `features/deck-state/background/ui-requests.ts`
+  first (`NOT_HANDLED` falls through to the Chrome path). Reducer gained
+  `reorder` (dragged ids keep their slots) and `unload`. **Not tried in
+  Chrome**; gaps are listed under phase 3 in the plan.
+
 - **Deck-owned tabs are on by default** (since 2026-12-11; untick toolbar
   icon right-click → "Deck-owned tabs (experimental)" to get the old
   Zen-pin model back; stored as `deckStateEnabled: false`). Every window
@@ -121,8 +130,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** `.agents/deck-state-plan.md` phase 3 (side panel as the tab list).
-Before that, try phase 2 in Chrome with the switch on.
+**Next:** try the phase 3 list in Chrome, then finish phase 3's gaps
+(`.agents/deck-state-plan.md`), then phase 4.
 
 ## Chrome Deck, what works
 

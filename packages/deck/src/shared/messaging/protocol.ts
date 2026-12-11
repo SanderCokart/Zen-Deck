@@ -33,6 +33,11 @@ export const tabInfoSchema = v.object({
   lastOpenedAt: v.optional(v.number()),
   score: v.optional(v.number()),
   active: v.optional(v.boolean()),
+  /**
+   * False for a tab the browser has not loaded (Chrome Deck: no Chrome tab
+   * behind the Deck tab). The row is drawn dimmed. Absent means loaded.
+   */
+  loaded: v.optional(v.boolean()),
   /** The branch an MR/PR tab merges into, once its page has been read. */
   forgeTargetBranch: v.optional(v.string()),
   /** The GitHub/GitLab labels an issue/MR/PR tab's page showed, once read. */

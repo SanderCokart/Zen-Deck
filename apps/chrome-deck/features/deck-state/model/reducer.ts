@@ -64,6 +64,16 @@ export type DeckEvent =
   | { type: "pin"; deckTabIds: string[] }
   | { type: "unpin"; deckTabIds: string[]; spaceId?: string }
   | { type: "move"; deckTabIds: string[]; to: MoveTarget }
+  /**
+   * A drag inside one list: `deckTabIds` in their new order. They keep the
+   * slots they hold in the stored order, so tabs outside the list stay put.
+   */
+  | { type: "reorder"; deckTabIds: string[] }
+  /**
+   * Unload, Zen's "Unload tab": the Chrome tab goes, the row stays (normal
+   * tabs too). A tab on screen lands like Ctrl+W first.
+   */
+  | { type: "unload"; deckTabIds: string[] }
   | { type: "resetPinnedUrl"; deckTabId: string }
   /** No `url`: the page the tab shows now becomes its pinned URL. */
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
@@ -218,6 +228,10 @@ class Draft {
         return this.unpin(event.deckTabIds, event.spaceId);
       case "move":
         return this.move(event.deckTabIds, event.to);
+      case "reorder":
+        return this.reorder(event.deckTabIds);
+      case "unload":
+        return this.unload(event.deckTabIds);
       case "resetPinnedUrl":
         return this.resetPinnedUrl(event.deckTabId);
       case "setPinnedUrl":
@@ -394,6 +408,29 @@ class Draft {
   private dropOrUnload(tab: DeckTab): void {
     if (isKept(tab)) this.unlink(tab.id);
     else this.removeTabRow(tab.id);
+  }
+
+  private unload(ids: string[]): void {
+    for (const id of ids) {
+      const tab = this.tab(id);
+      const link = tab ? this.link(tab.id) : undefined;
+      if (!tab || !link) continue;
+      const onScreen = this.view(link.windowId).activeChromeTabId === link.chromeTabId;
+      this.unlink(tab.id);
+      if (onScreen) this.land(tab, link.windowId);
+      this.effects.push({ kind: "removeTab", chromeTabId: link.chromeTabId });
+    }
+  }
+
+  private reorder(ids: string[]): void {
+    const wanted = new Set(ids);
+    const moving = ids.flatMap((id) => {
+      const tab = this.tab(id);
+      return tab ? [tab] : [];
+    });
+    if (moving.length !== wanted.size) return;
+    let next = 0;
+    this.state.tabs = this.state.tabs.map((tab) => (wanted.has(tab.id) ? moving[next++]! : tab));
   }
 
   // ------------------------------------------------------------ pins

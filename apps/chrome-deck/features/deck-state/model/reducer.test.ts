@@ -764,3 +764,40 @@ describe("worker start and Chrome id changes", () => {
     expect(effects[0]).toEqual({ kind: "activateTab", chromeTabId: 101, windowId: 1 });
   });
 });
+
+describe("side panel list actions", () => {
+  it("reorder keeps the dragged tabs in their own slots", () => {
+    const start = model({
+      tabs: [pinned("p1", "s1"), normal("a", "s1"), pinned("p2", "s1"), normal("b", "s1"), normal("c", "s1")],
+    });
+    const { model: after } = run(start, [{ type: "reorder", deckTabIds: ["c", "a", "b"] }]);
+    expect(ids(after.state.tabs)).toEqual(["p1", "c", "p2", "a", "b"]);
+  });
+
+  it("reorder with an unknown id does nothing", () => {
+    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")] });
+    expect(ids(run(start, [{ type: "reorder", deckTabIds: ["b", "zz"] }]).model.state.tabs)).toEqual(["a", "b"]);
+  });
+
+  it("unload keeps a normal row, removes its Chrome tab, and lands when it was on screen", () => {
+    const start = model({
+      tabs: [normal("a", "s1", 20), normal("b", "s1", 10)],
+      links: { a: 100, b: 101 },
+      active: { 1: 100 },
+    });
+    const { model: after, effects } = run(start, [{ type: "unload", deckTabIds: ["a"] }]);
+    expect(ids(after.state.tabs)).toEqual(["a", "b"]);
+    expect(after.session.links.a).toBeUndefined();
+    expect(effects).toEqual([
+      { kind: "activateTab", chromeTabId: 101, windowId: 1 },
+      { kind: "removeTab", chromeTabId: 100 },
+    ]);
+  });
+
+  it("unloading a background tab moves nothing", () => {
+    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")], links: { a: 100, b: 101 }, active: { 1: 101 } });
+    expect(run(start, [{ type: "unload", deckTabIds: ["a"] }]).effects).toEqual([
+      { kind: "removeTab", chromeTabId: 100 },
+    ]);
+  });
+});

@@ -250,14 +250,19 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
   chromeDeckSpaces: false,
 };
 
-/** Chrome's strip is the tab list. No Deck-owned order, ghosts or folders; names are Deck-only. */
+/**
+ * Chrome Deck: the list is Deck's own tabs (deck-state plan phase 3) with
+ * Deck order, drag reorder, pin/unpin and folders. Rows carry Deck ids in
+ * `domId`; with Deck-owned tabs switched off they do not, and these actions
+ * have nothing to act on.
+ */
 export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   clickOpensTab: true,
-  reorderTabs: false,
+  reorderTabs: true,
   openTabAction: false,
   preserveTabOrder: true,
-  deckBulkTabActions: false,
-  manageDeckFolders: false,
+  deckBulkTabActions: true,
+  manageDeckFolders: true,
   renameTabs: true,
   stashForgeBookmarks: true,
   chromeDeckSpaces: true,

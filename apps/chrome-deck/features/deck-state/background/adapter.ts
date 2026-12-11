@@ -39,6 +39,8 @@ export type DeckAdapterDeps = {
   now?: () => number;
   newId?: () => string;
   warn?: (message: string, error?: unknown) => void;
+  /** After an event that changed the model, so open lists can re-fetch. */
+  onChange?: () => void;
 };
 
 export type DeckAdapter = {
@@ -67,6 +69,7 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
     const result = reduceDeck(before, event, ctx());
     model = result.model;
     await saveDeckModel(deps.areas, result.model, before);
+    if (JSON.stringify(before) !== JSON.stringify(result.model)) deps.onChange?.();
     for (const effect of result.effects) {
       try {
         await run(effect);

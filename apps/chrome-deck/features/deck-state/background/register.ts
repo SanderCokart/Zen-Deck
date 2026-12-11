@@ -8,6 +8,7 @@
 import { browserDeckStoreAreas } from "./store";
 import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
 import { findTabByChromeId, type DeckEvent } from "../model/reducer";
+import type { DeckModel } from "../model/schema";
 
 export const DECK_STATE_ENABLED_KEY = "deckStateEnabled";
 
@@ -29,9 +30,32 @@ export async function setDeckStateOn(on: boolean): Promise<void> {
 
 let adapter: DeckAdapter | undefined;
 
+const changeListeners = new Set<() => void>();
+
+/** Called after the model changes (order, pins, folders, links), so lists re-fetch. */
+export function onDeckChanged(listener: () => void): void {
+  changeListeners.add(listener);
+}
+
 export function deckAdapter(): DeckAdapter {
-  adapter ??= createDeckAdapter({ areas: browserDeckStoreAreas(), chrome: browserDeckChromePort() });
+  adapter ??= createDeckAdapter({
+    areas: browserDeckStoreAreas(),
+    chrome: browserDeckChromePort(),
+    onChange: () => {
+      for (const listener of changeListeners) listener();
+    },
+  });
   return adapter;
+}
+
+/** The model, after every queued event. */
+export function deckRead(): Promise<DeckModel> {
+  return enqueue(async () => undefined).then(() => deckAdapter().read());
+}
+
+/** Queue a UI event behind the Chrome events already waiting. */
+export function deckDispatch(event: DeckEvent): Promise<void> {
+  return enqueue(() => deckAdapter().dispatch(event));
 }
 
 /** Popups (settings, timer), devtools and app windows are not Deck's. */
