@@ -1269,7 +1269,7 @@ describe("story 6: links from other apps", () => {
 });
 
 describe("remove", () => {
-  it("deletes an unloaded pin, which Close would only leave unloaded", () => {
+  it("deletes an unloaded pin (what the menu's Close tab now sends for a pin)", () => {
     const start = model({ tabs: [pinned("p", "s1"), normal("a", "s1")] });
     const { model: after } = run(start, [{ type: "removeTabs", deckTabIds: ["p"] }]);
     expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);

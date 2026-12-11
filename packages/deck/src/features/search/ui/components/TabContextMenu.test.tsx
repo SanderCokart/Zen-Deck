@@ -417,7 +417,7 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 
-  it("offers Remove for an unloaded Deck pin, which has no Close", () => {
+  it("offers Close tab for an unloaded Deck pin, and it removes the pin", () => {
     Object.assign(globalThis, {
       browser: {
         runtime: {
@@ -456,7 +456,10 @@ describe("TabContextMenu", () => {
     );
     const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
     expect(menu.querySelector("[data-testid='zen-remove-tab-menu']")).toBeNull();
-    (menu.querySelector("[data-testid='zen-remove-pin-menu']") as HTMLButtonElement).click();
+    const close = menu.querySelector<HTMLButtonElement>("[data-testid='zen-remove-pin-menu']")!;
+    expect(close.textContent).toContain("Close tab");
+    expect(menu.textContent).not.toContain("Remove");
+    close.click();
     expect(onRemoveTabs).toHaveBeenCalledWith([pin]);
     render(null, root);
     root.remove();
@@ -656,6 +659,94 @@ describe("Deck-owned tabs", () => {
     const root = mountDeck({ ...tab, domId: "d1" }, onUnload);
     root.querySelector<HTMLButtonElement>('[data-testid="zen-unload-menu"]')!.click();
     expect(onUnload).toHaveBeenCalledWith(1);
+  });
+
+  it("Close tab removes a loaded Deck pin outright; Unload is separate", () => {
+    Object.assign(globalThis, {
+      browser: { runtime: { sendMessage: vi.fn(async () => []) } },
+    });
+    const pin: TabInfo = { ...tab, domId: "d1", pinned: true };
+    const onRemoveTabs = vi.fn();
+    const onCloseTab = vi.fn();
+    const onUnload = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={pin}
+        x={0}
+        y={0}
+        isTodo={false}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={onCloseTab}
+        onRemoveTabs={onRemoveTabs}
+        onUnloadTab={onUnload}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    const close = menu.querySelector<HTMLButtonElement>("[data-testid='zen-remove-pin-menu']")!;
+    expect(close.textContent).toContain("Close tab");
+    expect(menu.querySelectorAll("[data-testid='zen-remove-pin-menu']")).toHaveLength(1);
+    close.click();
+    expect(onRemoveTabs).toHaveBeenCalledWith([pin]);
+    expect(onCloseTab).not.toHaveBeenCalled();
+    menu.querySelector<HTMLButtonElement>('[data-testid="zen-unload-menu"]')!.click();
+    expect(onUnload).toHaveBeenCalledWith(1);
+    render(null, root);
+    root.remove();
+  });
+
+  it("bulk Close removes picked pins and closes picked normal tabs", () => {
+    Object.assign(globalThis, {
+      browser: { runtime: { sendMessage: vi.fn(async () => []) } },
+    });
+    const normal: TabInfo = { ...tab, id: 2, domId: "deck-n", title: "Normal" };
+    const pin: TabInfo = { ...tab, id: 3, domId: "deck-p", title: "Pin", pinned: true };
+    const onCloseTabs = vi.fn();
+    const onRemoveTabs = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={normal}
+        x={0}
+        y={0}
+        isTodo={false}
+        pickedTabs={[normal, pin]}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onCloseTabs={onCloseTabs}
+        onRemoveTabs={onRemoveTabs}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    const close = menu.querySelector<HTMLButtonElement>("[data-testid='zen-close-tabs-menu']")!;
+    expect(close.textContent).toContain("Close 2 tabs");
+    close.click();
+    expect(onCloseTabs).toHaveBeenCalledWith([normal]);
+    expect(onRemoveTabs).toHaveBeenCalledWith([pin]);
+    render(null, root);
+    root.remove();
   });
 
   it("has no Unload for a row that is not loaded here", () => {

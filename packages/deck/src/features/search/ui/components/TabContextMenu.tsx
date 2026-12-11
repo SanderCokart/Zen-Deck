@@ -86,7 +86,11 @@ export interface TabContextMenuProps {
   pickedTabs?: readonly TabInfo[];
   onCloseTabs?: (tabs: readonly TabInfo[]) => void;
   onPinTabs?: (tabs: readonly TabInfo[], pinned: boolean) => void;
-  /** Deck owns the tabs: delete a pin or essential, which Close only unloads. */
+  /**
+   * Deck owns the tabs: delete a pin or essential outright. Close tab does
+   * this on a pin (loaded or not); Unload is the keep-the-row action, so
+   * there is no separate Remove item for pins.
+   */
   onRemoveTabs?: (tabs: readonly TabInfo[]) => void;
   /** Deck owns the tabs: Add to essentials, or Remove from essentials (back to a pin). */
   onSetEssential?: (tabs: readonly TabInfo[], essential: boolean) => void;
@@ -160,7 +164,13 @@ export function TabContextMenu({
   const toPin = bulk?.filter((item) => !isPinnedTab(item)) ?? [];
   const toUnpin = bulk?.filter((item) => isPinnedTab(item)) ?? [];
   const toClose = bulk?.filter((item) => !isPinnedTab(item)) ?? [];
+  /** Pins in a bulk Close go through removal (Close deletes them), not the normal close path. */
+  const toRemove =
+    bulk?.filter((item) => isPinnedTab(item) && Boolean(item.domId) && onRemoveTabs !== undefined) ??
+    [];
   const canCloseDeck = Boolean(tab.domId) && onCloseTabs !== undefined && !isPinnedTab(tab);
+  /** A Deck pin or essential: Close tab deletes the row, loaded or not. Unload keeps it. */
+  const canRemovePin = Boolean(onRemoveTabs && tab.domId && isPinnedTab(tab));
   const showTodos = actions.todos !== false;
   const showCopy = actions.copyLink !== false;
   const showTimers = actions.timers !== false;
@@ -207,35 +217,45 @@ export function TabContextMenu({
       role="menu"
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {bulk && toClose.length > 0 ? (
+      {bulk && toClose.length + toRemove.length > 0 ? (
         <button
           type="button"
           class={itemClass}
           role="menuitem"
           data-testid="zen-close-tabs-menu"
-          onClick={() => onCloseTabs?.(toClose)}
+          onClick={() => {
+            if (toClose.length > 0) onCloseTabs?.(toClose);
+            if (toRemove.length > 0) onRemoveTabs?.(toRemove);
+          }}
         >
           <MenuIcon>
             <path d="M6 6l12 12M18 6 6 18" />
           </MenuIcon>
-          Close {pluralize(toClose.length, "tab")}
+          Close {pluralize(toClose.length + toRemove.length, "tab")}
         </button>
       ) : bulk ? null : (
-        (tabId !== undefined || canCloseDeck) && (
+        (tabId !== undefined || canCloseDeck || canRemovePin) && (
           <button
             type="button"
             class={itemClass}
             role="menuitem"
-            data-testid={tabId === undefined ? "zen-remove-tab-menu" : undefined}
+            data-testid={
+              canRemovePin
+                ? "zen-remove-pin-menu"
+                : tabId === undefined
+                  ? "zen-remove-tab-menu"
+                  : undefined
+            }
             onClick={() => {
-              if (canCloseDeck) onCloseTabs?.([tab]);
+              if (canRemovePin) onRemoveTabs?.([tab]);
+              else if (canCloseDeck) onCloseTabs?.([tab]);
               else if (tabId !== undefined) onCloseTab(tabId);
             }}
           >
             <MenuIcon>
               <path d="M6 6l12 12M18 6 6 18" />
             </MenuIcon>
-            {tabId === undefined ? "Remove" : "Close tab"}
+            {tabId === undefined && !canRemovePin ? "Remove" : "Close tab"}
           </button>
         )
       )}
@@ -251,20 +271,6 @@ export function TabContextMenu({
             <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
           </MenuIcon>
           {isEssentialTab(tab) ? "Remove from essentials" : "Add to essentials"}
-        </button>
-      )}
-      {!bulk && onRemoveTabs && tab.domId && isPinnedTab(tab) && (
-        <button
-          type="button"
-          class={itemClass}
-          role="menuitem"
-          data-testid="zen-remove-pin-menu"
-          onClick={() => onRemoveTabs([tab])}
-        >
-          <MenuIcon>
-            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
-          </MenuIcon>
-          Remove
         </button>
       )}
       {!bulk && onPinTabs && tab.domId && !isEssentialTab(tab) && (

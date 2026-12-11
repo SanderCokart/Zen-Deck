@@ -100,9 +100,14 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   `true`) and corrects the state. Do **not** use `runtime.getContexts` for
   this: with it every open panel read as closed and Alt+S stopped closing
   (inferred, its side panel entries do not name their window reliably).
-- **Remove** for pins and essentials (menu item `zen-remove-pin-menu`,
-  request `removeDeckTabs`, reducer `removeTabs`). Close still only unloads
-  a pin.
+- **Close tab deletes a pin or essential outright** (user, 2026-12-11): the
+  shared `TabContextMenu`'s Close sends `removeDeckTabs` for a Deck pin
+  (loaded or not; `zen-remove-pin-menu` is now that Close item, there is no
+  separate Remove). **Unload** (`sleepTabs`) is the keep-the-row action on a
+  loaded pin. Gated on `onRemoveTabs`, which only Chrome Deck passes
+  (`deckOwned`), so Zen's menu is unchanged. Ctrl+W, the sidebar × and
+  middle-click still unload a pin (Zen behaviour). Bulk Close in Alt+F
+  removes picked pins and closes picked normal tabs.
 - **Reopen closed tab removed** (user, 2026-12-11): Chrome's Ctrl+Shift+T
   plus link reuse already brings a pin back. Alt+F's empty list says
   "No open tabs." once loaded instead of "Loading tabs and spaces…".
