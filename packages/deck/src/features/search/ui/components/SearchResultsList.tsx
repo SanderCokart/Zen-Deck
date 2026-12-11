@@ -47,6 +47,11 @@ export interface SearchResultsListProps {
   pickedIds?: ReadonlySet<string>;
   onListClick?: (tab: TabInfo, event: MouseEvent) => boolean;
   onReorder?: (ids: string[]) => void;
+  /**
+   * Deck owns the tabs: the loose list gets Zen's pinned/normal divider, and
+   * a drag reports both sides. Dragging across the divider pins or unpins.
+   */
+  onArrange?: (pinned: string[], normal: string[]) => void;
   onOpenTab?: (tab: TabInfo) => void;
   onCloseTab?: (tab: TabInfo) => void;
   /** Right-click on a tab row; spaces have no menu. */
@@ -77,9 +82,46 @@ export function SearchResultsList(props: SearchResultsListProps) {
 
 type ListProps = SearchResultsListProps & { onDraggingChange: (dragging: boolean) => void };
 
+/** The divider's value among the dragged ids. */
+const PIN_DIVIDER = "deck:divider";
+
 function renderTabList(props: ListProps, tabs: SearchItem[], testId: string) {
-  const ids = props.onReorder ? deckIdsForTabs(tabs) : undefined;
   const listClass = "m-0 flex list-none flex-col gap-[var(--zen-tab-gap)] p-0";
+  const onArrange = props.onArrange;
+  const arrangeIds = onArrange ? deckIdsForTabs(tabs) ?? (tabs.length === 0 ? [] : undefined) : undefined;
+  if (onArrange && arrangeIds) {
+    const isPin = (item: SearchItem) => item.kind === "tab" && item.data.pinned === true;
+    const pins = tabs.filter(isPin);
+    const rest = tabs.filter((item) => !isPin(item));
+    const domId = (item: SearchItem) => (item.kind === "tab" ? item.data.domId : undefined);
+    const values = [...pins.map(domId), PIN_DIVIDER, ...rest.map(domId)] as string[];
+    return (
+      <Reorder.Group
+        as="ul"
+        axis="y"
+        values={values}
+        onReorder={(next: string[]) => {
+          const at = next.indexOf(PIN_DIVIDER);
+          onArrange(next.slice(0, at), next.slice(at + 1));
+        }}
+        className={listClass}
+        data-testid={testId}
+      >
+        {pins.map((item) => renderItem(props, item, true, domId(item)))}
+        <Reorder.Item
+          as="li"
+          value={PIN_DIVIDER}
+          dragListener={false}
+          className="zs-pin-divider my-[2px] h-px shrink-0 bg-[var(--zen-divider,currentColor)] opacity-20"
+          data-testid="zen-pin-divider"
+          role="separator"
+          aria-label="Pinned above, tabs below"
+        />
+        {rest.map((item) => renderItem(props, item, true, domId(item)))}
+      </Reorder.Group>
+    );
+  }
+  const ids = props.onReorder ? deckIdsForTabs(tabs) : undefined;
   if (!ids || !props.onReorder) {
     return (
       <ul class={listClass} data-testid={testId}>

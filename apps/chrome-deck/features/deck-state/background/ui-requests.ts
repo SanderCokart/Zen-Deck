@@ -51,6 +51,12 @@ function byChromeIds(model: DeckModel, chromeTabIds: readonly number[]) {
   return { deck, chrome };
 }
 
+/** The Deck tab a pinned-URL request names: by Deck id, else by Chrome id. */
+function pinnedTarget(model: DeckModel, message: { tabId?: number; deckTabId?: string }) {
+  if (message.deckTabId) return model.state.tabs.find((tab) => tab.id === message.deckTabId);
+  return message.tabId == null ? undefined : findTabByChromeId(model, message.tabId);
+}
+
 export async function handleDeckRequest(
   message: ExtensionRequest,
   windowId: number,
@@ -114,6 +120,12 @@ export async function handleDeckRequest(
     case "reorderDeckTabs":
       await deps.dispatch({ type: "reorder", deckTabIds: message.ids });
       return undefined;
+    case "arrangeDeckTabs": {
+      const spaceId = windowSpaceId((await deps.read()).session, windowId);
+      if (!spaceId) return undefined;
+      await deps.dispatch({ type: "arrange", spaceId, pinned: message.pinned, normal: message.normal });
+      return undefined;
+    }
     case "setDeckTabsPinned": {
       const spaceId = windowSpaceId((await deps.read()).session, windowId);
       await deps.dispatch(
@@ -166,18 +178,18 @@ export async function handleDeckRequest(
       await deps.dispatch({ type: "deleteFolder", folderId: message.id });
       return undefined;
     case "getPinnedUrl": {
-      const tab = findTabByChromeId(await deps.read(), message.tabId);
+      const tab = pinnedTarget(await deps.read(), message);
       if (!tab) return NOT_HANDLED;
       return tab.pinnedUrl ?? tab.url;
     }
     case "setPinnedUrl": {
-      const tab = findTabByChromeId(await deps.read(), message.tabId);
+      const tab = pinnedTarget(await deps.read(), message);
       if (!tab) return NOT_HANDLED;
       await deps.dispatch({ type: "setPinnedUrl", deckTabId: tab.id, url: message.url });
       return undefined;
     }
     case "replacePinnedUrlWithCurrent": {
-      const tab = findTabByChromeId(await deps.read(), message.tabId);
+      const tab = pinnedTarget(await deps.read(), message);
       if (!tab) return NOT_HANDLED;
       await deps.dispatch({ type: "setPinnedUrl", deckTabId: tab.id });
       return undefined;

@@ -88,6 +88,12 @@ export type DeckEvent =
    */
   | { type: "reorder"; deckTabIds: string[] }
   /**
+   * The side panel's one list of loose pins and normal tabs, split by the
+   * divider: `pinned` above it, `normal` below, each in its new order. A
+   * tab dragged across the divider is pinned or unpinned (as in Zen).
+   */
+  | { type: "arrange"; spaceId: string; pinned: string[]; normal: string[] }
+  /**
    * Unload, Zen's "Unload tab": the Chrome tab goes, the row stays (normal
    * tabs too). A tab on screen lands like Ctrl+W first.
    */
@@ -269,6 +275,8 @@ class Draft {
         return this.move(event.deckTabIds, event.to);
       case "reorder":
         return this.reorder(event.deckTabIds);
+      case "arrange":
+        return this.arrange(event.spaceId, event.pinned, event.normal);
       case "unload":
         return this.unload(event.deckTabIds);
       case "resetPinnedUrl":
@@ -474,6 +482,21 @@ class Draft {
       if (onScreen) this.land(tab, link.windowId);
       this.effects.push({ kind: "removeTab", chromeTabId: link.chromeTabId });
     }
+  }
+
+  private arrange(spaceId: string, pinned: string[], normal: string[]): void {
+    const inSpace = (id: string) => {
+      const tab = this.tab(id);
+      return tab != null && tab.kind !== "essential" && tab.spaceId === spaceId;
+    };
+    const pins = pinned.filter(inSpace);
+    const rest = normal.filter(inSpace);
+    const toPin = pins.filter((id) => this.tab(id)?.kind !== "pinned" || this.tab(id)?.folderId);
+    const toUnpin = rest.filter((id) => this.tab(id)?.kind !== "normal");
+    if (toPin.length > 0) this.move(toPin, { section: "pinned", spaceId });
+    if (toUnpin.length > 0) this.move(toUnpin, { section: "normal", spaceId });
+    if (pins.length > 0) this.reorder(pins);
+    if (rest.length > 0) this.reorder(rest);
   }
 
   private reorder(ids: string[]): void {

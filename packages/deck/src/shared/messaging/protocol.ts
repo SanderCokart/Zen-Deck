@@ -457,6 +457,12 @@ export const extensionRequestSchema = v.variant("type", [
     folderId: v.pipe(v.string(), v.minLength(1)),
   }),
   v.object({
+    /** The loose pins (above the divider) and normal tabs (below), in order. */
+    type: v.literal("arrangeDeckTabs"),
+    pinned: v.array(v.pipe(v.string(), v.minLength(1))),
+    normal: v.array(v.pipe(v.string(), v.minLength(1))),
+  }),
+  v.object({
     type: v.literal("reorderDeckTabs"),
     ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
   }),
@@ -515,16 +521,22 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("getPinnedUrl"),
-    tabId: tabIdSchema,
+    /** Unset for a Deck tab that is not loaded here: `deckTabId` names it. */
+    tabId: v.optional(tabIdSchema),
+    deckTabId: v.optional(v.pipe(v.string(), v.minLength(1))),
   }),
   v.object({
     type: v.literal("setPinnedUrl"),
-    tabId: tabIdSchema,
+    /** Unset for a Deck tab that is not loaded here: `deckTabId` names it. */
+    tabId: v.optional(tabIdSchema),
+    deckTabId: v.optional(v.pipe(v.string(), v.minLength(1))),
     url: v.pipe(v.string(), v.minLength(1)),
   }),
   v.object({
     type: v.literal("replacePinnedUrlWithCurrent"),
-    tabId: tabIdSchema,
+    /** Unset for a Deck tab that is not loaded here: `deckTabId` names it. */
+    tabId: v.optional(tabIdSchema),
+    deckTabId: v.optional(v.pipe(v.string(), v.minLength(1))),
   }),
   v.object({
     type: v.literal("openUrl"),
@@ -653,6 +665,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "getFolders",
   "moveTabToFolder",
   "reorderDeckTabs",
+  "arrangeDeckTabs",
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
@@ -763,6 +776,7 @@ export type ExtensionSuccessMap = {
   getFolders: OverlayFolderInfo[];
   moveTabToFolder: void;
   reorderDeckTabs: void;
+  arrangeDeckTabs: void;
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
@@ -930,6 +944,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "moveTabsToNamedSpace":
     case "moveTabToFolder":
     case "reorderDeckTabs":
+    case "arrangeDeckTabs":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

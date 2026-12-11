@@ -491,3 +491,55 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 });
+
+describe("Deck-owned tabs", () => {
+  function mountDeck(item: TabInfo, onUnloadTab = vi.fn(), onEditPinnedUrl = vi.fn()) {
+    Object.assign(globalThis, {
+      browser: { runtime: { sendMessage: vi.fn(async () => []) } },
+    });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={item}
+        x={0}
+        y={0}
+        isTodo={false}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onUnloadTab={onUnloadTab}
+        onEditPinnedUrl={onEditPinnedUrl}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    return root;
+  }
+
+  it("offers Unload for a loaded Deck tab", () => {
+    const onUnload = vi.fn();
+    const root = mountDeck({ ...tab, domId: "d1" }, onUnload);
+    root.querySelector<HTMLButtonElement>('[data-testid="zen-unload-menu"]')!.click();
+    expect(onUnload).toHaveBeenCalledWith(1);
+  });
+
+  it("has no Unload for a row that is not loaded here", () => {
+    const root = mountDeck({ ...tab, id: null, domId: "d1", loaded: false });
+    expect(root.querySelector('[data-testid="zen-unload-menu"]')).toBeNull();
+  });
+
+  it("an unloaded pin still offers its pinned URL", () => {
+    const onEdit = vi.fn();
+    const root = mountDeck({ ...tab, id: null, domId: "d1", pinned: true, loaded: false }, vi.fn(), onEdit);
+    const edit = [...root.querySelectorAll("button")].find((b) => b.textContent?.includes("Edit pinned URL"));
+    edit!.click();
+    expect(onEdit).toHaveBeenCalledWith(undefined);
+  });
+});

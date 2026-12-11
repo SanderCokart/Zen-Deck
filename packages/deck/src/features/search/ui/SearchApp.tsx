@@ -214,7 +214,7 @@ export function SearchApp({
   } | null>(null);
   const [pinnedUrlDialog, setPinnedUrlDialog] = useState<{
     tab: TabInfo;
-    tabId: number;
+    tabId: number | undefined;
     value: string;
     error: string | null;
   } | null>(null);
@@ -1498,6 +1498,17 @@ export function SearchApp({
                                 }
                               : undefined
                           }
+                          onArrange={
+                            searchInteraction.manageDeckFolders && !query.trim()
+                              ? (pinned, normal) => {
+                                  void sendExtensionMessage({
+                                    type: "arrangeDeckTabs",
+                                    pinned,
+                                    normal,
+                                  }).catch((error) => debugError("Could not move tabs:", error));
+                                }
+                              : undefined
+                          }
                           onOpenTab={
                             searchInteraction.openTabAction
                               ? (tab) => activateTab(tabBrowserId(tab), tab.domId, "tab")
@@ -1822,14 +1833,24 @@ export function SearchApp({
                       (error) => debugError("Could not reload tab:", error),
                     );
                   }}
+                  onUnloadTab={
+                    searchInteraction.manageDeckFolders
+                      ? (tabId) => {
+                          setContextMenu(null);
+                          void sendExtensionMessage({ type: "sleepTabs", tabIds: [tabId] }).catch(
+                            (error) => debugError("Could not unload tab:", error),
+                          );
+                        }
+                      : undefined
+                  }
                   onEditPinnedUrl={(tabId) => {
                     const tab = contextMenu.tab;
                     setContextMenu(null);
                     setPinnedUrlDialog({ tab, tabId, value: tab.url, error: null });
-                    void sendExtensionMessage({ type: "getPinnedUrl", tabId })
+                    void sendExtensionMessage({ type: "getPinnedUrl", tabId, deckTabId: tab.domId })
                       .then((url) => {
                         setPinnedUrlDialog((current) =>
-                          current?.tabId === tabId
+                          current && current.tab === tab
                             ? { ...current, value: url || current.value }
                             : current,
                         );
@@ -1837,8 +1858,13 @@ export function SearchApp({
                       .catch((error) => debugError("Could not read pinned URL:", error));
                   }}
                   onReplacePinnedUrl={(tabId) => {
+                    const deckTabId = contextMenu.tab.domId;
                     setContextMenu(null);
-                    void sendExtensionMessage({ type: "replacePinnedUrlWithCurrent", tabId }).catch(
+                    void sendExtensionMessage({
+                      type: "replacePinnedUrlWithCurrent",
+                      tabId,
+                      deckTabId,
+                    }).catch(
                       (error) => debugError("Could not replace pinned URL:", error),
                     );
                   }}
@@ -1992,9 +2018,14 @@ export function SearchApp({
                       });
                       return;
                     }
-                    const tabId = pinnedUrlDialog.tabId;
+                    const { tabId, tab } = pinnedUrlDialog;
                     setPinnedUrlDialog(null);
-                    void sendExtensionMessage({ type: "setPinnedUrl", tabId, url }).catch((error) =>
+                    void sendExtensionMessage({
+                      type: "setPinnedUrl",
+                      tabId,
+                      deckTabId: tab.domId,
+                      url,
+                    }).catch((error) =>
                       debugError("Could not set pinned URL:", error),
                     );
                   }}

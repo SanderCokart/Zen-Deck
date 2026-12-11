@@ -357,11 +357,11 @@ async function handle(
     case "hideOmnibar":
       return hideOmnibarFromSender(sender);
     case "getPinnedUrl":
-      return getPinnedUrl(message.tabId);
+      return message.tabId == null ? undefined : getPinnedUrl(message.tabId);
     case "setPinnedUrl":
-      return setPinnedUrl(message.tabId, message.url);
+      return message.tabId == null ? undefined : setPinnedUrl(message.tabId, message.url);
     case "replacePinnedUrlWithCurrent":
-      return replacePinnedUrlWithCurrent(message.tabId);
+      return message.tabId == null ? undefined : replacePinnedUrlWithCurrent(message.tabId);
     case "setTabLabel":
       await tabLabels.set(message.tabId, message.label);
       notifySnapshotChanged();

@@ -389,9 +389,12 @@ handoff entry.
    (open, close, unload, reorder, pin/unpin, folders, pinned URL → reducer
    events). The model notifies open lists on every change, so every window
    mirrors it. `CHROME_SEARCH_INTERACTION` turns on reorder, bulk pin/close
-   and folders. **Still to do:** a visible pinned/normal split, drag
-   between sections (pin by dragging), pinned-URL actions on unloaded pins
-   (they need a Chrome id today), an "Unload" menu item, folder collapse.
+   and folders. **Second cut:** Zen's divider between loose pins and
+   normal tabs (`SearchResultsList` `onArrange`, `arrangeDeckTabs`, reducer
+   `arrange`): dragging across it pins or unpins. "Unload" in the tab menu.
+   Pinned-URL requests take a `deckTabId`, so unloaded pins have them.
+   **Still to do:** folder collapse stored in Deck state (the list keeps
+   its own collapse today), dragging a pin into or out of a folder.
    Original scope: essentials grid, pinned section with
    folders, normal tabs, space switcher, loaded dot, drag reorder,
    multi-pick, context menu with pinned-URL actions. Bring back the UI from

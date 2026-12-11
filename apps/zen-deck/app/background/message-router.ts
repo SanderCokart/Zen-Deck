@@ -239,12 +239,15 @@ function handleParsedRequest(
       return handlers.removeTabFromFolder(message.tabId);
     case "organizeForgeIssueTabs":
       return handlers.organizeForgeIssueTabs(message.mode, anchorTabId, message.tabIds);
+    // Zen's rows always carry a tab id; only Chrome Deck sends a Deck id.
     case "getPinnedUrl":
-      return handlers.getPinnedUrl(message.tabId);
+      return message.tabId == null ? Promise.resolve(undefined) : handlers.getPinnedUrl(message.tabId);
     case "setPinnedUrl":
-      return handlers.setPinnedUrl(message.tabId, message.url);
+      return message.tabId == null ? Promise.resolve(undefined) : handlers.setPinnedUrl(message.tabId, message.url);
     case "replacePinnedUrlWithCurrent":
-      return handlers.replacePinnedUrlWithCurrent(message.tabId);
+      return message.tabId == null
+        ? Promise.resolve(undefined)
+        : handlers.replacePinnedUrlWithCurrent(message.tabId);
     case "openUrl":
       return handlers.openUrl(message.url);
     case "linkOpensNewTab":
@@ -253,6 +256,7 @@ function handleParsedRequest(
         ? handlers.linkOpensNewTab(sender.tab.id, message.url)
         : Promise.resolve();
     case "reorderDeckTabs":
+    case "arrangeDeckTabs":
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":

@@ -28,6 +28,14 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Phase 3, second cut (side panel):** a divider splits loose pins from
+  normal tabs; drag a tab across it to pin or unpin (`arrangeDeckTabs` →
+  reducer `arrange`, tested). "Unload" in the tab menu (`sleepTabs`).
+  Pinned-URL requests now take an optional `deckTabId` (and `tabId` became
+  optional; Zen's router ignores a missing one), so unloaded pins keep
+  Edit/Replace pinned URL. The divider's drag is not unit-tested (motion's
+  Reorder in jsdom); try it in Chrome.
+
 - **Picking a tab while on Deck's New Tab closes that New Tab** (as in
   Zen): `open.replaceChromeTabId`, filled by the router when the window's
   active tab is Deck's New Tab (`isDeckNewTabTab`). Never a Deck tab or a
@@ -180,8 +188,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** try the phase 3 list in Chrome, then finish phase 3's gaps
-(`.agents/deck-state-plan.md`), then phase 4.
+**Next:** try the divider and Unload in Chrome; then phase 3's last gaps
+(folder collapse in Deck state, drag into folders), then phase 4.
 
 ## Chrome Deck, what works
 

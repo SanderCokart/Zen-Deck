@@ -83,8 +83,11 @@ export interface TabContextMenuProps {
   onCloseTabs?: (tabs: readonly TabInfo[]) => void;
   onPinTabs?: (tabs: readonly TabInfo[], pinned: boolean) => void;
   onReloadTab?: (tabId: number) => void;
-  onEditPinnedUrl: (tabId: number) => void;
-  onReplacePinnedUrl: (tabId: number) => void;
+  /** `tabId` is unset for a Deck pin that is not loaded here. */
+  onEditPinnedUrl: (tabId: number | undefined) => void;
+  onReplacePinnedUrl: (tabId: number | undefined) => void;
+  /** Deck owns the tabs: close the Chrome tab, keep the row. */
+  onUnloadTab?: (tabId: number) => void;
   onMoveToFolder: (tabId: number | undefined, folderId: string) => void;
   onRemoveFromFolder: (tabId: number | undefined) => void;
   onCreateFolder?: () => void;
@@ -128,6 +131,7 @@ export function TabContextMenu({
   onCloseTabs,
   onPinTabs,
   onReloadTab,
+  onUnloadTab,
   onEditPinnedUrl,
   onReplacePinnedUrl,
   onMoveToFolder,
@@ -261,6 +265,20 @@ export function TabContextMenu({
           Reload
         </button>
       )}
+      {!bulk && tabId !== undefined && Boolean(tab.domId) && onUnloadTab && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-unload-menu"
+          onClick={() => onUnloadTab(tabId)}
+        >
+          <MenuIcon>
+            <path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3" />
+          </MenuIcon>
+          Unload
+        </button>
+      )}
       {!bulk && actions.rename !== false && canRenameTab(tab) && (
         <button type="button" class={itemClass} role="menuitem" onClick={onRename}>
           <MenuIcon>
@@ -348,7 +366,7 @@ export function TabContextMenu({
           )}
         </>
       )}
-      {!bulk && tabId !== undefined && pinned && (
+      {!bulk && (tabId !== undefined || Boolean(tab.domId)) && pinned && (
         <>
           <div class="zs-hardware-menu-separator" role="separator" />
           <button

@@ -919,3 +919,51 @@ describe("picking a tab from the New Tab page", () => {
     }
   });
 });
+
+describe("the pinned/normal divider", () => {
+  const start = () =>
+    model({
+      folders: [folder("f1", "s1")],
+      tabs: [
+        pinned("p1", "s1"),
+        { ...pinned("pf", "s1"), folderId: "f1" },
+        pinned("p2", "s1"),
+        normal("n1", "s1"),
+        normal("n2", "s1"),
+      ],
+    });
+
+  it("dragging a normal tab above the divider pins it there, remembering its URL", () => {
+    const { model: after } = run(start(), [
+      { type: "arrange", spaceId: "s1", pinned: ["p1", "n2", "p2"], normal: ["n1"] },
+    ]);
+    const n2 = after.state.tabs.find((tab) => tab.id === "n2");
+    expect(n2).toMatchObject({ kind: "pinned", pinnedUrl: "https://x.test/n2" });
+    const order = (kind: string) =>
+      after.state.tabs.filter((tab) => tab.kind === kind && !tab.folderId).map((tab) => tab.id);
+    expect(order("pinned")).toEqual(["p1", "n2", "p2"]);
+    expect(order("normal")).toEqual(["n1"]);
+    // The folder's pin is untouched.
+    expect(after.state.tabs.find((tab) => tab.id === "pf")?.folderId).toBe("f1");
+  });
+
+  it("dragging a pin below the divider unpins it at that spot", () => {
+    const { model: after } = run(start(), [
+      { type: "arrange", spaceId: "s1", pinned: ["p2"], normal: ["n1", "p1", "n2"] },
+    ]);
+    const normals = after.state.tabs.filter((tab) => tab.kind === "normal").map((tab) => tab.id);
+    expect(normals).toEqual(["n1", "p1", "n2"]);
+    expect(after.state.tabs.find((tab) => tab.id === "p1")?.pinnedUrl).toBeUndefined();
+  });
+
+  it("ignores tabs from another space and essentials", () => {
+    const other = start();
+    other.state.spaces.push(space("s2"));
+    other.state.tabs.push(normal("x", "s2"), essential("e"));
+    const { model: after } = run(other, [
+      { type: "arrange", spaceId: "s1", pinned: ["x", "e", "p1"], normal: ["n1"] },
+    ]);
+    expect(after.state.tabs.find((tab) => tab.id === "x")?.kind).toBe("normal");
+    expect(after.state.tabs.find((tab) => tab.id === "e")?.kind).toBe("essential");
+  });
+});
