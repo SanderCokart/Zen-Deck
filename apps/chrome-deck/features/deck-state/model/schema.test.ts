@@ -30,6 +30,7 @@ describe("parseDeckState", () => {
         { id: "n", url: "https://n.test", title: "N", kind: "normal", spaceId: "s1", lastUsed: 0 },
       ],
       lastSpaceId: "s1",
+      closedTabs: [],
     };
     expect(parseDeckState(structuredClone(state))).toEqual(state);
   });

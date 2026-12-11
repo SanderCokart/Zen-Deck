@@ -78,6 +78,7 @@ export function model(input: ModelInput = {}): DeckModel {
       spaces,
       folders: input.folders ?? [],
       tabs: input.tabs ?? [],
+      closedTabs: [],
       ...(spaces[0] ? { lastSpaceId: spaces[0].id } : {}),
     },
     session: {
