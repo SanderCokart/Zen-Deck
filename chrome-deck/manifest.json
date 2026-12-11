@@ -54,6 +54,18 @@
         "default": "Alt+S"
       },
       "description": "Open the Chrome Deck side panel"
+    },
+    "next-space": {
+      "suggested_key": {
+        "default": "Alt+Shift+Right"
+      },
+      "description": "Switch to the next space"
+    },
+    "previous-space": {
+      "suggested_key": {
+        "default": "Alt+Shift+Left"
+      },
+      "description": "Switch to the previous space"
     }
   },
   "background": {
