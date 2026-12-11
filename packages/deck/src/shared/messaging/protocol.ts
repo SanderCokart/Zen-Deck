@@ -238,6 +238,12 @@ export const chromeDeckSpaceSchema = v.object({
   name: v.fallback(v.string(), ""),
   /** The space this window last switched to; its bookmarks follow closed pins. */
   active: v.optional(v.boolean()),
+  /**
+   * A Deck-owned space (Chrome Deck's own tab state), not a bookmark folder.
+   * There is always one active, so the menu has no "No space" and switching
+   * closes nothing.
+   */
+  deck: v.optional(v.boolean()),
 });
 
 export const switchChromeDeckSpaceResultSchema = v.object({

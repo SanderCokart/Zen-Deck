@@ -55,4 +55,28 @@ describe("ChromeDeckSpacesMenu", () => {
     click(el.querySelector("[data-testid='zen-chrome-spaces-leave-confirm']"));
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
+
+  it("Deck-owned spaces switch at once and offer no 'No space'", () => {
+    const onSwitch = vi.fn();
+    root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <ChromeDeckSpacesMenu
+        spaces={[
+          { id: "d", name: "Default", active: true, deck: true },
+          { id: "w", name: "Work", deck: true },
+        ]}
+        onSwitch={onSwitch}
+        onLeave={vi.fn()}
+      />,
+      root,
+    );
+    expect(root.textContent).toContain("Default");
+    click(root.querySelector("[data-testid='zen-chrome-spaces']"));
+    expect(root.querySelector("[data-testid='zen-chrome-spaces-leave']")).toBeNull();
+    const items = root.querySelectorAll("[data-testid='zen-chrome-spaces-item']");
+    click(items[1]);
+    expect(onSwitch).toHaveBeenCalledWith("w", "pin");
+    expect(document.querySelector("[data-testid='zen-chrome-spaces-dialog']")).toBeNull();
+  });
 });

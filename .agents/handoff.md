@@ -28,8 +28,13 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
-- **Deck-state plan phase 2** (Chrome adapter), behind the experimental
-  switch (toolbar icon right-click → "Deck-owned tabs (experimental)").
+- **Deck-owned tabs are on by default** (since 2026-12-11; untick toolbar
+  icon right-click → "Deck-owned tabs (experimental)" to get the old
+  Zen-pin model back; stored as `deckStateEnabled: false`). Every window
+  starts in the space "Default". The old spaces menu lists Deck spaces
+  (`deck: true` on `ChromeDeckSpace`): switching closes nothing, no
+  confirm dialog, no "No space".
+- **Deck-state plan phase 2** (Chrome adapter).
   - `background/adapter.ts`: one queue; effects run in order and a failing
     one is logged and skipped. `createTab`/`createPlaceholder` dispatch
     `linked`/`placeholderLinked` inside the same step, so Chrome's

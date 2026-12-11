@@ -17,7 +17,8 @@ let enabled: Promise<boolean> | undefined;
 export function isDeckStateOn(): Promise<boolean> {
   enabled ??= browser.storage.local
     .get(DECK_STATE_ENABLED_KEY)
-    .then((items) => items[DECK_STATE_ENABLED_KEY] === true)
+    // On unless turned off (2026-12-11: Deck owns the tabs by default).
+    .then((items) => items[DECK_STATE_ENABLED_KEY] !== false)
     .catch(() => false);
   return enabled;
 }
@@ -131,7 +132,7 @@ export async function deckCtrlW(): Promise<boolean> {
 export function registerDeckState(): void {
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !(DECK_STATE_ENABLED_KEY in changes)) return;
-    enabled = Promise.resolve(changes[DECK_STATE_ENABLED_KEY]?.newValue === true);
+    enabled = Promise.resolve(changes[DECK_STATE_ENABLED_KEY]?.newValue !== false);
     void syncDeckStateWithChrome(true);
   });
 
@@ -184,12 +185,13 @@ export function registerDeckState(): void {
  */
 export async function deckSpacesForWindow(
   windowId: number,
-): Promise<{ id: string; name: string; active?: boolean }[]> {
+): Promise<{ id: string; name: string; deck: true; active?: boolean }[]> {
   const model = await deckAdapter().read();
   const shown = model.session.windows[String(windowId)]?.spaceId ?? model.state.lastSpaceId;
   return model.state.spaces.map((space) => ({
     id: space.id,
     name: space.name,
+    deck: true,
     ...(space.id === shown ? { active: true } : {}),
   }));
 }

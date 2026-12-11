@@ -374,7 +374,8 @@ handoff entry.
    session), `entrypoints/stale/` (placeholder page). New reducer events:
    `chromeTabFound`, `chromeTabReplaced`, `chromeTabAttached`. Behind an
    **experimental switch**: toolbar icon right-click → "Deck-owned tabs
-   (experimental)" (`storage.local` `deckStateEnabled`). Off: the old
+   (experimental)" (`storage.local` `deckStateEnabled`), on unless
+   unticked. Off: the old
    Zen-pin model runs as before. On: Zen-pin listeners and external-tab
    reuse stand aside, Ctrl+W goes through the model. No UI shows Deck tabs
    until phase 3.

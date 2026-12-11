@@ -413,7 +413,7 @@ export default defineBackground(() => {
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !(DECK_STATE_ENABLED_KEY in changes)) return;
-    const checked = changes[DECK_STATE_ENABLED_KEY]?.newValue === true;
+    const checked = changes[DECK_STATE_ENABLED_KEY]?.newValue !== false;
     void browser.contextMenus.update(MENU_DECK_STATE, { checked }).catch(() => undefined);
   });
 

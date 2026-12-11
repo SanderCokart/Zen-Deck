@@ -22,18 +22,22 @@ export function ChromeDeckSpacesMenu({
   const [pending, setPending] = useState<ChromeDeckSpace | null>(null);
   const [leaving, setLeaving] = useState(false);
   const active = spaces.find((space) => space.active);
+  // Deck-owned spaces: always one active, switching closes nothing, so no
+  // confirm dialog and no "No space".
+  const deckOwned = spaces.some((space) => space.deck);
   const itemClass =
     "zs-label text-zen-subtle hover:text-zen-text cursor-pointer border-0 bg-transparent px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-left font-[inherit]";
 
   return (
     <>
-      <span
-        class="relative inline-flex shrink-0 items-center"
-        data-testid="zen-chrome-spaces-wrap"
-      >
+      <span class="relative inline-flex shrink-0 items-center" data-testid="zen-chrome-spaces-wrap">
         <TooltipButton
           label="Switch Chrome Deck space"
-          tooltip="Open a bookmark space and close every other tab in this window. Closing one of its tabs from Deck removes the bookmark too."
+          tooltip={
+            deckOwned
+              ? "Switch this window's space. Tabs stay loaded."
+              : "Open a bookmark space and close every other tab in this window. Closing one of its tabs from Deck removes the bookmark too."
+          }
           data-testid="zen-chrome-spaces"
           class={cn(
             "zs-key relative inline-flex shrink-0 items-center gap-[var(--zen-space-2)] font-[inherit]",
@@ -71,25 +75,29 @@ export function ChromeDeckSpacesMenu({
                   class={cn(itemClass, space.active && "text-zen-text")}
                   onClick={() => {
                     dropdown.close();
-                    setPending(space);
+                    if (space.deck) {
+                      if (!space.active) onSwitch(space.id, "pin");
+                    } else setPending(space);
                   }}
                 >
                   {space.active ? `● ${space.name}` : space.name}
                 </button>
               ))
             )}
-            <button
-              type="button"
-              role="menuitem"
-              data-testid="zen-chrome-spaces-leave"
-              class={cn(itemClass, "border-zen-border mt-[var(--zen-space-1)] border-t")}
-              onClick={() => {
-                dropdown.close();
-                setLeaving(true);
-              }}
-            >
-              No space
-            </button>
+            {!deckOwned && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="zen-chrome-spaces-leave"
+                class={cn(itemClass, "border-zen-border mt-[var(--zen-space-1)] border-t")}
+                onClick={() => {
+                  dropdown.close();
+                  setLeaving(true);
+                }}
+              >
+                No space
+              </button>
+            )}
           </MenuPanel>
         )}
       </span>
@@ -137,8 +145,8 @@ export function ChromeDeckSpacesMenu({
             class="text-zen-subtle m-0 text-[length:var(--zen-text-sm)]"
             data-testid="zen-chrome-spaces-leave-dialog"
           >
-            Closes every tab in this window, pins too, and leaves a New Tab. Your space
-            bookmarks stay as they are.
+            Closes every tab in this window, pins too, and leaves a New Tab. Your space bookmarks
+            stay as they are.
           </p>
         </Dialog>
       )}
