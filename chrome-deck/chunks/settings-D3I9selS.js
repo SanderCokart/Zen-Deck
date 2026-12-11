@@ -1,0 +1,1 @@
+import"./browser-BnURzfs5.js";import{m as o}from"./mount-IbwvDBLv.js";import"./styles-BkPFL-I-.js";import"./engine-DxfZVtkp.js";import"./index-DTgw-6vc.js";import"./useQuickActions-CaYlpF5N.js";import"./theme-colors-BKJuja77.js";import"./useCloseOnOutsideClick-Bz4s26p9.js";const t=document.getElementById("app");if(!t)throw new Error("Missing settings app mount.");o(t);
