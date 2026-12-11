@@ -22,9 +22,11 @@ if (!root) throw new Error("Missing side panel mount.");
 void (async () => {
   const windowId = (await browser.windows.getCurrent()).id;
   if (windowId == null) return;
-  void browser.runtime.sendMessage({ type: SIDE_PANEL_OPENED, windowId }).catch(() => {});
+  // Tells this page's reports apart from an older panel page's late ones.
+  const pageId = crypto.randomUUID();
+  void browser.runtime.sendMessage({ type: SIDE_PANEL_OPENED, windowId, pageId }).catch(() => {});
   const closed = () => {
-    void browser.runtime.sendMessage({ type: SIDE_PANEL_CLOSED, windowId }).catch(() => {});
+    void browser.runtime.sendMessage({ type: SIDE_PANEL_CLOSED, windowId, pageId }).catch(() => {});
   };
   window.addEventListener("pagehide", closed);
   browser.runtime.onMessage.addListener((raw: unknown) => {

@@ -1,3 +1,5 @@
+import { PanelToggle } from "./panel-toggle";
+
 /** Chrome 114+ `sidePanel` is not on WXT's `browser` types. */
 type SidePanelOpenOptions = { windowId: number } | { tabId: number };
 
@@ -26,14 +28,6 @@ export function sidePanelOpenOptions(tab?: CommandTab | null): SidePanelOpenOpti
   return undefined;
 }
 
-/** Close does not need a user gesture; open does. */
-export function sidePanelToggleAction(
-  openWindowIds: ReadonlySet<number>,
-  tab?: CommandTab | null,
-): "open" | "close" {
-  return tab?.windowId != null && openWindowIds.has(tab.windowId) ? "close" : "open";
-}
-
 export function chromeSidePanel(): SidePanelApi {
   const chromeApi = (globalThis as { chrome?: { sidePanel?: SidePanelApi } }).chrome;
   if (chromeApi?.sidePanel == null) {
@@ -42,28 +36,28 @@ export function chromeSidePanel(): SidePanelApi {
   return chromeApi.sidePanel;
 }
 
-const openWindowIds = new Set<number>();
+const toggle = new PanelToggle();
 
-export function markSidePanelOpen(windowId: number): void {
-  openWindowIds.add(windowId);
-}
+/** After the last press, how long to wait before asking Chrome which panels exist. */
+const RECONCILE_MS = 400;
+let reconcileTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function markSidePanelClosed(windowId: number): void {
-  openWindowIds.delete(windowId);
-}
-
-function isSidePanelPresenceMessage(
-  raw: unknown,
-): raw is { type: typeof SIDE_PANEL_OPENED | typeof SIDE_PANEL_CLOSED; windowId: number } {
+function isSidePanelPresenceMessage(raw: unknown): raw is {
+  type: typeof SIDE_PANEL_OPENED | typeof SIDE_PANEL_CLOSED;
+  windowId: number;
+  pageId?: string;
+} {
   if (raw == null || typeof raw !== "object") return false;
-  const message = raw as { type?: unknown; windowId?: unknown };
+  const message = raw as { type?: unknown; windowId?: unknown; pageId?: unknown };
   return (
     (message.type === SIDE_PANEL_OPENED || message.type === SIDE_PANEL_CLOSED) &&
-    typeof message.windowId === "number"
+    typeof message.windowId === "number" &&
+    (message.pageId === undefined || typeof message.pageId === "string")
   );
 }
 
-function chromeRuntimeGetContexts(): Promise<ExtensionContext[]> {
+/** The windows with a side panel page, or `undefined` when Chrome cannot say. */
+async function openPanelWindows(): Promise<Set<number> | undefined> {
   const runtime = (
     globalThis as {
       chrome?: {
@@ -73,39 +67,70 @@ function chromeRuntimeGetContexts(): Promise<ExtensionContext[]> {
       };
     }
   ).chrome?.runtime;
-  if (runtime?.getContexts == null) return Promise.resolve([]);
-  return runtime.getContexts({ contextTypes: ["SIDE_PANEL"] });
-}
-
-async function hydrateOpenSidePanels(): Promise<void> {
-  const contexts = await chromeRuntimeGetContexts().catch(() => []);
-  for (const context of contexts) {
-    if (context.windowId != null) openWindowIds.add(context.windowId);
+  if (runtime?.getContexts == null) return undefined;
+  try {
+    const contexts = await runtime.getContexts({ contextTypes: ["SIDE_PANEL"] });
+    return new Set(contexts.flatMap((context) => (context.windowId != null ? [context.windowId] : [])));
+  } catch {
+    return undefined;
   }
 }
 
+/** Once presses stop, Chrome's list of panel pages replaces the guess. */
+function scheduleReconcile(): void {
+  if (reconcileTimer) clearTimeout(reconcileTimer);
+  reconcileTimer = setTimeout(() => {
+    reconcileTimer = undefined;
+    const press = toggle.lastPress;
+    void openPanelWindows().then((open) => {
+      if (open) toggle.reconcile(open, press);
+    });
+  }, RECONCILE_MS);
+}
+
+/** `close()` (Chrome 141+), and the page closes itself if that fails or is missing. */
 async function closeSidePanel(windowId: number): Promise<void> {
   const panel = chromeSidePanel();
-  if (panel.close) {
-    await panel.close({ windowId });
-    openWindowIds.delete(windowId);
-    return;
+  try {
+    if (panel.close) {
+      await panel.close({ windowId });
+      return;
+    }
+  } catch {
+    // Opened for a tab, or already going: ask the page itself below.
   }
   await browser.runtime.sendMessage({ type: CLOSE_SIDE_PANEL, windowId }).catch(() => {});
 }
 
+function openSidePanel(options: SidePanelOpenOptions): Promise<boolean> {
+  try {
+    return chromeSidePanel()
+      .open(options)
+      .then(
+        () => true,
+        () => false,
+      );
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 /** Open or close from a command, context menu, or other gesture that still has a tab. */
 export function toggleSidePanelFromGesture(tab?: CommandTab | null): void {
-  if (sidePanelToggleAction(openWindowIds, tab) === "close" && tab?.windowId != null) {
-    void closeSidePanel(tab.windowId);
-    return;
-  }
   const options = sidePanelOpenOptions(tab);
-  if (options == null) {
-    console.warn("[chrome-deck] side panel open needs a tab from the user gesture");
+  if (tab?.windowId == null) {
+    if (options) void openSidePanel(options);
+    else console.warn("[chrome-deck] side panel open needs a tab from the user gesture");
     return;
   }
-  void chromeSidePanel().open(options);
+  const windowId = tab.windowId;
+  const { action, press } = toggle.press(windowId);
+  // open() must be called now, inside the user gesture.
+  const done = action === "open" && options ? openSidePanel(options) : closeSidePanel(windowId).then(() => true);
+  void done.then((ok) => {
+    toggle.settled(windowId, press, ok);
+    scheduleReconcile();
+  });
 }
 
 /** Kept for the New Tab button, which only opens. */
@@ -115,7 +140,7 @@ export function openSidePanelFromGesture(tab?: CommandTab | null): void {
     console.warn("[chrome-deck] side panel open needs a tab from the user gesture");
     return;
   }
-  void chromeSidePanel().open(options);
+  void openSidePanel(options).then(scheduleReconcile);
 }
 
 /** Chrome's `onCommand` passes the active tab; the polyfill's often does not. */
@@ -135,13 +160,17 @@ export function registerOpenSidePanelCommand(): void {
   });
 }
 
-/** Track which windows already show the panel so the command can close it. */
+/** Track which windows show the panel so the command can close it. */
 export function registerSidePanelLifecycle(): void {
-  void hydrateOpenSidePanels();
-  browser.windows.onRemoved.addListener((windowId) => openWindowIds.delete(windowId));
+  void openPanelWindows().then((open) => {
+    if (open) toggle.reconcile(open, toggle.lastPress);
+  });
+  browser.windows.onRemoved.addListener((windowId) => toggle.windowRemoved(windowId));
   browser.runtime.onMessage.addListener((raw: unknown) => {
     if (!isSidePanelPresenceMessage(raw)) return;
-    if (raw.type === SIDE_PANEL_OPENED) markSidePanelOpen(raw.windowId);
-    else markSidePanelClosed(raw.windowId);
+    const pageId = raw.pageId ?? "";
+    if (raw.type === SIDE_PANEL_OPENED) toggle.pageOpened(raw.windowId, pageId);
+    else toggle.pageClosed(raw.windowId, pageId);
+    scheduleReconcile();
   });
 }
