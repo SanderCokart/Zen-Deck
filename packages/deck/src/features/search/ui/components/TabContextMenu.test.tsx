@@ -641,6 +641,78 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 
+  it("a single essential tab can move to a Deck folder", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders"
+              ? [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }]
+              : undefined,
+          ),
+        },
+      },
+    });
+    const essential: TabInfo = {
+      ...tab,
+      id: 5,
+      domId: "deck-e",
+      essential: true,
+      deckOwned: true,
+    };
+    const onMoveToFolder = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={essential}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{
+          todos: false,
+          copyLink: false,
+          timers: false,
+          statusColors: false,
+          hosts: false,
+          deckFolders: true,
+        }}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onRemoveTabs={vi.fn()}
+        onSetEssential={vi.fn()}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={onMoveToFolder}
+        onRemoveFromFolder={vi.fn()}
+        onCreateFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    expect(menu.textContent).toContain("Move to folder");
+    [...menu.querySelectorAll("[role='menuitem']")]
+      .find((node) => node.textContent?.includes("Move to folder"))
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(menu.querySelector("[data-testid='zen-tab-folder-menu']")).toBeTruthy(),
+    );
+    const folderItem = [
+      ...menu.querySelectorAll<HTMLButtonElement>(
+        "[data-testid='zen-tab-folder-menu'] [role='menuitem']",
+      ),
+    ].find((node) => node.textContent?.includes("Work"))!;
+    folderItem.click();
+    expect(onMoveToFolder).toHaveBeenCalledWith(5, "f1");
+    render(null, root);
+    root.remove();
+  });
+
   it("counts only unpinned tabs for Pin and only pinned for Unpin", () => {
     Object.assign(globalThis, {
       browser: {

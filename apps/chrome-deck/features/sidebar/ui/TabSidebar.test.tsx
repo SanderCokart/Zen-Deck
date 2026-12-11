@@ -557,6 +557,31 @@ describe("TabSidebar", () => {
     );
   });
 
+  it("right-clicking a single essential offers Move to folder", async () => {
+    const { root, sent } = await mount([row("e", { essential: true, id: 9 }), row("n1")]);
+    await act(async () => {
+      root
+        .querySelector<HTMLElement>(".cd-essential")!
+        .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: 5 }));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const move = [...root.querySelectorAll<HTMLButtonElement>("[role='menuitem']")].find((el) =>
+      el.textContent?.includes("Move to folder"),
+    )!;
+    expect(move).toBeTruthy();
+    await act(async () => move.click());
+    const folderItem = [
+      ...root.querySelectorAll<HTMLButtonElement>("[data-testid='zen-tab-folder-menu'] [role='menuitem']"),
+    ].find((el) => el.textContent?.includes("Work"))!;
+    expect(folderItem).toBeTruthy();
+    await act(async () => folderItem.click());
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "moveDeckTabsToFolder", ids: ["e"], folderId: "f1" }),
+    );
+  });
+
   it("dragging a block picked from an essential tile to the tabs area unpins the block", async () => {
     const { root, sent } = await mount([
       row("e", { essential: true }),

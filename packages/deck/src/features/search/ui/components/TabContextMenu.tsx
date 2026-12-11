@@ -190,9 +190,11 @@ export function TabContextMenu({
   const showHosts = actions.hosts !== false;
   const showReload = actions.reload === true;
   const canTodo = showTodos && key !== undefined && !isEssentialTab(tab);
+  // An essential files into a Deck folder like any tab (by Deck id); without
+  // Deck folders it keeps no Move item, as its Chrome-tab move would lose it.
   const canMove =
-    !isEssentialTab(tab) &&
-    (tabId !== undefined || (actions.deckFolders === true && Boolean(tab.domId)));
+    (actions.deckFolders === true && Boolean(tab.domId)) ||
+    (!isEssentialTab(tab) && tabId !== undefined);
   const pinned = isPinnedTab(tab);
   /** Bulk sets for the pick-wide items: only tabs those actions can touch. */
   const toReload = bulk?.filter((item) => tabBrowserId(item) !== undefined) ?? [];
