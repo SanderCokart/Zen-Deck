@@ -141,9 +141,11 @@
   color: var(--zs-ink-1);
 }
 
+/* Zen's essentials: one tile spans the row, more share it, up to 4 columns
+   (the column count is set inline from the tile count). */
 .cd-essentials {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin: 0 0 6px;
   padding: 0;
@@ -297,6 +299,9 @@
 
 /* Where a dragged tab would land as a new essential: an outlined empty tile. */
 .cd-essential-slot {
+  gap: 6px;
+  color: var(--zs-ink-2);
+  font-size: 11px;
   border: 1px dashed var(--zs-line-strong, rgb(128 128 128 / 50%));
   background: transparent;
   transition:
@@ -307,6 +312,11 @@
 .cd-essential-slot[data-hot] {
   border-color: var(--zs-ink-2);
   background: var(--zs-card);
+  color: var(--zs-ink-1);
+}
+
+.cd-essential-slot > * {
+  pointer-events: none;
 }
 
 /* Dropping on an essential puts the dragged tab before it. */

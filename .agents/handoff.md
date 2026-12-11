@@ -53,6 +53,12 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     Switching removes the dragged row, so the sidebar also ends a drag on
     the next `pointermove` (unverified in Chrome: whether the drag survives
     its source row going away). Folders do not cross spaces yet.
+    A tab brought over that way is in neither section of the new space,
+    so both areas show ("Drop to pin" and "Drop in tabs").
+  - **Essentials grid** (Zen): one column per tile up to 4, at most 12
+    (`MAX_ESSENTIALS`, enforced in the reducer's `move` and in `dropPlan`).
+    With no essentials the drag slot spans the row and reads "Drop to add
+    to essentials".
   - **Menu:** Add to essentials / Remove from essentials
     (`setDeckTabsEssential`; removed ones become a pin of the window's
     space), in the sidebar and Alt+F.

@@ -1,5 +1,13 @@
 import { allFolders, type SidebarSections } from "./sections";
 
+/** Zen's essentials grid holds at most 4 columns by 3 rows. */
+export const MAX_ESSENTIALS = 12;
+
+/** Columns for the essentials grid: one per tile, up to 4 (Zen). */
+export function essentialColumns(tiles: number): number {
+  return Math.min(Math.max(tiles, 1), 4);
+}
+
 /** Where a dragged row is let go. */
 export type DropTarget =
   /** On a row: the dragged tab goes just above it, in that row's section. */
@@ -81,6 +89,8 @@ function folderDropPlan(sections: SidebarSections, id: string, target: DropTarge
 function tabDropPlan(sections: SidebarSections, dragged: string, target: DropTarget): DropPlan | null {
   if (target.kind === "essentials") {
     if (target.beforeId === dragged) return null;
+    const already = ids(sections.essentials).includes(dragged);
+    if (!already && sections.essentials.length >= MAX_ESSENTIALS) return null;
     return { kind: "essential", id: dragged, ...(target.beforeId ? { beforeId: target.beforeId } : {}) };
   }
   if (target.kind === "folder") return { kind: "folder", folderId: target.folderId };

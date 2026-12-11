@@ -1147,3 +1147,16 @@ describe("spaces (phase 5)", () => {
     });
   });
 });
+
+describe("essentials cap", () => {
+  it("takes no more than 12 essentials; ones already there still reorder", () => {
+    const essentials = Array.from({ length: 12 }, (_, index) => essential(`e${index}`));
+    const start = model({ tabs: [...essentials, normal("a", "s1")] });
+    const full = run(start, [{ type: "move", deckTabIds: ["a"], to: { section: "essentials" } }]).model;
+    expect(full.state.tabs.find((tab) => tab.id === "a")?.kind).toBe("normal");
+    const reordered = run(start, [
+      { type: "move", deckTabIds: ["e5"], to: { section: "essentials", beforeId: "e0" } },
+    ]).model;
+    expect(reordered.state.tabs[0]?.id).toBe("e5");
+  });
+});

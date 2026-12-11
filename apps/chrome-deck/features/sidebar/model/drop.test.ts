@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TabInfo } from "@browser-deck/deck/shared/messaging/protocol";
 import { sidebarSections } from "./sections";
-import { dropPlan } from "./drop";
+import { dropPlan, essentialColumns, MAX_ESSENTIALS } from "./drop";
 
 const row = (domId: string, extra: Partial<TabInfo> = {}): TabInfo => ({
   id: null,
@@ -153,5 +153,27 @@ describe("essentials", () => {
       normal: ["n1"],
     });
     expect(dropPlan(withEssentials(), { kind: "folder", id: "f" }, { kind: "essentials" })).toBeNull();
+  });
+});
+
+describe("essentials grid", () => {
+  it("one column per tile up to four", () => {
+    expect([0, 1, 2, 3, 4, 7, 12].map(essentialColumns)).toEqual([1, 1, 2, 3, 4, 4, 4]);
+  });
+
+  it("takes no thirteenth essential, but still reorders a full row", () => {
+    const full = sidebarSections(
+      [
+        ...Array.from({ length: MAX_ESSENTIALS }, (_, index) => row(`e${index}`, { essential: true })),
+        row("n1"),
+      ],
+      [],
+    );
+    expect(dropPlan(full, { kind: "tab", id: "n1" }, { kind: "essentials" })).toBeNull();
+    expect(dropPlan(full, { kind: "tab", id: "e3" }, { kind: "essentials", beforeId: "e0" })).toEqual({
+      kind: "essential",
+      id: "e3",
+      beforeId: "e0",
+    });
   });
 });

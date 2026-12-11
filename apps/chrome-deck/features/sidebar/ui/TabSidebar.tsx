@@ -15,7 +15,13 @@ import { TextPromptDialog } from "@browser-deck/deck/features/search/ui/componen
 import { useClampedPosition } from "@browser-deck/deck/features/search/ui/hooks/useClampedPosition";
 import { useResolvedTheme } from "@browser-deck/ui/theme";
 import { rowLabels, rowTitle, sidebarSections, type SidebarFolder } from "../model/sections";
-import { dropPlan, type Dragged, type DropTarget } from "../model/drop";
+import {
+  dropPlan,
+  essentialColumns,
+  MAX_ESSENTIALS,
+  type Dragged,
+  type DropTarget,
+} from "../model/drop";
 import { EmojiPicker } from "./EmojiPicker";
 
 /** How long a dragged tab rests on a space icon before the sidebar goes there. */
@@ -209,6 +215,9 @@ export function TabSidebar() {
   const draggingTab = dragging?.kind === "tab";
   const draggingEssential =
     dragging?.kind === "tab" && tabs.some((tab) => tab.domId === dragging.id && tab.essential === true);
+  const showEssentialSlot =
+    draggingTab && !draggingEssential && sections.essentials.length < MAX_ESSENTIALS;
+  const essentialTiles = sections.essentials.length + (showEssentialSlot ? 1 : 0);
 
   /** Is the dragged tab or folder above the divider now? */
   const draggingPinned =
@@ -217,6 +226,14 @@ export function TabSidebar() {
       : dragging?.kind === "folder"
         ? folders.some((folder) => folder.id === dragging.id && folder.pinned !== false)
         : false;
+  /**
+   * Brought over from another space (held on its icon): it is in neither
+   * section here, so both areas show and it can land above or below the line.
+   */
+  const draggingForeign =
+    dragging?.kind === "tab" && !tabs.some((tab) => tab.domId === dragging.id);
+  const showPinZone = dragging != null && (draggingForeign || !draggingPinned);
+  const showUnpinZone = dragging != null && (draggingForeign || draggingPinned);
 
   /**
    * Zen's section area while dragging: "Drop to pin" for something below the
@@ -243,7 +260,9 @@ export function TabSidebar() {
               : "Drop to pin"
             : folder
               ? "Drop to move to tabs"
-              : "Drop to unpin"}
+              : draggingForeign
+                ? "Drop in tabs"
+                : "Drop to unpin"}
         </span>
       </div>
     );
@@ -386,6 +405,7 @@ export function TabSidebar() {
           <ul
             class="cd-essentials"
             data-testid="cd-essentials"
+            style={{ gridTemplateColumns: `repeat(${essentialColumns(essentialTiles)}, minmax(0, 1fr))` }}
             {...dropProps({ kind: "essentials" })}
           >
             {sections.essentials.map((tab) => {
@@ -414,13 +434,23 @@ export function TabSidebar() {
               );
             })}
             {/* Zen's outline of where the new essential goes. */}
-            {draggingTab && !draggingEssential && (
+            {showEssentialSlot && (
               <li
                 class="cd-essential cd-essential-slot"
                 data-hot={sameTarget(over, { kind: "essentials" }) || undefined}
                 data-testid="cd-essential-slot"
                 title="Drop to add to essentials"
-              />
+              >
+                {/* Alone it spans the row, with room to say what it is. */}
+                {sections.essentials.length === 0 ? (
+                  <>
+                    <StarIcon />
+                    <span>Drop to add to essentials</span>
+                  </>
+                ) : (
+                  <PlusIcon />
+                )}
+              </li>
             )}
           </ul>
         )}
@@ -432,12 +462,12 @@ export function TabSidebar() {
           {sections.pinnedFolders.map(folderBlock)}
         </ul>
 
-        {dragging && !draggingPinned && sectionZone("pin")}
+        {showPinZone && sectionZone("pin")}
 
         {/* Only a line: pinning and unpinning go through the section areas. */}
         <div class="cd-divider" role="separator" />
 
-        {dragging && draggingPinned && sectionZone("unpin")}
+        {showUnpinZone && sectionZone("unpin")}
 
         <button type="button" class="cd-row cd-new-tab" onClick={newTab}>
           <PlusIcon />
@@ -912,6 +942,14 @@ function PlusIcon() {
   return (
     <svg class="cd-favicon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function StarIcon() {
+  return (
+    <svg class="cd-favicon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
     </svg>
   );
 }

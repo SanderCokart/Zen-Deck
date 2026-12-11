@@ -184,6 +184,8 @@ export type DeckEvent =
 export type DeckResult = { model: DeckModel; effects: DeckEffect[] };
 
 const NAME_MAX = 80;
+/** Essentials fill at most a 4 by 3 grid. */
+export const MAX_ESSENTIALS = 12;
 /** Room for one emoji, family and flag sequences included. */
 const ICON_MAX = 16;
 
@@ -577,6 +579,12 @@ class Draft {
   }
 
   private move(ids: string[], to: MoveTarget): void {
+    if (to.section === "essentials") {
+      // Zen's grid: 4 columns by 3 rows. Essentials already there can reorder.
+      let room = MAX_ESSENTIALS - this.state.tabs.filter((tab) => tab.kind === "essential").length;
+      ids = ids.filter((id) => this.tab(id)?.kind === "essential" || room-- > 0);
+      if (ids.length === 0) return;
+    }
     const wanted = new Set(ids);
     if (to.beforeId && wanted.has(to.beforeId)) return;
     if (to.section !== "essentials" && !this.state.spaces.some((space) => space.id === to.spaceId)) return;

@@ -48,8 +48,17 @@ async function mount(tabs: TabInfo[]) {
         return undefined;
     }
   });
+  const listeners: ((message: unknown) => void)[] = [];
   Object.assign(globalThis, {
-    browser: { runtime: { sendMessage, onMessage: { addListener: vi.fn(), removeListener: vi.fn() } } },
+    browser: {
+      runtime: {
+        sendMessage,
+        onMessage: {
+          addListener: vi.fn((listener: (message: unknown) => void) => listeners.push(listener)),
+          removeListener: vi.fn(),
+        },
+      },
+    },
   });
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   root = document.createElement("div");
@@ -60,7 +69,15 @@ async function mount(tabs: TabInfo[]) {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  return { root, sent };
+  /** Swaps the listed tabs, as a space switch does, and tells the sidebar. */
+  const showTabs = async (next: TabInfo[]) => {
+    tabs.splice(0, tabs.length, ...next);
+    await act(async () => {
+      for (const listener of listeners) listener({ type: "snapshotChanged" });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+  return { root, sent, showTabs };
 }
 
 describe("TabSidebar", () => {
@@ -215,5 +232,28 @@ describe("TabSidebar", () => {
       home.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
     });
     expect(sent).toContainEqual({ type: "moveDeckTabsToSpace", ids: ["n1"], spaceId: "s2" });
+  });
+
+  it("a tab brought over from another space can land above or below the line", async () => {
+    const { root, showTabs } = await mount([row("n1")]);
+    const rowEl = root.querySelector<HTMLElement>("li.cd-row")!;
+    await act(async () => {
+      rowEl.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    await showTabs([row("p", { pinned: true }), row("m1")]);
+    expect(root.querySelector('[data-testid="cd-pin-zone"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="cd-unpin-zone"]')?.textContent).toContain("Drop in tabs");
+  });
+
+  it("with no essentials, the slot spans the row and says what it is for", async () => {
+    const { root } = await mount([row("n1")]);
+    await act(async () => {
+      root.querySelector<HTMLElement>("li.cd-row")!.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    const grid = root.querySelector<HTMLElement>('[data-testid="cd-essentials"]')!;
+    expect(grid.style.gridTemplateColumns).toContain("repeat(1");
+    expect(root.querySelector('[data-testid="cd-essential-slot"]')?.textContent).toContain(
+      "Drop to add to essentials",
+    );
   });
 });
