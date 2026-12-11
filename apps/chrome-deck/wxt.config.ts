@@ -60,6 +60,10 @@ export default defineConfig({
       },
       // Chrome refuses Ctrl+Alt combinations (they clash with AltGr), so the
       // space shortcuts suggest Alt+Shift+arrows. Four suggested keys at most.
+      // Zen's Alt+T and Alt+R. Chrome takes 4 suggested keys at most, so
+      // these are bound once in chrome://extensions/shortcuts.
+      "set-tab-timer": { description: "Set a timer on the current tab (Alt+T)" },
+      "rename-tab": { description: "Rename the current tab (Alt+R)" },
       "next-space": {
         suggested_key: { default: "Alt+Shift+Right" },
         description: "Switch to the next space",

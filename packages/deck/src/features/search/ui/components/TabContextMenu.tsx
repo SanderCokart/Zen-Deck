@@ -306,6 +306,7 @@ export function TabContextMenu({
           Unpin {pluralize(toUnpin.length, "tab")}
         </button>
       )}
+      {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
       {!bulk && showReload && tabId !== undefined && (
         <button
           type="button"
@@ -334,6 +335,7 @@ export function TabContextMenu({
           Unload
         </button>
       )}
+      {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
       {!bulk && actions.rename !== false && canRenameTab(tab) && (
         <button type="button" class={itemClass} role="menuitem" onClick={onRename}>
           <MenuIcon>
@@ -358,6 +360,7 @@ export function TabContextMenu({
           Copy link
         </button>
       )}
+      {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
       {!bulk && canMove && (
         <>
           <button

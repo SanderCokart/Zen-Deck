@@ -380,7 +380,7 @@ async function handle(
     case "getBridgeStatus":
       return { connected: false };
     case "openTimerPopup":
-      return message.tabId == null ? undefined : openTimerPopup(message.tabId);
+      return openTimerPopup(tabRefOf(message));
     case "openSettings":
       return handlers.openSettings();
     case "resetExtensionData":

@@ -333,6 +333,27 @@ export async function deckOpenTab(deckTabId: string): Promise<boolean> {
   return true;
 }
 
+/**
+ * Rename the active tab (Alt+R). Chrome has no prompt of its own for an
+ * extension, so the page asks; pages Chrome blocks scripts on are skipped.
+ */
+export async function deckRenameActiveTab(): Promise<void> {
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  if (tab?.id == null) return;
+  const deckTab = findTabByChromeId(await deckRead(), tab.id);
+  if (!deckTab) return;
+  const [result] = await browser.scripting
+    .executeScript({
+      target: { tabId: tab.id },
+      func: (current: string) => window.prompt("Rename tab (empty for the page title)", current),
+      args: [deckTab.name ?? ""],
+    })
+    .catch(() => [undefined]);
+  const name = result?.result;
+  if (typeof name !== "string") return;
+  await deckDispatch({ type: "renameTab", deckTabId: deckTab.id, name });
+}
+
 /** Switch the window's space. Unloads nothing (plan story 9). */
 export function deckSwitchSpace(windowId: number, spaceId: string): Promise<void> {
   return enqueue(() => deckAdapter().dispatch({ type: "switchSpace", windowId, spaceId }));

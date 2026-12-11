@@ -1748,15 +1748,15 @@ export function SearchApp({
                     openHostOverrides(tabId);
                   }}
                   onSetTodo={(status) => {
-                    const tabId = tabBrowserId(contextMenu.tab);
+                    const tabId = tabKey(contextMenu.tab);
                     if (tabId !== undefined) {
                       sound.play(status === "none" ? "success" : "mark");
                       todoActions.setTodo(tabId, status);
                     }
                   }}
                   onSetLight={(light) => {
-                    const tabId = tabBrowserId(contextMenu.tab);
-                    setContextMenu(null);
+                    // The menu stays open, so a colour and a todo can be set together.
+                    const tabId = tabKey(contextMenu.tab);
                     if (tabId !== undefined) {
                       statusActions.setStatus(tabId, light);
                     }

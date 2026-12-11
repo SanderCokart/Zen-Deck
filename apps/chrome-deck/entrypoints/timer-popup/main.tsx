@@ -8,5 +8,7 @@ if (!root) {
   throw new Error("Missing timer popup app mount.");
 }
 
-const tabId = Number(new URLSearchParams(window.location.search).get("tabId"));
+const params = new URLSearchParams(window.location.search);
+// A Deck tab with no live tab comes by its Deck id.
+const tabId = params.get("deckTabId") ?? Number(params.get("tabId"));
 render(<TimerPopup tabId={tabId} onClose={() => window.close()} />, root);

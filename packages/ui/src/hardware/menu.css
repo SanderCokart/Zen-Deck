@@ -89,3 +89,10 @@
     transition: none;
   }
 }
+
+/* Groups that render nothing leave no stray or doubled dividers. */
+.zs-hardware-menu-separator:first-child,
+.zs-hardware-menu-separator:last-child,
+.zs-hardware-menu-separator + .zs-hardware-menu-separator {
+  display: none;
+}

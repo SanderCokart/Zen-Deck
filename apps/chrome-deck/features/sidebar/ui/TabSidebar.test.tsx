@@ -39,8 +39,10 @@ async function mount(tabs: TabInfo[], timers: unknown[] = []) {
         return tabs;
       case "getFolders":
         return [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }];
-      case "getTimers":
-        return timers;
+      case "getSnapshot":
+        return { tabs, spaces: [], timers, statuses: [], tags: [] };
+      case "getTodos":
+        return [];
       case "getSpaces":
         return [
           { id: "s1", name: "Default", isActive: true },

@@ -16,7 +16,8 @@ export function forgetTimerPopupWindow(windowId: number): void {
  * Toolbar-popup fallback. The overlay already swaps in the timer form
  * (`SearchApp` layout overlay) and never sends `openTimerPopup`.
  */
-export async function openTimerPopup(tabId: number): Promise<void> {
+/** `tabId`: a live Chrome tab, or a Deck tab id for one with no live tab. */
+export async function openTimerPopup(tabId: number | string): Promise<void> {
   if (isUsableTabId(timerPopupWindowId)) {
     try {
       await browser.windows.remove(timerPopupWindowId);
@@ -28,7 +29,9 @@ export async function openTimerPopup(tabId: number): Promise<void> {
 
   try {
     const popupWindow = await browser.windows.create({
-      url: `${browser.runtime.getURL("/timer-popup.html")}?tabId=${tabId}`,
+      url: `${browser.runtime.getURL("/timer-popup.html")}?${
+        typeof tabId === "number" ? "tabId" : "deckTabId"
+      }=${encodeURIComponent(String(tabId))}`,
       type: "popup",
       width: TIMER_POPUP_WIDTH,
       height: TIMER_POPUP_HEIGHT,

@@ -25,7 +25,7 @@ import {
   savePins as save,
 } from "@/features/pins/background/pin-store";
 import { forgetSettingsPopupWindow, openSettingsPopup } from "@/features/settings/background/popup";
-import { forgetTimerPopupWindow } from "@/features/timers/background/popup";
+import { forgetTimerPopupWindow, openTimerPopup } from "@/features/timers/background/popup";
 import { registerTablessTimers } from "@/features/timers/background/tabless-timers";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
 import {
@@ -57,6 +57,7 @@ import {
   isDeckStateOn,
   registerDeckState,
   deckOpenTab,
+  deckRenameActiveTab,
 } from "@/features/deck-state/background/register";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
@@ -390,6 +391,12 @@ export default defineBackground(() => {
       });
     }
     if (command === "next-space") void deckStepSpace(1);
+    if (command === "rename-tab") void deckRenameActiveTab();
+    if (command === "set-tab-timer") {
+      void browser.tabs
+        .query({ active: true, lastFocusedWindow: true })
+        .then(([tab]) => (tab?.id != null ? openTimerPopup(tab.id) : undefined));
+    }
     if (command === "previous-space") void deckStepSpace(-1);
     if (command === "show-omnibar") void toggleOmnibar();
   });

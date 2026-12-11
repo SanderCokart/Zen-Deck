@@ -24,7 +24,15 @@ import {
 } from "../model/drop";
 import { EmojiPicker } from "./EmojiPicker";
 import { TimerCountdown } from "@browser-deck/deck/features/timers/ui/TimerCountdown";
-import { itemKey, tabKey, type TabKey, type TabTimer } from "@browser-deck/deck/shared/types";
+import {
+  itemKey,
+  splitTabKeys,
+  tabKey,
+  tabRef,
+  type TabKey,
+  type TabTimer,
+  type TrafficLight,
+} from "@browser-deck/deck/shared/types";
 
 /** How long a dragged tab rests on a space icon before the sidebar goes there. */
 export const SPACE_HOVER_MS = 500;
@@ -51,11 +59,18 @@ type Prompt =
  * normal folders and normal tabs. Unloaded tabs stay listed, dimmed.
  * Nothing else: search, issues and timers are Alt+F's.
  */
+/** Every sidebar row is a Deck tab: with no live tab here, its Deck id is the key. */
+function rowKey(tab: TabInfo): TabKey | undefined {
+  return tabKey({ ...tab, deckOwned: true });
+}
+
 export function TabSidebar() {
   const theme = useResolvedTheme("system");
   const [tabs, setTabs] = useState<TabInfo[]>([]);
   /** Live countdowns on the rows, as Zen shows them in its tab labels. */
   const [timers, setTimers] = useState<Map<TabKey, TabTimer>>(new Map());
+  const [statuses, setStatuses] = useState<Map<TabKey, TrafficLight>>(new Map());
+  const [todos, setTodos] = useState<Set<TabKey>>(new Set());
   const [folders, setFolders] = useState<OverlayFolderInfo[]>([]);
   const [spaces, setSpaces] = useState<SpaceInfo[]>([]);
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -66,9 +81,10 @@ export function TabSidebar() {
   const [overSpace, setOverSpace] = useState<string | null>(null);
   const spaceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const menuKey = menu?.kind === "tab" ? rowKey(menu.tab) : undefined;
+
   const timerOf = (tab: TabInfo): TabTimer | undefined => {
-    // Every sidebar row is a Deck tab: no live tab here means its Deck id.
-    const key = tabKey({ ...tab, deckOwned: true });
+    const key = rowKey(tab);
     return key === undefined ? undefined : timers.get(key);
   };
 
@@ -77,10 +93,19 @@ export function TabSidebar() {
       sendExtensionMessage({ type: "getTabs" }),
       sendExtensionMessage({ type: "getFolders" }),
       sendExtensionMessage({ type: "getSpaces" }).catch(() => [] as SpaceInfo[]),
-      sendExtensionMessage({ type: "getTimers" }).catch(() => [] as TabTimer[]),
+      sendExtensionMessage({ type: "getSnapshot" }).catch(() => undefined),
     ]);
     setTabs(nextTabs);
-    setTimers(new Map(nextTimers.map((timer) => [itemKey(timer), timer])));
+    setTimers(new Map((nextTimers?.timers ?? []).map((timer) => [itemKey(timer), timer])));
+    setStatuses(new Map((nextTimers?.statuses ?? []).map((row) => [itemKey(row), row.light])));
+    const keys = nextTabs.flatMap((tab) => {
+      const key = rowKey(tab);
+      return key === undefined ? [] : [key];
+    });
+    const nextTodos = await sendExtensionMessage({ type: "getTodos", ...splitTabKeys(keys) }).catch(
+      () => [],
+    );
+    setTodos(new Set((nextTodos ?? []).map((todo) => itemKey(todo))));
     setFolders(nextFolders);
     setSpaces(nextSpaces);
   }, []);
@@ -564,11 +589,12 @@ export function TabSidebar() {
           tab={menu.tab}
           x={menu.x}
           y={menu.y}
-          isTodo={false}
+          isTodo={menuKey !== undefined && todos.has(menuKey)}
+          light={menuKey === undefined ? undefined : statuses.get(menuKey)}
           actions={{
-            todos: false,
-            timers: false,
-            statusColors: false,
+            todos: true,
+            timers: true,
+            statusColors: true,
             hosts: false,
             rename: true,
             reload: menu.tab.id != null,
@@ -579,10 +605,38 @@ export function TabSidebar() {
             setMenu(null);
             setPrompt({ kind: "renameTab", tab, value: tab.customLabel ?? "" });
           }}
-          onOpenTimer={() => undefined}
+          onOpenTimer={(key) => {
+            setMenu(null);
+            void sendExtensionMessage({ type: "openTimerPopup", ...tabRef(key) }).catch(
+              warn("could not open the timer"),
+            );
+          }}
           onOpenHostOverrides={() => undefined}
-          onSetTodo={() => undefined}
-          onSetLight={() => undefined}
+          // Todo and status leave the menu open, so both can be set at once.
+          onSetTodo={(status) => {
+            if (menuKey === undefined) return;
+            setTodos((current) => {
+              const next = new Set(current);
+              if (status === "todo") next.add(menuKey);
+              else next.delete(menuKey);
+              return next;
+            });
+            void sendExtensionMessage({ type: "setTodo", ...tabRef(menuKey), status }).catch(
+              warn("could not change the todo"),
+            );
+          }}
+          onSetLight={(light) => {
+            if (menuKey === undefined) return;
+            setStatuses((current) => {
+              const next = new Map(current);
+              if (light === "none") next.delete(menuKey);
+              else next.set(menuKey, light);
+              return next;
+            });
+            void sendExtensionMessage({ type: "setTabStatus", ...tabRef(menuKey), light }).catch(
+              warn("could not change the status"),
+            );
+          }}
           onCopyLink={() => {
             const url = menu.tab.url;
             setMenu(null);

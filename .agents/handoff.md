@@ -330,6 +330,15 @@ tokens ran out). Deck-owned tabs are the only mode, so:
 
 Then phase 7 (fixed manifest `key`, opt-in `storage.sync`, export/import).
 
+**Added 2026-12-11 (after phase 6):** commands `set-tab-timer` (Alt+T,
+timer popup window; takes `?deckTabId=` for unloaded tabs) and `rename-tab`
+(Alt+R, `window.prompt` injected into the page, so it fails on chrome://
+pages); both need binding in chrome://extensions/shortcuts (listed in
+`required-shortcuts.ts`). Sidebar menu has Timer, Todo and Status (reads
+`getSnapshot` + `getTodos`); todo and status leave the context menu open
+(Alt+F too). TabContextMenu has dividers between groups; `menu.css` hides
+leading, trailing and doubled ones.
+
 **User still to verify phase 6 in Chrome:** status/todo/timer on unloaded
 pins; notification click opens the tab; Chrome pins imported; the sidebar
 row countdown (`cd-timer`, from `getTimers`). Not verified:

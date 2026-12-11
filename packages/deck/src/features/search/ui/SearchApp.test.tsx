@@ -3239,7 +3239,7 @@ describe("SearchApp", () => {
     expect(menu()!.querySelector("[data-traffic-light='none']")).toBeTruthy();
 
     menu()!.querySelector<HTMLButtonElement>("[data-traffic-light='green']")!.click();
-    await vi.waitFor(() => expect(menu()).toBeNull());
+    await vi.waitFor(() => expect(menu()).toBeTruthy());
     expect(sendMessage).toHaveBeenCalledWith({ type: "setTabStatus", tabId: 1, light: "green" });
     await vi.waitFor(() => expect(row().getAttribute("data-status-light")).toBe("green"));
     expect(root.querySelector("[data-testid='zen-todo-column']")).toBeNull();
@@ -3457,7 +3457,11 @@ describe("SearchApp", () => {
     expect(menu()).toBeTruthy();
 
     menu()!.querySelector<HTMLButtonElement>("[data-traffic-light='green']")!.click();
-    await vi.waitFor(() => expect(menu()).toBeNull());
+    // Status keeps it open too: todo and colour can be set together.
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "setTabStatus", tabId: 1, light: "green" }),
+    );
+    expect(menu()).toBeTruthy();
     expect(sendMessage).toHaveBeenCalledWith({ type: "setTabStatus", tabId: 1, light: "green" });
 
     render(null, root);
