@@ -66,6 +66,8 @@ import {
   ZEN_SETTINGS_CAPABILITIES,
 } from "../../settings/model/complexity";
 import { ComplexitySetupCard } from "./components/ComplexitySetupCard";
+import { ShortcutNotice } from "../../shortcuts/ui/ShortcutNotice";
+import type { RequiredShortcut } from "../../shortcuts/model/missing-shortcuts";
 import { useOverlayEntrance } from "./hooks/useOverlayEntrance";
 import { useEssentialTabNames } from "./hooks/useEssentialTabNames";
 import { useSearchNavigation } from "./hooks/useSearchNavigation";
@@ -139,6 +141,8 @@ export interface SearchAppProps {
   settingsCapabilities?: SettingsCapabilities;
   /** Click-to-open, Deck reorder, Open key, bulk pin/close. */
   searchInteraction?: SearchInteraction;
+  /** Commands the user must bind by hand; a bar asks for them while unbound. */
+  requiredShortcuts?: readonly RequiredShortcut[];
 }
 
 export type SearchSessionCache = SearchSnapshotCache & DisplaySettingsCache & StoredStateCache;
@@ -162,6 +166,7 @@ export function SearchApp({
   hideRequest = 0,
   settingsCapabilities = ZEN_SETTINGS_CAPABILITIES,
   searchInteraction = ZEN_SEARCH_INTERACTION,
+  requiredShortcuts,
 }: SearchAppProps) {
   const compact = layout === "popup";
   const isSidePanel = layout === "sidepanel";
@@ -1200,6 +1205,9 @@ export function SearchApp({
           sound={sound}
           onEmptySpaceMouseDown={onEmptySpaceMouseDown}
         >
+          {requiredShortcuts && requiredShortcuts.length > 0 ? (
+            <ShortcutNotice required={requiredShortcuts} />
+          ) : null}
           {setupInProgress ? (
             <ComplexitySetupCard
               settings={{ ...displaySettings, ...setupDraft }}

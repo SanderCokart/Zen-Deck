@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "./deck-new-tab";
+import { isDeckNewTabTab, isDeckNewTabUrl, skipOmnibarToolbarPopup } from "./deck-new-tab";
 
 describe("isDeckNewTabUrl", () => {
   it("matches the override page Chrome reports for a Deck New Tab", () => {
@@ -27,9 +27,29 @@ describe("skipOmnibarToolbarPopup", () => {
     );
   });
 
+  it("skips on chrome://newtab/ outside incognito, where Chrome serves the override", () => {
+    expect(skipOmnibarToolbarPopup({ url: "chrome://newtab/" })).toBe(true);
+    expect(skipOmnibarToolbarPopup({ url: "chrome://newtab/", incognito: false })).toBe(true);
+    expect(skipOmnibarToolbarPopup({ pendingUrl: "chrome://newtab/" })).toBe(true);
+  });
+
   it("still allows the popup on incognito stock NTP and other blocked pages", () => {
-    expect(skipOmnibarToolbarPopup({ url: "chrome://newtab/" })).toBe(false);
+    expect(skipOmnibarToolbarPopup({ url: "chrome://newtab/", incognito: true })).toBe(false);
     expect(skipOmnibarToolbarPopup({ url: "chrome://settings/" })).toBe(false);
     expect(skipOmnibarToolbarPopup({ url: "https://example.com" })).toBe(false);
+  });
+});
+
+describe("isDeckNewTabTab", () => {
+  it("is false for a missing tab and for ordinary pages", () => {
+    expect(isDeckNewTabTab(undefined)).toBe(false);
+    expect(isDeckNewTabTab({ url: "https://github.com/" })).toBe(false);
+    expect(isDeckNewTabTab({ url: "chrome://extensions/" })).toBe(false);
+  });
+
+  it("trusts the extension URL even in incognito", () => {
+    expect(isDeckNewTabTab({ url: "chrome-extension://abc/newtab.html", incognito: true })).toBe(
+      true,
+    );
   });
 });

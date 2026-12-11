@@ -28,6 +28,20 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Deck-state plan phase 0** (`.agents/deck-state-plan.md`):
+  - Alt+F does nothing on Deck's New Tab. Cause (inferred, not seen in
+    Chrome): the override reports `url: chrome://newtab/`, not the
+    `chrome-extension://…/newtab.html` the old check matched, so the script
+    injection failed and fell back to the toolbar popup. `isDeckNewTabTab`
+    now treats `chrome://newtab` outside incognito as Deck's New Tab.
+  - `SearchApp` `requiredShortcuts` prop shows `ShortcutNotice`
+    (`packages/deck/src/features/shortcuts/`) while Alt+F or Ctrl+W is
+    unbound (`commands.getAll`, re-read on focus). **Set shortcuts** opens
+    `chrome://extensions/shortcuts`. Chrome passes
+    `CHROME_REQUIRED_SHORTCUTS` on popup, overlay, New Tab and side panel;
+    Zen passes nothing.
+  - Not yet tried in Chrome: both need a check in the rebuilt beta.
+
 - First-run setup card shows on the New Tab page too (both apps).
 - Chrome Deck: Deck's **Close tab** forgets the Zen pin, unpins, then closes
   (`closeTabFromDeck`). Ctrl+W still unloads pins.
@@ -55,8 +69,7 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** `.agents/deck-state-plan.md` phase 0 (Alt+F no-op on Deck New Tab,
-missing-shortcut warning), then phase 1. The Unpin/new-tab sync question is
+**Next:** `.agents/deck-state-plan.md` phase 1. The Unpin/new-tab sync question is
 moot: bookmark spaces are being replaced.
 
 ## Chrome Deck, what works
@@ -185,6 +198,6 @@ In tabs / In bookmarks landed on `feature/custom-system` and merged into
 
 ## Next
 
-`.agents/deck-state-plan.md`, phase 0 then phase 1. All decisions are
+`.agents/deck-state-plan.md` phase 1 (phase 0 done). All decisions are
 settled, including Ctrl+W landing (story 4). Rebuild `chrome-deck/` after Chrome
 Deck source changes (`pnpm build:chrome-beta`).

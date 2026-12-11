@@ -299,7 +299,7 @@ including metadata.
 - **Shortcuts unbound.** Chrome's own Ctrl+W still ends in story 5's rule,
   so pins unload either way. The warning bar stays until both are bound.
 - **Alt+F on Deck's New Tab** must do nothing; the search is already there.
-  Today it still opens the toolbar popup. Fixed in phase 0.
+  Fixed in phase 0.
 
 ## How it stays reliable
 
@@ -319,7 +319,7 @@ including metadata.
 One phase per change. Each ends with `pnpm check`, a beta rebuild and a
 handoff entry.
 
-0. **Small fixes now:** Alt+F does nothing on Deck's New Tab. Manifest
+0. **Done (2026-12-11).** Small fixes: Alt+F does nothing on Deck's New Tab. Manifest
    leaves Alt+F and Ctrl+W unbound; warning bar plus setup card with a
    button to `chrome://extensions/shortcuts`.
 1. **Model and storage:** `DeckState` schema (spaces, essentials, pins,

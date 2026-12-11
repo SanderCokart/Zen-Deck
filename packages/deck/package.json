@@ -102,6 +102,7 @@
     "./features/settings/ui/ColorPickerField": "./src/features/settings/ui/ColorPickerField.tsx",
     "./features/settings/ui/ComplexitySettings": "./src/features/settings/ui/ComplexitySettings.tsx",
     "./features/settings/ui/DisplaySettingsApp": "./src/features/settings/ui/DisplaySettingsApp.tsx",
+    "./features/shortcuts/model/missing-shortcuts": "./src/features/shortcuts/model/missing-shortcuts.ts",
     "./features/status/model/status": "./src/features/status/model/status.ts",
     "./features/status/ui/StatusButton": "./src/features/status/ui/StatusButton.tsx",
     "./features/status/ui/TrafficLightIcon": "./src/features/status/ui/TrafficLightIcon.tsx",

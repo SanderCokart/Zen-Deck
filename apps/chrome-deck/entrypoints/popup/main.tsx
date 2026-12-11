@@ -9,6 +9,7 @@ import {
   CHROME_SETTINGS_CAPABILITIES,
 } from "@browser-deck/deck/features/settings/model/complexity";
 import { isHideOmnibarMessage } from "@/features/search/overlay-hide";
+import { CHROME_REQUIRED_SHORTCUTS } from "@/features/search/required-shortcuts";
 import "@browser-deck/ui/fonts.css";
 import "@browser-deck/deck/styles.css";
 
@@ -66,6 +67,7 @@ function OverlaySearch() {
       hideRequest={hideRequest}
       settingsCapabilities={CHROME_SETTINGS_CAPABILITIES}
       searchInteraction={CHROME_SEARCH_INTERACTION}
+      requiredShortcuts={CHROME_REQUIRED_SHORTCUTS}
     />
   );
 }
@@ -85,6 +87,7 @@ render(
       reveal={1}
       settingsCapabilities={CHROME_SETTINGS_CAPABILITIES}
       searchInteraction={CHROME_SEARCH_INTERACTION}
+      requiredShortcuts={CHROME_REQUIRED_SHORTCUTS}
     />
   ),
   root,
