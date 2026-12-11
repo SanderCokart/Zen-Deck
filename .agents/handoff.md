@@ -25,6 +25,15 @@ are the source of truth.
   Settings and overlay voices match Zen. Feature flags can be turned on; most Deck
   messages still error until the transfer checklist is worked.
 
+## Just pushed
+
+- First-run setup card now shows on the New Tab page (`layout="newtab"`, both
+  apps), not only the Alt+F overlay. `SearchShell` uses the setup chassis there.
+- Chrome Deck: Deck's context-menu **Close tab** (the `closeTab` message) really
+  closes pins: forgets the Zen pin, unpins, then closes (`closeTabFromDeck`).
+  Ctrl+W (`close-or-unload` command) still unloads pins. Verified in Playwright
+  Chromium; the New Tab onboarding is covered by a unit test only.
+
 ## Chrome Deck, what works
 
 - **Alt+F** injects `overlay.content.ts`: closed shadow root, full-viewport

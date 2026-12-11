@@ -129,7 +129,7 @@ function updateStatus(): UpdateStatus {
 }
 
 export interface DeckHandlers {
-  /** Close a tab the way Ctrl+W does: Zen pins unload instead of closing. */
+  /** Close a tab for good: pins are unpinned and forgotten, not unloaded. */
   closeTab: (tabId: number) => Promise<void>;
   /** Unload tabs; Chrome refuses the active one and tabs still loading. */
   sleepTabs: (tabIds: number[]) => Promise<void>;

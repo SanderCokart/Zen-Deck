@@ -255,6 +255,24 @@ async function closeOrUnloadTab(tabId: number) {
 }
 
 /**
+ * Deck's "Close tab" really closes, pins too. Chrome respawns a closed pin
+ * (onRemoved above), so forget the Zen pin and unpin before removing.
+ */
+async function closeTabFromDeck(tabId: number) {
+  const tab = await browser.tabs.get(tabId).catch(() => null);
+  if (tab?.id == null) return;
+  const pins = await load();
+  if (!tab.pinned && !pins[tab.id]) {
+    await closeOrUnloadTab(tab.id);
+    return;
+  }
+  delete pins[tab.id];
+  await save(pins);
+  if (tab.pinned) await browser.tabs.update(tab.id, { pinned: false });
+  await closeOrUnloadTab(tab.id);
+}
+
+/**
  * Alt+F: toggle the in-page overlay in the active tab. Chrome blocks scripts on
  * chrome://, the New Tab page and the Web Store. Deck's New Tab already is the
  * search, so skip the toolbar popup there. Incognito keeps the stock NTP and
@@ -278,7 +296,7 @@ async function toggleOmnibar() {
 
 export default defineBackground(() => {
   registerDeckMessageRouter({
-    closeTab: closeOrUnloadTab,
+    closeTab: closeTabFromDeck,
     sleepTabs: async (tabIds) => {
       await Promise.all(tabIds.map((id) => unloadWhenReady(id)));
     },
