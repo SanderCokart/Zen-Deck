@@ -118,6 +118,10 @@ export type DeckEvent =
   | { type: "toggleFolder"; folderId: string }
   | { type: "createSpace"; name: string; windowId?: number }
   | { type: "renameSpace"; spaceId: string; name: string }
+  /** An emoji (or any short text) as the space's icon; blank goes back to the plain dot. */
+  | { type: "setSpaceIcon"; spaceId: string; icon: string }
+  /** The next or previous space in the window, wrapping around (Zen's space shortcuts). */
+  | { type: "stepSpace"; windowId: number; step: 1 | -1 }
   | { type: "deleteSpace"; spaceId: string }
   | { type: "switchSpace"; windowId: number; spaceId: string }
   // From Chrome.
@@ -180,6 +184,8 @@ export type DeckEvent =
 export type DeckResult = { model: DeckModel; effects: DeckEffect[] };
 
 const NAME_MAX = 80;
+/** Room for one emoji, family and flag sequences included. */
+const ICON_MAX = 16;
 
 export function cleanName(name: string): string | undefined {
   const cleaned = name.trim().replace(/\s+/g, " ");
@@ -321,6 +327,10 @@ class Draft {
         return this.createSpace(event.name, event.windowId);
       case "renameSpace":
         return this.renameSpace(event.spaceId, event.name);
+      case "setSpaceIcon":
+        return this.setSpaceIcon(event.spaceId, event.icon);
+      case "stepSpace":
+        return this.stepSpace(event.windowId, event.step);
       case "deleteSpace":
         return this.deleteSpace(event.spaceId);
       case "switchSpace":
@@ -515,9 +525,10 @@ class Draft {
   }
 
   private arrange(spaceId: string, pinned: string[], normal: string[]): void {
+    // An essential dragged into the list joins this space.
     const inSpace = (id: string) => {
       const tab = this.tab(id);
-      return tab != null && tab.kind !== "essential" && tab.spaceId === spaceId;
+      return tab != null && (tab.kind === "essential" || tab.spaceId === spaceId);
     };
     const pins = pinned.filter(inSpace);
     const rest = normal.filter(inSpace);
@@ -703,6 +714,26 @@ class Draft {
     const space = this.state.spaces.find((row) => row.id === id);
     const cleaned = cleanName(name);
     if (space && cleaned) space.name = cleaned;
+  }
+
+  private setSpaceIcon(id: string, icon: string): void {
+    const space = this.state.spaces.find((row) => row.id === id);
+    if (!space) return;
+    const cleaned = icon.trim();
+    if (cleaned && cleaned.length <= ICON_MAX) space.icon = cleaned;
+    else if (!cleaned) delete space.icon;
+  }
+
+  private stepSpace(windowId: number, step: 1 | -1): void {
+    const spaces = this.state.spaces;
+    if (spaces.length < 2) return;
+    const current = windowSpaceId(this.session, windowId) ?? this.state.lastSpaceId;
+    const at = Math.max(
+      0,
+      spaces.findIndex((space) => space.id === current),
+    );
+    const next = spaces[(at + step + spaces.length) % spaces.length];
+    if (next) this.switchSpace(windowId, next.id);
   }
 
   /** Deletes the space with its tabs. The last space cannot be deleted. */

@@ -33,7 +33,6 @@ import {
   TrafficLightMenu,
 } from "../../status/ui/TrafficLightMenu";
 import { CurrentTabStrip } from "./components/CurrentTabStrip";
-import { ChromeDeckSpacesMenu } from "./components/ChromeDeckSpacesMenu";
 import { ActiveTimersPanel } from "./components/ActiveTimersPanel";
 import { OmnibarViewPanel } from "./components/OmnibarViewPanel";
 import { StatusBar } from "./components/StatusBar";
@@ -82,17 +81,13 @@ import { stripTimerPrefixFromTab } from "./lib/format";
 import { primaryButtonClass } from "./lib/styles";
 import { layoutHasIssueColumns, layoutStaysOpen, type SearchLayout } from "./types";
 import { debugError } from "@browser-deck/core/debug";
-import {
-  sendExtensionMessage,
-  subscribeToSnapshotChanged,
-} from "../../../shared/messaging/client";
+import { sendExtensionMessage } from "../../../shared/messaging/client";
 import type { OmnibarView } from "../../../shared/messaging/protocol";
 import {
   isActivatableTab,
   isEssentialTab,
   tabBrowserId,
   tabBrowserIds,
-  type ChromeDeckSpace,
   type SearchItem,
   type TabInfo,
 } from "../../../shared/types";
@@ -267,22 +262,6 @@ export function SearchApp({
   // First run: the New Tab page is often the first surface people see, so it
   // gets the setup card too, not only the Alt+F overlay.
   const setupInProgress = (layout === "overlay" || isNewTab) && !setupDone;
-  const [deckSpaces, setDeckSpaces] = useState<ChromeDeckSpace[]>([]);
-
-  useEffect(() => {
-    if (!searchInteraction.chromeDeckSpaces) {
-      setDeckSpaces([]);
-      return;
-    }
-    const load = () => {
-      void sendExtensionMessage({ type: "listChromeDeckSpaces" })
-        .then(setDeckSpaces)
-        .catch((error) => debugError("Could not list Chrome Deck spaces:", error));
-    };
-    load();
-    return subscribeToSnapshotChanged(load);
-  }, [searchInteraction.chromeDeckSpaces]);
-
   const { essentialNames, setEssentialNames } = useEssentialTabNames();
   const sound = useSoundEngine({
     enabled: displaySettings.soundEnabled,
@@ -1322,8 +1301,7 @@ export function SearchApp({
                   </span>
                 </TooltipButton>
               </div>
-              {(showCurrentTabStrip && results.currentTab) ||
-              searchInteraction.chromeDeckSpaces ? (
+              {showCurrentTabStrip && results.currentTab ? (
                 <div
                   class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
                   data-testid="zen-header-row"
@@ -1353,27 +1331,6 @@ export function SearchApp({
                     />
                   ) : (
                     <span />
-                  )}
-                  {searchInteraction.chromeDeckSpaces && (
-                    <ChromeDeckSpacesMenu
-                      spaces={deckSpaces}
-                      onSwitch={(spaceId, mode) => {
-                        sound.play("tick");
-                        void sendExtensionMessage({
-                          type: "switchChromeDeckSpace",
-                          spaceId,
-                          mode,
-                        }).catch((error) =>
-                          debugError("Could not switch Chrome Deck space:", error),
-                        );
-                      }}
-                      onLeave={() => {
-                        sound.play("tick");
-                        void sendExtensionMessage({ type: "leaveChromeDeckSpace" }).catch(
-                          (error) => debugError("Could not leave the Chrome Deck space:", error),
-                        );
-                      }}
-                    />
                   )}
                 </div>
               ) : undefined}
@@ -1661,11 +1618,6 @@ export function SearchApp({
                               name,
                               tabIds,
                             })
-                              .then(() =>
-                                sendExtensionMessage({ type: "listChromeDeckSpaces" }).then(
-                                  setDeckSpaces,
-                                ),
-                              )
                               .catch((error) =>
                                 debugError("Could not stash issue tabs in bookmarks:", error),
                               );

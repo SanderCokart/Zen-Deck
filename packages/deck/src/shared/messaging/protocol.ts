@@ -507,6 +507,28 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("closeDeckTabs"),
     ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
   }),
+  v.object({
+    type: v.literal("createDeckSpace"),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+  }),
+  v.object({
+    type: v.literal("renameDeckSpace"),
+    id: v.pipe(v.string(), v.minLength(1)),
+    name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
+  }),
+  v.object({ type: v.literal("deleteDeckSpace"), id: v.pipe(v.string(), v.minLength(1)) }),
+  /** An emoji as the space's icon; empty clears it. */
+  v.object({
+    type: v.literal("setDeckSpaceIcon"),
+    id: v.pipe(v.string(), v.minLength(1)),
+    icon: v.pipe(v.string(), v.maxLength(16)),
+  }),
+  /** Makes a tab an essential (or moves one), before `beforeId` or last. */
+  v.object({
+    type: v.literal("placeDeckEssential"),
+    id: v.pipe(v.string(), v.minLength(1)),
+    beforeId: v.optional(v.pipe(v.string(), v.minLength(1))),
+  }),
   /** Deletes Deck tabs of any kind (a pin too), instead of unloading. */
   v.object({
     type: v.literal("removeDeckTabs"),
@@ -705,6 +727,11 @@ export const EXTENSION_REQUEST_TYPES = [
   "setDeckTabsPinned",
   "closeDeckTabs",
   "removeDeckTabs",
+  "createDeckSpace",
+  "renameDeckSpace",
+  "deleteDeckSpace",
+  "setDeckSpaceIcon",
+  "placeDeckEssential",
   "createDeckFolder",
   "renameDeckFolder",
   "deleteDeckFolder",
@@ -820,6 +847,11 @@ export type ExtensionSuccessMap = {
   setDeckTabsPinned: void;
   closeDeckTabs: void;
   removeDeckTabs: void;
+  createDeckSpace: void;
+  renameDeckSpace: void;
+  deleteDeckSpace: void;
+  setDeckSpaceIcon: void;
+  placeDeckEssential: void;
   createDeckFolder: { id: string };
   renameDeckFolder: void;
   deleteDeckFolder: void;
@@ -992,6 +1024,11 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "setDeckTabsPinned":
     case "closeDeckTabs":
     case "removeDeckTabs":
+    case "createDeckSpace":
+    case "renameDeckSpace":
+    case "deleteDeckSpace":
+    case "setDeckSpaceIcon":
+    case "placeDeckEssential":
     case "renameDeckFolder":
     case "deleteDeckFolder":
     case "removeTabFromFolder":

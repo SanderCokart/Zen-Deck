@@ -963,7 +963,7 @@ describe("the pinned/normal divider", () => {
     expect(after.state.tabs.find((tab) => tab.id === "p1")?.pinnedUrl).toBeUndefined();
   });
 
-  it("ignores tabs from another space and essentials", () => {
+  it("ignores tabs from another space; an essential dragged in becomes a pin", () => {
     const other = start();
     other.state.spaces.push(space("s2"));
     other.state.tabs.push(normal("x", "s2"), essential("e"));
@@ -971,7 +971,7 @@ describe("the pinned/normal divider", () => {
       { type: "arrange", spaceId: "s1", pinned: ["x", "e", "p1"], normal: ["n1"] },
     ]);
     expect(after.state.tabs.find((tab) => tab.id === "x")?.kind).toBe("normal");
-    expect(after.state.tabs.find((tab) => tab.id === "e")?.kind).toBe("essential");
+    expect(after.state.tabs.find((tab) => tab.id === "e")?.kind).toBe("pinned");
   });
 });
 
@@ -1111,5 +1111,39 @@ describe("remove", () => {
     const { model: after, effects } = run(start, [{ type: "removeTabs", deckTabIds: ["p"] }]);
     expect(effects).toContainEqual({ kind: "removeTab", chromeTabId: 100 });
     expect(after.session.links.p).toBeUndefined();
+  });
+});
+
+describe("spaces (phase 5)", () => {
+  const three = () =>
+    model({
+      spaces: [space("s1"), space("s2"), space("s3")],
+      tabs: [normal("a", "s1"), normal("b", "s2")],
+      links: { a: 100 },
+      active: { 1: 100 },
+    });
+
+  it("steps to the next and previous space, wrapping around", () => {
+    const next = run(three(), [{ type: "stepSpace", windowId: 1, step: 1 }]).model;
+    expect(next.session.windows["1"]?.spaceId).toBe("s2");
+    const back = run(three(), [{ type: "stepSpace", windowId: 1, step: -1 }]).model;
+    expect(back.session.windows["1"]?.spaceId).toBe("s3");
+  });
+
+  it("sets and clears a space's icon", () => {
+    const set = run(three(), [{ type: "setSpaceIcon", spaceId: "s2", icon: " 🚀 " }]).model;
+    expect(set.state.spaces[1]?.icon).toBe("🚀");
+    const cleared = run(set, [{ type: "setSpaceIcon", spaceId: "s2", icon: "" }]).model;
+    expect(cleared.state.spaces[1]?.icon).toBeUndefined();
+  });
+
+  it("an essential dragged into the pins joins the space as a pin, keeping its pinned page", () => {
+    const start = model({ tabs: [{ ...essential("e"), pinnedUrl: "https://e.test/" }, normal("a", "s1")] });
+    const { model: after } = run(start, [{ type: "arrange", spaceId: "s1", pinned: ["e"], normal: ["a"] }]);
+    expect(after.state.tabs.find((tab) => tab.id === "e")).toMatchObject({
+      kind: "pinned",
+      spaceId: "s1",
+      pinnedUrl: "https://e.test/",
+    });
   });
 });

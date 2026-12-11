@@ -211,6 +211,9 @@ importers:
       preact:
         specifier: ^10.29.8
         version: 10.29.8
+      unicode-emoji-json:
+        specifier: 0.9.0
+        version: 0.9.0
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(typescript@5.9.3)
@@ -3604,6 +3607,9 @@ packages:
     resolution: {integrity: sha512-UDdpiex+mzigiyrXrGbiUaF4HzTNhKbh2vRNFaTMzcqmLIPrZxaCtwo/1TMSuWoM1Xz3WiTo9KdgI3kRqYzJGg==}
     engines: {node: '>=20.18.1'}
 
+  unicode-emoji-json@0.9.0:
+    resolution: {integrity: sha512-HdrQW/7SdbXUsTd8uTATv7LvQJkCSgbAgRCDCtOhQ6xn3EAx+xZHQtRniOXWJK3ywIqPegkNhP4U4EbuFsiQng==}
+
   unimport@6.3.0:
     resolution: {integrity: sha512-M+Dxk5W9WRd+8j56W9tp8lGW/dmMc7g5zj7BWQnEjKQhryBstqsi1V0izb0zHwSkEN8cSYV7K75/bykairV2tA==}
     engines: {node: '>=18.12.0'}
@@ -6818,6 +6824,8 @@ snapshots:
   undici-types@7.24.6: {}
 
   undici@7.27.1: {}
+
+  unicode-emoji-json@0.9.0: {}
 
   unimport@6.3.0:
     dependencies:

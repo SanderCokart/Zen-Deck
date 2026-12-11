@@ -39,8 +39,11 @@ async function mount(tabs: TabInfo[]) {
         return tabs;
       case "getFolders":
         return [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }];
-      case "listChromeDeckSpaces":
-        return [{ id: "s1", name: "Default", active: true, deck: true }];
+      case "getSpaces":
+        return [
+          { id: "s1", name: "Default", isActive: true },
+          { id: "s2", name: "Home", icon: "🏠", isActive: false },
+        ];
       default:
         return undefined;
     }
@@ -137,5 +140,53 @@ describe("TabSidebar", () => {
     expect(sent).toContainEqual(
       expect.objectContaining({ type: "arrangeDeckTabs", pinned: [], normal: ["p", "n1"] }),
     );
+  });
+
+  it("the space bar: a dot or the icon per space, switch on click, + adds one", async () => {
+    const { root, sent } = await mount([row("n1")]);
+    const buttons = [...root.querySelectorAll<HTMLElement>('[data-testid="cd-space"]')];
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]!.querySelector(".cd-space-dot")).not.toBeNull();
+    expect(buttons[1]!.textContent).toBe("🏠");
+    await act(async () => buttons[1]!.click());
+    expect(sent).toContainEqual({ type: "switchSpace", spaceId: "s2" });
+    await act(async () => root.querySelector<HTMLElement>('[data-testid="cd-space-add"]')!.click());
+    const input = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
+    expect(input.value).toBe("Space 3");
+    await act(async () => {
+      input.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(sent).toContainEqual({ type: "createDeckSpace", name: "Space 3" });
+  });
+
+  it("right-click on a space: change icon, rename, delete", async () => {
+    const { root } = await mount([row("n1")]);
+    const space = root.querySelector<HTMLElement>('[data-testid="cd-space"]')!;
+    await act(async () => {
+      space.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    const menu = root.querySelector('[data-testid="cd-space-menu"]')!;
+    expect(menu.textContent).toContain("Change icon");
+    expect(menu.textContent).toContain("Rename");
+    expect(menu.textContent).toContain("Delete space");
+  });
+
+  it("dragging a tab shows where a new essential would go; dropping there makes it one", async () => {
+    const { root, sent } = await mount([row("p", { pinned: true }), row("n1")]);
+    expect(root.querySelector('[data-testid="cd-essential-slot"]')).toBeNull();
+    const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n1"))!;
+    await act(async () => {
+      rowEl.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    const slot = root.querySelector<HTMLElement>('[data-testid="cd-essential-slot"]')!;
+    expect(slot).not.toBeNull();
+    await act(async () => {
+      slot.dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
+    });
+    expect(slot.getAttribute("data-hot")).toBe("true");
+    await act(async () => {
+      slot.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
+    });
+    expect(sent).toContainEqual({ type: "placeDeckEssential", id: "n1" });
   });
 });

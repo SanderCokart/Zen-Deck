@@ -249,6 +249,101 @@
   color: var(--zs-ink-1);
 }
 
+.cd-space {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* No icon chosen: a small dot, filled for the space on screen (Zen). */
+.cd-space-dot {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.7;
+}
+
+.cd-space[data-active] .cd-space-dot {
+  background: currentColor;
+  opacity: 1;
+}
+
+.cd-space-icon {
+  font-size: 14px;
+  line-height: 1;
+  filter: grayscale(0.6);
+  opacity: 0.75;
+}
+
+.cd-space[data-active] .cd-space-icon,
+.cd-space:hover .cd-space-icon {
+  filter: none;
+  opacity: 1;
+}
+
+.cd-space-add svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Where a dragged tab would land as a new essential: an outlined empty tile. */
+.cd-essential-slot {
+  border: 1px dashed var(--zs-line-strong, rgb(128 128 128 / 50%));
+  background: transparent;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.cd-essential-slot[data-hot] {
+  border-color: var(--zs-ink-2);
+  background: var(--zs-card);
+}
+
+/* Dropping on an essential puts the dragged tab before it. */
+.cd-essential[data-drop] {
+  box-shadow: inset 2px 0 0 var(--zs-ink-2);
+}
+
+.cd-essential[data-dragging] {
+  opacity: 0.4;
+}
+
+.cd-emoji-grid {
+  display: grid;
+  max-height: 240px;
+  margin-top: 8px;
+  overflow-y: auto;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 2px;
+}
+
+.cd-emoji {
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cd-emoji:hover,
+.cd-emoji:focus-visible {
+  background: var(--zs-card-hi);
+}
+
+.cd-emoji-empty {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  color: var(--zs-ink-2);
+  font-size: 12px;
+  text-align: center;
+}
+
 .cd-menu {
   position: fixed;
   z-index: 50;

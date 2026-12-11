@@ -10,7 +10,7 @@ import type {
 } from "@browser-deck/deck/shared/messaging/protocol";
 import { findTab, findTabByChromeId, windowSpaceId, type DeckEvent } from "../model/reducer";
 import type { DeckModel, DeckTab } from "../model/schema";
-import { deckFolderInfos, deckTabInfos } from "./snapshot";
+import { deckFolderInfos, deckSpaceInfos, deckTabInfos } from "./snapshot";
 
 export const NOT_HANDLED = Symbol("not handled");
 
@@ -63,8 +63,16 @@ export async function handleDeckRequest(
   deps: DeckRequestDeps,
 ): Promise<unknown> {
   switch (message.type) {
-    case "getSnapshot":
-      return deps.compose(deckTabInfos(await deps.read(), windowId));
+    case "getSnapshot": {
+      const model = await deps.read();
+      // Zen's Spaces grid: the Deck spaces, the window's own marked active.
+      return { ...(await deps.compose(deckTabInfos(model, windowId))), spaces: deckSpaceInfos(model, windowId) };
+    }
+    case "getSpaces":
+      return deckSpaceInfos(await deps.read(), windowId);
+    case "switchSpace":
+      await deps.dispatch({ type: "switchSpace", windowId, spaceId: message.spaceId });
+      return undefined;
     case "getTabs":
       return (await deps.compose(deckTabInfos(await deps.read(), windowId))).tabs;
     case "getTab": {
@@ -110,6 +118,25 @@ export async function handleDeckRequest(
       }
       return undefined;
     }
+    case "createDeckSpace":
+      await deps.dispatch({ type: "createSpace", name: message.name, windowId });
+      return undefined;
+    case "renameDeckSpace":
+      await deps.dispatch({ type: "renameSpace", spaceId: message.id, name: message.name });
+      return undefined;
+    case "deleteDeckSpace":
+      await deps.dispatch({ type: "deleteSpace", spaceId: message.id });
+      return undefined;
+    case "setDeckSpaceIcon":
+      await deps.dispatch({ type: "setSpaceIcon", spaceId: message.id, icon: message.icon });
+      return undefined;
+    case "placeDeckEssential":
+      await deps.dispatch({
+        type: "move",
+        deckTabIds: [message.id],
+        to: { section: "essentials", ...(message.beforeId ? { beforeId: message.beforeId } : {}) },
+      });
+      return undefined;
     case "removeDeckTabs":
       await deps.dispatch({ type: "removeTabs", deckTabIds: message.ids });
       return undefined;

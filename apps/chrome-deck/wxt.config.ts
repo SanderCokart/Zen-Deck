@@ -58,6 +58,16 @@ export default defineConfig({
         suggested_key: { default: "Alt+S" },
         description: "Open the Chrome Deck side panel",
       },
+      // Chrome refuses Ctrl+Alt combinations (they clash with AltGr), so the
+      // space shortcuts suggest Alt+Shift+arrows. Four suggested keys at most.
+      "next-space": {
+        suggested_key: { default: "Alt+Shift+Right" },
+        description: "Switch to the next space",
+      },
+      "previous-space": {
+        suggested_key: { default: "Alt+Shift+Left" },
+        description: "Switch to the previous space",
+      },
     },
   },
   dev: {

@@ -65,8 +65,7 @@ describe("dropPlan", () => {
     });
   });
 
-  it("essentials and drops on itself do nothing", () => {
-    expect(dropPlan(sections, { kind: "tab", id: "e" }, { kind: "normalEnd" })).toBeNull();
+  it("a drop on itself does nothing", () => {
     expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "before", id: "n1" })).toBeNull();
   });
 });
@@ -116,5 +115,43 @@ describe("dropping on a row's lower half", () => {
       pinned: ["p1", "p2"],
       normal: ["n2", "n1"],
     });
+  });
+});
+
+describe("essentials", () => {
+  const withEssentials = () =>
+    sidebarSections(
+      [
+        row("e1", { essential: true, pinned: true }),
+        row("e2", { essential: true, pinned: true }),
+        row("p1", { pinned: true }),
+        row("n1"),
+      ],
+      [],
+    );
+
+  it("a tab dropped on the essentials row becomes the last essential", () => {
+    expect(dropPlan(withEssentials(), { kind: "tab", id: "n1" }, { kind: "essentials" })).toEqual({
+      kind: "essential",
+      id: "n1",
+    });
+  });
+
+  it("dropped on an essential, it goes before it; essentials reorder the same way", () => {
+    expect(
+      dropPlan(withEssentials(), { kind: "tab", id: "p1" }, { kind: "essentials", beforeId: "e1" }),
+    ).toEqual({ kind: "essential", id: "p1", beforeId: "e1" });
+    expect(
+      dropPlan(withEssentials(), { kind: "tab", id: "e2" }, { kind: "essentials", beforeId: "e1" }),
+    ).toEqual({ kind: "essential", id: "e2", beforeId: "e1" });
+  });
+
+  it("an essential dragged into the pins becomes a pin there; folders never become essentials", () => {
+    expect(dropPlan(withEssentials(), { kind: "tab", id: "e1" }, { kind: "pinnedEnd" })).toEqual({
+      kind: "arrange",
+      pinned: ["p1", "e1"],
+      normal: ["n1"],
+    });
+    expect(dropPlan(withEssentials(), { kind: "folder", id: "f" }, { kind: "essentials" })).toBeNull();
   });
 });

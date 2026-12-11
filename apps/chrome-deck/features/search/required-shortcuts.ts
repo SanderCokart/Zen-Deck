@@ -8,4 +8,6 @@ import type { RequiredShortcut } from "@browser-deck/deck/features/shortcuts/mod
 export const CHROME_REQUIRED_SHORTCUTS: readonly RequiredShortcut[] = [
   { name: "show-omnibar", key: "Alt+F", purpose: "opens the search" },
   { name: "close-or-unload", key: "Ctrl+W", purpose: "closes tabs the Deck way" },
+  { name: "next-space", key: "Alt+Shift+→", purpose: "switches to the next space" },
+  { name: "previous-space", key: "Alt+Shift+←", purpose: "switches to the previous space" },
 ];

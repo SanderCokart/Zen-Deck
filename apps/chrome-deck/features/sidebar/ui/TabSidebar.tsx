@@ -5,8 +5,8 @@ import {
   subscribeToSnapshotChanged,
 } from "@browser-deck/deck/shared/messaging/client";
 import type {
-  ChromeDeckSpace,
   OverlayFolderInfo,
+  SpaceInfo,
   TabInfo,
 } from "@browser-deck/deck/shared/messaging/protocol";
 import { EditPinnedUrlDialog } from "@browser-deck/deck/features/search/ui/components/EditPinnedUrlDialog";
@@ -16,18 +16,23 @@ import { useClampedPosition } from "@browser-deck/deck/features/search/ui/hooks/
 import { useResolvedTheme } from "@browser-deck/ui/theme";
 import { rowLabels, rowTitle, sidebarSections, type SidebarFolder } from "../model/sections";
 import { dropPlan, type Dragged, type DropTarget } from "../model/drop";
+import { EmojiPicker } from "./EmojiPicker";
 
 const warn = (what: string) => (error: unknown) => console.warn(`[chrome-deck] ${what}`, error);
 
 type Menu =
   | { kind: "tab"; tab: TabInfo; x: number; y: number }
-  | { kind: "folder"; folder: OverlayFolderInfo; x: number; y: number };
+  | { kind: "folder"; folder: OverlayFolderInfo; x: number; y: number }
+  | { kind: "space"; space: SpaceInfo; x: number; y: number };
 
 type Prompt =
   | { kind: "pinnedUrl"; tab: TabInfo; value: string }
   | { kind: "renameTab"; tab: TabInfo; value: string }
   | { kind: "newFolder"; tab?: TabInfo; value: string }
-  | { kind: "renameFolder"; folder: OverlayFolderInfo; value: string };
+  | { kind: "renameFolder"; folder: OverlayFolderInfo; value: string }
+  | { kind: "newSpace"; value: string }
+  | { kind: "renameSpace"; space: SpaceInfo; value: string }
+  | { kind: "spaceIcon"; space: SpaceInfo };
 
 /**
  * The side panel: Deck's tab list for this window, as Zen's sidebar shows it.
@@ -39,7 +44,7 @@ export function TabSidebar() {
   const theme = useResolvedTheme("system");
   const [tabs, setTabs] = useState<TabInfo[]>([]);
   const [folders, setFolders] = useState<OverlayFolderInfo[]>([]);
-  const [spaces, setSpaces] = useState<ChromeDeckSpace[]>([]);
+  const [spaces, setSpaces] = useState<SpaceInfo[]>([]);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<Dragged | null>(null);
@@ -49,7 +54,7 @@ export function TabSidebar() {
     const [nextTabs, nextFolders, nextSpaces] = await Promise.all([
       sendExtensionMessage({ type: "getTabs" }),
       sendExtensionMessage({ type: "getFolders" }),
-      sendExtensionMessage({ type: "listChromeDeckSpaces" }).catch(() => [] as ChromeDeckSpace[]),
+      sendExtensionMessage({ type: "getSpaces" }).catch(() => [] as SpaceInfo[]),
     ]);
     setTabs(nextTabs);
     setFolders(nextFolders);
@@ -75,7 +80,7 @@ export function TabSidebar() {
   }, [menu]);
 
   const sections = sidebarSections(tabs, folders);
-  const activeSpace = spaces.find((space) => space.active);
+  const activeSpace = spaces.find((space) => space.isActive);
 
   const open = (tab: TabInfo) => {
     void sendExtensionMessage({
@@ -109,6 +114,12 @@ export function TabSidebar() {
         ids: [what.id],
         folderId: plan.folderId,
       }).catch(warn("could not move to the folder"));
+    } else if (plan.kind === "essential") {
+      void sendExtensionMessage({
+        type: "placeDeckEssential",
+        id: plan.id,
+        ...(plan.beforeId ? { beforeId: plan.beforeId } : {}),
+      }).catch(warn("could not make it an essential"));
     } else if (plan.kind === "placeFolder") {
       void sendExtensionMessage({
         type: "placeDeckFolder",
@@ -129,6 +140,10 @@ export function TabSidebar() {
     setDragging(null);
     setOver(null);
   };
+
+  const draggingTab = dragging?.kind === "tab";
+  const draggingEssential =
+    dragging?.kind === "tab" && tabs.some((tab) => tab.domId === dragging.id && tab.essential === true);
 
   /** Is the dragged tab or folder above the divider now? */
   const draggingPinned =
@@ -302,24 +317,46 @@ export function TabSidebar() {
   return (
     <div class="cd-sidebar" data-zen-ui="" data-theme={theme}>
       <div class="cd-scroll">
-        {sections.essentials.length > 0 && (
-          <ul class="cd-essentials">
-            {sections.essentials.map((tab) => (
+        {(sections.essentials.length > 0 || draggingTab) && (
+          <ul
+            class="cd-essentials"
+            data-testid="cd-essentials"
+            {...dropProps({ kind: "essentials" })}
+          >
+            {sections.essentials.map((tab) => {
+              const target: DropTarget | undefined = tab.domId
+                ? { kind: "essentials", beforeId: tab.domId }
+                : undefined;
+              return (
+                <li
+                  key={tab.domId ?? tab.id}
+                  class="cd-essential"
+                  data-active={tab.active || undefined}
+                  data-unloaded={tab.loaded === false || undefined}
+                  data-drop={(target && sameTarget(over, target)) || undefined}
+                  data-dragging={(dragging?.kind === "tab" && dragging.id === tab.domId) || undefined}
+                  title={rowTitle(tab)}
+                  onClick={() => open(tab)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setMenu({ kind: "tab", tab, x: event.clientX, y: event.clientY });
+                  }}
+                  {...dragProps(tab.domId ? { kind: "tab", id: tab.domId } : undefined, tab.url)}
+                  {...(target ? dropProps(target) : {})}
+                >
+                  <Favicon tab={tab} />
+                </li>
+              );
+            })}
+            {/* Zen's outline of where the new essential goes. */}
+            {draggingTab && !draggingEssential && (
               <li
-                key={tab.domId ?? tab.id}
-                class="cd-essential"
-                data-active={tab.active || undefined}
-                data-unloaded={tab.loaded === false || undefined}
-                title={rowTitle(tab)}
-                onClick={() => open(tab)}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  setMenu({ kind: "tab", tab, x: event.clientX, y: event.clientY });
-                }}
-              >
-                <Favicon tab={tab} />
-              </li>
-            ))}
+                class="cd-essential cd-essential-slot"
+                data-hot={sameTarget(over, { kind: "essentials" }) || undefined}
+                data-testid="cd-essential-slot"
+                title="Drop to add to essentials"
+              />
+            )}
           </ul>
         )}
 
@@ -350,28 +387,42 @@ export function TabSidebar() {
         <div class="cd-tail" {...dropProps({ kind: "normalEnd" })} />
       </div>
 
-      {spaces.length > 1 && (
-        <nav class="cd-spaces" aria-label="Spaces">
-          {spaces.map((space) => (
-            <button
-              key={space.id}
-              type="button"
-              class="cd-space"
-              data-active={space.active || undefined}
-              title={space.name}
-              onClick={() =>
-                void sendExtensionMessage({
-                  type: "switchChromeDeckSpace",
-                  spaceId: space.id,
-                  mode: "pin",
-                }).catch(warn("could not switch space"))
-              }
-            >
-              {(space.name || "?").slice(0, 1).toUpperCase()}
-            </button>
-          ))}
-        </nav>
-      )}
+      {/* Zen's space bar: one small icon per space, a dot until one is chosen. */}
+      <nav class="cd-spaces" aria-label="Spaces">
+        {spaces.map((space) => (
+          <button
+            key={space.id}
+            type="button"
+            class="cd-space"
+            data-active={space.isActive || undefined}
+            data-testid="cd-space"
+            title={space.name}
+            aria-label={space.name}
+            onClick={() => {
+              if (space.isActive) return;
+              void sendExtensionMessage({ type: "switchSpace", spaceId: space.id }).catch(
+                warn("could not switch space"),
+              );
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setMenu({ kind: "space", space, x: event.clientX, y: event.clientY });
+            }}
+          >
+            {space.icon ? <span class="cd-space-icon">{space.icon}</span> : <span class="cd-space-dot" />}
+          </button>
+        ))}
+        <button
+          type="button"
+          class="cd-space cd-space-add"
+          title="New space"
+          aria-label="New space"
+          data-testid="cd-space-add"
+          onClick={() => setPrompt({ kind: "newSpace", value: `Space ${spaces.length + 1}` })}
+        >
+          <PlusIcon />
+        </button>
+      </nav>
 
       {menu?.kind === "tab" && (
         <TabContextMenu
@@ -489,6 +540,15 @@ export function TabSidebar() {
           }}
         />
       )}
+      {menu?.kind === "space" && (
+        <SpaceMenu
+          menu={menu}
+          canDelete={spaces.length > 1}
+          onDone={() => setMenu(null)}
+          onIcon={(space) => setPrompt({ kind: "spaceIcon", space })}
+          onRename={(space) => setPrompt({ kind: "renameSpace", space, value: space.name })}
+        />
+      )}
       {menu?.kind === "folder" && (
         <FolderMenu
           menu={menu}
@@ -540,6 +600,41 @@ export function TabSidebar() {
               deckTabId,
               name: raw.trim().replace(/\s+/g, " "),
             }).catch(warn("could not rename the tab"));
+          }}
+        />
+      )}
+      {(prompt?.kind === "newSpace" || prompt?.kind === "renameSpace") && (
+        <TextPromptDialog
+          title={prompt.kind === "newSpace" ? "New space" : "Rename space"}
+          fieldLabel="Name"
+          value={prompt.value}
+          error={null}
+          onChange={(value) => setPrompt({ ...prompt, value })}
+          onCancel={() => setPrompt(null)}
+          onSubmit={(raw) => {
+            const name = raw.trim().replace(/\s+/g, " ");
+            const current = prompt;
+            setPrompt(null);
+            if (!name) return;
+            void sendExtensionMessage(
+              current.kind === "newSpace"
+                ? { type: "createDeckSpace", name }
+                : { type: "renameDeckSpace", id: current.space.id, name },
+            ).catch(warn("could not save the space"));
+          }}
+        />
+      )}
+      {prompt?.kind === "spaceIcon" && (
+        <EmojiPicker
+          title={`Icon for ${prompt.space.name}`}
+          hasIcon={Boolean(prompt.space.icon)}
+          onCancel={() => setPrompt(null)}
+          onPick={(icon) => {
+            const id = prompt.space.id;
+            setPrompt(null);
+            void sendExtensionMessage({ type: "setDeckSpaceIcon", id, icon }).catch(
+              warn("could not set the icon"),
+            );
           }}
         />
       )}
@@ -630,6 +725,63 @@ function FolderMenu({
       >
         Delete folder
       </MenuButton>
+    </div>
+  );
+}
+
+/** A space's right-click menu: icon, rename, delete (Zen's space menu). */
+function SpaceMenu({
+  menu,
+  canDelete,
+  onDone,
+  onIcon,
+  onRename,
+}: {
+  menu: Extract<Menu, { kind: "space" }>;
+  canDelete: boolean;
+  onDone: () => void;
+  onIcon: (space: SpaceInfo) => void;
+  onRename: (space: SpaceInfo) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const position = useClampedPosition(ref, menu.x, menu.y);
+  const { space } = menu;
+  const act = (run: () => unknown) => () => {
+    onDone();
+    void Promise.resolve(run()).catch(warn("menu action failed"));
+  };
+  return (
+    <div
+      ref={ref}
+      class="zs-menu zs-hardware-menu fixed z-50"
+      style={{ left: `${position.left}px`, top: `${position.top}px` }}
+      role="menu"
+      data-testid="cd-space-menu"
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <MenuButton
+        icon={<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />}
+        onClick={act(() => onIcon(space))}
+      >
+        Change icon…
+      </MenuButton>
+      <MenuButton icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />} onClick={act(() => onRename(space))}>
+        Rename…
+      </MenuButton>
+      {canDelete && (
+        <>
+          <div class="zs-hardware-menu-separator" role="separator" />
+          <MenuButton
+            icon={<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />}
+            onClick={act(() => {
+              if (!window.confirm(`Delete space “${space.name}”? Its tabs and folders are closed too.`)) return;
+              return sendExtensionMessage({ type: "deleteDeckSpace", id: space.id });
+            })}
+          >
+            Delete space
+          </MenuButton>
+        </>
+      )}
     </div>
   );
 }

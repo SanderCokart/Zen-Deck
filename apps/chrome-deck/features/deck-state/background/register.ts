@@ -13,22 +13,15 @@ import type { DeckModel } from "../model/schema";
 import { isExternalOpen } from "./external";
 import { FOCUS_QUIET_MS, FOCUS_RECHECK_MS, focusedShowsPlaceholder } from "./focus";
 
-export const DECK_STATE_ENABLED_KEY = "deckStateEnabled";
+/** Where the old experimental switch was stored; removed at start. */
+const OLD_SWITCH_KEY = "deckStateEnabled";
 
-let enabled: Promise<boolean> | undefined;
-
-/** Whether Deck owns the tabs (the experimental switch). Cached; follows storage changes. */
+/**
+ * Deck owns the tabs; there is no other mode since 2026-12-11. The old
+ * model's branches behind this stay until plan phase 8 removes them.
+ */
 export function isDeckStateOn(): Promise<boolean> {
-  enabled ??= browser.storage.local
-    .get(DECK_STATE_ENABLED_KEY)
-    // On unless turned off (2026-12-11: Deck owns the tabs by default).
-    .then((items) => items[DECK_STATE_ENABLED_KEY] !== false)
-    .catch(() => false);
-  return enabled;
-}
-
-export async function setDeckStateOn(on: boolean): Promise<void> {
-  await browser.storage.local.set({ [DECK_STATE_ENABLED_KEY]: on });
+  return Promise.resolve(true);
 }
 
 let adapter: DeckAdapter | undefined;
@@ -224,11 +217,7 @@ function checkFocusSoon(delay: number, tries = 0): void {
 }
 
 export function registerDeckState(): void {
-  browser.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !(DECK_STATE_ENABLED_KEY in changes)) return;
-    enabled = Promise.resolve(changes[DECK_STATE_ENABLED_KEY]?.newValue !== false);
-    void syncDeckStateWithChrome(true);
-  });
+  void browser.storage.local.remove(OLD_SWITCH_KEY).catch(() => undefined);
 
   browser.tabs.onCreated.addListener((tab) => {
     if (tab.id != null && isExternalOpen(tab)) externalTabs.add(tab.id);
@@ -308,6 +297,14 @@ export async function deckSpacesForWindow(
     deck: true,
     ...(space.id === shown ? { active: true } : {}),
   }));
+}
+
+/** Next or previous space in the focused window, wrapping around. */
+export async function deckStepSpace(step: 1 | -1): Promise<void> {
+  const focused = await browser.windows.getLastFocused().catch(() => undefined);
+  if (focused?.id == null || focused.incognito || focused.type !== "normal") return;
+  const windowId = focused.id;
+  return enqueue(() => deckAdapter().dispatch({ type: "stepSpace", windowId, step }));
 }
 
 /** Switch the window's space. Unloads nothing (plan story 9). */

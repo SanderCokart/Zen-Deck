@@ -87,7 +87,7 @@ describe("ComplexitySettings", () => {
       />,
       chrome,
     );
-    expect(chrome.querySelector("[data-testid='zen-complexity-grids']")).toBeNull();
+    expect(chrome.querySelector("[data-testid='zen-complexity-grids']")).toBeTruthy();
     expect(chrome.querySelector("[data-testid='zen-complexity-hosts']")).toBeNull();
     expect(chrome.querySelector("[data-testid='zen-complexity-mcp']")).toBeNull();
     expect(chrome.querySelector("[data-testid='zen-complexity-timers']")).toBeTruthy();

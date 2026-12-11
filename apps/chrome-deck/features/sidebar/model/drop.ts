@@ -13,12 +13,16 @@ export type DropTarget =
   /** On the divider: first normal tab. */
   | { kind: "normalStart" }
   /** Below the normal tabs: last normal tab. */
-  | { kind: "normalEnd" };
+  | { kind: "normalEnd" }
+  /** The essentials row: before that essential, or last (Zen's essentials). */
+  | { kind: "essentials"; beforeId?: string };
 
 export type DropPlan =
   | { kind: "folder"; folderId: string }
   /** `arrangeDeckTabs`: loose pins above the divider, normal tabs below. */
   | { kind: "arrange"; pinned: string[]; normal: string[] }
+  /** `placeDeckEssential`. */
+  | { kind: "essential"; id: string; beforeId?: string }
   /** `placeDeckFolder`. */
   | { kind: "placeFolder"; folderId: string; pinned: boolean; beforeFolderId?: string };
 
@@ -47,6 +51,8 @@ function folderDropPlan(sections: SidebarSections, id: string, target: DropTarge
     ...(beforeFolderId ? { beforeFolderId } : {}),
   });
   switch (target.kind) {
+    case "essentials":
+      return null;
     case "folder": {
       if (target.folderId === id) return null;
       const pinned = sections.pinnedFolders.some((entry) => entry.folder.id === target.folderId);
@@ -73,7 +79,10 @@ function folderDropPlan(sections: SidebarSections, id: string, target: DropTarge
 }
 
 function tabDropPlan(sections: SidebarSections, dragged: string, target: DropTarget): DropPlan | null {
-  if (ids(sections.essentials).includes(dragged)) return null;
+  if (target.kind === "essentials") {
+    if (target.beforeId === dragged) return null;
+    return { kind: "essential", id: dragged, ...(target.beforeId ? { beforeId: target.beforeId } : {}) };
+  }
   if (target.kind === "folder") return { kind: "folder", folderId: target.folderId };
   if ((target.kind === "before" || target.kind === "after") && target.id === dragged) return null;
 

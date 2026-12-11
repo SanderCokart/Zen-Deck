@@ -4486,38 +4486,6 @@ describe("SearchApp issue filter, accordions, timers dock and sound", () => {
     unmount();
   });
 
-  it("switches a bookmark space after choosing a layout", async () => {
-    const { root, sendMessage, unmount } = mountOverlay({
-      snapshotTabs: forgeSnapshotTabs(),
-      searchInteraction: CHROME_SEARCH_INTERACTION,
-      chromeSpaces: [{ id: "s1", name: "Sprint 12" }],
-    });
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-chrome-spaces']")).not.toBeNull(),
-    );
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-chrome-spaces']")!.click();
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-chrome-spaces-item']")?.textContent).toBe(
-        "Sprint 12",
-      ),
-    );
-    root.querySelector<HTMLButtonElement>("[data-testid='zen-chrome-spaces-item']")!.click();
-    await vi.waitFor(() =>
-      expect(root.querySelector("[data-testid='zen-chrome-spaces-dialog']")).not.toBeNull(),
-    );
-    root
-      .querySelector<HTMLButtonElement>("[data-testid='zen-chrome-spaces-dialog-confirm']")!
-      .click();
-    await vi.waitFor(() =>
-      expect(sendMessage).toHaveBeenCalledWith({
-        type: "switchChromeDeckSpace",
-        spaceId: "s1",
-        mode: "tree",
-      }),
-    );
-    unmount();
-  });
-
   it("asks for a name and stashes the issue tree in bookmarks", async () => {
     const { root, sendMessage, unmount } = mountOverlay({
       snapshotTabs: forgeSnapshotTabs(),

@@ -9,7 +9,11 @@
  * Chrome tab id only when the tab is live in this window; a tab that is
  * unloaded or live elsewhere has `id: null`, and opening it goes by Deck id.
  */
-import type { OverlayFolderInfo, TabInfo } from "@browser-deck/deck/shared/messaging/protocol";
+import type {
+  OverlayFolderInfo,
+  SpaceInfo,
+  TabInfo,
+} from "@browser-deck/deck/shared/messaging/protocol";
 import { windowSpaceId } from "../model/reducer";
 import type { DeckModel, DeckTab } from "../model/schema";
 
@@ -23,6 +27,17 @@ export function deckTabsForWindow(model: DeckModel, windowId: number): DeckTab[]
     .map((tab, index) => ({ tab, index }))
     .sort((a, b) => SECTION_ORDER[a.tab.kind] - SECTION_ORDER[b.tab.kind] || a.index - b.index)
     .map(({ tab }) => tab);
+}
+
+/** The Deck spaces as the search's Spaces grid wants them. */
+export function deckSpaceInfos(model: DeckModel, windowId: number): SpaceInfo[] {
+  const shown = model.session.windows[String(windowId)]?.spaceId ?? model.state.lastSpaceId;
+  return model.state.spaces.map((space) => ({
+    id: space.id,
+    name: space.name,
+    ...(space.icon ? { icon: space.icon } : {}),
+    isActive: space.id === shown,
+  }));
 }
 
 export function deckTabInfos(model: DeckModel, windowId: number): TabInfo[] {

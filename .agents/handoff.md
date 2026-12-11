@@ -28,6 +28,30 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Phase 5, first cut (spaces and essentials), not tried in Chrome:**
+  - **Deck-owned tabs are the only mode** (user, 2026-12-11). The toolbar
+    "Deck-owned tabs (experimental)" item is gone; `isDeckStateOn()` always
+    resolves true and the old `deckStateEnabled` key is removed at start.
+    The old model's branches behind it are dead code until phase 8.
+  - **Alt+F** shows Zen Deck's Spaces and Essential tabs grids: `getSnapshot`
+    fills `spaces` from Deck state (`deckSpaceInfos`), `getSpaces` and
+    `switchSpace` go to the reducer. `CHROME_SETTINGS_CAPABILITIES.grids` is
+    on. `ChromeDeckSpacesMenu` (the header dropdown) is deleted.
+  - **Sidebar space bar** (always shown): a dot per space until it has an
+    emoji icon, click switches, **+** asks a name (`createDeckSpace`),
+    right-click → Change icon… (`EmojiPicker`, search over
+    `unicode-emoji-json` names, loaded on open; a pasted emoji is offered
+    as-is), Rename…, Delete space (asks; not offered for the last space).
+  - **Essentials by drag:** while dragging a tab, the essentials row shows a
+    dashed slot (`cd-essential-slot`); dropping there or on an essential
+    sends `placeDeckEssential`. Essentials drag back into pins or tabs
+    (`arrange` now takes essentials into the space).
+  - **Space shortcuts:** `next-space` / `previous-space` (reducer
+    `stepSpace`, wraps). The user asked for Ctrl+Alt+arrows, but Chrome
+    refuses Ctrl+Alt combinations (AltGr), so they suggest Alt+Shift+→/←
+    and are in `CHROME_REQUIRED_SHORTCUTS` (warning bar until bound).
+    Suggested keys only apply on first install.
+
 - **Side panel toggle** (`features/side-panel/panel-toggle.ts`): each
   press flips the last press's intent; reports carry a `pageId` so an old
   page's late "closed" is ignored; 400 ms after presses stop the worker
@@ -164,12 +188,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   `reorder` (dragged ids keep their slots) and `unload`. **Not tried in
   Chrome**; gaps are listed under phase 3 in the plan.
 
-- **Deck-owned tabs are on by default** (since 2026-12-11; untick toolbar
-  icon right-click → "Deck-owned tabs (experimental)" to get the old
-  Zen-pin model back; stored as `deckStateEnabled: false`). Every window
-  starts in the space "Default". The old spaces menu lists Deck spaces
-  (`deck: true` on `ChromeDeckSpace`): switching closes nothing, no
-  confirm dialog, no "No space".
+- **Deck-owned tabs are the only mode.** Every window starts in the space
+  "Default".
 - **Deck-state plan phase 2** (Chrome adapter).
   - `background/adapter.ts`: one queue; effects run in order and a failing
     one is logged and skipped. `createTab`/`createPlaceholder` dispatch
@@ -257,11 +277,10 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** phase 5 (spaces and windows) with the user's additions
-(2026-12-11): next/previous space shortcuts (unbound, warned), the spaces
-dropdown becomes Zen Deck's "Spaces and Essentials" menu, an essentials
-section above the pins in the sidebar (one copy for every space, pinned-URL
-rules), switching space from Chrome's strip, dragging tabs between spaces.
+**Next:** the user tries phase 5 in Chrome. Still open in phase 5:
+dragging a tab onto a space icon to move it there, "Add to essentials" in
+the tab menu (only drag today), and checking that clicking another space's
+tab on Chrome's strip switches the sidebar (reducer does it on activation).
 
 ## Chrome Deck, what works
 
@@ -328,7 +347,7 @@ rules), switching space from Chrome's strip, dragging tabs between spaces.
 - **New Tab** is `SearchApp` `layout="newtab"` (`entrypoints/newtab/main.tsx`).
   Not incognito. Alt+F skips the toolbar popup (`skipOmnibarToolbarPopup`).
 - **Side panel**: `entrypoints/sidepanel/` + `features/side-panel/` opens
-  SearchApp in Chrome's side panel.
+  `features/sidebar` (Deck's tab list) in Chrome's side panel.
 - **Zen pins**: every Chrome-pinned tab is a Zen pin. `syncPins()` at worker
   start and after pin/unpin bursts (`scheduleSyncPins` → `reconcilePins` vs
   `tabs.query({ pinned: true })`). Ctrl+W (`close-or-unload`, user binds at
@@ -338,8 +357,7 @@ rules), switching space from Chrome's strip, dragging tabs between spaces.
   Chrome session restore and Memory Saver keep pins live; there is no setting
   to leave them discarded.
 - **Bookmark spaces**: folders under the **Chrome Deck** bookmarks root.
-  Header **Spaces** menu (`ChromeDeckSpacesMenu`) opposite the current-tab
-  chip. Switch reuses tabs already open at those URLs, closes extras, then
+  (Old model; the header Spaces menu is gone.) Switch reuses tabs already open at those URLs, closes extras, then
   re-applies Organize (tree / byIssue / pin). Same-space switch must not wipe
   first. Stash (`stashForgeTabsInBookmarks`) is **flat** bookmarks; titles
   encode ` → target` (`forgeBookmarkTitle`, max 200, suffix must stay intact).

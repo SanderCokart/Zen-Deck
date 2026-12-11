@@ -50,11 +50,10 @@ import { createWindowQueue } from "@/features/pins/background/window-queue";
 import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
 import { restrictStorageToTrustedContexts } from "@/features/deck-state/background/access-level";
 import {
-  DECK_STATE_ENABLED_KEY,
   deckCtrlW,
+  deckStepSpace,
   isDeckStateOn,
   registerDeckState,
-  setDeckStateOn,
 } from "@/features/deck-state/background/register";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
@@ -62,7 +61,6 @@ const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
 const MENU_EDIT = "zen-edit";
 const MENU_SIDE_PANEL = "chrome-deck-open-side-panel";
-const MENU_DECK_STATE = "chrome-deck-deck-state";
 
 async function resetToPinnedUrl(tabId: number) {
   const pin = (await load())[tabId];
@@ -385,6 +383,8 @@ export default defineBackground(() => {
         if (!handled) void closeOrUnloadActiveTab();
       });
     }
+    if (command === "next-space") void deckStepSpace(1);
+    if (command === "previous-space") void deckStepSpace(-1);
     if (command === "show-omnibar") void toggleOmnibar();
   });
   // Native chrome.commands so the active tab is still on the user gesture.
@@ -400,28 +400,10 @@ export default defineBackground(() => {
       ] as const) {
         browser.contextMenus.create({ id, title, contexts: ["page", "action"] });
       }
-      void isDeckStateOn().then((checked) => {
-        browser.contextMenus.create({
-          id: MENU_DECK_STATE,
-          title: "Deck-owned tabs (experimental)",
-          type: "checkbox",
-          checked,
-          contexts: ["action"],
-        });
-      });
     });
-  });
-  browser.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !(DECK_STATE_ENABLED_KEY in changes)) return;
-    const checked = changes[DECK_STATE_ENABLED_KEY]?.newValue !== false;
-    void browser.contextMenus.update(MENU_DECK_STATE, { checked }).catch(() => undefined);
   });
 
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
-    if (info.menuItemId === MENU_DECK_STATE) {
-      await setDeckStateOn(info.checked === true);
-      return;
-    }
     if (info.menuItemId === MENU_SIDE_PANEL) {
       toggleSidePanelFromGesture(tab);
       return;

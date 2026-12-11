@@ -199,7 +199,8 @@ space has none. Essentials belong to every space.
 
 Ways to switch:
 
-- the space dropdown at the bottom of the side panel, or Alt+F;
+- the space bar at the bottom of the side panel, Alt+F's Spaces grid, or
+  the next/previous space shortcuts;
 - **opening a tab that lives in another space** (search finds tabs across
   every space): Deck switches to that space under the hood and focuses the
   tab, which Zen does visually;
@@ -410,7 +411,13 @@ handoff entry.
    dropped (2026-12-11): Chrome's Ctrl+Shift+T makes a tab with no opener,
    which the link reuse above matches to the pin it came from; a reopened
    normal tab comes back as a new normal tab.
-5. **Spaces and windows** (stories 9–11).
+5. **Spaces and windows** (stories 9–11). **First cut (2026-12-11), not
+   tried in Chrome:** Deck-owned tabs are the only mode; Alt+F has Zen's
+   Spaces and Essential tabs grids (the header dropdown is gone); the
+   sidebar's space bar (dot or emoji icon, +, right-click Change icon /
+   Rename / Delete); essentials by drag with a dashed slot; `next-space` /
+   `previous-space` (Alt+Shift+→/←: Chrome refuses Ctrl+Alt). Open: drag a
+   tab onto a space icon, "Add to essentials" in the menu.
 6. **First run and migration** (story 1): Chrome pins, open tabs and
    bookmark spaces imported; per-tab metadata re-keyed to Deck ids.
 7. **Sync and backup:** fixed manifest `key`, opt-in `storage.sync` of

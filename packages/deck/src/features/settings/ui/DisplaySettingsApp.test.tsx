@@ -631,7 +631,7 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
-  it("hides spaces, essentials, nested folders, hosts and MCP on Chrome", async () => {
+  it("shows spaces and essentials, hides nested folders, hosts and MCP on Chrome", async () => {
     Object.assign(globalThis, {
       browser: {
         storage: {
@@ -650,11 +650,9 @@ describe("DisplaySettingsApp", () => {
     await vi.waitFor(() => {
       expect(root.querySelector("[data-testid='zen-complexity-timers']")).toBeTruthy();
     });
-    expect(root.querySelector("[data-testid='zen-hideSpacesInOverlay']")).toBeNull();
-    expect(root.querySelector("[data-testid='zen-hideEssentialsInOverlay']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-reuseExternalTabs']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-groupSubfolders']")).toBeNull();
-    expect(root.querySelector("[data-testid='zen-complexity-grids']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-complexity-grids']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-complexity-hosts']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-complexity-mcp']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-spaceGap']")).toBeNull();

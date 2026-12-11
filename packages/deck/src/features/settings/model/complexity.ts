@@ -213,9 +213,9 @@ export const ZEN_SETTINGS_CAPABILITIES: SettingsCapabilities = {
   overlayPinnedSources: true,
 };
 
-/** Chrome has no spaces, essentials, hosts experiment, MCP, or nested folders. */
+/** Chrome has Deck's own spaces and essentials; no hosts experiment, MCP, or nested folders. */
 export const CHROME_SETTINGS_CAPABILITIES: SettingsCapabilities = {
-  grids: false,
+  grids: true,
   hosts: false,
   mcp: false,
   nestedFolders: false,
@@ -234,7 +234,7 @@ export type SearchInteraction = {
   renameTabs: boolean;
   /** Stash the issue tree under a Chrome Deck bookmark folder. */
   stashForgeBookmarks: boolean;
-  /** Bookmark-backed spaces: switcher, In tabs / In bookmarks organize. */
+  /** Chrome's issue Organize choices (In tabs / In bookmarks). */
   chromeDeckSpaces: boolean;
 };
 
