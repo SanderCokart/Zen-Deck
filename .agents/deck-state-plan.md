@@ -173,9 +173,9 @@ they don't.
   opened in a new tab and links opened by other extensions; those are
   treated as external too, which is harmless.
 - **Ctrl+T**: Deck's New Tab page. Not a Deck tab until you go somewhere.
-- **Ctrl+Shift+T** (Chrome's reopen): Chrome makes a tab; Deck adopts it.
-  Deck's own **Reopen closed tab** command puts it back where it was, with
-  its metadata. Bind it like Ctrl+W.
+- **Ctrl+Shift+T** (Chrome's reopen): Chrome makes a tab with no opener;
+  like an external link it reuses the Deck tab with that URL (a pin comes
+  back as itself), else it is a new normal tab. No Deck reopen command.
 
 ### 7. Navigating inside a pin
 
@@ -406,10 +406,10 @@ handoff entry.
    (`background/external.ts`: no opener, not a New Tab page) reuse a Deck
    tab of the window's space with the same URL (`reuseFor`): a loaded one
    is shown and the new Chrome tab closes, an unloaded one adopts the new
-   Chrome tab. Reopen closed tab: `DeckState.closed` (last 25 user-closed
-   rows with neighbours), event `reopenClosed`, command
-   `reopen-closed-tab` (unbound; bind Ctrl+Shift+T by hand). Per-tab
-   values (timers, todos…) of a closed tab are not restored.
+   Chrome tab. Deck's own Reopen closed tab was tried and
+   dropped (2026-12-11): Chrome's Ctrl+Shift+T makes a tab with no opener,
+   which the link reuse above matches to the pin it came from; a reopened
+   normal tab comes back as a new normal tab.
 5. **Spaces and windows** (stories 9–11).
 6. **First run and migration** (story 1): Chrome pins, open tabs and
    bookmark spaces imported; per-tab metadata re-keyed to Deck ids.

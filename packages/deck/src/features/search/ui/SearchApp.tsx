@@ -1552,7 +1552,7 @@ export function SearchApp({
                     )}
                     {!loadError && tabs.length + spaces.length === 0 && (
                       <div class="text-zen-muted px-1 py-3 text-center text-xs">
-                        Loading tabs and spaces…
+                        {snapshotLoaded ? "No open tabs." : "Loading tabs and spaces…"}
                       </div>
                     )}
                   </div>

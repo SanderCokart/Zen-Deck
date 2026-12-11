@@ -36,11 +36,14 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   this: with it every open panel read as closed and Alt+S stopped closing
   (inferred, its side panel entries do not name their window reliably).
 - **Remove** for pins and essentials (menu item `zen-remove-pin-menu`,
-  request `removeDeckTabs`, reducer `removeTabs`, remembered for Reopen
-  closed tab). Close still only unloads a pin.
+  request `removeDeckTabs`, reducer `removeTabs`). Close still only unloads
+  a pin.
+- **Reopen closed tab removed** (user, 2026-12-11): Chrome's Ctrl+Shift+T
+  plus link reuse already brings a pin back. Alt+F's empty list says
+  "No open tabs." once loaded instead of "Loading tabs and spaces…".
 
-- **Phase 4 done** (see the plan): link reuse for tabs from other apps and
-  **Reopen closed tab** (`reopen-closed-tab`, no default key). Also fixed:
+- **Phase 4 done** (see the plan): link reuse for tabs from other apps
+  (also what makes Ctrl+Shift+T bring a pin back). Also fixed:
   normal tabs in a folder below the divider lost their folder on reload
   (`normalizeTab` now keeps a folder's own section's tabs, and
   `pinnedTitle`/`pinnedFavicon`).

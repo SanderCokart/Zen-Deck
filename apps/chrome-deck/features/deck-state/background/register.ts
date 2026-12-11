@@ -161,18 +161,6 @@ async function syncNow(force: boolean): Promise<void> {
 }
 
 /** Ctrl+W through the model. Resolves false when the switch is off, so the caller runs the old path. */
-/** Deck's Reopen closed tab command: the last closed tab, in the focused window. */
-export async function deckReopenClosed(): Promise<boolean> {
-  if (!(await isDeckStateOn())) return false;
-  const focused = await browser.windows.getLastFocused().catch(() => undefined);
-  if (focused?.id == null || focused.incognito) return true;
-  const windowId = focused.id;
-  void enqueue(async () => {
-    await deckAdapter().dispatch({ type: "reopenClosed", windowId });
-  });
-  return true;
-}
-
 export async function deckCtrlW(): Promise<boolean> {
   if (!(await isDeckStateOn())) return false;
   // Read the active tab now, at the key press, not when the queue gets to it.

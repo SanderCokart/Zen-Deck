@@ -1098,39 +1098,6 @@ describe("story 6: links from other apps", () => {
   });
 });
 
-describe("reopen closed tab", () => {
-  it("brings the last closed tab back where it was, and opens it", () => {
-    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1"), normal("c", "s1")], links: { b: 101 } });
-    const closed = run(start, [{ type: "closeOrUnload", deckTabId: "b", windowId: 1, active: false }]).model;
-    expect(closed.state.tabs.map((tab) => tab.id)).toEqual(["a", "c"]);
-    const { model: after, effects } = run(closed, [{ type: "reopenClosed", windowId: 1 }]);
-    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a", "b", "c"]);
-    expect(effects).toContainEqual(expect.objectContaining({ kind: "createTab", deckTabId: "b", windowId: 1 }));
-    expect(after.state.closed ?? []).toEqual([]);
-  });
-
-  it("keeps its name and goes back into its folder", () => {
-    const start = model({
-      folders: [{ ...folder("g", "s1"), pinned: false }],
-      tabs: [{ ...normal("a", "s1"), folderId: "g", name: "Mine" }],
-    });
-    const { model: after } = run(start, [
-      { type: "closeOrUnload", deckTabId: "a", windowId: 1, active: false },
-      { type: "reopenClosed", windowId: 1 },
-    ]);
-    expect(after.state.tabs[0]).toMatchObject({ id: "a", folderId: "g", name: "Mine" });
-  });
-
-  it("does nothing with nothing closed; pins that unload are not 'closed'", () => {
-    const start = model({ tabs: [pinned("p", "s1")], links: { p: 100 } });
-    const { model: after } = run(start, [
-      { type: "closeOrUnload", deckTabId: "p", windowId: 1, active: false },
-      { type: "reopenClosed", windowId: 1 },
-    ]);
-    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["p"]);
-    expect(after.state.closed ?? []).toEqual([]);
-  });
-});
 
 describe("remove", () => {
   it("deletes an unloaded pin, which Close would only leave unloaded", () => {
@@ -1139,13 +1106,10 @@ describe("remove", () => {
     expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);
   });
 
-  it("closes a loaded pin's Chrome tab, lands the window, and can be reopened", () => {
+  it("closes a loaded pin's Chrome tab and lands the window", () => {
     const start = model({ tabs: [pinned("p", "s1"), normal("a", "s1")], links: { p: 100, a: 101 }, active: { 1: 100 } });
     const { model: after, effects } = run(start, [{ type: "removeTabs", deckTabIds: ["p"] }]);
     expect(effects).toContainEqual({ kind: "removeTab", chromeTabId: 100 });
     expect(after.session.links.p).toBeUndefined();
-    const back = run(after, [{ type: "reopenClosed", windowId: 1 }]).model;
-    // Each list is its kind's rows in array order, so only the pin's own list matters.
-    expect(back.state.tabs.find((tab) => tab.id === "p")).toMatchObject({ kind: "pinned", spaceId: "s1" });
   });
 });

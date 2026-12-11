@@ -16,16 +16,7 @@
  */
 import { normalizeComparableUrl } from "@browser-deck/core/search/reuse-url";
 import { ctrlWLanding } from "./landing";
-import {
-  CLOSED_TABS_KEPT,
-  type ClosedTab,
-  type DeckFolder,
-  type DeckModel,
-  type DeckSession,
-  type DeckSpace,
-  type DeckState,
-  type DeckTab,
-} from "./schema";
+import type { DeckFolder, DeckModel, DeckSession, DeckSpace, DeckState, DeckTab } from "./schema";
 
 export type { DeckModel } from "./schema";
 
@@ -108,7 +99,7 @@ export type DeckEvent =
    * tabs too). A tab on screen lands like Ctrl+W first.
    */
   | { type: "unload"; deckTabIds: string[] }
-  /** Deletes the tabs whatever their kind; Reopen closed tab can bring them back. */
+  /** Deletes the tabs whatever their kind (Remove on a pin or essential). */
   | { type: "removeTabs"; deckTabIds: string[] }
   | { type: "resetPinnedUrl"; deckTabId: string }
   /** No `url`: the page the tab shows now becomes its pinned URL. */
@@ -157,8 +148,6 @@ export type DeckEvent =
        */
       external?: boolean;
     }
-  /** Deck's Reopen closed tab: the last closed tab, back where it was. */
-  | { type: "reopenClosed"; windowId: number }
   | { type: "chromeTabActivated"; chromeTabId: number; windowId: number }
   /**
    * `wasActive` defaults to whether the session had it on screen in its
@@ -315,9 +304,7 @@ class Draft {
       case "setPinnedUrl":
         return this.setPinnedUrl(event.deckTabId, event.url);
       case "removeTabs":
-        return this.removeTabs(event.deckTabIds.flatMap((id) => this.tab(id) ?? []), true);
-      case "reopenClosed":
-        return this.reopenClosed(event.windowId);
+        return this.removeTabs(event.deckTabIds.flatMap((id) => this.tab(id) ?? []));
       case "renameTab":
         return this.renameTab(event.deckTabId, event.name);
       case "createFolder":
@@ -402,10 +389,7 @@ class Draft {
     }
   }
 
-  /** `remember`: the user closed it, so Reopen closed tab can bring it back. */
-  private removeTabRow(id: string, remember = false): void {
-    const tab = this.tab(id);
-    if (tab && remember) this.rememberClosed(tab);
+  private removeTabRow(id: string): void {
     this.state.tabs = this.state.tabs.filter((row) => row.id !== id);
     this.unlink(id);
     this.dropPlaceholders(id);
@@ -515,7 +499,7 @@ class Draft {
       backToPin(tab);
       return;
     }
-    else this.removeTabRow(tab.id, true);
+    else this.removeTabRow(tab.id);
   }
 
   private unload(ids: string[]): void {
@@ -653,19 +637,15 @@ class Draft {
   private deleteFolder(id: string): void {
     if (!this.state.folders.some((folder) => folder.id === id)) return;
     this.state.folders = this.state.folders.filter((folder) => folder.id !== id);
-    this.removeTabs(
-      this.state.tabs.filter((tab) => tab.folderId === id),
-      false,
-    );
+    this.removeTabs(this.state.tabs.filter((tab) => tab.folderId === id));
   }
 
   /**
    * Deletes the rows and their Chrome tabs and placeholders. A window showing
    * one of them lands elsewhere first (story 4's rule).
    */
-  private removeTabs(doomed: DeckTab[], remember: boolean): void {
+  private removeTabs(doomed: DeckTab[]): void {
     if (doomed.length === 0) return;
-    if (remember) doomed.forEach((tab) => this.rememberClosed(tab));
     const doomedIds = new Set(doomed.map((tab) => tab.id));
     this.state.tabs = this.state.tabs.filter((tab) => !doomedIds.has(tab.id));
     for (const [key, view] of Object.entries(this.session.windows)) {
@@ -828,47 +808,6 @@ class Draft {
     return true;
   }
 
-  private rememberClosed(tab: DeckTab): void {
-    const sameList = (row: DeckTab) =>
-      row.kind === tab.kind && row.spaceId === tab.spaceId && row.folderId === tab.folderId;
-    const list = this.state.tabs.filter(sameList);
-    const at = list.indexOf(tab);
-    const entry: ClosedTab = {
-      tab: structuredClone(tab),
-      ...(list[at + 1] ? { beforeId: list[at + 1]!.id } : {}),
-      ...(at > 0 && list[at - 1] ? { afterId: list[at - 1]!.id } : {}),
-    };
-    this.state.closed = [...(this.state.closed ?? []), entry].slice(-CLOSED_TABS_KEPT);
-  }
-
-  /** The last closed tab comes back above the row that followed it, and opens here. */
-  private reopenClosed(windowId: number): void {
-    const closed = this.state.closed ?? [];
-    const entry = closed.at(-1);
-    if (!entry) return;
-    this.state.closed = closed.slice(0, -1);
-    if (this.tab(entry.tab.id)) return;
-    const tab: DeckTab = structuredClone(entry.tab);
-    const spaces = new Set(this.state.spaces.map((space) => space.id));
-    if (tab.kind !== "essential" && (!tab.spaceId || !spaces.has(tab.spaceId))) {
-      const here = windowSpaceId(this.session, windowId) ?? this.state.lastSpaceId;
-      if (!here) return;
-      tab.spaceId = here;
-    }
-    if (tab.folderId && !this.state.folders.some((folder) => folder.id === tab.folderId)) {
-      delete tab.folderId;
-    }
-    if (entry.beforeId && this.tab(entry.beforeId)) {
-      this.insertBefore([tab], entry.beforeId);
-    } else if (entry.afterId && this.tab(entry.afterId)) {
-      const index = this.state.tabs.findIndex((row) => row.id === entry.afterId);
-      this.state.tabs.splice(index + 1, 0, tab);
-    } else {
-      this.insertAtTop([tab], (row) => row.kind === tab.kind && row.spaceId === tab.spaceId);
-    }
-    this.open(tab.id, windowId);
-  }
-
   /** A Chrome tab Deck did not create becomes a normal tab (story 6). */
   private adopt(event: Extract<DeckEvent, { type: "chromeTabChanged" }>): void {
     const spaceId = windowSpaceId(this.session, event.windowId) ?? this.ensureWindowSpace(event.windowId);
@@ -929,7 +868,7 @@ class Draft {
       (link != null &&
         this.session.windows[String(link.windowId)]?.activeChromeTabId === event.chromeTabId);
     if (wasActive && link) this.land(tab, link.windowId);
-    if (!isKept(tab)) this.removeTabRow(tab.id, true);
+    if (!isKept(tab)) this.removeTabRow(tab.id);
     // Closed by the user (not with its window): the pin goes back to its URL.
     else backToPin(tab);
   }
