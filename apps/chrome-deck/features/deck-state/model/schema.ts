@@ -96,6 +96,8 @@ export type DeckWindowView = {
   spaceId?: string;
   /** The Chrome tab on screen in this window (a Deck tab, a placeholder, or a New Tab). */
   activeChromeTabId?: number;
+  /** Spaces this window left while on a New Tab: coming back lands on a New Tab. */
+  newTabSpaces?: string[];
 };
 
 /** A Deck page standing in for a tab that is live in another window (plan story 11). */
@@ -190,7 +192,11 @@ const sessionSchema = v.object({
   links: v.record(v.string(), v.object({ chromeTabId: chromeIdSchema, windowId: chromeIdSchema })),
   windows: v.record(
     v.string(),
-    v.object({ spaceId: v.optional(idSchema), activeChromeTabId: v.optional(chromeIdSchema) }),
+    v.object({
+      spaceId: v.optional(idSchema),
+      activeChromeTabId: v.optional(chromeIdSchema),
+      newTabSpaces: v.optional(v.array(idSchema)),
+    }),
   ),
   placeholders: v.optional(
     v.record(v.string(), v.object({ deckTabId: idSchema, windowId: chromeIdSchema })),

@@ -491,6 +491,23 @@ describe("story 9: switching space", () => {
     ]);
   });
 
+  it("a space left on a New Tab comes back on a New Tab, not its pin", () => {
+    // Space 1: an unloaded pin, the user on a New Tab (Chrome tab 500, not a Deck tab).
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [pinned("yt", "s1", 0)],
+      active: { 1: 500 },
+    });
+    const { effects } = run(start, [
+      { type: "switchSpace", windowId: 1, spaceId: "s2" },
+      { type: "switchSpace", windowId: 1, spaceId: "s1" },
+    ]);
+    expect(effects).toEqual([
+      { kind: "openNewTab", windowId: 1 },
+      { kind: "openNewTab", windowId: 1 },
+    ]);
+  });
+
   it("switching to the space already shown does nothing", () => {
     expect(run(model(), [{ type: "switchSpace", windowId: 1, spaceId: "s1" }]).effects).toEqual([]);
   });

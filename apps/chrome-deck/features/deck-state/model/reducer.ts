@@ -789,8 +789,28 @@ class Draft {
    */
   private switchSpace(windowId: number, spaceId: string, force = false): void {
     if (!this.state.spaces.some((space) => space.id === spaceId)) return;
-    if (!force && windowSpaceId(this.session, windowId) === spaceId) return;
+    const leaving = windowSpaceId(this.session, windowId);
+    if (!force && leaving === spaceId) return;
+    // Left on a New Tab, a space comes back on a New Tab, not its last tab.
+    const view = this.view(windowId);
+    const onScreen = view.activeChromeTabId;
+    const onNewTab =
+      onScreen != null &&
+      !findTabByChromeId(this.model, onScreen) &&
+      !this.session.placeholders[String(onScreen)];
+    const marked = new Set(view.newTabSpaces ?? []);
+    if (leaving && leaving !== spaceId) {
+      if (onNewTab) marked.add(leaving);
+      else marked.delete(leaving);
+    }
+    const backToNewTab = marked.delete(spaceId);
+    if (marked.size > 0) view.newTabSpaces = [...marked];
+    else delete view.newTabSpaces;
     this.showSpace(windowId, spaceId);
+    if (backToNewTab) {
+      this.effects.push({ kind: "openNewTab", windowId });
+      return;
+    }
     let best: DeckTab | undefined;
     for (const tab of this.state.tabs) {
       if (tab.spaceId !== spaceId) continue;
