@@ -28,16 +28,21 @@ export type DropTarget =
   | { kind: "essentials"; beforeId?: string };
 
 export type DropPlan =
-  | { kind: "folder"; folderId: string }
+  | { kind: "folder"; folderId: string; ids: string[] }
   /** `arrangeDeckTabs`: loose pins above the divider, normal tabs below. */
   | { kind: "arrange"; pinned: string[]; normal: string[] }
-  /** `placeDeckEssential`. */
-  | { kind: "essential"; id: string; beforeId?: string }
+  /** `placeDeckEssential` (one tab) or `setDeckTabsEssential` (a picked block). */
+  | { kind: "essential"; ids: string[]; beforeId?: string }
   /** `placeDeckFolder`. */
   | { kind: "placeFolder"; folderId: string; pinned: boolean; beforeFolderId?: string };
 
-/** What is being dragged: a tab (by Deck id) or a whole folder. */
-export type Dragged = { kind: "tab"; id: string } | { kind: "folder"; id: string };
+/**
+ * What is being dragged: a tab (by Deck id) or a whole folder. A picked block
+ * dragged by one of its rows carries `ids`: every picked tab, in list order.
+ */
+export type Dragged =
+  | { kind: "tab"; id: string; ids?: readonly string[] }
+  | { kind: "folder"; id: string };
 
 const ids = (tabs: { domId?: string }[]) => tabs.flatMap((tab) => (tab.domId ? [tab.domId] : []));
 
@@ -45,7 +50,7 @@ const ids = (tabs: { domId?: string }[]) => tabs.flatMap((tab) => (tab.domId ? [
 export function dropPlan(sections: SidebarSections, dragged: Dragged, target: DropTarget): DropPlan | null {
   return dragged.kind === "folder"
     ? folderDropPlan(sections, dragged.id, target)
-    : tabDropPlan(sections, dragged.id, target);
+    : tabDropPlan(sections, dragged, target);
 }
 
 /**
@@ -88,35 +93,50 @@ function folderDropPlan(sections: SidebarSections, id: string, target: DropTarge
   }
 }
 
-function tabDropPlan(sections: SidebarSections, dragged: string, target: DropTarget): DropPlan | null {
+function tabDropPlan(
+  sections: SidebarSections,
+  dragged: Dragged & { kind: "tab" },
+  target: DropTarget,
+): DropPlan | null {
+  const draggedIds = dragged.ids?.length ? [...dragged.ids] : [dragged.id];
+  const isDragged = (id: string) => draggedIds.includes(id);
   if (target.kind === "essentials") {
-    if (target.beforeId === dragged) return null;
-    const already = ids(sections.essentials).includes(dragged);
-    if (!already && sections.essentials.length >= MAX_ESSENTIALS) return null;
-    return { kind: "essential", id: dragged, ...(target.beforeId ? { beforeId: target.beforeId } : {}) };
+    if (target.beforeId && isDragged(target.beforeId)) return null;
+    const essentialIds = ids(sections.essentials);
+    const fresh = draggedIds.filter((id) => !essentialIds.includes(id)).length;
+    if (sections.essentials.length + fresh > MAX_ESSENTIALS) return null;
+    return {
+      kind: "essential",
+      ids: draggedIds,
+      ...(target.beforeId ? { beforeId: target.beforeId } : {}),
+    };
   }
-  if (target.kind === "folder") return { kind: "folder", folderId: target.folderId };
-  if ((target.kind === "before" || target.kind === "after") && target.id === dragged) return null;
+  if (target.kind === "folder") return { kind: "folder", folderId: target.folderId, ids: draggedIds };
+  if ((target.kind === "before" || target.kind === "after") && isDragged(target.id)) return null;
 
-  const pinned = ids(sections.pinned).filter((id) => id !== dragged);
-  const normal = ids(sections.normal).filter((id) => id !== dragged);
+  const pinned = ids(sections.pinned).filter((id) => !isDragged(id));
+  const normal = ids(sections.normal).filter((id) => !isDragged(id));
   switch (target.kind) {
     case "pinnedEnd":
-      pinned.push(dragged);
+      pinned.push(...draggedIds);
       break;
     case "normalStart":
-      normal.unshift(dragged);
+      normal.unshift(...draggedIds);
       break;
     case "normalEnd":
-      normal.push(dragged);
+      normal.push(...draggedIds);
       break;
     case "before":
     case "after": {
       const folder = allFolders(sections).find((entry) => ids(entry.tabs).includes(target.id));
-      if (folder) return { kind: "folder", folderId: folder.folder.id };
+      if (folder) return { kind: "folder", folderId: folder.folder.id, ids: draggedIds };
       const list = pinned.includes(target.id) ? pinned : normal.includes(target.id) ? normal : null;
       if (!list) return null;
-      list.splice(list.indexOf(target.id) + (target.kind === "after" ? 1 : 0), 0, dragged);
+      list.splice(
+        list.indexOf(target.id) + (target.kind === "after" ? 1 : 0),
+        0,
+        ...draggedIds,
+      );
       break;
     }
   }

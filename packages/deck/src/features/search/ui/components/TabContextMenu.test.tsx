@@ -515,6 +515,75 @@ describe("TabContextMenu", () => {
     root.remove();
   });
 
+  it("bulk menu offers reload, bookmark, move to folder and new folder for the pick", async () => {
+    Object.assign(globalThis, {
+      browser: {
+        runtime: {
+          sendMessage: vi.fn(async ({ type }: { type: string }) =>
+            type === "getFolders"
+              ? [{ id: "f1", name: "Work", spaceId: "s1", spaceName: "Default", collapsed: false }]
+              : undefined,
+          ),
+        },
+      },
+    });
+    const deckTab: TabInfo = { ...tab, domId: "deck-1" };
+    const other: TabInfo = { ...tab, id: 2, title: "Second", domId: "deck-2" };
+    const onReloadTabs = vi.fn();
+    const onBookmarkTabs = vi.fn();
+    const onMoveTabsToFolder = vi.fn();
+    const onCreateFolderForTabs = vi.fn();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TabContextMenu
+        tab={deckTab}
+        x={0}
+        y={0}
+        isTodo={false}
+        actions={{ todos: false, copyLink: false, timers: false, statusColors: false, hosts: false }}
+        pickedTabs={[deckTab, other]}
+        onRename={vi.fn()}
+        onCopyLink={vi.fn()}
+        onOpenTimer={vi.fn()}
+        onOpenHostOverrides={vi.fn()}
+        onSetTodo={vi.fn()}
+        onSetLight={vi.fn()}
+        onCloseTab={vi.fn()}
+        onCloseTabs={vi.fn()}
+        onPinTabs={vi.fn()}
+        onReloadTabs={onReloadTabs}
+        onBookmarkTabs={onBookmarkTabs}
+        onMoveTabsToFolder={onMoveTabsToFolder}
+        onCreateFolderForTabs={onCreateFolderForTabs}
+        onEditPinnedUrl={vi.fn()}
+        onReplacePinnedUrl={vi.fn()}
+        onMoveToFolder={vi.fn()}
+        onRemoveFromFolder={vi.fn()}
+      />,
+      root,
+    );
+    const menu = root.querySelector("[data-testid='zen-tab-context-menu']")!;
+    (menu.querySelector("[data-testid='zen-reload-tabs-menu']") as HTMLButtonElement).click();
+    expect(onReloadTabs).toHaveBeenCalledWith([deckTab, other]);
+    (menu.querySelector("[data-testid='zen-bookmark-tabs-menu']") as HTMLButtonElement).click();
+    expect(onBookmarkTabs).toHaveBeenCalledWith([deckTab, other]);
+    [...menu.querySelectorAll("[role='menuitem']")]
+      .find((node) => node.textContent?.includes("Move to folder"))
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await vi.waitFor(() =>
+      expect(menu.querySelector("[data-testid='zen-tab-folder-menu']")).toBeTruthy(),
+    );
+    [...menu.querySelectorAll("[data-testid='zen-tab-folder-menu'] [role='menuitem']")]
+      .find((node) => node.textContent?.includes("Work"))
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(onMoveTabsToFolder).toHaveBeenCalledWith([deckTab, other], "f1");
+    (menu.querySelector("[data-testid='zen-new-folder-menu']") as HTMLButtonElement).click();
+    expect(onCreateFolderForTabs).toHaveBeenCalledWith([deckTab, other]);
+    render(null, root);
+    root.remove();
+  });
+
   it("offers New folder for a Deck ghost when folders are managed", async () => {
     Object.assign(globalThis, {
       browser: {

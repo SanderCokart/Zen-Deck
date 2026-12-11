@@ -97,6 +97,14 @@ export interface TabContextMenuProps {
   /** False hides Add to essentials (the grid is full); Remove stays. */
   canAddEssential?: boolean;
   onReloadTab?: (tabId: number) => void;
+  /** Reload a picked set at once (bulk only; the single tab has Reload above). */
+  onReloadTabs?: (tabs: readonly TabInfo[]) => void;
+  /** Bookmark one tab, or a picked set in bulk. */
+  onBookmarkTabs?: (tabs: readonly TabInfo[]) => void;
+  /** Move a picked set into a folder at once. */
+  onMoveTabsToFolder?: (tabs: readonly TabInfo[], folderId: string) => void;
+  /** Make a new folder and put a picked set straight into it. */
+  onCreateFolderForTabs?: (tabs: readonly TabInfo[]) => void;
   /** `tabId` is unset for a Deck pin that is not loaded here. */
   onEditPinnedUrl: (tabId: number | undefined) => void;
   onReplacePinnedUrl: (tabId: number | undefined) => void;
@@ -146,6 +154,10 @@ export function TabContextMenu({
   onCloseTabs,
   onPinTabs,
   onReloadTab,
+  onReloadTabs,
+  onBookmarkTabs,
+  onMoveTabsToFolder,
+  onCreateFolderForTabs,
   onUnloadTab,
   onEditPinnedUrl,
   onReplacePinnedUrl,
@@ -182,6 +194,13 @@ export function TabContextMenu({
     !isEssentialTab(tab) &&
     (tabId !== undefined || (actions.deckFolders === true && Boolean(tab.domId)));
   const pinned = isPinnedTab(tab);
+  /** Bulk sets for the pick-wide items: only tabs those actions can touch. */
+  const toReload = bulk?.filter((item) => tabBrowserId(item) !== undefined) ?? [];
+  const toBookmark = bulk?.filter((item) => /^https?:\/\//.test(item.url)) ?? [];
+  const bulkCanMove =
+    bulk !== undefined &&
+    onMoveTabsToFolder !== undefined &&
+    bulk.some((item) => Boolean(item.domId));
   const [folders, setFolders] = useState<OverlayFolderInfo[] | null>(null);
   const [folderOpen, setFolderOpen] = useState(false);
 
@@ -189,7 +208,7 @@ export function TabContextMenu({
   const position = useClampedPosition(menuRef, x, y);
 
   useEffect(() => {
-    if (!canMove) {
+    if (!canMove && !bulkCanMove) {
       return;
     }
     let cancelled = false;
@@ -204,7 +223,7 @@ export function TabContextMenu({
     return () => {
       cancelled = true;
     };
-  }, [canMove]);
+  }, [canMove, bulkCanMove]);
 
   const listedFolders = folders === null ? [] : foldersForMenu(folders);
 
@@ -315,6 +334,34 @@ export function TabContextMenu({
           Unpin {pluralize(toUnpin.length, "tab")}
         </button>
       )}
+      {bulk && onReloadTabs && toReload.length > 0 && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-reload-tabs-menu"
+          onClick={() => onReloadTabs(toReload)}
+        >
+          <MenuIcon>
+            <ReloadPaths />
+          </MenuIcon>
+          Reload {pluralize(toReload.length, "tab")}
+        </button>
+      )}
+      {bulk && onBookmarkTabs && toBookmark.length > 0 && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-bookmark-tabs-menu"
+          onClick={() => onBookmarkTabs(toBookmark)}
+        >
+          <MenuIcon>
+            <path d="M6 3h12v18l-6-4.5L6 21z" />
+          </MenuIcon>
+          Bookmark {pluralize(toBookmark.length, "tab")}
+        </button>
+      )}
       {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
       {!bulk && showReload && tabId !== undefined && (
         <button
@@ -369,8 +416,22 @@ export function TabContextMenu({
           Copy link
         </button>
       )}
-      {!bulk && <div class="zs-hardware-menu-separator" role="separator" />}
-      {!bulk && canMove && (
+      {!bulk && onBookmarkTabs && /^https?:\/\//.test(tab.url) && (
+        <button
+          type="button"
+          class={itemClass}
+          role="menuitem"
+          data-testid="zen-bookmark-tab-menu"
+          onClick={() => onBookmarkTabs([tab])}
+        >
+          <MenuIcon>
+            <path d="M6 3h12v18l-6-4.5L6 21z" />
+          </MenuIcon>
+          Bookmark tab
+        </button>
+      )}
+      {(!bulk || bulkCanMove) && <div class="zs-hardware-menu-separator" role="separator" />}
+      {((canMove && !bulk) || bulkCanMove) && (
         <>
           <button
             type="button"
@@ -401,14 +462,16 @@ export function TabContextMenu({
                   key={folder.id}
                   type="button"
                   class={itemClass}
-                  data-selected={tab.folderId === folder.id || undefined}
+                  data-selected={!bulk && tab.folderId === folder.id || undefined}
                   role="menuitem"
-                  onClick={() => onMoveToFolder(tabId, folder.id)}
+                  onClick={() =>
+                    bulk ? onMoveTabsToFolder?.(bulk, folder.id) : onMoveToFolder(tabId, folder.id)
+                  }
                 >
                   {folderMenuLabel(folders ?? [], folder)}
                 </button>
               ))}
-              {tab.folderId !== undefined && (
+              {!bulk && tab.folderId !== undefined && (
                 <button
                   type="button"
                   class={itemClass}
@@ -418,13 +481,15 @@ export function TabContextMenu({
                   Remove from folder
                 </button>
               )}
-              {onCreateFolder && (
+              {(onCreateFolder || onCreateFolderForTabs) && (
                 <button
                   type="button"
                   class={itemClass}
                   role="menuitem"
                   data-testid="zen-new-folder-menu"
-                  onClick={onCreateFolder}
+                  onClick={() =>
+                    bulk && onCreateFolderForTabs ? onCreateFolderForTabs(bulk) : onCreateFolder?.()
+                  }
                 >
                   New folder…
                 </button>

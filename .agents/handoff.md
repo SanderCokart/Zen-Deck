@@ -28,6 +28,64 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Sidebar background menu (Chrome Deck, 2026-12-11).** Right-clicking dead
+  space in the sidebar (not a row/tile/head/button/menu) opens, in order:
+  Close sidebar (`window.close()`, the panel page close), divider, New tab,
+  New folder (prompt, no tab attached), divider, Reload selected tabs
+  (`reloadTabs`, picked Chrome ids only, disabled without a loaded pick),
+  Bookmark selected tabs (dated `Tabs …` folder in the bookmarks bar with
+  the picked http(s) tabs; disabled without one), Select all tabs (whole
+  pick order), Reopen closed tab (`sessions.getRecentlyClosed` + `restore`;
+  new `sessions` permission — Chrome re-adopts the restored tab as a Deck
+  tab via the usual stranger/reuse path). Tests in `TabSidebar.test.tsx`.
+
+- **Sidebar multi-pick + bulk drag (Chrome Deck, 2026-12-11).** `TabSidebar`
+  keeps its own `ListSelection` (shared pure model, not the Alt+F hook):
+  Ctrl/Cmd-click toggles a row without opening it, Shift-click picks the
+  visible range from the anchor, and a **plain click anchors
+  on the opened tab** — the first cut anchored on nothing, so Shift-click
+  ranged from the top essential down. Shift-click with no live anchor picks
+  just that tab. Esc clears. Picked rows get `data-picked` (2px inset ring).
+  Essentials **are** pickable (user, after first asking them out): they head
+  the pick order, so a range anchored below them still never sweeps them up,
+  while anchoring on one ranges down from it. Bulk Close deletes a picked
+  essential (`removeDeckTabs`); bulk drags carry it like any tab.
+  Right-clicking a picked row keeps the pick; the menu carries its own
+  `pickedTabs` snapshot, so bulk **Pin/Unpin** and **Close** (pins via
+  `removeDeckTabs`) apply to it. **Dragging a picked row drags the block**
+  (`Dragged.ids` in list order): the divider line decides pin vs unpin
+  (above = `pinnedEnd`, below = `normalStart`; the old 44px zones are gone,
+  they shoved the list). The strip alone was too thin to aim at, so the
+  side-of-line rule now covers all dead space in the scroll area (New Tab
+  row, space name, gaps, empty sections — `scrollDragOver`/`scrollDrop` on
+  `.cd-scroll`, rows still stopPropagation with their precise inserts).
+  Feedback is Zen's insertion line only: accent (`--zs-red`) full-width with
+  a dot at the left end, on the divider while it is the target and on rows
+  for before/after (big tinted blocks over the list were tried and removed
+  — they overlay badly with many tabs). Zen's **↓ Clear** sits on the
+  divider line at its right end (shown only when the space has normal
+  tabs): confirm,
+  then `removeDeckTabs` for every normal tab below the line incl. normal
+  folders'; pins, pinned folders and essentials stay. Row insert, folder header
+  (`moveDeckTabsToFolder` ids), essentials row (room-checked in `dropPlan`;
+  one message to `setDeckTabsEssential`, or per-tab `placeDeckEssential`
+  before an anchor essential) and space icons (`moveDeckTabsToSpace` ids).
+  All picked rows dim while dragging. Tests: `TabSidebar.test.tsx` +
+  `drop.test.ts` bulk cases; beta rebuilt (`chrome-deck/` locally). Not
+  tried in Chrome. **Essential drag-out fixed:** essentials are
+  `essential: true`, not `pinned: true`, in the snapshot, so they read as
+  below-divider and only the pin zone showed; the divider-side drop (above
+  pins, below unpins) covers essentials, folds and foreign tabs with no
+  special-casing (reducer `arrange` turns an essential in the pinned/normal
+  list into a pin/normal tab of the space). Sequential essential drags
+  tested in `TabSidebar`. Clicking empty space in the scroll area clears
+  the pick. A picked tab's own right-click menu now also gets bulk
+  **Reload**, **Bookmark** (single tabs get Bookmark too), **Move to
+  folder** for the whole pick and **New folder…** filing the pick straight
+  into the new folder (shared `TabContextMenu` props `onReloadTabs` /
+  `onBookmarkTabs` / `onMoveTabsToFolder` / `onCreateFolderForTabs`; only
+  the sidebar passes them, Alt+F unchanged).
+
 - **Inline timer form no longer stretches the Alt+F / New Tab row** (user,
   2026-12-11). Cause: digit size used `62cqh` against a size container on the
   well, so opening the form grew the row and the digits together; Chrome's

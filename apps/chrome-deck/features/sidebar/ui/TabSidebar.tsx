@@ -16,6 +16,14 @@ import { useClampedPosition } from "@browser-deck/deck/features/search/ui/hooks/
 import { useResolvedTheme } from "@browser-deck/ui/theme";
 import { rowLabels, rowTitle, sidebarSections, type SidebarFolder } from "../model/sections";
 import {
+  clickListItem,
+  emptyListSelection,
+  listClickModifiers,
+  tabListId,
+  targetListContextMenu,
+  type ListSelection,
+} from "@browser-deck/deck/features/search/model/list-multi-select";
+import {
   dropPlan,
   essentialColumns,
   MAX_ESSENTIALS,
@@ -41,14 +49,15 @@ export const SPACE_HOVER_MS = 500;
 const warn = (what: string) => (error: unknown) => console.warn(`[chrome-deck] ${what}`, error);
 
 type Menu =
-  | { kind: "tab"; tab: TabInfo; x: number; y: number }
+  | { kind: "tab"; tab: TabInfo; x: number; y: number; pickedTabs: readonly TabInfo[] }
   | { kind: "folder"; folder: OverlayFolderInfo; x: number; y: number }
-  | { kind: "space"; space: SpaceInfo; x: number; y: number };
+  | { kind: "space"; space: SpaceInfo; x: number; y: number }
+  | { kind: "sidebar"; x: number; y: number };
 
 type Prompt =
   | { kind: "pinnedUrl"; tab: TabInfo; value: string }
   | { kind: "renameTab"; tab: TabInfo; value: string }
-  | { kind: "newFolder"; tab?: TabInfo; value: string }
+  | { kind: "newFolder"; tab?: TabInfo; tabs?: readonly TabInfo[]; value: string }
   | { kind: "renameFolder"; folder: OverlayFolderInfo; value: string }
   | { kind: "newSpace"; value: string }
   | { kind: "renameSpace"; space: SpaceInfo; value: string }
@@ -77,6 +86,15 @@ export function TabSidebar() {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<Dragged | null>(null);
+  /**
+   * Ctrl-click toggles a tab, Shift-click picks the range from the anchor (Zen).
+   * The anchor is the last plain-clicked tab, so opening one and then
+   * Shift-clicking another ranges between the two. Essentials pick like any
+   * other row; they sit first in display order, so a range anchored below
+   * them never sweeps them up.
+   */
+  const [selection, setSelection] = useState<ListSelection<string>>(emptyListSelection);
+  const clearPick = useCallback(() => setSelection(emptyListSelection<string>()), []);
   const [over, setOver] = useState<DropTarget | null>(null);
   /** The space icon a tab is dragged over; held there, the sidebar switches to it. */
   const [overSpace, setOverSpace] = useState<string | null>(null);
@@ -132,6 +150,83 @@ export function TabSidebar() {
   const sections = sidebarSections(tabs, folders);
   const activeSpace = spaces.find((space) => space.isActive);
 
+  /** Visible rows in display order, for Shift-click ranges (a shut folder shows its active tab). */
+  const orderedPickIds = [
+    ...sections.essentials.map(tabListId),
+    ...sections.pinned.map(tabListId),
+    ...sections.pinnedFolders.flatMap(({ folder, tabs: inFolder }) =>
+      (folder.collapsed ? inFolder.filter((tab) => tab.active) : inFolder).map(tabListId),
+    ),
+    ...sections.normalFolders.flatMap(({ folder, tabs: inFolder }) =>
+      (folder.collapsed ? inFolder.filter((tab) => tab.active) : inFolder).map(tabListId),
+    ),
+    ...sections.normal.map(tabListId),
+  ];
+  const tabsForIds = (picked: ReadonlySet<string>): TabInfo[] =>
+    orderedPickIds.flatMap((id) => {
+      const tab = tabs.find((item) => tabListId(item) === id);
+      return tab && picked.has(id) ? [tab] : [];
+    });
+
+  /** The current pick, in display order: what the sidebar menu acts on. */
+  const selectedTabs = tabsForIds(selection.ids);
+  const pickSize = selection.ids.size;
+  useEffect(() => {
+    if (pickSize === 0) return;
+    const clear = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      clearPick();
+      setMenu(null);
+    };
+    window.addEventListener("keydown", clear);
+    return () => window.removeEventListener("keydown", clear);
+  }, [pickSize, clearPick]);
+
+  /**
+   * A plain click clears the pick, anchors on this tab, and opens it. A
+   * modifier click only picks. Shift-click with no live anchor (nothing
+   * clicked yet, or the anchor left the list) picks just this tab and
+   * anchors here, instead of ranging from the top of the list.
+   */
+  const rowClick = (tab: TabInfo) => (event: MouseEvent) => {
+    const id = tabListId(tab);
+    const modifiers = listClickModifiers(event);
+    if (!modifiers.toggle && !modifiers.range) {
+      setSelection({ ids: new Set(), anchor: id });
+      open(tab);
+      return;
+    }
+    const anchorLive =
+      selection.anchor != null && orderedPickIds.includes(selection.anchor);
+    if (modifiers.range && !anchorLive) {
+      if (modifiers.toggle) {
+        const ids = new Set(selection.ids);
+        if (ids.has(id)) ids.delete(id);
+        else ids.add(id);
+        setSelection({ ids, anchor: id });
+      } else {
+        setSelection({ ids: new Set([id]), anchor: id });
+      }
+      return;
+    }
+    setSelection(clickListItem(orderedPickIds, id, modifiers, selection).selection);
+  };
+
+  /** Right-click keeps a pick the row belongs to, otherwise picks only that row. */
+  const tabMenu = (tab: TabInfo) => (event: MouseEvent) => {
+    event.preventDefault();
+    const next = targetListContextMenu(tabListId(tab), selection);
+    setSelection(next);
+    const pickedTabs = tabsForIds(next.ids);
+    setMenu({
+      kind: "tab",
+      tab,
+      x: event.clientX,
+      y: event.clientY,
+      pickedTabs: pickedTabs.length > 0 ? pickedTabs : [tab],
+    });
+  };
+
   const open = (tab: TabInfo) => {
     void sendExtensionMessage({
       type: "switchTab",
@@ -155,21 +250,67 @@ export function TabSidebar() {
       .catch(warn("could not open a New Tab"));
   };
 
+  /** Bookmark the pick into a dated folder in the bookmarks bar. */
+  const bookmarkSelected = async (picked: readonly TabInfo[]) => {
+    const list = picked.filter((tab) => /^https?:\/\//.test(tab.url));
+    if (list.length === 0) return;
+    const tree = await browser.bookmarks.getTree();
+    const bar = tree[0]?.children?.find((child) => child.id === "1") ?? tree[0]?.children?.[0];
+    const folder = await browser.bookmarks.create({
+      parentId: bar?.id ?? "1",
+      title: `Tabs ${new Date().toLocaleString()}`,
+    });
+    for (const tab of list) {
+      await browser.bookmarks.create({
+        parentId: folder.id,
+        title: rowTitle(tab),
+        url: tab.url,
+      });
+    }
+  };
+
+  /** Chrome's reopen-closed-tab, as its shortcut does. */
+  const reopenClosedTab = async () => {
+    const [closed] = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
+    const sessionId = closed?.tab?.sessionId ?? closed?.window?.sessionId;
+    if (sessionId) await browser.sessions.restore(sessionId);
+  };
+
+  const selectAllTabs = () =>
+    setSelection({ ids: new Set(orderedPickIds), anchor: orderedPickIds[0] ?? null });
+
   const place = (what: Dragged, target: DropTarget) => {
     const plan = dropPlan(sections, what, target);
     if (!plan) return;
     if (plan.kind === "folder") {
       void sendExtensionMessage({
         type: "moveDeckTabsToFolder",
-        ids: [what.id],
+        ids: plan.ids,
         folderId: plan.folderId,
       }).catch(warn("could not move to the folder"));
     } else if (plan.kind === "essential") {
-      void sendExtensionMessage({
-        type: "placeDeckEssential",
-        id: plan.id,
-        ...(plan.beforeId ? { beforeId: plan.beforeId } : {}),
-      }).catch(warn("could not make it an essential"));
+      if (plan.ids.length === 1) {
+        void sendExtensionMessage({
+          type: "placeDeckEssential",
+          id: plan.ids[0]!,
+          ...(plan.beforeId ? { beforeId: plan.beforeId } : {}),
+        }).catch(warn("could not make it an essential"));
+      } else if (plan.beforeId) {
+        // Each tab goes just before the anchor essential, in pick order.
+        for (const id of plan.ids) {
+          void sendExtensionMessage({
+            type: "placeDeckEssential",
+            id,
+            beforeId: plan.beforeId,
+          }).catch(warn("could not make it an essential"));
+        }
+      } else {
+        void sendExtensionMessage({
+          type: "setDeckTabsEssential",
+          ids: plan.ids,
+          essential: true,
+        }).catch(warn("could not make them essentials"));
+      }
     } else if (plan.kind === "placeFolder") {
       void sendExtensionMessage({
         type: "placeDeckFolder",
@@ -247,7 +388,11 @@ export function TabSidebar() {
       void sendExtensionMessage(
         what.kind === "folder"
           ? { type: "moveDeckFolderToSpace", id: what.id, spaceId: space.id }
-          : { type: "moveDeckTabsToSpace", ids: [what.id], spaceId: space.id },
+          : {
+              type: "moveDeckTabsToSpace",
+              ids: what.ids?.length ? [...what.ids] : [what.id],
+              spaceId: space.id,
+            },
       ).catch(warn("could not move to the space"));
     },
   });
@@ -260,55 +405,62 @@ export function TabSidebar() {
     draggingTab && !draggingEssential && sections.essentials.length < MAX_ESSENTIALS;
   const essentialTiles = sections.essentials.length + (showEssentialSlot ? 1 : 0);
 
-  /** Is the dragged tab or folder above the divider now? */
-  const draggingPinned =
-    dragging?.kind === "tab"
-      ? tabs.some((tab) => tab.domId === dragging.id && tab.pinned === true)
-      : dragging?.kind === "folder"
-        ? folders.some((folder) => folder.id === dragging.id && folder.pinned !== false)
-        : false;
   /**
-   * Brought over from another space (held on its icon): it is in neither
-   * section here, so both areas show and it can land above or below the line.
+   * Zen's divider: no drop areas take up layout while dragging (they shoved
+   * the list around). The line alone decides the section — anywhere above it
+   * lands at the end of the pins, anywhere below it at the start of the
+   * normal tabs, for a tab, a picked block, a folder, or a tab brought from
+   * another space. Rows keep their precise insertion; this side-of-the-line
+   * rule covers everything else (the line's own strip, the New Tab row, the
+   * space name, gaps and empty sections). Feedback is only the line itself,
+   * accent-coloured with a dot, as in Zen.
    */
-  const draggingForeign =
-    dragging?.kind === "tab"
-      ? !tabs.some((tab) => tab.domId === dragging.id)
-      : dragging?.kind === "folder" && !folders.some((folder) => folder.id === dragging.id);
-  const showPinZone = dragging != null && (draggingForeign || !draggingPinned);
-  const showUnpinZone = dragging != null && (draggingForeign || draggingPinned);
+  const dividerRef = useRef<HTMLDivElement>(null);
+  const sideOfDivider = (event: DragEvent): DropTarget => {
+    const box = (dividerRef.current ?? (event.currentTarget as Element | null))?.getBoundingClientRect();
+    if (!box) return { kind: "normalStart" };
+    return event.clientY < box.top + box.height / 2
+      ? { kind: "pinnedEnd" }
+      : { kind: "normalStart" };
+  };
+  const dividerOver =
+    over?.kind === "pinnedEnd" ? "pin" : over?.kind === "normalStart" ? "normal" : undefined;
 
-  /**
-   * Zen's section area while dragging: "Drop to pin" for something below the
-   * divider, "Drop to unpin" for something above it. Full size for the
-   * whole drag; it lights up while it is the drop target.
-   */
-  const sectionZone = (mode: "pin" | "unpin") => {
-    const target: DropTarget = mode === "pin" ? { kind: "pinnedEnd" } : { kind: "normalStart" };
-    const drop = dropProps(target);
-    const folder = dragging?.kind === "folder";
-    return (
-      <div
-        class="cd-pin-zone"
-        data-hot={sameTarget(over, target) || undefined}
-        data-testid={mode === "pin" ? "cd-pin-zone" : "cd-unpin-zone"}
-        onDragEnter={(event: DragEvent) => event.preventDefault()}
-        {...drop}
-      >
-        <PinIcon />
-        <span>
-          {mode === "pin"
-            ? folder
-              ? "Drop to move to pinned"
-              : "Drop to pin"
-            : folder
-              ? "Drop to move to tabs"
-              : draggingForeign
-                ? "Drop in tabs"
-                : "Drop to unpin"}
-        </span>
-      </div>
+  /** Zen's Clear at the divider: every normal tab below the line, folders included. */
+  const clearIds = [
+    ...sections.normalFolders.flatMap(({ tabs: inFolder }) => inFolder),
+    ...sections.normal,
+  ].flatMap((tab) => (tab.domId ? [tab.domId] : []));
+  const clearNormals = () => {
+    if (clearIds.length === 0) return;
+    const noun = clearIds.length === 1 ? "tab" : "tabs";
+    if (
+      !window.confirm(
+        `Clear ${clearIds.length} unpinned ${noun}? Pinned and essential tabs stay.`,
+      )
+    )
+      return;
+    clearPick();
+    void sendExtensionMessage({ type: "removeDeckTabs", ids: clearIds }).catch(
+      warn("could not clear the tabs"),
     );
+  };
+
+  /** Dead space in the scroll area: the side of the line takes the drop. */
+  const scrollDragOver = (event: DragEvent) => {
+    if (!dragging) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    const target = sideOfDivider(event);
+    if (!sameTarget(over, target)) setOver(target);
+  };
+  const scrollDrop = (event: DragEvent) => {
+    if (!dragging) return;
+    event.preventDefault();
+    const target = sideOfDivider(event);
+    const what = dragging;
+    endDrag();
+    place(what, target);
   };
 
   const dropProps = (target: DropTarget) => ({
@@ -329,12 +481,24 @@ export function TabSidebar() {
     },
   });
 
+  /** Is this Deck tab part of the drag in flight (single tab or a picked block)? */
+  const isDraggingTab = (domId: string | undefined) =>
+    dragging?.kind === "tab" &&
+    domId != null &&
+    (dragging.ids ? dragging.ids.includes(domId) : dragging.id === domId);
+
   const dragProps = (what: Dragged | undefined, label: string) => ({
     draggable: what != null,
     onDragStart: (event: DragEvent) => {
       if (!what) return;
       event.stopPropagation();
       event.dataTransfer?.setData("text/plain", label);
+      // Dragging a picked row carries the whole pick, in list order.
+      if (what.kind === "tab" && selection.ids.has(what.id) && selection.ids.size > 1) {
+        const block = orderedPickIds.filter((id) => selection.ids.has(id));
+        setDragging({ kind: "tab", id: what.id, ids: block });
+        return;
+      }
       setDragging(what);
     },
     onDragEnd: endDrag,
@@ -370,19 +534,17 @@ export function TabSidebar() {
         key={id}
         class="cd-row"
         data-active={tab.active || undefined}
+        data-picked={selection.ids.has(tabListId(tab)) || undefined}
         data-unloaded={!loaded || undefined}
         data-named={labels.hover ? "" : undefined}
         data-drop={rowDropMark(id)}
-        data-dragging={(dragging?.kind === "tab" && dragging.id === tab.domId) || undefined}
+        data-dragging={isDraggingTab(tab.domId) || undefined}
         title={tab.url}
-        onClick={() => open(tab)}
+        onClick={rowClick(tab)}
         onAuxClick={(event) => {
           if (event.button === 1) close(tab);
         }}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          setMenu({ kind: "tab", tab, x: event.clientX, y: event.clientY });
-        }}
+        onContextMenu={tabMenu(tab)}
         {...dragProps(tab.domId ? { kind: "tab", id: tab.domId } : undefined, tab.url)}
         {...rowDropProps(id)}
       >
@@ -455,8 +617,41 @@ export function TabSidebar() {
   };
 
   return (
-    <div class="cd-sidebar" data-zen-ui="" data-theme={theme}>
-      <div class="cd-scroll">
+    <div
+      class="cd-sidebar"
+      data-zen-ui=""
+      data-theme={theme}
+      onContextMenu={(event: MouseEvent) => {
+        // Rows, tiles, folder heads, buttons and open menus keep their own
+        // right-click behaviour; only the background gets the sidebar menu.
+        const target = event.target as Element | null;
+        if (
+          target?.closest(
+            ".cd-row, .cd-essential, .cd-folder-head, .cd-space, .cd-clear, button, input, [role='menu'], .zs-dialog",
+          )
+        )
+          return;
+        event.preventDefault();
+        setMenu({ kind: "sidebar", x: event.clientX, y: event.clientY });
+      }}
+    >
+      <div
+        class="cd-scroll"
+        onDragOver={scrollDragOver}
+        onDrop={scrollDrop}
+        onClick={(event: MouseEvent) => {
+          // Clicking empty space lets go of the pick (rows and controls keep
+          // their own clicks; their handlers run first and are excluded here).
+          const target = event.target as Element | null;
+          if (
+            target?.closest(
+              ".cd-row, .cd-essential, .cd-folder-head, .cd-space, .cd-clear, button, input, [role='menu'], .zs-dialog",
+            )
+          )
+            return;
+          clearPick();
+        }}
+      >
         {(sections.essentials.length > 0 || draggingTab) && (
           <ul
             class="cd-essentials"
@@ -475,17 +670,13 @@ export function TabSidebar() {
                   key={tab.domId ?? tab.id}
                   class="cd-essential"
                   data-active={tab.active || undefined}
+                  data-picked={selection.ids.has(tabListId(tab)) || undefined}
                   data-unloaded={tab.loaded === false || undefined}
                   data-drop={(target && sameTarget(over, target)) || undefined}
-                  data-dragging={
-                    (dragging?.kind === "tab" && dragging.id === tab.domId) || undefined
-                  }
+                  data-dragging={isDraggingTab(tab.domId) || undefined}
                   title={rowTitle(tab)}
-                  onClick={() => open(tab)}
-                  onContextMenu={(event) => {
-                    event.preventDefault();
-                    setMenu({ kind: "tab", tab, x: event.clientX, y: event.clientY });
-                  }}
+                  onClick={rowClick(tab)}
+                  onContextMenu={tabMenu(tab)}
                   {...dragProps(tab.domId ? { kind: "tab", id: tab.domId } : undefined, tab.url)}
                   {...(target ? dropProps(target) : {})}
                 >
@@ -522,12 +713,37 @@ export function TabSidebar() {
           {sections.pinnedFolders.map(folderBlock)}
         </ul>
 
-        {showPinZone && sectionZone("pin")}
-
-        {/* Only a line: pinning and unpinning go through the section areas. */}
-        <div class="cd-divider" role="separator" />
-
-        {showUnpinZone && sectionZone("unpin")}
+        {/* The divider decides the section by side, everywhere in the scroll
+            area. The strip's hit area is always this tall, so starting a drag
+            shifts nothing; the only feedback is Zen's line itself, in the
+            accent colour with a dot at its left end while it is the target. */}
+        <div
+          ref={dividerRef}
+          class="cd-divider-strip"
+          role="separator"
+          data-testid="cd-divider"
+          data-over={dividerOver}
+          data-clear={clearIds.length > 0 || undefined}
+          onDragOver={(event: DragEvent) => dropProps(sideOfDivider(event)).onDragOver(event)}
+          onDrop={(event: DragEvent) => dropProps(sideOfDivider(event)).onDrop(event)}
+        >
+          <div class="cd-divider" />
+          {/* Zen's Clear sits on the line at its right end: everything below
+              the line goes, pins and essentials stay. */}
+          {clearIds.length > 0 && (
+            <button
+              type="button"
+              class="cd-clear"
+              data-testid="cd-clear-tabs"
+              title="Clear all unpinned tabs"
+              aria-label="Clear all unpinned tabs"
+              onClick={clearNormals}
+            >
+              <ClearIcon />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
 
         <button type="button" class="cd-row cd-new-tab" onClick={newTab}>
           <PlusIcon />
@@ -658,18 +874,22 @@ export function TabSidebar() {
             setMenu(null);
             void navigator.clipboard.writeText(url).catch(warn("could not copy the link"));
           }}
+          pickedTabs={menu.pickedTabs}
           onCloseTab={() => {
             const tab = menu.tab;
             setMenu(null);
+            clearPick();
             close(tab);
           }}
           onCloseTabs={(picked) => {
             setMenu(null);
+            clearPick();
             picked.forEach(close);
           }}
           canAddEssential={sections.essentials.length < MAX_ESSENTIALS}
           onSetEssential={(picked, essential) => {
             setMenu(null);
+            clearPick();
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
             if (ids.length === 0) return;
             void sendExtensionMessage({ type: "setDeckTabsEssential", ids, essential }).catch(
@@ -678,6 +898,7 @@ export function TabSidebar() {
           }}
           onRemoveTabs={(picked) => {
             setMenu(null);
+            clearPick();
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
             if (ids.length === 0) return;
             void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(
@@ -686,6 +907,7 @@ export function TabSidebar() {
           }}
           onPinTabs={(picked, pinned) => {
             setMenu(null);
+            clearPick();
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
             if (ids.length === 0) return;
             void sendExtensionMessage({ type: "setDeckTabsPinned", ids, pinned }).catch(
@@ -697,6 +919,30 @@ export function TabSidebar() {
             void sendExtensionMessage({ type: "reloadTabs", tabIds: [tabId] }).catch(
               warn("could not reload"),
             );
+          }}
+          onReloadTabs={(picked) => {
+            setMenu(null);
+            const tabIds = picked.flatMap((tab) => (tab.id != null ? [tab.id] : []));
+            if (tabIds.length === 0) return;
+            void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch(
+              warn("could not reload"),
+            );
+          }}
+          onBookmarkTabs={(picked) => {
+            setMenu(null);
+            void bookmarkSelected(picked).catch(warn("could not bookmark"));
+          }}
+          onMoveTabsToFolder={(picked, folderId) => {
+            setMenu(null);
+            const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+            if (ids.length === 0) return;
+            void sendExtensionMessage({ type: "moveDeckTabsToFolder", ids, folderId }).catch(
+              warn("could not move to the folder"),
+            );
+          }}
+          onCreateFolderForTabs={(picked) => {
+            setMenu(null);
+            setPrompt({ kind: "newFolder", tabs: picked, value: "" });
           }}
           onUnloadTab={(tabId) => {
             setMenu(null);
@@ -778,6 +1024,28 @@ export function TabSidebar() {
               { kind: folder.pinned === false ? "pinnedEnd" : "normalStart" },
             )
           }
+        />
+      )}
+
+      {menu?.kind === "sidebar" && (
+        <SidebarMenu
+          menu={menu}
+          canReload={selectedTabs.some((tab) => tab.id != null)}
+          canBookmark={selectedTabs.some((tab) => /^https?:\/\//.test(tab.url))}
+          onDone={() => setMenu(null)}
+          onCloseSidebar={() => window.close()}
+          onNewTab={newTab}
+          onNewFolder={() => setPrompt({ kind: "newFolder", value: "" })}
+          onReload={() => {
+            const tabIds = selectedTabs.flatMap((tab) => (tab.id != null ? [tab.id] : []));
+            if (tabIds.length === 0) return;
+            void sendExtensionMessage({ type: "reloadTabs", tabIds }).catch(
+              warn("could not reload"),
+            );
+          }}
+          onBookmark={() => void bookmarkSelected(selectedTabs).catch(warn("could not bookmark"))}
+          onSelectAll={selectAllTabs}
+          onReopen={() => void reopenClosedTab().catch(warn("could not reopen the closed tab"))}
         />
       )}
 
@@ -879,11 +1147,14 @@ export function TabSidebar() {
             }
             void sendExtensionMessage({ type: "createDeckFolder", name })
               .then((created) => {
-                const domId = current.tab?.domId;
-                if (created?.id && domId) {
+                // A picked set (or the one tab) goes straight into the new folder.
+                const ids =
+                  current.tabs?.flatMap((tab) => (tab.domId ? [tab.domId] : [])) ??
+                  (current.tab?.domId ? [current.tab.domId] : []);
+                if (created?.id && ids.length > 0) {
                   return sendExtensionMessage({
                     type: "moveDeckTabsToFolder",
-                    ids: [domId],
+                    ids,
                     folderId: created.id,
                   });
                 }
@@ -898,6 +1169,95 @@ export function TabSidebar() {
 
 function sameTarget(a: DropTarget | null, b: DropTarget): boolean {
   return a != null && JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * The sidebar background's right-click menu (Zen's sidebar menu): close the
+ * panel, or act on the whole list and the current pick.
+ */
+function SidebarMenu({
+  menu,
+  canReload,
+  canBookmark,
+  onDone,
+  onCloseSidebar,
+  onNewTab,
+  onNewFolder,
+  onReload,
+  onBookmark,
+  onSelectAll,
+  onReopen,
+}: {
+  menu: Extract<Menu, { kind: "sidebar" }>;
+  canReload: boolean;
+  canBookmark: boolean;
+  onDone: () => void;
+  onCloseSidebar: () => void;
+  onNewTab: () => void;
+  onNewFolder: () => void;
+  onReload: () => void;
+  onBookmark: () => void;
+  onSelectAll: () => void;
+  onReopen: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const position = useClampedPosition(ref, menu.x, menu.y);
+  const act = (run: () => unknown) => () => {
+    onDone();
+    void Promise.resolve(run()).catch(warn("menu action failed"));
+  };
+  const separator = <div class="zs-hardware-menu-separator" role="separator" />;
+  return (
+    <div
+      ref={ref}
+      class="zs-menu zs-hardware-menu fixed z-50"
+      style={{ left: `${position.left}px`, top: `${position.top}px` }}
+      role="menu"
+      data-testid="cd-sidebar-menu"
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <MenuButton icon={<path d="M6 6l12 12M18 6 6 18" />} onClick={act(onCloseSidebar)}>
+        Close sidebar
+      </MenuButton>
+      {separator}
+      <MenuButton icon={<path d="M12 5v14M5 12h14" />} onClick={act(onNewTab)}>
+        New tab
+      </MenuButton>
+      <MenuButton
+        icon={<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />}
+        onClick={act(onNewFolder)}
+      >
+        New folder
+      </MenuButton>
+      {separator}
+      <MenuButton
+        icon={<path d="M20 12a8 8 0 1 1-2.34-5.66M20 3v5h-5" />}
+        disabled={!canReload}
+        onClick={act(onReload)}
+      >
+        Reload selected tabs
+      </MenuButton>
+      <MenuButton
+        icon={<path d="M6 3h12v18l-6-4.5L6 21z" />}
+        disabled={!canBookmark}
+        onClick={act(onBookmark)}
+      >
+        Bookmark selected tabs
+      </MenuButton>
+      <MenuButton
+        icon={<path d="M4 6h16M4 12h16M4 18h16" />}
+        onClick={act(onSelectAll)}
+      >
+        Select all tabs
+      </MenuButton>
+      <MenuButton
+        icon={<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v5h5M12 8v4l2.5 1.5" />}
+        onClick={act(onReopen)}
+      >
+        Reopen closed tab
+      </MenuButton>
+    </div>
+  );
 }
 
 /** The folder's right-click menu, in the tab menu's own look. */
@@ -1024,13 +1384,21 @@ function MenuButton({
   icon,
   onClick,
   children,
+  disabled,
 }: {
   icon: ComponentChildren;
   onClick: () => void;
   children: ComponentChildren;
+  disabled?: boolean;
 }) {
   return (
-    <button type="button" class="zs-hardware-menu-item w-full" role="menuitem" onClick={onClick}>
+    <button
+      type="button"
+      class="zs-hardware-menu-item w-full"
+      role="menuitem"
+      disabled={disabled}
+      onClick={onClick}
+    >
       <svg
         class="zen-icon size-[var(--zen-icon-md)] shrink-0"
         viewBox="0 0 24 24"
@@ -1059,10 +1427,10 @@ function Favicon({ tab }: { tab: TabInfo }) {
   );
 }
 
-function PinIcon() {
+function ClearIcon() {
   return (
-    <svg class="cd-favicon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />
     </svg>
   );
 }

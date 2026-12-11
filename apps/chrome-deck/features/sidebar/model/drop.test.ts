@@ -53,8 +53,8 @@ describe("dropPlan", () => {
   });
 
   it("a folder header or a row inside a folder moves the tab into that folder", () => {
-    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "folder", folderId: "f1" })).toEqual({ kind: "folder", folderId: "f1" });
-    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "before", id: "pf" })).toEqual({ kind: "folder", folderId: "f1" });
+    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "folder", folderId: "f1" })).toEqual({ kind: "folder", folderId: "f1", ids: ["n1"] });
+    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "before", id: "pf" })).toEqual({ kind: "folder", folderId: "f1", ids: ["n1"] });
   });
 
   it("a folder pin dropped in the pinned space leaves its folder", () => {
@@ -133,17 +133,17 @@ describe("essentials", () => {
   it("a tab dropped on the essentials row becomes the last essential", () => {
     expect(dropPlan(withEssentials(), { kind: "tab", id: "n1" }, { kind: "essentials" })).toEqual({
       kind: "essential",
-      id: "n1",
+      ids: ["n1"],
     });
   });
 
   it("dropped on an essential, it goes before it; essentials reorder the same way", () => {
     expect(
       dropPlan(withEssentials(), { kind: "tab", id: "p1" }, { kind: "essentials", beforeId: "e1" }),
-    ).toEqual({ kind: "essential", id: "p1", beforeId: "e1" });
+    ).toEqual({ kind: "essential", ids: ["p1"], beforeId: "e1" });
     expect(
       dropPlan(withEssentials(), { kind: "tab", id: "e2" }, { kind: "essentials", beforeId: "e1" }),
-    ).toEqual({ kind: "essential", id: "e2", beforeId: "e1" });
+    ).toEqual({ kind: "essential", ids: ["e2"], beforeId: "e1" });
   });
 
   it("an essential dragged into the pins becomes a pin there; folders never become essentials", () => {
@@ -153,6 +153,64 @@ describe("essentials", () => {
       normal: ["n1"],
     });
     expect(dropPlan(withEssentials(), { kind: "folder", id: "f" }, { kind: "essentials" })).toBeNull();
+  });
+});
+
+describe("dragging a picked block", () => {
+  const block = (id: string, ids: string[]) => ({ kind: "tab" as const, id, ids });
+
+  it("dropped below the divider, every picked tab unpins together, in pick order", () => {
+    expect(dropPlan(sections, block("p2", ["p1", "p2"]), { kind: "normalEnd" })).toEqual({
+      kind: "arrange",
+      pinned: [],
+      normal: ["n1", "n2", "p1", "p2"],
+    });
+  });
+
+  it("dropped above the divider, every picked tab pins together", () => {
+    expect(dropPlan(sections, block("n2", ["n1", "n2"]), { kind: "pinnedEnd" })).toEqual({
+      kind: "arrange",
+      pinned: ["p1", "p2", "n1", "n2"],
+      normal: [],
+    });
+  });
+
+  it("inserted as one block before and after a row", () => {
+    expect(dropPlan(sections, block("n2", ["n1", "n2"]), { kind: "before", id: "p2" })).toEqual({
+      kind: "arrange",
+      pinned: ["p1", "n1", "n2", "p2"],
+      normal: [],
+    });
+    expect(dropPlan(sections, block("n1", ["n1", "n2"]), { kind: "after", id: "p1" })).toEqual({
+      kind: "arrange",
+      pinned: ["p1", "n1", "n2", "p2"],
+      normal: [],
+    });
+  });
+
+  it("a mixed pick dropped on a folder header files every tab there", () => {
+    expect(dropPlan(sections, block("n1", ["p1", "n1"]), { kind: "folder", folderId: "f1" })).toEqual(
+      { kind: "folder", folderId: "f1", ids: ["p1", "n1"] },
+    );
+    expect(dropPlan(sections, block("n1", ["p1", "n1"]), { kind: "before", id: "pf" })).toEqual({
+      kind: "folder",
+      folderId: "f1",
+      ids: ["p1", "n1"],
+    });
+  });
+
+  it("dropping the block on one of its own rows does nothing", () => {
+    expect(dropPlan(sections, block("n1", ["n1", "n2"]), { kind: "before", id: "n2" })).toBeNull();
+  });
+
+  it("a picked block dropped on the essentials row becomes essentials together, room permitting", () => {
+    const withEssentials = sidebarSections(
+      [row("e1", { essential: true, pinned: true }), row("p1", { pinned: true }), row("n1")],
+      [],
+    );
+    expect(
+      dropPlan(withEssentials, block("n1", ["p1", "n1"]), { kind: "essentials", beforeId: "e1" }),
+    ).toEqual({ kind: "essential", ids: ["p1", "n1"], beforeId: "e1" });
   });
 });
 
@@ -172,7 +230,7 @@ describe("essentials grid", () => {
     expect(dropPlan(full, { kind: "tab", id: "n1" }, { kind: "essentials" })).toBeNull();
     expect(dropPlan(full, { kind: "tab", id: "e3" }, { kind: "essentials", beforeId: "e0" })).toEqual({
       kind: "essential",
-      id: "e3",
+      ids: ["e3"],
       beforeId: "e0",
     });
   });
