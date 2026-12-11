@@ -4,7 +4,6 @@ import {
 } from "../../search/model/ranking";
 import {
   forgeRowParts,
-  parseForgeUrl,
   relatedIssueIdFromLabel,
   forgeBranchFolderName,
   forgeRequestsFolderName,
