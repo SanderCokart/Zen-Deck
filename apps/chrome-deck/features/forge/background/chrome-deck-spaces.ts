@@ -77,6 +77,10 @@ export async function switchChromeDeckSpace(options: {
   pinTabs: (tabIds: number[]) => Promise<number>;
   moveGroups?: (groupIds: number[]) => Promise<void>;
   fetchTargetBranch?: (url: string) => Promise<string | undefined>;
+  /** Drop Zen pins of closed tabs, or Chrome respawns the old space's pins. */
+  forgetPins?: (tabIds: number[]) => Promise<void>;
+  /** Tab id → the bookmark URL it opened from, for the space sync. */
+  onSpaceTabs?: (tabUrls: Record<number, string>) => Promise<void>;
 }): Promise<SwitchChromeDeckSpaceResult> {
   const folder = await loadBookmarkFolder(options.bookmarks, options.spaceId);
   if (!folder) throw new Error("That space is gone.");
@@ -127,12 +131,21 @@ export async function switchChromeDeckSpace(options: {
   const toClose = existing.flatMap((tab) =>
     tab.id != null && !keep.has(tab.id) ? [tab.id] : [],
   );
-  if (toClose.length > 0) await options.tabs.remove(toClose);
+  if (toClose.length > 0) {
+    await options.forgetPins?.(toClose);
+    await options.tabs.remove(toClose);
+  }
 
   if (spaceIds.length > 0) {
     await options.tabs.ungroup(spaceIds);
     await options.tabs.unpin(spaceIds);
   }
+
+  await options.onSpaceTabs?.(
+    Object.fromEntries(
+      kept.flatMap((row) => (row.tab.id != null ? [[row.tab.id, row.url] as const] : [])),
+    ),
+  );
 
   const tabInfos = await withFetchedTargetBranches(
     kept.flatMap((row) => {
@@ -154,4 +167,29 @@ export async function switchChromeDeckSpace(options: {
     foldersCreated: organized.foldersCreated,
     tabsMoved: organized.tabsMoved,
   };
+}
+
+/**
+ * "No space": a clean window. Closes every tab but one New Tab (opening one if
+ * needed). Callers clear the active space first so the bookmarks stay; pins
+ * are forgotten and unpinned so Chrome does not respawn them.
+ */
+export async function leaveChromeDeckSpace(options: {
+  windowId: number;
+  tabs: SpaceTabPort;
+  forgetPins: (tabIds: number[]) => Promise<void>;
+}): Promise<{ tabsClosed: number }> {
+  const existing = await options.tabs.query({ windowId: options.windowId });
+  let ntpId = existing.find((tab) => tab.id != null && isNtp(tab))?.id;
+  if (ntpId == null) {
+    ntpId = (await options.tabs.create({ windowId: options.windowId, active: true })).id;
+  }
+  const toClose = existing.flatMap((tab) => (tab.id != null && tab.id !== ntpId ? [tab.id] : []));
+  const pinned = existing.flatMap((tab) =>
+    tab.id != null && tab.id !== ntpId && tab.pinned ? [tab.id] : [],
+  );
+  await options.forgetPins(toClose);
+  if (pinned.length > 0) await options.tabs.unpin(pinned);
+  if (toClose.length > 0) await options.tabs.remove(toClose);
+  return { tabsClosed: toClose.length };
 }

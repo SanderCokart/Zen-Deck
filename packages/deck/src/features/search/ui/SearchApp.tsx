@@ -1359,6 +1359,12 @@ export function SearchApp({
                           debugError("Could not switch Chrome Deck space:", error),
                         );
                       }}
+                      onLeave={() => {
+                        sound.play("tick");
+                        void sendExtensionMessage({ type: "leaveChromeDeckSpace" }).catch(
+                          (error) => debugError("Could not leave the Chrome Deck space:", error),
+                        );
+                      }}
                     />
                   )}
                 </div>

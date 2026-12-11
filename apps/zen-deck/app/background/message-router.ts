@@ -262,6 +262,7 @@ function handleParsedRequest(
     case "stashForgeTabsInBookmarks":
     case "listChromeDeckSpaces":
     case "switchChromeDeckSpace":
+    case "leaveChromeDeckSpace":
       return Promise.reject(new Error(`Zen Deck does not support "${message.type}".`));
   }
 }

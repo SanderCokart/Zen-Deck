@@ -40,6 +40,12 @@ import {
   registerSidePanelLifecycle,
   toggleSidePanelFromGesture,
 } from "@/features/side-panel/chrome-side-panel";
+import {
+  chromeActiveSpaceStorage,
+  removeClosedPinFromActiveSpace,
+  setActiveSpace,
+} from "@/features/forge/background/active-space";
+import { chromeBookmarkPort } from "@/features/forge/background/stash-forge-bookmarks";
 import { createWindowQueue } from "@/features/pins/background/window-queue";
 import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
@@ -291,8 +297,18 @@ async function closeTabFromDeck(tabId: number) {
     await closeOrUnloadTab(tab.id);
     return;
   }
+  const pinnedUrl = pins[tab.id]?.pinnedUrl;
   delete pins[tab.id];
   await save(pins);
+  // The active bookmark space is the source of truth: the pin leaves it too.
+  await removeClosedPinFromActiveSpace({
+    windowId: tab.windowId,
+    tabId: tab.id,
+    urls: [pinnedUrl ?? "", tab.url ?? tab.pendingUrl ?? ""],
+    storage: chromeActiveSpaceStorage(),
+    bookmarks: chromeBookmarkPort(),
+    removeBookmark: (id) => browser.bookmarks.remove(id),
+  }).catch((error: unknown) => console.warn("[chrome-deck] could not update the space", error));
   if (tab.pinned) await browser.tabs.update(tab.id, { pinned: false });
   await closeOrUnloadTab(tab.id);
 }
@@ -345,6 +361,7 @@ export default defineBackground(() => {
   browser.windows.onRemoved.addListener((windowId) => {
     forgetSettingsPopupWindow(windowId);
     forgetTimerPopupWindow(windowId);
+    void setActiveSpace(chromeActiveSpaceStorage(), windowId, undefined);
   });
 
   browser.commands.onCommand.addListener((command) => {

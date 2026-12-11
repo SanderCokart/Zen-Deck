@@ -37,7 +37,16 @@ import {
 } from "./tab-groups";
 import { fetchForgeTargetBranch } from "@/features/forge/background/page-info";
 import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
-import { switchChromeDeckSpace } from "@/features/forge/background/chrome-deck-spaces";
+import {
+  leaveChromeDeckSpace,
+  switchChromeDeckSpace,
+} from "@/features/forge/background/chrome-deck-spaces";
+import {
+  chromeActiveSpaceStorage,
+  getActiveSpace,
+  setActiveSpace,
+} from "@/features/forge/background/active-space";
+import { loadPins, savePins } from "@/features/pins/background/pin-store";
 import {
   chromeBookmarkPort,
   listChromeDeckSpaces,
@@ -45,6 +54,12 @@ import {
 } from "@/features/forge/background/stash-forge-bookmarks";
 
 type Sender = Browser.runtime.MessageSender;
+
+async function forgetZenPins(tabIds: number[]): Promise<void> {
+  const pins = await loadPins();
+  for (const id of tabIds) delete pins[id];
+  await savePins(pins);
+}
 
 /** The tab the search was opened over, or the focused window's active tab. */
 async function anchorTab(sender: Sender): Promise<Browser.tabs.Tab | undefined> {
@@ -240,8 +255,26 @@ async function handle(
         fetchTargetBranch: fetchForgeTargetBranch,
       });
     }
-    case "listChromeDeckSpaces":
-      return listChromeDeckSpaces(chromeBookmarkPort());
+    case "listChromeDeckSpaces": {
+      const [spaces, { windowId }] = await Promise.all([
+        listChromeDeckSpaces(chromeBookmarkPort()),
+        chromeWindowForSender(sender),
+      ]);
+      const active = await getActiveSpace(chromeActiveSpaceStorage(), windowId);
+      return spaces.map((space) => (space.id === active ? { ...space, active: true } : space));
+    }
+    case "leaveChromeDeckSpace": {
+      const { windowId } = await chromeWindowForSender(sender);
+      // Clear first: tabs closed on the way out must not delete bookmarks.
+      await setActiveSpace(chromeActiveSpaceStorage(), windowId, undefined);
+      await leaveChromeDeckSpace({
+        windowId,
+        tabs: chromeSpaceTabPort(),
+        forgetPins: forgetZenPins,
+      });
+      notifySnapshotChanged();
+      return undefined;
+    }
     case "switchChromeDeckSpace": {
       const { windowId } = await chromeWindowForSender(sender);
       const result = await switchChromeDeckSpace({
@@ -254,6 +287,9 @@ async function handle(
         pinTabs,
         moveGroups: moveTabGroupsInOrder,
         fetchTargetBranch: fetchForgeTargetBranch,
+        forgetPins: forgetZenPins,
+        onSpaceTabs: (tabUrls) =>
+          setActiveSpace(chromeActiveSpaceStorage(), windowId, message.spaceId, tabUrls),
       });
       notifySnapshotChanged();
       return result;

@@ -41,8 +41,19 @@ are the source of truth.
 - Debugging in Playwright: set `complexitySetupDone: true` in
   `storage.local` first, or the setup card covers the UI.
 
-**Next:** bookmark spaces as source of truth: removing a pinned tab in the
-active space removes its bookmark; add a "no space" (clean window) option.
+- Chrome Deck **bookmark spaces are the source of truth** per window. Switch
+  records the active space and tab id → bookmark URL (sites redirect: GitHub
+  issue → pull). Deck **Close tab** on a pin in that window deletes its
+  bookmark. **No space** in the Spaces menu clears the window (pins forgotten,
+  so no respawn), keeps bookmarks. Switching now forgets the old space's pins
+  too (they used to respawn). Spaces button shows the active space's name.
+- Gaps: only Deck's Close tab syncs. Ctrl+W on a pin still unloads, Chrome's
+  own Unpin and closing a non-pinned space tab do not touch bookmarks, and new
+  tabs are not added to the space. Active space is lost on browser restart
+  (window ids change). Old-Chrome discard re-keys tab ids; then the sync falls
+  back to URL matching.
+
+**Next:** ask the user whether unpin/Ctrl+W/new tabs should sync to the space too.
 
 ## Chrome Deck, what works
 

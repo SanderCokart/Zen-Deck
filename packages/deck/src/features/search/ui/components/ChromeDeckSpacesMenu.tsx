@@ -1,6 +1,8 @@
 import { useState } from "preact/hooks";
 import type { ChromeDeckSpace, ForgeOrganizeMode } from "../../../../shared/types";
 import { ForgeLayoutDialog } from "../../../forge/ui/components/ForgeLayoutDialog";
+import { clearButtonClass, primaryButtonClass } from "../lib/styles";
+import { Dialog } from "@browser-deck/ui/primitives/Dialog";
 import { TooltipButton } from "./TooltipButton";
 import { cn } from "@browser-deck/ui/cn";
 import { MenuPanel, useDropdown } from "@browser-deck/ui/primitives/Menu";
@@ -9,12 +11,19 @@ import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
 export function ChromeDeckSpacesMenu({
   spaces,
   onSwitch,
+  onLeave,
 }: {
   spaces: readonly ChromeDeckSpace[];
   onSwitch: (spaceId: string, mode: ForgeOrganizeMode) => void;
+  /** Go to no space: a clean window. The bookmarks stay. */
+  onLeave: () => void;
 }) {
   const dropdown = useDropdown("[data-testid='zen-chrome-spaces-wrap']");
   const [pending, setPending] = useState<ChromeDeckSpace | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const active = spaces.find((space) => space.active);
+  const itemClass =
+    "zs-label text-zen-subtle hover:text-zen-text cursor-pointer border-0 bg-transparent px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-left font-[inherit]";
 
   return (
     <>
@@ -24,7 +33,7 @@ export function ChromeDeckSpacesMenu({
       >
         <TooltipButton
           label="Switch Chrome Deck space"
-          tooltip="Open a bookmark space and close every other tab in this window"
+          tooltip="Open a bookmark space and close every other tab in this window. Closing one of its pins from Deck removes the bookmark too."
           data-testid="zen-chrome-spaces"
           class={cn(
             "zs-key relative inline-flex shrink-0 items-center gap-[var(--zen-space-2)] font-[inherit]",
@@ -35,7 +44,9 @@ export function ChromeDeckSpacesMenu({
           aria-expanded={dropdown.open}
           onClick={dropdown.toggle}
         >
-          <span class="text-[length:var(--zen-text-sm)] tracking-[0.04em] uppercase">Spaces</span>
+          <span class="text-[length:var(--zen-text-sm)] tracking-[0.04em] uppercase">
+            {active?.name || "Spaces"}
+          </span>
           <ChevronDownIcon class="h-[var(--zen-icon-sm)] w-[var(--zen-icon-sm)]" />
         </TooltipButton>
         {dropdown.open && (
@@ -56,16 +67,29 @@ export function ChromeDeckSpacesMenu({
                   type="button"
                   role="menuitem"
                   data-testid="zen-chrome-spaces-item"
-                  class="zs-label text-zen-subtle hover:text-zen-text cursor-pointer border-0 bg-transparent px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-left font-[inherit]"
+                  aria-current={space.active ? "true" : undefined}
+                  class={cn(itemClass, space.active && "text-zen-text")}
                   onClick={() => {
                     dropdown.close();
                     setPending(space);
                   }}
                 >
-                  {space.name}
+                  {space.active ? `● ${space.name}` : space.name}
                 </button>
               ))
             )}
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="zen-chrome-spaces-leave"
+              class={cn(itemClass, "border-zen-border mt-[var(--zen-space-1)] border-t")}
+              onClick={() => {
+                dropdown.close();
+                setLeaving(true);
+              }}
+            >
+              No space
+            </button>
           </MenuPanel>
         )}
       </span>
@@ -81,6 +105,42 @@ export function ChromeDeckSpacesMenu({
             setPending(null);
           }}
         />
+      )}
+      {leaving && (
+        <Dialog
+          title="No space"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setLeaving(false);
+            onLeave();
+          }}
+          actions={
+            <>
+              <button
+                type="button"
+                class={cn(clearButtonClass, "text-[length:var(--zen-text-md)]")}
+                onClick={() => setLeaving(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class={cn(primaryButtonClass, "text-[length:var(--zen-text-md)]")}
+                data-testid="zen-chrome-spaces-leave-confirm"
+              >
+                Clear window
+              </button>
+            </>
+          }
+        >
+          <p
+            class="text-zen-subtle m-0 text-[length:var(--zen-text-sm)]"
+            data-testid="zen-chrome-spaces-leave-dialog"
+          >
+            Closes every tab in this window, pins too, and leaves a New Tab. Your space
+            bookmarks stay as they are.
+          </p>
+        </Dialog>
       )}
     </>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { switchChromeDeckSpace } from "./chrome-deck-spaces";
+import { leaveChromeDeckSpace, switchChromeDeckSpace } from "./chrome-deck-spaces";
 import type { BookmarkNode, BookmarkPort } from "./stash-forge-bookmarks";
 
 function memoryBookmarks(initial: BookmarkNode[]): BookmarkPort {
@@ -230,3 +230,45 @@ describe("switchChromeDeckSpace", () => {
   });
 });
 
+
+describe("leaveChromeDeckSpace", () => {
+  function tabPort(initial: { id: number; url: string; pinned?: boolean }[]) {
+    let tabs = [...initial];
+    let next = 100;
+    const port = {
+      query: vi.fn(async () => tabs.map((tab) => ({ ...tab, windowId: 1 }))),
+      create: vi.fn(async () => {
+        const tab = { id: next++, url: "chrome://newtab/" };
+        tabs.push(tab);
+        return tab;
+      }),
+      remove: vi.fn(async (ids: number[]) => {
+        tabs = tabs.filter((tab) => !ids.includes(tab.id));
+      }),
+      ungroup: vi.fn(async () => undefined),
+      unpin: vi.fn(async () => undefined),
+    };
+    return { port, left: () => tabs };
+  }
+
+  it("keeps one New Tab and forgets, unpins and closes the rest", async () => {
+    const { port, left } = tabPort([
+      { id: 1, url: "https://example.com/pin", pinned: true },
+      { id: 2, url: "https://example.com/a" },
+      { id: 3, url: "chrome://newtab/" },
+    ]);
+    const forgetPins = vi.fn(async () => undefined);
+    const result = await leaveChromeDeckSpace({ windowId: 1, tabs: port, forgetPins });
+    expect(result).toEqual({ tabsClosed: 2 });
+    expect(forgetPins).toHaveBeenCalledWith([1, 2]);
+    expect(port.unpin).toHaveBeenCalledWith([1]);
+    expect(port.create).not.toHaveBeenCalled();
+    expect(left().map((tab) => tab.id)).toEqual([3]);
+  });
+
+  it("opens a New Tab when the window has none", async () => {
+    const { port, left } = tabPort([{ id: 1, url: "https://example.com/pin", pinned: true }]);
+    await leaveChromeDeckSpace({ windowId: 1, tabs: port, forgetPins: async () => undefined });
+    expect(left().map((tab) => tab.url)).toEqual(["chrome://newtab/"]);
+  });
+});

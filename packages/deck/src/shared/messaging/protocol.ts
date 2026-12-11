@@ -236,6 +236,8 @@ export const stashForgeTabsInBookmarksResultSchema = v.object({
 export const chromeDeckSpaceSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   name: v.fallback(v.string(), ""),
+  /** The space this window last switched to; its bookmarks follow closed pins. */
+  active: v.optional(v.boolean()),
 });
 
 export const switchChromeDeckSpaceResultSchema = v.object({
@@ -498,6 +500,9 @@ export const extensionRequestSchema = v.variant("type", [
     mode: forgeOrganizeModeSchema,
   }),
   v.object({
+    type: v.literal("leaveChromeDeckSpace"),
+  }),
+  v.object({
     type: v.literal("getPinnedUrl"),
     tabId: tabIdSchema,
   }),
@@ -648,6 +653,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "stashForgeTabsInBookmarks",
   "listChromeDeckSpaces",
   "switchChromeDeckSpace",
+  "leaveChromeDeckSpace",
   "getPinnedUrl",
   "setPinnedUrl",
   "replacePinnedUrlWithCurrent",
@@ -757,6 +763,7 @@ export type ExtensionSuccessMap = {
   stashForgeTabsInBookmarks: StashForgeTabsInBookmarksResult;
   listChromeDeckSpaces: ChromeDeckSpace[];
   switchChromeDeckSpace: SwitchChromeDeckSpaceResult;
+  leaveChromeDeckSpace: void;
   getPinnedUrl: string;
   setPinnedUrl: void;
   replacePinnedUrlWithCurrent: void;
@@ -905,6 +912,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "openUpdate":
     case "installUpdate":
     case "closeTab":
+    case "leaveChromeDeckSpace":
     case "reloadTabs":
     case "sleepTabs":
     case "groupTabs":

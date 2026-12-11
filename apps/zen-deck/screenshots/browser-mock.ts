@@ -179,6 +179,8 @@ export function installBrowserMock(
         return [];
       case "switchChromeDeckSpace":
         return { tabsOpened: 0, foldersCreated: 0, tabsMoved: 0 };
+      case "leaveChromeDeckSpace":
+        return undefined;
       case "getPinnedUrl":
         return snapshot.tabs.find((tab) => tab.id === message.tabId)?.url ?? "https://example.com/";
       default: {
