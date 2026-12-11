@@ -87,11 +87,10 @@ export function TabSidebar() {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<Dragged | null>(null);
   /**
-   * Ctrl-click toggles a tab, Shift-click picks the range from the anchor (Zen).
-   * The anchor is the last plain-clicked tab, so opening one and then
-   * Shift-clicking another ranges between the two. Essentials pick like any
-   * other row; they sit first in display order, so a range anchored below
-   * them never sweeps them up.
+   * The pick, Zen-style (the shared model's rules): the tab on screen is
+   * always picked, Ctrl-click toggles around it, Shift-click ranges from
+   * the anchor. Essentials pick like any other row; they sit first in
+   * display order, so a range anchored below them never sweeps them up.
    */
   const [selection, setSelection] = useState<ListSelection<string>>(emptyListSelection);
   const clearPick = useCallback(() => setSelection(emptyListSelection<string>()), []);
@@ -167,6 +166,9 @@ export function TabSidebar() {
       const tab = tabs.find((item) => tabListId(item) === id);
       return tab && picked.has(id) ? [tab] : [];
     });
+  /** The tab on screen: always picked, and where an unanchored Shift-click ranges from. */
+  const activeTab = tabs.find((tab) => tab.active);
+  const activePickId = activeTab ? tabListId(activeTab) : undefined;
 
   /** The current pick, in display order: what the sidebar menu acts on. */
   const selectedTabs = tabsForIds(selection.ids);
@@ -183,33 +185,26 @@ export function TabSidebar() {
   }, [pickSize, clearPick]);
 
   /**
-   * A plain click clears the pick, anchors on this tab, and opens it. A
-   * modifier click only picks. Shift-click with no live anchor (nothing
-   * clicked yet, or the anchor left the list) picks just this tab and
-   * anchors here, instead of ranging from the top of the list.
+   * The shared pick model decides the new pick; `activateId` is the tab the
+   * click opens without clearing the pick (the clicked tab on a plain or
+   * Shift-click, the topmost remaining pick when the active tab is
+   * ctrl-clicked away).
    */
   const rowClick = (tab: TabInfo) => (event: MouseEvent) => {
     const id = tabListId(tab);
-    const modifiers = listClickModifiers(event);
-    if (!modifiers.toggle && !modifiers.range) {
-      setSelection({ ids: new Set(), anchor: id });
-      open(tab);
-      return;
+    const result = clickListItem(
+      orderedPickIds,
+      id,
+      listClickModifiers(event),
+      selection,
+      activePickId,
+    );
+    setSelection(result.selection);
+    if (result.activateId) {
+      const target = tabs.find((item) => tabListId(item) === result.activateId);
+      if (target) open(target);
+      else if (result.activateId === id) open(tab);
     }
-    const anchorLive =
-      selection.anchor != null && orderedPickIds.includes(selection.anchor);
-    if (modifiers.range && !anchorLive) {
-      if (modifiers.toggle) {
-        const ids = new Set(selection.ids);
-        if (ids.has(id)) ids.delete(id);
-        else ids.add(id);
-        setSelection({ ids, anchor: id });
-      } else {
-        setSelection({ ids: new Set([id]), anchor: id });
-      }
-      return;
-    }
-    setSelection(clickListItem(orderedPickIds, id, modifiers, selection).selection);
   };
 
   /** Right-click keeps a pick the row belongs to, otherwise picks only that row. */

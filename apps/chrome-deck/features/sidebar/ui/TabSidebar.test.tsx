@@ -393,14 +393,15 @@ describe("TabSidebar", () => {
     expect(first.getAttribute("data-picked")).toBeNull();
   });
 
-  it("shift-click picks the range from the last ctrl-clicked tab, and a plain click clears and opens", async () => {
+  it("shift-click picks the range from the last ctrl-clicked tab and opens the clicked tab; a plain click then clears and opens", async () => {
     const { root, sent } = await mount([row("n1"), row("n2"), row("n3")]);
     await modifiedClick(findRow(root, "n1"), { ctrlKey: true });
     await modifiedClick(findRow(root, "n3"), { shiftKey: true });
     for (const domId of ["n1", "n2", "n3"]) {
       expect(findRow(root, domId).getAttribute("data-picked")).toBe("true");
     }
-    expect(sent.some((message) => message.type === "switchTab")).toBe(false);
+    // The shift-clicked tab opens (and becomes the active one) without clearing the range.
+    expect(sent).toContainEqual(expect.objectContaining({ type: "switchTab", domId: "n3" }));
     await act(async () => findRow(root, "n2").click());
     expect(sent).toContainEqual(
       expect.objectContaining({ type: "switchTab", domId: "n2" }),
@@ -479,6 +480,31 @@ describe("TabSidebar", () => {
     await modifiedClick(findRow(root, "n3"), { shiftKey: true });
     expect(findRow(root, "n3").getAttribute("data-picked")).toBe("true");
     expect(findRow(root, "n1").getAttribute("data-picked")).toBeNull();
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBeNull();
+  });
+
+  it("the active tab stays picked: ctrl-clicking another tab picks both, ctrl-clicking the active one away opens the topmost remaining pick", async () => {
+    const { root, sent } = await mount([
+      row("n1"),
+      row("n2", { active: true, id: 2 }),
+      row("n3"),
+    ]);
+    await modifiedClick(findRow(root, "n3"), { ctrlKey: true });
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n3").getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n1").getAttribute("data-picked")).toBeNull();
+    expect(sent.some((message) => message.type === "switchTab")).toBe(false);
+    await modifiedClick(findRow(root, "n2"), { ctrlKey: true });
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBeNull();
+    expect(findRow(root, "n3").getAttribute("data-picked")).toBe("true");
+    expect(sent).toContainEqual(expect.objectContaining({ type: "switchTab", domId: "n3" }));
+  });
+
+  it("ctrl-clicking the only picked active tab does not drop it", async () => {
+    const { root, sent } = await mount([row("n1", { active: true, id: 1 }), row("n2")]);
+    await modifiedClick(findRow(root, "n1"), { ctrlKey: true });
+    expect(findRow(root, "n1").getAttribute("data-picked")).toBe("true");
+    expect(sent.some((message) => message.type === "switchTab")).toBe(false);
     expect(findRow(root, "n2").getAttribute("data-picked")).toBeNull();
   });
 
