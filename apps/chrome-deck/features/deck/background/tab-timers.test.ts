@@ -4,9 +4,11 @@ import { timerRepeatSchema } from "@browser-deck/deck/shared/messaging/protocol"
 import {
   createTabTimerAlarms,
   createTabTimerStore,
+  deckTabOfTimerNotification,
   parseStoredTabTimers,
   tabTimerAlarmName,
   tabTimerIdFromAlarm,
+  timerNotificationId,
   type StoredChromeTabTimer,
 } from "./tab-timers";
 import { createTabValues, type LiveTab, type TabValueStorage } from "./tab-values";
@@ -72,7 +74,12 @@ function timerRow(
   timerId: string,
   tabId: number,
   endAt: number,
-  extra: Partial<{ originalLabel: string; title: string; url: string; repeat: { kind: "interval"; ms: number } }> = {},
+  extra: Partial<{
+    originalLabel: string;
+    title: string;
+    url: string;
+    repeat: { kind: "interval"; ms: number };
+  }> = {},
 ) {
   return {
     timerId,
@@ -197,7 +204,7 @@ describe("createTabTimerAlarms", () => {
     expect(rows).toEqual([]);
     expect(browserMock.notifications.create).toHaveBeenCalledTimes(1);
     expect(browserMock.notifications.create).toHaveBeenCalledWith(
-      "tab-timer-a",
+      "tab-timer::a",
       expect.objectContaining({
         type: "basic",
         title: "Tab timer finished",
@@ -228,7 +235,7 @@ describe("createTabTimerAlarms", () => {
     await expect(alarms.hydrate([past, future])).resolves.toEqual([future]);
     expect(rows.map((row) => row.timerId)).toEqual(["future"]);
     expect(browserMock.notifications.create).toHaveBeenCalledWith(
-      "tab-timer-past",
+      "tab-timer::past",
       expect.objectContaining({ title: "Tab timer finished", message: "Past" }),
     );
     expect(browserMock.alarms.create).toHaveBeenCalledWith(tabTimerAlarmName("future"), {
@@ -264,5 +271,23 @@ describe("parseStoredTabTimers", () => {
       tabId: 0,
       endAt: NOW + 1000,
     });
+  });
+});
+
+describe("timer notifications", () => {
+  it("name the Deck tab, so a click opens it even after the timer is gone", () => {
+    const id = timerNotificationId({ timerId: "t1", domId: "deck-a" });
+    expect(deckTabOfTimerNotification(id)).toBe("deck-a");
+    expect(deckTabOfTimerNotification("tabless-timer-x")).toBeNull();
+    expect(deckTabOfTimerNotification(timerNotificationId({ timerId: "t1" }))).toBeNull();
+  });
+
+  it("set on an unloaded tab, a timer is kept by its Deck id", async () => {
+    const timers = store();
+    await timers.set("d9", NOW + 60_000);
+    await expect(timers.list()).resolves.toMatchObject([
+      { tabId: 0, domId: "d9", endAt: NOW + 60_000 },
+    ]);
+    await expect(timers.get([], ["d9"])).resolves.toMatchObject([{ domId: "d9" }]);
   });
 });

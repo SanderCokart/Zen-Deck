@@ -78,7 +78,9 @@ let order: Promise<unknown> = Promise.resolve();
 
 function enqueue(job: () => Promise<void>): Promise<void> {
   const next = order.then(job);
-  order = next.catch((error: unknown) => console.warn("[chrome-deck] deck state job failed", error));
+  order = next.catch((error: unknown) =>
+    console.warn("[chrome-deck] deck state job failed", error),
+  );
   return next;
 }
 
@@ -98,7 +100,6 @@ function send(event: DeckEvent | (() => Promise<DeckEvent | undefined>), windowI
  * life, which covers the moment between create and first URL.
  */
 const externalTabs = new Set<number>();
-
 
 function tabEvent(tab: Browser.tabs.Tab): DeckEvent | undefined {
   if (tab.id == null || tab.incognito) return undefined;
@@ -153,7 +154,10 @@ async function syncNow(force: boolean): Promise<void> {
     }
   }
   const focused = windows.find((window) => window.focused && !window.incognito);
-  await deck.dispatch({ type: "windowFocused", ...(focused?.id != null ? { windowId: focused.id } : {}) });
+  await deck.dispatch({
+    type: "windowFocused",
+    ...(focused?.id != null ? { windowId: focused.id } : {}),
+  });
 }
 
 /** Ctrl+W through the model. Resolves false when the switch is off, so the caller runs the old path. */
@@ -240,7 +244,8 @@ export function registerDeckState(): void {
     }
   });
   browser.tabs.onUpdated.addListener((tabId, change, tab) => {
-    if (change.pinned === true && !tab.incognito) send({ type: "chromeTabPinned", chromeTabId: tabId }, tab.windowId);
+    if (change.pinned === true && !tab.incognito)
+      send({ type: "chromeTabPinned", chromeTabId: tabId }, tab.windowId);
     if (change.url == null && change.title == null && change.favIconUrl == null) return;
     const event = tabEvent(tab);
     if (event) send(event, tab.windowId);
@@ -309,6 +314,23 @@ export async function deckStepSpace(step: 1 | -1): Promise<void> {
   if (focused?.id == null || focused.incognito || focused.type !== "normal") return;
   const windowId = focused.id;
   return enqueue(() => deckAdapter().dispatch({ type: "stepSpace", windowId, step }));
+}
+
+/**
+ * Open a Deck tab in the last focused window and bring that window up, as
+ * clicking a timer notification does. False when the tab is gone.
+ */
+export async function deckOpenTab(deckTabId: string): Promise<boolean> {
+  const focused = await browser.windows
+    .getLastFocused({ windowTypes: ["normal"] })
+    .catch(() => undefined);
+  if (focused?.id == null || focused.incognito) return false;
+  const windowId = focused.id;
+  const exists = (await deckRead()).state.tabs.some((tab) => tab.id === deckTabId);
+  if (!exists) return false;
+  await enqueue(() => deckAdapter().dispatch({ type: "open", deckTabId, windowId }));
+  await browser.windows.update(windowId, { focused: true }).catch(() => undefined);
+  return true;
 }
 
 /** Switch the window's space. Unloads nothing (plan story 9). */

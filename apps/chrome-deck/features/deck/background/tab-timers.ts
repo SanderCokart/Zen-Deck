@@ -45,6 +45,20 @@ const storedTimerSchema = v.object({
 
 export type StoredChromeTabTimer = v.InferOutput<typeof storedTimerSchema>;
 
+const NOTIFICATION_PREFIX = "tab-timer:";
+
+/** Names the Deck tab, so a click can open it after a one-shot timer is gone. */
+export function timerNotificationId(timer: Pick<TabTimer, "timerId" | "domId">): string {
+  return `${NOTIFICATION_PREFIX}${timer.domId ?? ""}:${timer.timerId}`;
+}
+
+/** The Deck tab a timer notification is about, or null for another notification. */
+export function deckTabOfTimerNotification(id: string): string | null {
+  if (!id.startsWith(NOTIFICATION_PREFIX)) return null;
+  const deckTabId = id.slice(NOTIFICATION_PREFIX.length).split(":")[0];
+  return deckTabId ? deckTabId : null;
+}
+
 export function tabTimerAlarmName(timerId: string): string {
   return `${TAB_TIMER_ALARM_PREFIX}${timerId}`;
 }
@@ -112,9 +126,10 @@ export function createTabTimerStore(
     newTimerId = () => crypto.randomUUID(),
   }: TabTimerStoreDependencies,
 ) {
+  /** Every timer, with `domId` set to its Deck tab (for alarms and notifications). */
   async function list(): Promise<TabTimer[]> {
-    return (await values.entries()).map(({ tabId, value }) =>
-      toTabTimer(tabId ?? 0, value),
+    return (await values.entries()).map(({ deckId, tabId, value }) =>
+      toTabTimer(tabId ?? 0, value, deckId),
     );
   }
 
@@ -138,10 +153,7 @@ export function createTabTimerStore(
         endAt,
         originalLabel: stripTimerPrefix(existing?.value.originalLabel || overlay),
         title:
-          stripTimerPrefix(tab?.title || "") ||
-          tab?.url ||
-          existing?.value.title ||
-          "Untitled tab",
+          stripTimerPrefix(tab?.title || "") || tab?.url || existing?.value.title || "Untitled tab",
         url: tab?.url || existing?.value.url || "",
         ...(repeat !== undefined ? { repeat } : {}),
       };
@@ -199,7 +211,7 @@ export function createTabTimerAlarms({
 
   async function notifyFinished(timer: TabTimer): Promise<void> {
     try {
-      await browser.notifications.create(`tab-timer-${timer.timerId}`, {
+      await browser.notifications.create(timerNotificationId(timer), {
         type: "basic",
         iconUrl: browser.runtime.getURL("/icon/48.png"),
         title: "Tab timer finished",

@@ -73,13 +73,12 @@ back from git history.
 
 ### 1. First run after installing
 
-Onboarding asks first, as an explicit step (decided 2026-12-11): "Import
-your open tabs?" with what it will do. Yes: Chrome's pinned tabs become Deck
-pins in the first space, open tabs become normal tabs, Chrome's pins are
-unpinned. No: Deck starts empty and the tabs stay open as they are. The old
-Chrome Deck bookmark spaces are **not** imported: the extension was never
-released, so there is nothing to stay compatible with or clean up. The
-side panel opens and shows it all.
+Chrome's tabs are always imported, with no question (decided 2026-12-11):
+Chrome's pinned tabs become Deck pins, open tabs become normal tabs, and
+Chrome's pins are unpinned. Pinning a tab on Chrome's strip later does the
+same. The setup card says so in its first line. The old Chrome Deck
+bookmark spaces are **not** imported: the extension was never released, so
+there is nothing to stay compatible with or clean up.
 
 The setup card, and a warning bar in the side panel until it is fixed,
 asks for the **Ctrl+W** and **Alt+F** bindings. The manifest leaves them
@@ -422,11 +421,10 @@ handoff entry.
    `previous-space` (Alt+Shift+→/←: Chrome refuses Ctrl+Alt); drag a tab
    over a space icon to go there, or drop on it to move it; Add to /
    Remove from essentials in the menu. Open: folders across spaces.
-6. **First run** (story 1), decided 2026-12-11: an explicit import step in
-   onboarding (Chrome pins → Deck pins, open tabs → normal tabs; no
-   bookmark spaces). Per-tab extras (timers, labels, todos, tags, status)
-   are keyed by Deck id so they survive unload and restarts, and work
-   exactly as in Zen Deck.
+6. **First run** (story 1), **done 2026-12-11:** Chrome's tabs always
+   imported (pins → Deck pins); per-tab extras (timers, labels, todos,
+   tags, status) kept by Deck id, shown and set on unloaded tabs; a timer
+   notification click opens its tab.
 7. **Sync and backup:** fixed manifest `key`, opt-in `storage.sync` of
    spaces (Chrome's own sync, no server), export/import JSON of all spaces.
 8. **Remove what this replaces:** `zenPins`, `pin-store`, `active-space`,

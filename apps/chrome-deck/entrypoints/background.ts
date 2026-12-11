@@ -28,7 +28,10 @@ import { forgetSettingsPopupWindow, openSettingsPopup } from "@/features/setting
 import { forgetTimerPopupWindow } from "@/features/timers/background/popup";
 import { registerTablessTimers } from "@/features/timers/background/tabless-timers";
 import { wipeExtensionData } from "@/features/settings/background/wipe";
-import { registerTabTimers } from "@/features/deck/background/tab-timers";
+import {
+  deckTabOfTimerNotification,
+  registerTabTimers,
+} from "@/features/deck/background/tab-timers";
 import { registerForgeAutoLabels } from "@/features/forge/background/auto-label";
 import { registerTargetBranchCollection } from "@/features/forge/background/target-branch-service";
 import { registerForgeLabelCollection } from "@/features/forge/background/forge-label-service";
@@ -53,6 +56,7 @@ import {
   deckStepSpace,
   isDeckStateOn,
   registerDeckState,
+  deckOpenTab,
 } from "@/features/deck-state/background/register";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
@@ -211,9 +215,7 @@ async function closeOrUnloadActiveTab() {
 function isNewTabPage(tab: { url?: string; pendingUrl?: string }) {
   const url = tab.url ?? tab.pendingUrl ?? "";
   return (
-    isDeckNewTabUrl(tab.url) ||
-    isDeckNewTabUrl(tab.pendingUrl) ||
-    url.startsWith("chrome://newtab")
+    isDeckNewTabUrl(tab.url) || isDeckNewTabUrl(tab.pendingUrl) || url.startsWith("chrome://newtab")
   );
 }
 
@@ -353,6 +355,13 @@ export default defineBackground(() => {
   broadcastSnapshotChanges();
   registerCustomTodoTimers();
   registerTabTimers();
+  // Clicking "Tab timer finished" opens that tab, loading it if needed (as Zen does).
+  browser.notifications.onClicked.addListener((notificationId) => {
+    const deckTabId = deckTabOfTimerNotification(notificationId);
+    if (!deckTabId) return;
+    void browser.notifications.clear(notificationId);
+    void deckOpenTab(deckTabId);
+  });
   registerTablessTimers();
   registerForgeAutoLabels();
   registerTargetBranchCollection();

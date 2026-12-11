@@ -221,8 +221,18 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     `windowOpened` + `chromeTabFound` and the focused window.
   - Placeholder: `entrypoints/stale/` reads its screenshot from
     `storage.session` (`deckStale:<deckTabId>`), title from the URL.
-  - `forgetTab` is a no-op until phase 6 (per-tab values still keyed by
-    Chrome id). With the switch on, `tabValueHub.forget` is skipped too.
+  - Per-tab values (`deck/background/tab-values.ts`) live under
+    `deckTabValues:<namespace>` keyed by Deck tab id; `forgetTab` drops
+    them via the adapter's `forgetTabValues`. Old `tabValues:*` (Chrome
+    ids) move once on first read by link, url, then title.
+  - The shared UI keys timers, todos, statuses and tags by `TabKey`
+    (`shared/types.ts`): the browser id, or a Deck row's `domId` when it
+    has no live tab here. Snapshot items carry `domId` (tabId 0) for those;
+    per-tab messages take `deckTabId` (Zen's router requires `tabId`).
+  - Chrome's pinned tabs become Deck pins at sync and on `pinned: true`
+    (`chromeTabPinned`); the `unpinChromeTab` effect unpins them in Chrome.
+  - Timer notifications are `tab-timer:<deckTabId>:<timerId>`; a click
+    runs `deckOpenTab` in the last focused window.
   - **Not tried in Chrome.** Watch: `captureVisibleTab` needs the window
     visible (it fails silently, then the placeholder has no picture); the
     move flicker; `onCreated` for a tab Deck opened arriving before
@@ -296,10 +306,11 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** phase 6 as decided 2026-12-11 (see the plan): an explicit import
-step in onboarding, and per-tab extras keyed by Deck id working as in Zen
-Deck. Then phase 8 (old code out; Organize as in Zen Deck; issues always
-leave the tab list), then phase 7. Add to essentials is hidden once the
+**Next:** the user tries phase 6 in Chrome (timers/todos/status on unloaded
+pins; a notification click; Chrome pins imported). Then phase 8 (old code
+out; Organize as in Zen Deck; issues always leave the tab list), then
+phase 7. Not verified: the one-off move of old `tabValues:*` on a real
+profile; the timer popup window (toolbar fallback) still needs a live tab. Add to essentials is hidden once the
 grid holds `MAX_DECK_ESSENTIALS` (in `@browser-deck/deck/shared/types`).
 
 ## Chrome Deck, what works
