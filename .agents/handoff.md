@@ -47,13 +47,14 @@ are the source of truth.
   bookmark. **No space** in the Spaces menu clears the window (pins forgotten,
   so no respawn), keeps bookmarks. Switching now forgets the old space's pins
   too (they used to respawn). Spaces button shows the active space's name.
-- Gaps: only Deck's Close tab syncs. Ctrl+W on a pin still unloads, Chrome's
-  own Unpin and closing a non-pinned space tab do not touch bookmarks, and new
-  tabs are not added to the space. Active space is lost on browser restart
-  (window ids change). Old-Chrome discard re-keys tab ids; then the sync falls
-  back to URL matching.
+- Decided: a space bookmark goes only when its tab is really closed (Deck's
+  Close tab). Ctrl+W unloads, so the pin stays and so does the bookmark.
+  Still open: Chrome's own Unpin and closing a non-pinned space tab do not
+  touch bookmarks; new tabs are not added. Active space is lost on browser
+  restart (window ids change). Old-Chrome discard re-keys tab ids; then the
+  sync falls back to URL matching.
 
-**Next:** ask the user whether unpin/Ctrl+W/new tabs should sync to the space too.
+**Next:** ask the user whether Unpin and new tabs should sync to the space.
 
 ## Chrome Deck, what works
 
