@@ -13,6 +13,7 @@
   "permissions": [
     "tabs",
     "storage",
+    "favicon",
     "contextMenus",
     "search",
     "activeTab",
