@@ -697,3 +697,70 @@ describe("linking", () => {
     expect(start).toEqual(before);
   });
 });
+
+describe("worker start and Chrome id changes", () => {
+  const found = (chromeTabId: number, url: string, active = false) =>
+    ({ type: "chromeTabFound", chromeTabId, windowId: 1, url, title: "t", active }) as const;
+
+  it("a tab Chrome restored links to the unloaded Deck tab with its URL", () => {
+    const start = model({ tabs: [pinned("p", "s1"), normal("n", "s1")], windows: { 1: "s1" } });
+    const { model: after } = run(start, [found(100, "https://x.test/p", true), found(101, "https://x.test/n")]);
+    expect(after.session.links).toEqual({
+      p: { chromeTabId: 100, windowId: 1 },
+      n: { chromeTabId: 101, windowId: 1 },
+    });
+    expect(after.session.windows["1"]?.activeChromeTabId).toBe(100);
+    expect(after.state.tabs).toHaveLength(2);
+  });
+
+  it("an unknown restored tab is adopted, New Tab pages are not", () => {
+    const { model: after } = run(
+      model(),
+      [found(100, "https://x.test/other"), found(101, "chrome://newtab/")],
+      testContext(),
+    );
+    expect(after.state.tabs.map((tab) => tab.url)).toEqual(["https://x.test/other"]);
+  });
+
+  it("a tab already linked is left alone", () => {
+    const start = model({ tabs: [normal("n", "s1")], links: { n: 100 } });
+    expect(run(start, [found(100, "https://x.test/n")]).model).toEqual(start);
+  });
+
+  it("onReplaced moves links, placeholders and the active tab to the new id", () => {
+    const start = model({
+      tabs: [normal("a", "s1"), normal("b", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100 },
+      placeholders: { 900: ["b", 2] },
+    });
+    const { model: after } = run(start, [
+      { type: "chromeTabReplaced", addedChromeTabId: 200, removedChromeTabId: 100 },
+      { type: "chromeTabReplaced", addedChromeTabId: 901, removedChromeTabId: 900 },
+    ]);
+    expect(after.session.links.a).toEqual({ chromeTabId: 200, windowId: 1 });
+    expect(after.session.windows["1"]?.activeChromeTabId).toBe(200);
+    expect(after.session.placeholders).toEqual({ 901: { deckTabId: "b", windowId: 2 } });
+  });
+
+  it("onAttached keeps a dragged tab's window up to date", () => {
+    const start = model({ tabs: [normal("a", "s1")], links: { a: 100 }, placeholders: { 900: ["a", 2] } });
+    const { model: after } = run(start, [
+      { type: "chromeTabAttached", chromeTabId: 100, windowId: 3 },
+      { type: "chromeTabAttached", chromeTabId: 900, windowId: 4 },
+    ]);
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 3 });
+    expect(after.session.placeholders["900"]).toEqual({ deckTabId: "a", windowId: 4 });
+  });
+
+  it("a removed tab counts as active when the session had it on screen", () => {
+    const start = model({
+      tabs: [normal("a", "s1", 20), normal("b", "s1", 10)],
+      links: { a: 100, b: 101 },
+      active: { 1: 100 },
+    });
+    const { effects } = run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false }]);
+    expect(effects[0]).toEqual({ kind: "activateTab", chromeTabId: 101, windowId: 1 });
+  });
+});

@@ -28,6 +28,26 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Deck-state plan phase 2** (Chrome adapter), behind the experimental
+  switch (toolbar icon right-click → "Deck-owned tabs (experimental)").
+  - `background/adapter.ts`: one queue; effects run in order and a failing
+    one is logged and skipped. `createTab`/`createPlaceholder` dispatch
+    `linked`/`placeholderLinked` inside the same step, so Chrome's
+    `onCreated` for that tab finds it linked and does not adopt it.
+  - `background/register.ts`: listeners are added at worker start and check
+    the switch when they fire; a second queue keeps the async checks (switch,
+    normal window) in arrival order. Popups, devtools and incognito are not
+    Deck windows. With no session it replays Chrome's windows/tabs as
+    `windowOpened` + `chromeTabFound` and the focused window.
+  - Placeholder: `entrypoints/stale/` reads its screenshot from
+    `storage.session` (`deckStale:<deckTabId>`), title from the URL.
+  - `forgetTab` is a no-op until phase 6 (per-tab values still keyed by
+    Chrome id). With the switch on, `tabValueHub.forget` is skipped too.
+  - **Not tried in Chrome.** Watch: `captureVisibleTab` needs the window
+    visible (it fails silently, then the placeholder has no picture); the
+    move flicker; `onCreated` for a tab Deck opened arriving before
+    `tabs.create` resolves (should be fine: the event waits in the queue).
+
 - **Deck-state plan phase 1**: `apps/chrome-deck/features/deck-state/`.
   - `reduceDeck(model, event, ctx)` is pure (clock and ids come in `ctx`)
     and clones the model; it returns the next model and ordered effects
@@ -96,8 +116,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** `.agents/deck-state-plan.md` phase 2 (Chrome adapter). The Unpin/new-tab sync question is
-moot: bookmark spaces are being replaced.
+**Next:** `.agents/deck-state-plan.md` phase 3 (side panel as the tab list).
+Before that, try phase 2 in Chrome with the switch on.
 
 ## Chrome Deck, what works
 

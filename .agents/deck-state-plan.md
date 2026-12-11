@@ -366,10 +366,18 @@ handoff entry.
    (corrupt state is copied to `deckStateCorrupt` before starting over),
    `background/access-level.ts` (called at worker start). Not wired to
    Chrome yet. Story 6's reuse-url match is not in it (phase 4).
-2. **Chrome adapter:** the queue, Chrome events → reducer (including
-   `windows.onFocusChanged`), effects → `chrome.tabs`, adopting strangers.
-   The `stale.html` placeholder page (dimmed screenshot + title) and the
-   `createPlaceholder` effect (`captureVisibleTab` before the move).
+2. **Done (2026-12-11).** Chrome adapter in `features/deck-state/background/`:
+   `adapter.ts` (one queue; reduce, save, then run effects; `createTab` and
+   `createPlaceholder` report `linked`/`placeholderLinked` before the next
+   event), `register.ts` (Chrome tab/window events in arrival order,
+   `syncDeckStateWithChrome` links restored tabs by URL when there is no
+   session), `entrypoints/stale/` (placeholder page). New reducer events:
+   `chromeTabFound`, `chromeTabReplaced`, `chromeTabAttached`. Behind an
+   **experimental switch**: toolbar icon right-click → "Deck-owned tabs
+   (experimental)" (`storage.local` `deckStateEnabled`). Off: the old
+   Zen-pin model runs as before. On: Zen-pin listeners and external-tab
+   reuse stand aside, Ctrl+W goes through the model. No UI shows Deck tabs
+   until phase 3.
 3. **Side panel as the tab list:** essentials grid, pinned section with
    folders, normal tabs, space switcher, loaded dot, drag reorder,
    multi-pick, context menu with pinned-URL actions. Bring back the UI from

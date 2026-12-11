@@ -49,12 +49,20 @@ import { chromeBookmarkPort } from "@/features/forge/background/stash-forge-book
 import { createWindowQueue } from "@/features/pins/background/window-queue";
 import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
 import { restrictStorageToTrustedContexts } from "@/features/deck-state/background/access-level";
+import {
+  DECK_STATE_ENABLED_KEY,
+  deckCtrlW,
+  isDeckStateOn,
+  registerDeckState,
+  setDeckStateOn,
+} from "@/features/deck-state/background/register";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
 const MENU_RESET = "zen-reset";
 const MENU_USE_CURRENT = "zen-use-current";
 const MENU_EDIT = "zen-edit";
 const MENU_SIDE_PANEL = "chrome-deck-open-side-panel";
+const MENU_DECK_STATE = "chrome-deck-deck-state";
 
 async function resetToPinnedUrl(tabId: number) {
   const pin = (await load())[tabId];
@@ -357,8 +365,13 @@ export default defineBackground(() => {
   // Toolbar click stays the 800×600 popup; the side panel is a separate surface.
   void chromeSidePanel().setPanelBehavior({ openPanelOnActionClick: false });
   registerSidePanelLifecycle();
+  // Deck-owned tabs (experimental, deck-state plan phase 2). While it is on,
+  // the Zen-pin listeners below stand aside.
+  registerDeckState();
   // Every service-worker start: install, update, enable, browser start, wake-up.
-  void syncPins();
+  void isDeckStateOn().then((on) => {
+    if (!on) void syncPins();
+  });
   void tabValueHub.rematch();
   browser.windows.onRemoved.addListener((windowId) => {
     forgetSettingsPopupWindow(windowId);
@@ -367,7 +380,11 @@ export default defineBackground(() => {
   });
 
   browser.commands.onCommand.addListener((command) => {
-    if (command === "close-or-unload") void closeOrUnloadActiveTab();
+    if (command === "close-or-unload") {
+      void deckCtrlW().then((handled) => {
+        if (!handled) void closeOrUnloadActiveTab();
+      });
+    }
     if (command === "show-omnibar") void toggleOmnibar();
   });
   // Native chrome.commands so the active tab is still on the user gesture.
@@ -383,10 +400,28 @@ export default defineBackground(() => {
       ] as const) {
         browser.contextMenus.create({ id, title, contexts: ["page", "action"] });
       }
+      void isDeckStateOn().then((checked) => {
+        browser.contextMenus.create({
+          id: MENU_DECK_STATE,
+          title: "Deck-owned tabs (experimental)",
+          type: "checkbox",
+          checked,
+          contexts: ["action"],
+        });
+      });
     });
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !(DECK_STATE_ENABLED_KEY in changes)) return;
+    const checked = changes[DECK_STATE_ENABLED_KEY]?.newValue === true;
+    void browser.contextMenus.update(MENU_DECK_STATE, { checked }).catch(() => undefined);
   });
 
   browser.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId === MENU_DECK_STATE) {
+      await setDeckStateOn(info.checked === true);
+      return;
+    }
     if (info.menuItemId === MENU_SIDE_PANEL) {
       toggleSidePanelFromGesture(tab);
       return;
@@ -403,6 +438,7 @@ export default defineBackground(() => {
       const live = liveTabFromBrowserTab(tab);
       if (live) void tabValueHub.touch(live);
     }
+    if (await isDeckStateOn()) return;
     if (change.pinned !== undefined) {
       scheduleSyncPins();
       if (change.pinned === true) void ensureUnpinnedTab(tab.windowId);
@@ -416,6 +452,7 @@ export default defineBackground(() => {
     await save(pins);
   });
   browser.tabs.onMoved.addListener(async (tabId, { toIndex, windowId }) => {
+    if (await isDeckStateOn()) return;
     const pins = await load();
     if (!pins[tabId]) return;
     pins[tabId] = { ...pins[tabId], index: toIndex, windowId };
@@ -424,6 +461,9 @@ export default defineBackground(() => {
 
   // The core trick: a closed pin comes back, unloaded, at its pinned URL.
   browser.tabs.onRemoved.addListener(async (tabId, { isWindowClosing, windowId }) => {
+    // Deck-owned tabs: per-tab values stay (unloading removes the Chrome tab);
+    // they move to Deck ids in plan phase 6.
+    if (await isDeckStateOn()) return;
     const pins = await load();
     const pin = pins[tabId];
     if (!pin) {
@@ -454,6 +494,7 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onStartup.addListener(async () => {
+    if (await isDeckStateOn()) return;
     for (const w of await browser.windows.getAll({ windowTypes: ["normal"] })) {
       if (w.id != null) await ensureUnpinnedTab(w.id);
     }

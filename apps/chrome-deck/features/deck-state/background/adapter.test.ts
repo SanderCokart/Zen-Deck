@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from "vitest";
+import { createDeckAdapter, type DeckChromePort } from "./adapter";
+import type { StorageArea } from "./store";
+import { DECK_SESSION_KEY, DECK_STATE_KEY } from "../model/schema";
+import { model, normal } from "../model/test-helpers";
+
+function memoryArea(initial: Record<string, unknown> = {}): StorageArea {
+  const data = structuredClone(initial);
+  return {
+    get: async (key) => (key in data ? { [key]: structuredClone(data[key]) } : {}),
+    set: async (items) => {
+      Object.assign(data, structuredClone(items));
+    },
+  };
+}
+
+function fakeChrome() {
+  let nextId = 500;
+  const calls: string[] = [];
+  const port: DeckChromePort = {
+    createTab: vi.fn(async (options) => {
+      calls.push(`create ${options.url ?? "newtab"} in ${options.windowId}`);
+      return { id: nextId++, windowId: options.windowId ?? 1 };
+    }),
+    updateTab: vi.fn(async (id, options) => {
+      calls.push(`update ${id} ${JSON.stringify(options)}`);
+    }),
+    removeTab: vi.fn(async (id) => {
+      calls.push(`remove ${id}`);
+    }),
+    moveTabs: vi.fn(async (ids, windowId) => {
+      calls.push(`move ${ids.join(",")} to ${windowId}`);
+    }),
+    tabIndex: vi.fn(async () => 3),
+    captureWindow: vi.fn(async (windowId) => {
+      calls.push(`capture ${windowId}`);
+      return "data:image/jpeg;base64,xx";
+    }),
+    saveShot: vi.fn(async (id) => {
+      calls.push(`shot ${id}`);
+    }),
+    placeholderUrl: (id, title) => `stale:${id}:${title}`,
+  };
+  return { port, calls };
+}
+
+function adapterWith(start = model(), chrome = fakeChrome()) {
+  let id = 0;
+  const deck = createDeckAdapter({
+    areas: {
+      local: memoryArea({ [DECK_STATE_KEY]: start.state }),
+      session: memoryArea({ [DECK_SESSION_KEY]: start.session }),
+    },
+    chrome: chrome.port,
+    now: () => 1_000_000 + id * 1000,
+    newId: () => `id-${++id}`,
+    warn: () => undefined,
+  });
+  return { deck, chrome };
+}
+
+describe("deck adapter", () => {
+  it("links a created tab before the next event, so Chrome's onCreated for it is not adopted", async () => {
+    const { deck, chrome } = adapterWith(model({ tabs: [normal("a", "s1")] }));
+    const open = deck.dispatch({ type: "open", deckTabId: "a", windowId: 1 });
+    const created = deck.dispatch({
+      type: "chromeTabChanged",
+      chromeTabId: 500,
+      windowId: 1,
+      url: "https://x.test/a",
+      title: "a",
+    });
+    await Promise.all([open, created]);
+    const after = await deck.read();
+    expect(after.session.links.a).toEqual({ chromeTabId: 500, windowId: 1 });
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);
+    expect(chrome.calls).toEqual(["create https://x.test/a in 1"]);
+  });
+
+  it("captures, then opens the placeholder at the live tab's index, then moves the tab", async () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100 },
+      focused: 2,
+    });
+    const { deck, chrome } = adapterWith(start);
+    await deck.dispatch({ type: "open", deckTabId: "a", windowId: 2 });
+    expect(chrome.calls).toEqual([
+      "capture 1",
+      "shot a",
+      "create stale:a:a in 1",
+      "move 100 to 2",
+      'update 100 {"active":true}',
+    ]);
+    expect(chrome.port.createTab).toHaveBeenCalledWith({
+      windowId: 1,
+      url: "stale:a:a",
+      active: true,
+      index: 3,
+    });
+    expect((await deck.read()).session.placeholders).toEqual({ 500: { deckTabId: "a", windowId: 1 } });
+  });
+
+  it("a failing effect does not stop the ones after it", async () => {
+    const chrome = fakeChrome();
+    chrome.port.removeTab = vi.fn(async () => {
+      throw new Error("No tab with id");
+    });
+    const start = model({ tabs: [normal("a", "s1")], links: { a: 100 }, active: { 1: 100 } });
+    const { deck } = adapterWith(start, chrome);
+    await deck.dispatch({ type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: true });
+    expect(chrome.port.createTab).toHaveBeenCalledWith({ windowId: 1, active: true });
+    expect((await deck.read()).state.tabs).toEqual([]);
+  });
+
+  it("falls back to any window when the target window is gone", async () => {
+    const chrome = fakeChrome();
+    const create = vi.fn(async (options: { windowId?: number }) => {
+      if (options.windowId === 9) throw new Error("No window with id: 9");
+      return { id: 777, windowId: 4 };
+    });
+    chrome.port.createTab = create;
+    const { deck } = adapterWith(model({ tabs: [normal("a", "s1")], windows: { 9: "s1" } }), chrome);
+    await deck.dispatch({ type: "open", deckTabId: "a", windowId: 9 });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect((await deck.read()).session.links.a).toEqual({ chromeTabId: 777, windowId: 4 });
+  });
+
+  it("keeps working after an event throws", async () => {
+    const { deck } = adapterWith(model({ tabs: [normal("a", "s1")] }));
+    // @ts-expect-error: a malformed event the reducer does not know
+    await deck.dispatch({ type: "nonsense" }).catch(() => undefined);
+    await deck.dispatch({ type: "pin", deckTabIds: ["a"] });
+    expect((await deck.read()).state.tabs[0]?.kind).toBe("pinned");
+  });
+});

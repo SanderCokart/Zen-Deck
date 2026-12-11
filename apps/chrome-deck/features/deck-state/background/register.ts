@@ -1,0 +1,178 @@
+/**
+ * Wires Chrome's tab and window events into the Deck adapter, behind the
+ * experimental "Deck-owned tabs" switch (`deckStateEnabled`). While the
+ * switch is off nothing here reacts, and the old Chrome-strip model (Zen pins,
+ * bookmark spaces) keeps running. Listeners are added synchronously at worker
+ * start, as MV3 requires; each one checks the switch when it fires.
+ */
+import { browserDeckStoreAreas } from "./store";
+import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
+import type { DeckEvent } from "../model/reducer";
+
+export const DECK_STATE_ENABLED_KEY = "deckStateEnabled";
+
+let enabled: Promise<boolean> | undefined;
+
+/** Whether Deck owns the tabs (the experimental switch). Cached; follows storage changes. */
+export function isDeckStateOn(): Promise<boolean> {
+  enabled ??= browser.storage.local
+    .get(DECK_STATE_ENABLED_KEY)
+    .then((items) => items[DECK_STATE_ENABLED_KEY] === true)
+    .catch(() => false);
+  return enabled;
+}
+
+export async function setDeckStateOn(on: boolean): Promise<void> {
+  await browser.storage.local.set({ [DECK_STATE_ENABLED_KEY]: on });
+}
+
+let adapter: DeckAdapter | undefined;
+
+export function deckAdapter(): DeckAdapter {
+  adapter ??= createDeckAdapter({ areas: browserDeckStoreAreas(), chrome: browserDeckChromePort() });
+  return adapter;
+}
+
+/** Popups (settings, timer), devtools and app windows are not Deck's. */
+const normalWindows = new Map<number, boolean>();
+
+async function isDeckWindow(windowId: number | undefined): Promise<boolean> {
+  if (windowId == null || windowId < 0) return false;
+  const known = normalWindows.get(windowId);
+  if (known != null) return known;
+  const window = await browser.windows.get(windowId).catch(() => undefined);
+  const deck = window?.type === "normal" && !window.incognito;
+  normalWindows.set(windowId, deck);
+  return deck;
+}
+
+/**
+ * Every job runs in arrival order. The checks before a dispatch are async
+ * (switch, window type), so without this a later Chrome event could reach
+ * the model before an earlier one.
+ */
+let order: Promise<unknown> = Promise.resolve();
+
+function enqueue(job: () => Promise<void>): Promise<void> {
+  const next = order.then(job);
+  order = next.catch((error: unknown) => console.warn("[chrome-deck] deck state job failed", error));
+  return next;
+}
+
+function send(event: DeckEvent | (() => Promise<DeckEvent | undefined>), windowId?: number): void {
+  void enqueue(async () => {
+    if (!(await isDeckStateOn())) return;
+    if (windowId != null && !(await isDeckWindow(windowId))) return;
+    const resolved = typeof event === "function" ? await event() : event;
+    if (resolved) await deckAdapter().dispatch(resolved);
+  });
+}
+
+function tabEvent(tab: Browser.tabs.Tab): DeckEvent | undefined {
+  if (tab.id == null || tab.incognito) return undefined;
+  return {
+    type: "chromeTabChanged",
+    chromeTabId: tab.id,
+    windowId: tab.windowId,
+    url: tab.pendingUrl || tab.url || "",
+    title: tab.title ?? "",
+    active: tab.active,
+    ...(tab.favIconUrl ? { favicon: tab.favIconUrl } : {}),
+    ...(tab.openerTabId != null ? { openerChromeTabId: tab.openerTabId } : {}),
+  };
+}
+
+/**
+ * With no session (browser start, extension reload, switch just turned on),
+ * tell the model about every window and tab Chrome has, then which window
+ * has focus. Restored tabs link to the Deck tab with their URL.
+ */
+export function syncDeckStateWithChrome(force = false): Promise<void> {
+  return enqueue(() => syncNow(force));
+}
+
+async function syncNow(force: boolean): Promise<void> {
+  if (!(await isDeckStateOn())) return;
+  const deck = deckAdapter();
+  const model = await deck.read();
+  if (!force && Object.keys(model.session.windows).length > 0) return;
+  const windows = await browser.windows.getAll({ populate: true, windowTypes: ["normal"] });
+  for (const window of windows) {
+    if (window.id == null || window.incognito) continue;
+    normalWindows.set(window.id, true);
+    await deck.dispatch({ type: "windowOpened", windowId: window.id });
+    for (const tab of window.tabs ?? []) {
+      if (tab.id == null) continue;
+      await deck.dispatch({
+        type: "chromeTabFound",
+        chromeTabId: tab.id,
+        windowId: window.id,
+        url: tab.pendingUrl || tab.url || "",
+        title: tab.title ?? "",
+        active: tab.active,
+        ...(tab.favIconUrl ? { favicon: tab.favIconUrl } : {}),
+      });
+    }
+  }
+  const focused = windows.find((window) => window.focused && !window.incognito);
+  await deck.dispatch({ type: "windowFocused", ...(focused?.id != null ? { windowId: focused.id } : {}) });
+}
+
+/** Ctrl+W through the model. Resolves false when the switch is off, so the caller runs the old path. */
+export async function deckCtrlW(): Promise<boolean> {
+  if (!(await isDeckStateOn())) return false;
+  // Read the active tab now, at the key press, not when the queue gets to it.
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  if (tab?.id == null || tab.incognito) return true;
+  send({ type: "closeOrUnload", windowId: tab.windowId, chromeTabId: tab.id, active: true });
+  return true;
+}
+
+export function registerDeckState(): void {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !(DECK_STATE_ENABLED_KEY in changes)) return;
+    enabled = Promise.resolve(changes[DECK_STATE_ENABLED_KEY]?.newValue === true);
+    void syncDeckStateWithChrome(true);
+  });
+
+  browser.tabs.onCreated.addListener((tab) => {
+    const event = tabEvent(tab);
+    if (event) send(event, tab.windowId);
+  });
+  browser.tabs.onUpdated.addListener((_tabId, change, tab) => {
+    if (change.url == null && change.title == null && change.favIconUrl == null) return;
+    const event = tabEvent(tab);
+    if (event) send(event, tab.windowId);
+  });
+  browser.tabs.onActivated.addListener(({ tabId, windowId }) => {
+    send({ type: "chromeTabActivated", chromeTabId: tabId, windowId }, windowId);
+  });
+  browser.tabs.onRemoved.addListener((tabId, { isWindowClosing }) => {
+    send({ type: "chromeTabRemoved", chromeTabId: tabId, windowClosing: isWindowClosing });
+  });
+  browser.tabs.onReplaced.addListener((added, removed) => {
+    send({ type: "chromeTabReplaced", addedChromeTabId: added, removedChromeTabId: removed });
+  });
+  browser.tabs.onAttached.addListener((tabId, { newWindowId }) => {
+    send({ type: "chromeTabAttached", chromeTabId: tabId, windowId: newWindowId }, newWindowId);
+  });
+  browser.windows.onCreated.addListener((window) => {
+    if (window.id == null) return;
+    normalWindows.set(window.id, window.type === "normal" && !window.incognito);
+    send({ type: "windowOpened", windowId: window.id }, window.id);
+  });
+  browser.windows.onRemoved.addListener((windowId) => {
+    const deck = normalWindows.get(windowId);
+    normalWindows.delete(windowId);
+    if (deck !== false) send({ type: "windowClosed", windowId });
+  });
+  browser.windows.onFocusChanged.addListener((windowId) => {
+    // Focus on a popup or devtools window, or outside Chrome: no Deck window has focus.
+    send(async () => ({
+      type: "windowFocused",
+      ...((await isDeckWindow(windowId)) ? { windowId } : {}),
+    }));
+  });
+
+  void syncDeckStateWithChrome();
+}

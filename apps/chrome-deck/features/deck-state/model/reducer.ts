@@ -92,7 +92,29 @@ export type DeckEvent =
       active?: boolean;
     }
   | { type: "chromeTabActivated"; chromeTabId: number; windowId: number }
-  | { type: "chromeTabRemoved"; chromeTabId: number; windowClosing: boolean; wasActive: boolean }
+  /**
+   * `wasActive` defaults to whether the session had it on screen in its
+   * window (Chrome's `onRemoved` does not say).
+   */
+  | { type: "chromeTabRemoved"; chromeTabId: number; windowClosing: boolean; wasActive?: boolean }
+  /** `tabs.onAttached`: a tab landed in another window (a drag, or Deck's own move). */
+  | { type: "chromeTabAttached"; chromeTabId: number; windowId: number }
+  /** `tabs.onReplaced`: Chrome swapped a tab's id (prerender, instant pages). */
+  | { type: "chromeTabReplaced"; addedChromeTabId: number; removedChromeTabId: number }
+  /**
+   * A Chrome tab found when the worker starts with no session (browser start,
+   * extension reload). It links to an unloaded Deck tab with the same URL,
+   * else it is adopted as a normal tab (plan story 2).
+   */
+  | {
+      type: "chromeTabFound";
+      chromeTabId: number;
+      windowId: number;
+      url: string;
+      title: string;
+      favicon?: string;
+      active: boolean;
+    }
   /** `windows.onFocusChanged`; `windowId` undefined when no Chrome window has focus. */
   | { type: "windowFocused"; windowId?: number }
   | { type: "windowOpened"; windowId: number }
@@ -223,6 +245,12 @@ class Draft {
         return this.chromeTabActivated(event.chromeTabId, event.windowId);
       case "chromeTabRemoved":
         return this.chromeTabRemoved(event);
+      case "chromeTabAttached":
+        return this.chromeTabAttached(event.chromeTabId, event.windowId);
+      case "chromeTabReplaced":
+        return this.chromeTabReplaced(event.addedChromeTabId, event.removedChromeTabId);
+      case "chromeTabFound":
+        return this.chromeTabFound(event);
       case "windowFocused":
         return this.windowFocused(event.windowId);
       case "windowOpened":
@@ -588,8 +616,51 @@ class Draft {
     const link = this.link(tab.id);
     this.unlink(tab.id);
     if (event.windowClosing) return;
-    if (event.wasActive && link) this.land(tab, link.windowId);
+    const wasActive =
+      event.wasActive ??
+      (link != null &&
+        this.session.windows[String(link.windowId)]?.activeChromeTabId === event.chromeTabId);
+    if (wasActive && link) this.land(tab, link.windowId);
     if (!isKept(tab)) this.removeTabRow(tab.id);
+  }
+
+  private chromeTabAttached(chromeTabId: number, windowId: number): void {
+    for (const link of Object.values(this.session.links)) {
+      if (link.chromeTabId === chromeTabId) link.windowId = windowId;
+    }
+    const placeholder = this.placeholder(chromeTabId);
+    if (placeholder) placeholder.windowId = windowId;
+  }
+
+  private chromeTabReplaced(added: number, removed: number): void {
+    for (const link of Object.values(this.session.links)) {
+      if (link.chromeTabId === removed) link.chromeTabId = added;
+    }
+    const placeholder = this.session.placeholders[String(removed)];
+    if (placeholder) {
+      delete this.session.placeholders[String(removed)];
+      this.session.placeholders[String(added)] = placeholder;
+    }
+    for (const view of Object.values(this.session.windows)) {
+      if (view.activeChromeTabId === removed) view.activeChromeTabId = added;
+    }
+  }
+
+  private chromeTabFound(event: Extract<DeckEvent, { type: "chromeTabFound" }>): void {
+    if (findTabByChromeId(this.model, event.chromeTabId) || this.placeholder(event.chromeTabId)) return;
+    if (event.active) this.view(event.windowId).activeChromeTabId = event.chromeTabId;
+    if (isPlaceholderUrl(event.url)) return;
+    const spaceId = windowSpaceId(this.session, event.windowId);
+    const unloaded = (tab: DeckTab) => tab.url === event.url && this.link(tab.id) == null;
+    const match =
+      this.state.tabs.find((tab) => unloaded(tab) && (tab.kind === "essential" || tab.spaceId === spaceId)) ??
+      this.state.tabs.find(unloaded);
+    if (match) {
+      this.session.links[match.id] = { chromeTabId: event.chromeTabId, windowId: event.windowId };
+      if (event.title) match.title = event.title;
+      return;
+    }
+    this.adopt({ ...event, type: "chromeTabChanged" });
   }
 
   /** Focusing a window whose tab on screen is a placeholder pulls the live tab over. */

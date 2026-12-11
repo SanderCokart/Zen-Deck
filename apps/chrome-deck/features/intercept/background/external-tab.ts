@@ -13,6 +13,7 @@ import {
 import { readDisplaySettings } from "@browser-deck/deck/features/settings/model/display-settings";
 import { formatError } from "@browser-deck/deck/shared/log";
 import { isUsableTabId } from "@browser-deck/deck/shared/types";
+import { isDeckStateOn } from "@/features/deck-state/background/register";
 
 const LOG = "[chrome-deck]";
 
@@ -109,7 +110,9 @@ function liveUrl(tab: { url?: string; pendingUrl?: string }): string {
 
 export function registerChromeExternalTabReuse(): void {
   const reuse = createExternalTabReuse({
-    isEnabled: async () => (await readDisplaySettings()).reuseExternalTabs,
+    // Deck-owned tabs adopt external tabs themselves (deck-state plan story 6).
+    isEnabled: async () =>
+      !(await isDeckStateOn()) && (await readDisplaySettings()).reuseExternalTabs,
     async listTabs(windowId) {
       const tabs = await browser.tabs.query({ windowId });
       return tabs.flatMap((tab) => {

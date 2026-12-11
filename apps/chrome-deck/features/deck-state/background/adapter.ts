@@ -1,0 +1,178 @@
+/**
+ * Runs the Deck model against Chrome (plan phase 2). One queue: every
+ * Chrome event, command and UI message becomes a `DeckEvent`, and events are
+ * handled strictly one after another. Each step loads nothing new (the model
+ * is kept in memory while the worker is awake), reduces, saves, then runs the
+ * effects in order. Effects that create a Chrome tab report it back
+ * (`linked`, `placeholderLinked`) inside the same step, before the next
+ * queued event, so Chrome's own `onCreated` for that tab is already known.
+ */
+import { reduceDeck, type DeckContext, type DeckEffect, type DeckEvent } from "../model/reducer";
+import type { DeckModel } from "../model/schema";
+import { loadDeckModel, saveDeckModel, type DeckStoreAreas } from "./store";
+import { STALE_SHOT_PREFIX } from "../stale-shot";
+
+export { STALE_SHOT_PREFIX };
+
+/** The Chrome calls the effects need, so tests can run without a browser. */
+export type DeckChromePort = {
+  createTab(options: {
+    windowId?: number;
+    url?: string;
+    active: boolean;
+    index?: number;
+  }): Promise<{ id?: number; windowId?: number }>;
+  updateTab(chromeTabId: number, options: { active?: boolean; url?: string }): Promise<void>;
+  removeTab(chromeTabId: number): Promise<void>;
+  moveTabs(chromeTabIds: number[], windowId: number): Promise<void>;
+  tabIndex(chromeTabId: number): Promise<number | undefined>;
+  /** JPEG data URL of what `windowId` shows, or undefined when Chrome refuses. */
+  captureWindow(windowId: number): Promise<string | undefined>;
+  /** Keeps a placeholder's screenshot where its page can read it. */
+  saveShot(deckTabId: string, dataUrl: string): Promise<void>;
+  placeholderUrl(deckTabId: string, title: string): string;
+};
+
+export type DeckAdapterDeps = {
+  areas: DeckStoreAreas;
+  chrome: DeckChromePort;
+  now?: () => number;
+  newId?: () => string;
+  warn?: (message: string, error?: unknown) => void;
+};
+
+export type DeckAdapter = {
+  /** Queue an event. The promise settles once it and its effects ran. */
+  dispatch(event: DeckEvent): Promise<void>;
+  /** The model after everything queued so far. */
+  read(): Promise<DeckModel>;
+};
+
+export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
+  const now = deps.now ?? (() => Date.now());
+  const newId = deps.newId ?? (() => crypto.randomUUID());
+  const warn = deps.warn ?? ((message, error) => console.warn(`[chrome-deck] ${message}`, error));
+  const ctx = (): DeckContext => ({ now: now(), newId });
+
+  let model: DeckModel | undefined;
+  let chain: Promise<unknown> = Promise.resolve();
+
+  async function current(): Promise<DeckModel> {
+    model ??= await loadDeckModel(deps.areas, ctx());
+    return model;
+  }
+
+  async function apply(event: DeckEvent): Promise<void> {
+    const before = await current();
+    const result = reduceDeck(before, event, ctx());
+    model = result.model;
+    await saveDeckModel(deps.areas, result.model, before);
+    for (const effect of result.effects) {
+      try {
+        await run(effect);
+      } catch (error) {
+        warn(`effect ${effect.kind} failed`, error);
+      }
+    }
+  }
+
+  async function run(effect: DeckEffect): Promise<void> {
+    const chrome = deps.chrome;
+    switch (effect.kind) {
+      case "createTab": {
+        const tab = await chrome
+          .createTab({ windowId: effect.windowId, url: effect.url, active: effect.active })
+          // The window went away: any window will do.
+          .catch(() => chrome.createTab({ url: effect.url, active: effect.active }));
+        if (tab.id != null) {
+          await apply({
+            type: "linked",
+            deckTabId: effect.deckTabId,
+            chromeTabId: tab.id,
+            windowId: tab.windowId ?? effect.windowId,
+          });
+        }
+        return;
+      }
+      case "createPlaceholder": {
+        const shot = await chrome.captureWindow(effect.windowId).catch(() => undefined);
+        if (shot) await chrome.saveShot(effect.deckTabId, shot).catch(() => undefined);
+        const index = await chrome.tabIndex(effect.chromeTabId).catch(() => undefined);
+        const title = (await current()).state.tabs.find((tab) => tab.id === effect.deckTabId)?.title ?? "";
+        const tab = await chrome.createTab({
+          windowId: effect.windowId,
+          url: chrome.placeholderUrl(effect.deckTabId, title),
+          active: true,
+          ...(index != null ? { index } : {}),
+        });
+        if (tab.id != null) {
+          await apply({
+            type: "placeholderLinked",
+            deckTabId: effect.deckTabId,
+            chromeTabId: tab.id,
+            windowId: tab.windowId ?? effect.windowId,
+          });
+        }
+        return;
+      }
+      case "activateTab":
+        return chrome.updateTab(effect.chromeTabId, { active: true });
+      case "removeTab":
+        return chrome.removeTab(effect.chromeTabId);
+      case "navigateTab":
+        return chrome.updateTab(effect.chromeTabId, { url: effect.url });
+      case "moveTabs":
+        return chrome.moveTabs(effect.chromeTabIds, effect.windowId);
+      case "openNewTab":
+        await chrome.createTab({ windowId: effect.windowId, active: true });
+        return;
+      case "forgetTab":
+        // Per-tab metadata is still keyed by Chrome tab id until plan phase 6.
+        return;
+    }
+  }
+
+  return {
+    dispatch(event) {
+      const job = chain.then(() => apply(event));
+      chain = job.catch((error: unknown) => warn(`event ${event.type} failed`, error));
+      return job;
+    },
+    async read() {
+      await chain;
+      return current();
+    },
+  };
+}
+
+/** The real Chrome behind `DeckChromePort`. */
+export function browserDeckChromePort(): DeckChromePort {
+  return {
+    async createTab(options) {
+      const tab = await browser.tabs.create(options);
+      return { id: tab.id, windowId: tab.windowId };
+    },
+    async updateTab(chromeTabId, options) {
+      await browser.tabs.update(chromeTabId, options);
+    },
+    async removeTab(chromeTabId) {
+      await browser.tabs.remove(chromeTabId);
+    },
+    async moveTabs(chromeTabIds, windowId) {
+      await browser.tabs.move(chromeTabIds, { windowId, index: -1 });
+    },
+    async tabIndex(chromeTabId) {
+      return (await browser.tabs.get(chromeTabId)).index;
+    },
+    async captureWindow(windowId) {
+      return browser.tabs.captureVisibleTab(windowId, { format: "jpeg", quality: 50 });
+    },
+    async saveShot(deckTabId, dataUrl) {
+      await browser.storage.session.set({ [`${STALE_SHOT_PREFIX}${deckTabId}`]: dataUrl });
+    },
+    placeholderUrl(deckTabId, title) {
+      const params = new URLSearchParams({ deck: deckTabId, title });
+      return `${browser.runtime.getURL("/stale.html")}?${params.toString()}`;
+    },
+  };
+}
