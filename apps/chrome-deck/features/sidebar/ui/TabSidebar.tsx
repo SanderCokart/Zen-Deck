@@ -682,7 +682,7 @@ export function TabSidebar() {
               close(tab);
             }}
           >
-            <CloseIcon />
+            {tab.pinned ? <UnloadIcon /> : <CloseIcon />}
           </button>
         )}
       </li>
@@ -1644,6 +1644,16 @@ function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+/** A pin's hover button unloads it rather than closing it, so it wears the unload icon. */
+function UnloadIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3" />
+      <circle cx="12" cy="12" r="4" />
     </svg>
   );
 }

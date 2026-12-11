@@ -157,6 +157,19 @@ describe("TabSidebar", () => {
     expect(sent.some((message) => message.type === "closeDeckTabs")).toBe(true);
   });
 
+  it("a pin row's hover button wears the unload icon; a normal row's wears ×", async () => {
+    const { root } = await mount([
+      row("p", { pinned: true, loaded: true }),
+      row("n", { id: 7 }),
+    ]);
+    const pinButton = findRow(root, "p").querySelector(".cd-close")!;
+    const normalButton = findRow(root, "n").querySelector(".cd-close")!;
+    expect(pinButton.getAttribute("aria-label")).toBe("Unload tab");
+    expect(pinButton.querySelector("circle")).not.toBeNull();
+    expect(normalButton.querySelector("circle")).toBeNull();
+    expect(normalButton.getAttribute("aria-label")).toBe("Close tab");
+  });
+
   it("right-click opens the shared tab menu, with Pin", async () => {
     const { root, sent } = await mount([row("n", { id: 7 })]);
     const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n"))!;
