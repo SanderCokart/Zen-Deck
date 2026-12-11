@@ -612,6 +612,21 @@ export function TabSidebar() {
               warn("could not open the timer"),
             );
           }}
+          {...(menuKey !== undefined && timers.has(menuKey)
+            ? {
+                onClearTimer: (key: TabKey) => {
+                  setMenu(null);
+                  setTimers((current) => {
+                    const next = new Map(current);
+                    next.delete(key);
+                    return next;
+                  });
+                  void sendExtensionMessage({ type: "clearTimer", ...tabRef(key) }).catch(
+                    warn("could not remove the timer"),
+                  );
+                },
+              }
+            : {})}
           onOpenHostOverrides={() => undefined}
           // Todo and status leave the menu open, so both can be set at once.
           onSetTodo={(status) => {

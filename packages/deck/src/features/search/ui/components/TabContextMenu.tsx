@@ -74,6 +74,8 @@ export interface TabContextMenuProps {
   onRename: () => void;
   onCopyLink: () => void;
   onOpenTimer: (tabId: TabKey) => void;
+  /** Set when the tab has a timer: shows Remove timer. */
+  onClearTimer?: (tabId: TabKey) => void;
   onOpenHostOverrides: (tabId: number) => void;
   /** "none" marks the todo done, which removes it. */
   onSetTodo: (status: "todo" | "none") => void;
@@ -131,6 +133,7 @@ export function TabContextMenu({
   onRename,
   onCopyLink,
   onOpenTimer,
+  onClearTimer,
   onOpenHostOverrides,
   onSetTodo,
   onSetLight,
@@ -523,6 +526,18 @@ export function TabContextMenu({
             >
               <TimerIcon class="size-[var(--zen-icon-md)]" />
               Timer
+            </button>
+          )}
+          {showTimers && key !== undefined && onClearTimer && (
+            <button
+              type="button"
+              class={itemClass}
+              role="menuitem"
+              data-testid="zen-clear-timer-menu"
+              onClick={() => onClearTimer(key)}
+            >
+              <TimerIcon close class="size-[var(--zen-icon-md)]" />
+              Remove timer
             </button>
           )}
           {showHosts && tabId !== undefined && (

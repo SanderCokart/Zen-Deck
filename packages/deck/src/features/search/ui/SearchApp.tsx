@@ -1743,6 +1743,14 @@ export function SearchApp({
                     setContextMenu(null);
                     openTimer(tabId);
                   }}
+                  {...(timers.has(tabKey(contextMenu.tab) ?? -1)
+                    ? {
+                        onClearTimer: (key: TabKey) => {
+                          setContextMenu(null);
+                          timerActions.clearTimer(key);
+                        },
+                      }
+                    : {})}
                   onOpenHostOverrides={(tabId) => {
                     setContextMenu(null);
                     openHostOverrides(tabId);
