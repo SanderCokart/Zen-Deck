@@ -145,10 +145,13 @@ export function isPlaceholderUrl(url: string): boolean {
   }
 }
 
+/** The space every window starts in, as in Zen. */
+export const DEFAULT_SPACE_NAME = "Default";
+
 /** First run or a corrupt store: one empty space. */
 export function ensureSpace(state: DeckState, ctx: DeckContext): DeckState {
   if (state.spaces.length > 0) return state;
-  const space: DeckSpace = { id: ctx.newId(), name: "Space 1" };
+  const space: DeckSpace = { id: ctx.newId(), name: DEFAULT_SPACE_NAME };
   return { ...state, spaces: [space], lastSpaceId: space.id };
 }
 
@@ -684,7 +687,7 @@ class Draft {
   private ensureWindowSpace(windowId: number): string | undefined {
     let spaceId = this.state.lastSpaceId ?? this.state.spaces[0]?.id;
     if (!spaceId) {
-      const space: DeckSpace = { id: this.ctx.newId(), name: "Space 1" };
+      const space: DeckSpace = { id: this.ctx.newId(), name: DEFAULT_SPACE_NAME };
       this.state.spaces.push(space);
       spaceId = space.id;
     }

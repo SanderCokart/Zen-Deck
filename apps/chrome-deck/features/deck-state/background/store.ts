@@ -4,7 +4,7 @@
  * reload; the adapter relinks from `tabs.query`). Phase 2's queue is the only
  * caller, so there are no concurrent writes to guard against here.
  */
-import { ensureSpace, type DeckContext } from "../model/reducer";
+import { DEFAULT_SPACE_NAME, ensureSpace, type DeckContext } from "../model/reducer";
 import {
   DECK_SESSION_KEY,
   DECK_STATE_KEY,
@@ -44,6 +44,9 @@ export async function loadDeckModel(areas: DeckStoreAreas, ctx: DeckContext): Pr
     await areas.local.set({ [DECK_STATE_CORRUPT_KEY]: { at: ctx.now, raw } });
   }
   const state = ensureSpace(parsed ?? emptyDeckState(), ctx);
+  // Beta testers from before 2026-12-11 got "Space 1"; Zen calls it Default. Drop in phase 8.
+  const [only] = state.spaces;
+  if (state.spaces.length === 1 && only?.name === "Space 1") only.name = DEFAULT_SPACE_NAME;
   return { state, session: parseDeckSession(session[DECK_SESSION_KEY]) };
 }
 

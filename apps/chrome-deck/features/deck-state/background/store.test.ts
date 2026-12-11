@@ -23,7 +23,7 @@ describe("deck store", () => {
     const local = fakeArea();
     const session = fakeArea();
     const loaded = await loadDeckModel({ local: local.area, session: session.area }, testContext()());
-    expect(loaded.state.spaces).toEqual([{ id: "new-1", name: "Space 1" }]);
+    expect(loaded.state.spaces).toEqual([{ id: "new-1", name: "Default" }]);
     expect(loaded.session).toEqual({ links: {}, windows: {}, placeholders: {} });
   });
 
@@ -60,5 +60,11 @@ describe("deck store", () => {
     const local = fakeArea();
     await loadDeckModel({ local: local.area, session: fakeArea().area }, testContext()());
     expect(local.writes).toEqual([]);
+  });
+
+  it("renames a lone Space 1 from the early beta to Default", async () => {
+    const state = { version: 1, spaces: [{ id: "s1", name: "Space 1" }], folders: [], tabs: [] };
+    const areas = { local: fakeArea({ deckState: state }).area, session: fakeArea().area };
+    expect((await loadDeckModel(areas, testContext()())).state.spaces[0]?.name).toBe("Default");
   });
 });

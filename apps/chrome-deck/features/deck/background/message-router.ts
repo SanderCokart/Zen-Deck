@@ -6,6 +6,11 @@
  * not ported yet return an error, which the UI already shows like any failed action.
  */
 import {
+  deckSpacesForWindow,
+  deckSwitchSpace,
+  isDeckStateOn,
+} from "@/features/deck-state/background/register";
+import {
   type ExtensionRequest,
   type SearchSnapshot,
   type UpdateStatus,
@@ -256,6 +261,9 @@ async function handle(
       });
     }
     case "listChromeDeckSpaces": {
+      if (await isDeckStateOn()) {
+        return deckSpacesForWindow((await chromeWindowForSender(sender)).windowId);
+      }
       const [spaces, { windowId }] = await Promise.all([
         listChromeDeckSpaces(chromeBookmarkPort()),
         chromeWindowForSender(sender),
@@ -264,6 +272,8 @@ async function handle(
       return spaces.map((space) => (space.id === active ? { ...space, active: true } : space));
     }
     case "leaveChromeDeckSpace": {
+      // Deck-owned tabs: there is always a space; never close the window's tabs.
+      if (await isDeckStateOn()) return undefined;
       const { windowId } = await chromeWindowForSender(sender);
       // Clear first: tabs closed on the way out must not delete bookmarks.
       await setActiveSpace(chromeActiveSpaceStorage(), windowId, undefined);
@@ -277,6 +287,11 @@ async function handle(
     }
     case "switchChromeDeckSpace": {
       const { windowId } = await chromeWindowForSender(sender);
+      if (await isDeckStateOn()) {
+        await deckSwitchSpace(windowId, message.spaceId);
+        notifySnapshotChanged();
+        return { tabsOpened: 0, foldersCreated: 0, tabsMoved: 0 };
+      }
       const result = await switchChromeDeckSpace({
         spaceId: message.spaceId,
         mode: message.mode,

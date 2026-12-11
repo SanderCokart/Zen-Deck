@@ -87,7 +87,7 @@ describe("ensureSpace", () => {
       { version: DECK_STATE_VERSION, spaces: [], folders: [], tabs: [] },
       ctx,
     );
-    expect(state.spaces).toEqual([{ id: "new-1", name: "Space 1" }]);
+    expect(state.spaces).toEqual([{ id: "new-1", name: "Default" }]);
     expect(state.lastSpaceId).toBe("new-1");
     expect(ensureSpace(state, ctx)).toBe(state);
   });

@@ -176,3 +176,25 @@ export function registerDeckState(): void {
 
   void syncDeckStateWithChrome();
 }
+
+/**
+ * The spaces menu while Deck owns the tabs: Deck's spaces, the window's own
+ * one marked active. Until the side panel tab list (plan phase 3), the old
+ * bookmark-space menu shows these instead of bookmark folders.
+ */
+export async function deckSpacesForWindow(
+  windowId: number,
+): Promise<{ id: string; name: string; active?: boolean }[]> {
+  const model = await deckAdapter().read();
+  const shown = model.session.windows[String(windowId)]?.spaceId ?? model.state.lastSpaceId;
+  return model.state.spaces.map((space) => ({
+    id: space.id,
+    name: space.name,
+    ...(space.id === shown ? { active: true } : {}),
+  }));
+}
+
+/** Switch the window's space. Unloads nothing (plan story 9). */
+export function deckSwitchSpace(windowId: number, spaceId: string): Promise<void> {
+  return enqueue(() => deckAdapter().dispatch({ type: "switchSpace", windowId, spaceId }));
+}
