@@ -34,7 +34,8 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   hover, shrinks at once over any other target, lingers 400 ms when the
   pointer leaves to nothing. A row takes a drop above itself on its upper
   half and below on its lower half (`after` target), so a pin can go after
-  the last pin without falling past the divider. Insertion marks are a neutral ink line (they
+  the last pin without falling past the divider. The divider is only a line, never a
+  drop target: pinning and unpinning go through the section areas. Insertion marks are a neutral ink line (they
   were red, which read as a warning). Tests fire Preact's "DragStart"-cased
   events because happy-dom lacks `ondragstart` (`dragEvent` in
   `TabSidebar.test.tsx`).

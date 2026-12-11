@@ -350,12 +350,8 @@ export function TabSidebar() {
 
         {dragging && !draggingPinned && sectionZone("pin")}
 
-        <div
-          class="cd-divider"
-          data-drop={sameTarget(over, { kind: "normalStart" }) || undefined}
-          role="separator"
-          {...dropProps({ kind: "normalStart" })}
-        />
+        {/* Only a line: pinning and unpinning go through the section areas. */}
+        <div class="cd-divider" role="separator" />
 
         {dragging && draggingPinned && sectionZone("unpin")}
 

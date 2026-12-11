@@ -78,12 +78,6 @@
   content: "";
 }
 
-/* Dropped on the divider: the first normal tab, so the line sits under it. */
-.cd-divider[data-drop] {
-  height: 2px;
-  background: var(--zs-ink-2);
-}
-
 .cd-title {
   min-width: 0;
   flex: 1;
@@ -217,13 +211,6 @@
   height: 1px;
   margin: 8px 8px;
   background: var(--zs-line, rgb(128 128 128 / 30%));
-}
-
-/* A fatter target than the line itself. */
-.cd-divider::after {
-  position: absolute;
-  inset: -8px 0;
-  content: "";
 }
 
 .cd-new-tab {
