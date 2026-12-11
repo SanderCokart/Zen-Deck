@@ -228,7 +228,7 @@ describe("TabSidebar", () => {
     );
   });
 
-  it("dropping on the space name (dead space above the line) pins, by side of the line", async () => {
+  it("dropping on the space name (where essentials would sit) makes the tab an essential", async () => {
     const { root, sent } = await mount([row("n1")]);
     await act(async () => {
       root
@@ -242,8 +242,8 @@ describe("TabSidebar", () => {
           new MouseEvent(dragEvent("dragover"), { bubbles: true, cancelable: true, clientY: -1 }),
         );
     });
-    expect(dividerEl(root).getAttribute("data-over")).toBe("pin");
-    expect(root.querySelector(".cd-divider-block")).toBeNull();
+    // Hovering the area made the essentials pseudo-space appear.
+    expect(root.querySelector('[data-testid="cd-essential-slot"]')).not.toBeNull();
     await act(async () => {
       root
         .querySelector<HTMLElement>(".cd-space-name")!
@@ -251,9 +251,7 @@ describe("TabSidebar", () => {
           new MouseEvent(dragEvent("drop"), { bubbles: true, cancelable: true, clientY: -1 }),
         );
     });
-    expect(sent).toContainEqual(
-      expect.objectContaining({ type: "arrangeDeckTabs", pinned: ["n1"], normal: [] }),
-    );
+    expect(sent).toContainEqual(expect.objectContaining({ type: "placeDeckEssential", id: "n1" }));
   });
 
   it("the space bar: a dot or the icon per space, switch on click, + adds one", async () => {
@@ -285,23 +283,31 @@ describe("TabSidebar", () => {
     expect(menu.textContent).toContain("Delete space");
   });
 
-  it("dragging a tab shows where a new essential would go; dropping there makes it one", async () => {
+  it("dragging a tab: the essential slot only appears while hovering the essentials area; dropping there makes it one", async () => {
     const { root, sent } = await mount([row("p", { pinned: true }), row("n1")]);
     expect(root.querySelector('[data-testid="cd-essential-slot"]')).toBeNull();
     const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n1"))!;
     await act(async () => {
       rowEl.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
     });
+    // Merely starting the drag shows nothing (no layout shift) — not even the grid.
+    expect(root.querySelector('[data-testid="cd-essential-slot"]')).toBeNull();
+    expect(root.querySelector('[data-testid="cd-essentials"]')).toBeNull();
+    await dividerEvent(root, "dragover", "above");
+    expect(root.querySelector('[data-testid="cd-essential-slot"]')).toBeNull();
+    // Hovering where essentials live (over the space name) makes the pseudo-space.
+    await act(async () => {
+      root
+        .querySelector<HTMLElement>(".cd-space-name")!
+        .dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
+    });
     const slot = root.querySelector<HTMLElement>('[data-testid="cd-essential-slot"]')!;
     expect(slot).not.toBeNull();
-    await act(async () => {
-      slot.dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
-    });
     expect(slot.getAttribute("data-hot")).toBe("true");
     await act(async () => {
       slot.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
     });
-    expect(sent).toContainEqual({ type: "placeDeckEssential", id: "n1" });
+    expect(sent).toContainEqual(expect.objectContaining({ type: "placeDeckEssential", id: "n1" }));
   });
 
   it("a tab held over another space's icon switches there; let go on it, it moves there", async () => {
@@ -348,6 +354,11 @@ describe("TabSidebar", () => {
     const { root } = await mount([row("n1")]);
     await act(async () => {
       root.querySelector<HTMLElement>("li.cd-row")!.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    await act(async () => {
+      root
+        .querySelector<HTMLElement>(".cd-space-name")!
+        .dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
     });
     const grid = root.querySelector<HTMLElement>('[data-testid="cd-essentials"]')!;
     expect(grid.style.gridTemplateColumns).toContain("repeat(1");

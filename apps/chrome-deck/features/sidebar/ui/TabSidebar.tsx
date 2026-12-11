@@ -401,8 +401,12 @@ export function TabSidebar() {
   const draggingEssential =
     dragging?.kind === "tab" &&
     tabs.some((tab) => tab.domId === dragging.id && tab.essential === true);
-  const showEssentialSlot =
+  /** A dragged tab that could become an essential (room in the grid). */
+  const essentialCandidate =
     draggingTab && !draggingEssential && sections.essentials.length < MAX_ESSENTIALS;
+  /** Zen makes the pseudo-space only while the dragged tab hovers the essentials area. */
+  const essentialHot = over?.kind === "essentials";
+  const showEssentialSlot = essentialCandidate && essentialHot;
   const essentialTiles = sections.essentials.length + (showEssentialSlot ? 1 : 0);
 
   /**
@@ -416,6 +420,7 @@ export function TabSidebar() {
    * accent-coloured with a dot, as in Zen.
    */
   const dividerRef = useRef<HTMLDivElement>(null);
+  const spaceNameRef = useRef<HTMLDivElement>(null);
   const sideOfDivider = (event: DragEvent): DropTarget => {
     const box = (dividerRef.current ?? (event.currentTarget as Element | null))?.getBoundingClientRect();
     if (!box) return { kind: "normalStart" };
@@ -446,18 +451,33 @@ export function TabSidebar() {
     );
   };
 
-  /** Dead space in the scroll area: the side of the line takes the drop. */
+  /**
+   * Dead space in the scroll area: the side of the line takes the drop. Over
+   * the space name (where essentials would sit) a candidate drag instead
+   * hovers the essentials area, which is what makes the slot appear.
+   */
   const scrollDragOver = (event: DragEvent) => {
     if (!dragging) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    if (essentialCandidate) {
+      const bottom = spaceNameRef.current?.getBoundingClientRect().bottom;
+      if (bottom != null && event.clientY <= bottom) {
+        if (!sameTarget(over, { kind: "essentials" })) setOver({ kind: "essentials" });
+        return;
+      }
+    }
     const target = sideOfDivider(event);
     if (!sameTarget(over, target)) setOver(target);
   };
   const scrollDrop = (event: DragEvent) => {
     if (!dragging) return;
     event.preventDefault();
-    const target = sideOfDivider(event);
+    const bottom = spaceNameRef.current?.getBoundingClientRect().bottom;
+    const target: DropTarget =
+      essentialCandidate && bottom != null && event.clientY <= bottom
+        ? { kind: "essentials" }
+        : sideOfDivider(event);
     const what = dragging;
     endDrag();
     place(what, target);
@@ -655,7 +675,9 @@ export function TabSidebar() {
           clearPick();
         }}
       >
-        {(sections.essentials.length > 0 || draggingTab) && (
+        {/* The grid itself is only there with essentials, or while a candidate
+            drag hovers it (Zen's pseudo-space); starting a drag shifts nothing. */}
+        {(sections.essentials.length > 0 || (draggingTab && essentialHot)) && (
           <ul
             class="cd-essentials"
             data-testid="cd-essentials"
@@ -709,7 +731,22 @@ export function TabSidebar() {
           </ul>
         )}
 
-        {activeSpace && <div class="cd-space-name">{activeSpace.name || "Space"}</div>}
+        {activeSpace && (
+          <div
+            ref={spaceNameRef}
+            class="cd-space-name"
+            onDragOver={(event: DragEvent) => {
+              if (essentialCandidate) dropProps({ kind: "essentials" }).onDragOver(event);
+              else scrollDragOver(event);
+            }}
+            onDrop={(event: DragEvent) => {
+              if (essentialCandidate) dropProps({ kind: "essentials" }).onDrop(event);
+              else scrollDrop(event);
+            }}
+          >
+            {activeSpace.name || "Space"}
+          </div>
+        )}
 
         <ul class="cd-list cd-pinned" {...dropProps({ kind: "pinnedEnd" })}>
           {sections.pinned.map(row)}
