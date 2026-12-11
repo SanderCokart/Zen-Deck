@@ -1064,6 +1064,57 @@ describe("TabSidebar", () => {
     }
   });
 
+  const key = async (init: KeyboardEventInit) => {
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+    });
+  };
+
+  it("Delete closes picked normal tabs and removes picked pins; Escape clears the pick", async () => {
+    const { root, sent } = await mount([
+      row("p", { pinned: true }),
+      row("n1"),
+      row("n2"),
+    ]);
+    await modifiedClick(findRow(root, "p"), { ctrlKey: true });
+    await modifiedClick(findRow(root, "n1"), { ctrlKey: true });
+    await key({ key: "Delete" });
+    expect(sent).toContainEqual(expect.objectContaining({ type: "closeDeckTabs", ids: ["n1"] }));
+    expect(sent).toContainEqual(expect.objectContaining({ type: "removeDeckTabs", ids: ["p"] }));
+    expect(findRow(root, "p").getAttribute("data-picked")).toBeNull();
+
+    await modifiedClick(findRow(root, "n2"), { ctrlKey: true });
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBe("true");
+    await key({ key: "Escape" });
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBeNull();
+  });
+
+  it("Ctrl+A selects every visible tab; Backspace does what Delete does", async () => {
+    const { root, sent } = await mount([row("n1"), row("n2")]);
+    await key({ key: "a", ctrlKey: true });
+    expect(findRow(root, "n1").getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBe("true");
+    await key({ key: "Backspace" });
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "closeDeckTabs", ids: ["n1", "n2"] }),
+    );
+  });
+
+  it("arrow keys move the cursor row and Enter opens it plainly", async () => {
+    const { root, sent } = await mount([row("n1"), row("n2"), row("n3")]);
+    await key({ key: "ArrowDown" });
+    expect(findRow(root, "n1").getAttribute("data-cursor")).toBe("true");
+    await key({ key: "ArrowDown" });
+    expect(findRow(root, "n2").getAttribute("data-cursor")).toBe("true");
+    expect(findRow(root, "n1").getAttribute("data-cursor")).toBeNull();
+    await key({ key: "Enter" });
+    expect(sent).toContainEqual(expect.objectContaining({ type: "switchTab", domId: "n2" }));
+    expect(findRow(root, "n2").getAttribute("data-picked")).toBe("true");
+    expect(findRow(root, "n1").getAttribute("data-picked")).toBeNull();
+    await key({ key: "ArrowUp" });
+    expect(findRow(root, "n1").getAttribute("data-cursor")).toBe("true");
+  });
+
   it("shows a tab's timer counting down, also on an unloaded tab", async () => {
     const endAt = Date.now() + 5 * 60_000;
     const { root } = await mount(

@@ -34,6 +34,7 @@ import { EmojiPicker } from "./EmojiPicker";
 import { chromeFaviconUrl } from "@/features/deck-state/background/snapshot";
 import { TimerCountdown } from "@browser-deck/deck/features/timers/ui/TimerCountdown";
 import {
+  isPinnedTab,
   itemKey,
   splitTabKeys,
   tabKey,
@@ -95,6 +96,8 @@ export function TabSidebar() {
    */
   const [selection, setSelection] = useState<ListSelection<string>>(emptyListSelection);
   const clearPick = useCallback(() => setSelection(emptyListSelection<string>()), []);
+  /** The row the arrow keys sit on (Enter opens it plainly). */
+  const [cursorId, setCursorId] = useState<string | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
   /** The space icon a tab is dragged over; held there, the sidebar switches to it. */
   const [overSpace, setOverSpace] = useState<string | null>(null);
@@ -178,16 +181,100 @@ export function TabSidebar() {
   /** The current pick, in display order: what the sidebar menu acts on. */
   const selectedTabs = tabsForIds(selection.ids);
   const pickSize = selection.ids.size;
+
+  /**
+   * Sidebar keys: Escape clears the pick (or closes the menu), Ctrl+A picks
+   * every visible row, Delete/Backspace closes the pick (normal tabs close,
+   * picked pins/essentials are removed — the bulk Close split), Arrow keys
+   * move the cursor row and Enter opens it plainly. Dialogs and text fields
+   * keep their own keys.
+   */
   useEffect(() => {
-    if (pickSize === 0) return;
-    const clear = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      clearPick();
-      setMenu(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (prompt) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      if (event.key === "Escape") {
+        if (menu) setMenu(null);
+        else {
+          clearPick();
+          setCursorId(null);
+        }
+        return;
+      }
+      if (menu) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        setSelection({ ids: new Set(orderedPickIds), anchor: orderedPickIds[0] ?? null });
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        if (pickSize === 0) return;
+        event.preventDefault();
+        const picked = selectedTabs;
+        clearPick();
+        setCursorId(null);
+        const normals = picked
+          .filter((tab) => !isPinnedTab(tab))
+          .flatMap((tab) => (tab.domId ? [tab.domId] : []));
+        const pins = picked
+          .filter((tab) => isPinnedTab(tab))
+          .flatMap((tab) => (tab.domId ? [tab.domId] : []));
+        if (normals.length > 0) {
+          void sendExtensionMessage({ type: "closeDeckTabs", ids: normals }).catch(
+            warn("could not close the picked tabs"),
+          );
+        }
+        if (pins.length > 0) {
+          void sendExtensionMessage({ type: "removeDeckTabs", ids: pins }).catch(
+            warn("could not remove the picked tabs"),
+          );
+        }
+        return;
+      }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (orderedPickIds.length === 0) return;
+        event.preventDefault();
+        const dir = event.key === "ArrowDown" ? 1 : -1;
+        const at = cursorId ? orderedPickIds.indexOf(cursorId) : -1;
+        const start =
+          at >= 0
+            ? at
+            : activePickId && orderedPickIds.includes(activePickId)
+              ? orderedPickIds.indexOf(activePickId)
+              : dir > 0
+                ? -1
+                : 0;
+        const next = Math.min(Math.max(start + dir, 0), orderedPickIds.length - 1);
+        const id = orderedPickIds[next]!;
+        setCursorId(id);
+        const el = document.querySelector(`[data-pick-id="${CSS.escape(id)}"]`);
+        if (el && typeof el.scrollIntoView === "function") {
+          el.scrollIntoView({ block: "nearest" });
+        }
+        return;
+      }
+      if (event.key === "Enter" && cursorId) {
+        const tab = tabs.find((item) => tabListId(item) === cursorId);
+        if (!tab) return;
+        event.preventDefault();
+        setSelection({ ids: new Set([cursorId]), anchor: cursorId });
+        open(tab);
+      }
     };
-    window.addEventListener("keydown", clear);
-    return () => window.removeEventListener("keydown", clear);
-  }, [pickSize, clearPick]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    prompt,
+    menu,
+    pickSize,
+    selectedTabs,
+    clearPick,
+    orderedPickIds,
+    cursorId,
+    activePickId,
+    tabs,
+  ]);
 
   /**
    * The shared pick model decides the new pick; `activateId` is the tab the
@@ -205,6 +292,7 @@ export function TabSidebar() {
       activePickId,
     );
     setSelection(result.selection);
+    setCursorId(id);
     if (result.activateId) {
       const target = tabs.find((item) => tabListId(item) === result.activateId);
       if (target) open(target);
@@ -553,6 +641,8 @@ export function TabSidebar() {
       <li
         key={id}
         class="cd-row"
+        data-pick-id={tabListId(tab)}
+        data-cursor={cursorId === tabListId(tab) || undefined}
         data-active={tab.active || undefined}
         data-picked={selection.ids.has(tabListId(tab)) || undefined}
         data-unloaded={!loaded || undefined}
@@ -694,6 +784,8 @@ export function TabSidebar() {
                 <li
                   key={tab.domId ?? tab.id}
                   class="cd-essential"
+                  data-pick-id={tabListId(tab)}
+                  data-cursor={cursorId === tabListId(tab) || undefined}
                   data-active={tab.active || undefined}
                   data-picked={selection.ids.has(tabListId(tab)) || undefined}
                   data-unloaded={tab.loaded === false || undefined}
