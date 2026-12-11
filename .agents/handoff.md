@@ -43,12 +43,12 @@ are the source of truth.
 
 - Chrome Deck **bookmark spaces are the source of truth** per window. Switch
   records the active space and tab id → bookmark URL (sites redirect: GitHub
-  issue → pull). Deck **Close tab** on a pin in that window deletes its
-  bookmark. **No space** in the Spaces menu clears the window (pins forgotten,
+  issue → pull). Deck **Close tab** on any tab of that space (pinned or
+  grouped) deletes its bookmark. **No space** in the Spaces menu clears the window (pins forgotten,
   so no respawn), keeps bookmarks. Switching now forgets the old space's pins
   too (they used to respawn). Spaces button shows the active space's name.
 - Decided: a space bookmark goes only when its tab is really closed (Deck's
-  Close tab). Ctrl+W unloads, so the pin stays and so does the bookmark.
+  Close tab, pinned or grouped). Ctrl+W unloads, so the pin stays and so does the bookmark.
   Still open: Chrome's own Unpin and closing a non-pinned space tab do not
   touch bookmarks; new tabs are not added. Active space is lost on browser
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the

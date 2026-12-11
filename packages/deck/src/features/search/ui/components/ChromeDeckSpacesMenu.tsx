@@ -33,7 +33,7 @@ export function ChromeDeckSpacesMenu({
       >
         <TooltipButton
           label="Switch Chrome Deck space"
-          tooltip="Open a bookmark space and close every other tab in this window. Closing one of its pins from Deck removes the bookmark too."
+          tooltip="Open a bookmark space and close every other tab in this window. Closing one of its tabs from Deck removes the bookmark too."
           data-testid="zen-chrome-spaces"
           class={cn(
             "zs-key relative inline-flex shrink-0 items-center gap-[var(--zen-space-2)] font-[inherit]",

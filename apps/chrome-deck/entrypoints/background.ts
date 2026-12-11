@@ -286,21 +286,16 @@ async function closeOrUnloadTab(tabId: number) {
 }
 
 /**
- * Deck's "Close tab" really closes, pins too. Chrome respawns a closed pin
+ * Deck's "Close tab" really closes, pins too, and the tab leaves the window's
+ * active bookmark space (pinned or grouped). Chrome respawns a closed pin
  * (onRemoved above), so forget the Zen pin and unpin before removing.
  */
 async function closeTabFromDeck(tabId: number) {
   const tab = await browser.tabs.get(tabId).catch(() => null);
   if (tab?.id == null) return;
   const pins = await load();
-  if (!tab.pinned && !pins[tab.id]) {
-    await closeOrUnloadTab(tab.id);
-    return;
-  }
   const pinnedUrl = pins[tab.id]?.pinnedUrl;
-  delete pins[tab.id];
-  await save(pins);
-  // The active bookmark space is the source of truth: the pin leaves it too.
+  // The active bookmark space is the source of truth: a closed tab leaves it.
   await removeClosedPinFromActiveSpace({
     windowId: tab.windowId,
     tabId: tab.id,
@@ -309,6 +304,10 @@ async function closeTabFromDeck(tabId: number) {
     bookmarks: chromeBookmarkPort(),
     removeBookmark: (id) => browser.bookmarks.remove(id),
   }).catch((error: unknown) => console.warn("[chrome-deck] could not update the space", error));
+  if (pins[tab.id]) {
+    delete pins[tab.id];
+    await save(pins);
+  }
   if (tab.pinned) await browser.tabs.update(tab.id, { pinned: false });
   await closeOrUnloadTab(tab.id);
 }
