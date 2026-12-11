@@ -36,9 +36,12 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     request; the router reads it before validating.
   - Chrome's `onActivated` for the placeholder Deck had just opened was
     read as the user picking it. Now a placeholder pulls only when it was
-    not already the window's active tab, and `windowFocused` pulls only on a
-    real focus change and not within `FOCUS_SETTLE_MS` (1.5 s) of Deck's
-    own move (`session.movedAt`).
+    not already the window's active tab. Focus: `register.ts` waits until
+    Chrome's focus events have been quiet for 120 ms, then reports the
+    window `windows.getLastFocused` says really has focus; the reducer
+    pulls whenever that window shows a placeholder. (A 1.5 s ignore-window
+    after each move was tried first; it swallowed fast clicks and left the
+    tab stuck.)
   - After moving a tab between windows Deck focuses the receiving window
     (`focusWindow` effect): opening the placeholder in the other window
     raised that window on Windows.

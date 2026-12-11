@@ -157,9 +157,6 @@ export function isPlaceholderUrl(url: string): boolean {
   }
 }
 
-/** How long after Deck moves a tab between windows a focus change is ignored. */
-export const FOCUS_SETTLE_MS = 1500;
-
 /** The space every window starts in, as in Zen. */
 export const DEFAULT_SPACE_NAME = "Default";
 
@@ -371,7 +368,6 @@ class Draft {
       }
       this.effects.push({ kind: "moveTabs", chromeTabIds: [link.chromeTabId], windowId });
       link.windowId = windowId;
-      this.session.movedAt = this.ctx.now;
     }
     this.effects.push({ kind: "activateTab", chromeTabId: link.chromeTabId, windowId });
     this.view(windowId).activeChromeTabId = link.chromeTabId;
@@ -721,10 +717,10 @@ class Draft {
       delete this.session.focusedWindowId;
       return;
     }
-    const changed = this.session.focusedWindowId !== windowId;
+    // The adapter reports the window that really has focus once Chrome's
+    // focus events settle, so a stray focus during Deck's own move never
+    // gets here. A focused window showing a placeholder takes the live tab.
     this.session.focusedWindowId = windowId;
-    // Focus that arrives while Deck's own move settles, or a repeat, pulls nothing.
-    if (!changed || this.ctx.now - (this.session.movedAt ?? 0) < FOCUS_SETTLE_MS) return;
     const active = this.session.windows[String(windowId)]?.activeChromeTabId;
     const placeholder = active != null ? this.placeholder(active) : undefined;
     if (placeholder) this.open(placeholder.deckTabId, windowId);

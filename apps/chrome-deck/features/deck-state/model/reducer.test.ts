@@ -3,7 +3,7 @@
  * ids are 100+, window ids are small numbers.
  */
 import { describe, expect, it } from "vitest";
-import { FOCUS_SETTLE_MS, isPlaceholderUrl, reduceDeck, spaceTabs } from "./reducer";
+import { isPlaceholderUrl, reduceDeck, spaceTabs } from "./reducer";
 import {
   essential,
   folder,
@@ -597,37 +597,32 @@ describe("story 11: two windows, one state", () => {
     expect(after.session.placeholders).toEqual({ 900: { deckTabId: "a", windowId: 1 } });
   });
 
-  it("a focus change right after Deck's move pulls nothing; a later one does", () => {
+  it("fast clicks between windows: each focused window takes the tab, even a repeat", () => {
     const start = model({
       tabs: [normal("a", "s1")],
       links: { a: 100 },
       windows: { 1: "s1", 2: "s1" },
-      active: { 1: 100 },
-      focused: 2,
+      active: { 1: 100, 2: 900 },
+      placeholders: { 900: ["a", 2] },
+      focused: 1,
     });
-    let now = 1_000_000;
-    const ctx = () => ({ now, newId: () => "x" });
-    const moved = reduceDeck(start, { type: "open", deckTabId: "a", windowId: 2 }, ctx());
-    now += 10;
-    const linked = reduceDeck(
-      moved.model,
-      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1 },
-      ctx(),
-    );
-    now += 200;
-    const echo = reduceDeck(linked.model, { type: "windowFocused", windowId: 1 }, ctx());
-    expect(echo.effects).toEqual([]);
-    now += FOCUS_SETTLE_MS;
-    const away = reduceDeck(echo.model, { type: "windowFocused", windowId: 2 }, ctx());
-    now += 100;
-    const back = reduceDeck(away.model, { type: "windowFocused", windowId: 1 }, ctx());
-    expect(back.effects.map((effect) => effect.kind)).toEqual([
-      "createPlaceholder",
-      "moveTabs",
-      "activateTab",
-      "removeTab",
-      "focusWindow",
+    const { model: after, perEvent } = run(start, [
+      { type: "windowFocused", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 901, windowId: 1 },
+      { type: "windowFocused", windowId: 1 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 902, windowId: 2 },
+      // Window 1 again: the tab is already here, nothing to do.
+      { type: "windowFocused", windowId: 1 },
+      { type: "windowFocused", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 903, windowId: 1 },
     ]);
+    const pull = ["createPlaceholder", "moveTabs", "activateTab", "removeTab", "focusWindow"];
+    expect(perEvent[0]?.map((effect) => effect.kind)).toEqual(pull);
+    expect(perEvent[2]?.map((effect) => effect.kind)).toEqual(pull);
+    expect(perEvent[4]).toEqual([]);
+    expect(perEvent[5]?.map((effect) => effect.kind)).toEqual(pull);
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 2 });
+    expect(after.session.placeholders).toEqual({ 903: { deckTabId: "a", windowId: 1 } });
   });
 
   it("switching to the placeholder tab on Chrome's strip pulls the live tab here", () => {
