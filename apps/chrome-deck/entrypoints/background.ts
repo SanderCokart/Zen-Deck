@@ -48,6 +48,7 @@ import {
 import { chromeBookmarkPort } from "@/features/forge/background/stash-forge-bookmarks";
 import { createWindowQueue } from "@/features/pins/background/window-queue";
 import { registerChromeExternalTabReuse } from "@/features/intercept/background/external-tab";
+import { restrictStorageToTrustedContexts } from "@/features/deck-state/background/access-level";
 import { isDeckNewTabUrl, skipOmnibarToolbarPopup } from "@/features/search/deck-new-tab";
 
 const MENU_RESET = "zen-reset";
@@ -335,6 +336,8 @@ async function toggleOmnibar() {
 }
 
 export default defineBackground(() => {
+  // Content scripts must not read Deck's storage (deck-state plan, "Storage").
+  void restrictStorageToTrustedContexts();
   registerDeckMessageRouter({
     closeTab: closeTabFromDeck,
     sleepTabs: async (tabIds) => {

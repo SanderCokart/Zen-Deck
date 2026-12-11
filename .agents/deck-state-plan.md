@@ -322,9 +322,13 @@ handoff entry.
 0. **Done (2026-12-11).** Small fixes: Alt+F does nothing on Deck's New Tab. Manifest
    leaves Alt+F and Ctrl+W unbound; warning bar plus setup card with a
    button to `chrome://extensions/shortcuts`.
-1. **Model and storage:** `DeckState` schema (spaces, essentials, pins,
-   folders, normal tabs), the reducer with tests for stories 3–11 and 13,
-   last-used times, `setAccessLevel`.
+1. **Done (2026-12-11).** Model and storage in
+   `apps/chrome-deck/features/deck-state/`: `model/schema.ts`
+   (`DeckState`, `DeckSession`), `model/reducer.ts` (`reduceDeck`: events →
+   model + effects), `model/landing.ts` (story 4), `background/store.ts`
+   (corrupt state is copied to `deckStateCorrupt` before starting over),
+   `background/access-level.ts` (called at worker start). Not wired to
+   Chrome yet. Story 6's reuse-url match is not in it (phase 4).
 2. **Chrome adapter:** the queue, Chrome events → reducer, effects →
    `chrome.tabs`, expected effects, adopting strangers, MRU tracking.
 3. **Side panel as the tab list:** essentials grid, pinned section with

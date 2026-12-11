@@ -28,6 +28,25 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Deck-state plan phase 1**: `apps/chrome-deck/features/deck-state/`.
+  - `reduceDeck(model, event, ctx)` is pure (clock and ids come in `ctx`)
+    and clones the model; it returns the next model and ordered effects
+    (`createTab`, `activateTab`, `removeTab`, `navigateTab`, `moveTabs`,
+    `openNewTab`, `forgetTab`). Story tests in `reducer.test.ts`.
+  - The adapter must answer each `createTab` with a `linked` event before
+    it handles the next Chrome event, so `onCreated` for Deck's own tab is
+    seen as linked (the queue gives this). Removals Deck makes unlink
+    first, so their `onRemoved` is ignored without an "expected" set.
+  - `chromeTabChanged` covers both `onCreated` and `onUpdated`; a tab with
+    a placeholder URL (New Tab, `about:blank`) is adopted only once it has
+    a real one.
+  - Spaces: switching swaps spaces between windows when the target is
+    shown elsewhere (`moveTabs` for both sides). Deleting a space deletes its
+    tabs; the last space cannot be deleted.
+  - `restrictStorageToTrustedContexts()` now runs at worker start: content
+    scripts can no longer read `storage.local` / `sync`. Nothing in the
+    overlay content script used them; not yet tried in Chrome.
+
 - **Deck-state plan phase 0** (`.agents/deck-state-plan.md`):
   - Alt+F does nothing on Deck's New Tab. Cause (inferred, not seen in
     Chrome): the override reports `url: chrome://newtab/`, not the
@@ -69,7 +88,7 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** `.agents/deck-state-plan.md` phase 1. The Unpin/new-tab sync question is
+**Next:** `.agents/deck-state-plan.md` phase 2 (Chrome adapter). The Unpin/new-tab sync question is
 moot: bookmark spaces are being replaced.
 
 ## Chrome Deck, what works
@@ -198,6 +217,6 @@ In tabs / In bookmarks landed on `feature/custom-system` and merged into
 
 ## Next
 
-`.agents/deck-state-plan.md` phase 1 (phase 0 done). All decisions are
+`.agents/deck-state-plan.md` phase 2 (phases 0 and 1 done). All decisions are
 settled, including Ctrl+W landing (story 4). Rebuild `chrome-deck/` after Chrome
 Deck source changes (`pnpm build:chrome-beta`).
