@@ -3214,6 +3214,86 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  it("the folder menu selects all, unloads all and deletes all tabs in the folder", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const chromeTabs: Partial<TabInfo>[] = [
+      {
+        id: 1,
+        domId: "deck-a",
+        title: "First tab",
+        url: "https://a.example",
+        favIconUrl: "",
+        windowId: 1,
+        folderId: "docs",
+        folderName: "Docs",
+      },
+      {
+        id: 2,
+        domId: "deck-b",
+        title: "Second tab",
+        url: "https://b.example",
+        favIconUrl: "",
+        windowId: 1,
+        folderId: "docs",
+        folderName: "Docs",
+      },
+    ];
+    const { root, sendMessage } = mountSearchApp(
+      vi.fn(),
+      chromeTabs,
+      "overlay",
+      undefined,
+      [],
+      [],
+      [],
+      undefined,
+      [],
+      false,
+      undefined,
+      undefined,
+      DECK_OWNED_TAB_INTERACTION,
+    );
+    await vi.waitFor(() => expect(root.textContent).toContain("Second tab"));
+    const openFolderMenu = async () => {
+      root.querySelector("[data-testid='zen-folder-group']")!.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+      );
+      await vi.waitFor(() =>
+        expect(root.querySelector("[data-testid='zen-folder-context-menu']")).toBeTruthy(),
+      );
+    };
+
+    await openFolderMenu();
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-folder-select-all-menu']")!.click();
+    await vi.waitFor(() =>
+      expect(
+        [...root.querySelectorAll("[data-testid='zen-search-item']")].every(
+          (row) => row.getAttribute("data-picked") === "true",
+        ),
+      ).toBe(true),
+    );
+
+    await openFolderMenu();
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-folder-unload-menu']")!.click();
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({ type: "sleepTabs", tabIds: [1, 2] }),
+    );
+
+    await openFolderMenu();
+    root.querySelector<HTMLButtonElement>("[data-testid='zen-folder-delete-tabs-menu']")!.click();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Delete all 2 tabs"));
+    await vi.waitFor(() =>
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: "removeDeckTabs",
+        ids: ["deck-a", "deck-b"],
+      }),
+    );
+
+    confirm.mockRestore();
+    render(null, root);
+    root.remove();
+  });
+
   it("clears the todos of one status color after confirming", async () => {
     const confirm = vi.spyOn(window, "confirm");
     const { root, sendMessage } = mountSearchApp(

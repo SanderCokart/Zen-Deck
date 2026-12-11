@@ -969,6 +969,53 @@ describe("TabSidebar", () => {
     );
   });
 
+  it("folder menu: select all in folder, unload all tabs, delete all tabs", async () => {
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal("confirm", confirm);
+    try {
+      const { root, sent } = await mount([
+        row("pf1", { pinned: true, folderId: "f1", id: 7 }),
+        row("pf2", { pinned: true, folderId: "f1" }),
+        row("n1"),
+      ]);
+      const openFolderMenu = async () => {
+        await act(async () => {
+          root
+            .querySelector<HTMLElement>(".cd-folder-head")!
+            .dispatchEvent(
+              new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }),
+            );
+        });
+      };
+      const item = (label: string) =>
+        [...root.querySelectorAll<HTMLButtonElement>("[role='menuitem']")].find(
+          (el) => el.textContent?.trim() === label,
+        )!;
+
+      await openFolderMenu();
+      expect(item("Select all in folder")).toBeTruthy();
+      expect(item("Unload all tabs")).toBeTruthy();
+      expect(item("Delete all tabs")).toBeTruthy();
+      await act(async () => item("Select all in folder").click());
+      expect(findRow(root, "pf1").getAttribute("data-picked")).toBe("true");
+      expect(findRow(root, "pf2").getAttribute("data-picked")).toBe("true");
+      expect(findRow(root, "n1").getAttribute("data-picked")).toBeNull();
+
+      await openFolderMenu();
+      await act(async () => item("Unload all tabs").click());
+      expect(sent).toContainEqual(expect.objectContaining({ type: "sleepTabs", tabIds: [7] }));
+
+      await openFolderMenu();
+      await act(async () => item("Delete all tabs").click());
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Delete all 2 tabs"));
+      expect(sent).toContainEqual(
+        expect.objectContaining({ type: "removeDeckTabs", ids: ["pf1", "pf2"] }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows a tab's timer counting down, also on an unloaded tab", async () => {
     const endAt = Date.now() + 5 * 60_000;
     const { root } = await mount(

@@ -2045,6 +2045,73 @@ export function SearchApp({
                   >
                     Rename
                   </button>
+                  {searchInteraction.manageDeckFolders && (
+                    <>
+                      <button
+                        type="button"
+                        class="zs-hardware-menu-item w-full"
+                        role="menuitem"
+                        data-testid="zen-folder-select-all-menu"
+                        disabled={tabs.every((tab) => tab.folderId !== folderMenu.id)}
+                        onClick={() => {
+                          const ids = tabs
+                            .filter((tab) => tab.folderId === folderMenu.id)
+                            .map((tab) => tabListId(tab));
+                          setFolderMenu(null);
+                          tabPick.selectAll(ids);
+                        }}
+                      >
+                        Select all in folder
+                      </button>
+                      <button
+                        type="button"
+                        class="zs-hardware-menu-item w-full"
+                        role="menuitem"
+                        data-testid="zen-folder-unload-menu"
+                        disabled={
+                          !tabs.some((tab) => tab.folderId === folderMenu.id && tab.id != null)
+                        }
+                        onClick={() => {
+                          const tabIds = tabs.flatMap((tab) =>
+                            tab.folderId === folderMenu.id && tab.id != null ? [tab.id] : [],
+                          );
+                          setFolderMenu(null);
+                          if (tabIds.length === 0) return;
+                          void sendExtensionMessage({ type: "sleepTabs", tabIds }).catch(
+                            (error) => debugError("Could not unload tabs:", error),
+                          );
+                        }}
+                      >
+                        Unload all tabs
+                      </button>
+                      <button
+                        type="button"
+                        class="zs-hardware-menu-item w-full"
+                        role="menuitem"
+                        data-testid="zen-folder-delete-tabs-menu"
+                        disabled={tabs.every((tab) => tab.folderId !== folderMenu.id)}
+                        onClick={() => {
+                          const { id, name } = folderMenu;
+                          const picked = tabs.filter((tab) => tab.folderId === id);
+                          setFolderMenu(null);
+                          if (
+                            !window.confirm(
+                              `Delete all ${picked.length} ${picked.length === 1 ? "tab" : "tabs"} in “${name}”?`,
+                            )
+                          )
+                            return;
+                          tabPick.clear();
+                          const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+                          if (ids.length === 0) return;
+                          void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(
+                            (error) => debugError("Could not delete tabs:", error),
+                          );
+                        }}
+                      >
+                        Delete all tabs
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     class="zs-hardware-menu-item w-full"

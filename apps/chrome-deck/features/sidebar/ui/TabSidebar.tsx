@@ -161,6 +161,10 @@ export function TabSidebar() {
     ),
     ...sections.normal.map(tabListId),
   ];
+  const tabsInFolder = (folderId: string): TabInfo[] =>
+    [...sections.pinnedFolders, ...sections.normalFolders].find(
+      (entry) => entry.folder.id === folderId,
+    )?.tabs ?? [];
   const tabsForIds = (picked: ReadonlySet<string>): TabInfo[] =>
     orderedPickIds.flatMap((id) => {
       const tab = tabs.find((item) => tabListId(item) === id);
@@ -1011,6 +1015,7 @@ export function TabSidebar() {
       {menu?.kind === "folder" && (
         <FolderMenu
           menu={menu}
+          tabs={tabsInFolder(menu.folder.id)}
           onDone={() => setMenu(null)}
           onRename={(folder) => setPrompt({ kind: "renameFolder", folder, value: folder.name })}
           onMove={(folder) =>
@@ -1019,6 +1024,27 @@ export function TabSidebar() {
               { kind: folder.pinned === false ? "pinnedEnd" : "normalStart" },
             )
           }
+          onSelectAll={(picked) => {
+            setSelection({
+              ids: new Set(picked.map(tabListId)),
+              anchor: picked[0] ? tabListId(picked[0]) : null,
+            });
+          }}
+          onUnloadAll={(picked) => {
+            const tabIds = picked.flatMap((tab) => (tab.id != null ? [tab.id] : []));
+            if (tabIds.length === 0) return;
+            void sendExtensionMessage({ type: "sleepTabs", tabIds }).catch(
+              warn("could not unload the folder's tabs"),
+            );
+          }}
+          onDeleteAll={(picked) => {
+            const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+            if (ids.length === 0) return;
+            clearPick();
+            void sendExtensionMessage({ type: "removeDeckTabs", ids }).catch(
+              warn("could not delete the folder's tabs"),
+            );
+          }}
         />
       )}
 
@@ -1258,14 +1284,22 @@ function SidebarMenu({
 /** The folder's right-click menu, in the tab menu's own look. */
 function FolderMenu({
   menu,
+  tabs,
   onDone,
   onRename,
   onMove,
+  onSelectAll,
+  onUnloadAll,
+  onDeleteAll,
 }: {
   menu: Extract<Menu, { kind: "folder" }>;
+  tabs: readonly TabInfo[];
   onDone: () => void;
   onRename: (folder: OverlayFolderInfo) => void;
   onMove: (folder: OverlayFolderInfo) => void;
+  onSelectAll: (tabs: readonly TabInfo[]) => void;
+  onUnloadAll: (tabs: readonly TabInfo[]) => void;
+  onDeleteAll: (tabs: readonly TabInfo[]) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const position = useClampedPosition(ref, menu.x, menu.y);
@@ -1294,7 +1328,36 @@ function FolderMenu({
       >
         {folder.pinned === false ? "Move to pinned" : "Move to tabs"}
       </MenuButton>
+      <MenuButton
+        icon={<path d="M4 6h16M4 12h16M4 18h16" />}
+        disabled={tabs.length === 0}
+        onClick={act(() => onSelectAll(tabs))}
+      >
+        Select all in folder
+      </MenuButton>
+      <MenuButton
+        icon={<path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3" />}
+        disabled={!tabs.some((tab) => tab.id != null)}
+        onClick={act(() => onUnloadAll(tabs))}
+      >
+        Unload all tabs
+      </MenuButton>
       <div class="zs-hardware-menu-separator" role="separator" />
+      <MenuButton
+        icon={<path d="M6 6l12 12M18 6 6 18" />}
+        disabled={tabs.length === 0}
+        onClick={act(() => {
+          if (
+            !window.confirm(
+              `Delete all ${tabs.length} ${tabs.length === 1 ? "tab" : "tabs"} in “${folder.name}”?`,
+            )
+          )
+            return;
+          onDeleteAll(tabs);
+        })}
+      >
+        Delete all tabs
+      </MenuButton>
       <MenuButton
         icon={<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />}
         onClick={act(() => {

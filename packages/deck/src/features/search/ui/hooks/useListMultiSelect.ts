@@ -38,6 +38,11 @@ export function useListMultiSelect<Id extends string = string>() {
 
   const clear = useCallback(() => setSelection(emptyListSelection<Id>()), []);
 
+  /** Pick exactly `ids` (Select all / Select all in folder), anchored on the first. */
+  const selectAll = useCallback((ids: readonly Id[]) => {
+    setSelection({ ids: new Set(ids), anchor: ids[0] ?? null });
+  }, []);
+
   return {
     selection,
     has: (id: Id) => selection.ids.has(id),
@@ -45,5 +50,6 @@ export function useListMultiSelect<Id extends string = string>() {
     click,
     contextMenu,
     clear,
+    selectAll,
   };
 }
