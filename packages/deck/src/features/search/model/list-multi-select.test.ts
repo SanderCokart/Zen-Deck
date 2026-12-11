@@ -16,10 +16,11 @@ function picked(...values: string[]): ListSelection {
 }
 
 describe("clickListItem", () => {
-  it("clears the pick and asks to activate on a plain click", () => {
+  it("picks only the clicked tab, anchors on it and asks to activate on a plain click", () => {
     expect(clickListItem(ids, "c", { toggle: false, range: false }, picked("a", "b"))).toEqual({
-      selection: emptyListSelection(),
+      selection: { ids: new Set(["c"]), anchor: "c" },
       activate: true,
+      activateId: "c",
     });
   });
 
@@ -40,6 +41,7 @@ describe("clickListItem", () => {
     ).toEqual({
       selection: { ids: new Set(["b", "c", "d"]), anchor: "b" },
       activate: false,
+      activateId: "d",
     });
   });
 
@@ -49,6 +51,94 @@ describe("clickListItem", () => {
     ).toEqual({
       selection: { ids: new Set(["a", "b", "c", "d"]), anchor: "a" },
       activate: false,
+    });
+  });
+
+  it("ctrl-clicking a new tab also picks the active tab, which stays active", () => {
+    expect(
+      clickListItem(ids, "d", { toggle: true, range: false }, emptyListSelection(), "b"),
+    ).toEqual({
+      selection: { ids: new Set(["d", "b"]), anchor: "d" },
+      activate: false,
+    });
+    // Adding more keeps the active tab picked without moving it.
+    expect(
+      clickListItem(
+        ids,
+        "a",
+        { toggle: true, range: false },
+        { ids: new Set(["b", "d"]), anchor: "d" },
+        "b",
+      ),
+    ).toEqual({
+      selection: { ids: new Set(["a", "b", "d"]), anchor: "a" },
+      activate: false,
+    });
+  });
+
+  it("ctrl-clicking the active tab away moves active to the topmost remaining pick", () => {
+    // Pick {b(active), c, d}; toggling b off re-activates c, the highest left.
+    expect(
+      clickListItem(
+        ids,
+        "b",
+        { toggle: true, range: false },
+        { ids: new Set(["b", "c", "d"]), anchor: "b" },
+        "b",
+      ),
+    ).toEqual({
+      selection: { ids: new Set(["c", "d"]), anchor: "c" },
+      activate: false,
+      activateId: "c",
+    });
+  });
+
+  it("the only picked tab cannot be toggled off when it is the active one", () => {
+    expect(
+      clickListItem(
+        ids,
+        "b",
+        { toggle: true, range: false },
+        { ids: new Set(["b"]), anchor: "b" },
+        "b",
+      ),
+    ).toEqual({
+      selection: { ids: new Set(["b"]), anchor: "b" },
+      activate: false,
+    });
+  });
+
+  it("shift-click ranges from the active tab when nothing is anchored, and opens the clicked tab", () => {
+    expect(clickListItem(ids, "d", { toggle: false, range: true }, emptyListSelection(), "b")).toEqual({
+      selection: { ids: new Set(["b", "c", "d"]), anchor: "b" },
+      activate: false,
+      activateId: "d",
+    });
+    // No anchor and no active tab in the list: just the clicked tab.
+    expect(clickListItem(ids, "c", { toggle: false, range: true }, emptyListSelection())).toEqual({
+      selection: { ids: new Set(["c"]), anchor: "c" },
+      activate: false,
+      activateId: "c",
+    });
+  });
+
+  it("ctrl-click then shift-click: the range runs from the ctrl-clicked tab", () => {
+    // Zen's four-in-a-row: bottom picked, ctrl-click the third, shift-click
+    // the first — only the first three stay picked.
+    const afterCtrl = clickListItem(
+      ids,
+      "c",
+      { toggle: true, range: false },
+      { ids: new Set(["d"]), anchor: "d" },
+      "d",
+    );
+    expect(afterCtrl.selection).toEqual({ ids: new Set(["c", "d"]), anchor: "c" });
+    expect(
+      clickListItem(ids, "a", { toggle: false, range: true }, afterCtrl.selection, "d"),
+    ).toEqual({
+      selection: { ids: new Set(["a", "b", "c"]), anchor: "c" },
+      activate: false,
+      activateId: "a",
     });
   });
 });

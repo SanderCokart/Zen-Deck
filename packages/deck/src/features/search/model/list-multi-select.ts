@@ -1,8 +1,7 @@
 /**
- * Range and toggle picking for a linear list. Callers pass stable string ids
- * (Deck tab ids, forge entry keys, …). A plain click is left to the caller
- * to activate; this module only handles modifier clicks and context-menu
- * targeting.
+ * Range and toggle picking for a linear list, Zen-style. Callers pass stable
+ * string ids (Deck tab ids, forge entry keys, …) and the active tab's id;
+ * this module decides the pick and which tab (if any) the click opens.
  */
 export type ListClickModifiers = {
   toggle: boolean;
@@ -52,32 +51,81 @@ function rangeIds<Id extends string>(ordered: readonly Id[], from: Id, to: Id): 
 }
 
 /**
- * Apply a modifier click. `activate` is true only for an unmodified click, so
- * the caller can open the row. Toggle and range never activate.
+ * Apply a click, Zen-style. `activeId` is the tab currently on screen: it is
+ * always part of the pick.
+ *
+ * - Plain click picks only the clicked tab, anchors on it and asks the
+ *   caller to open it (`activate`).
+ * - Ctrl/Cmd-click toggles the clicked tab without opening it and anchors
+ *   on it. Toggling a tab on also picks the active tab. Toggling the active
+ *   tab off (with others picked) hands "active" to the topmost remaining
+ *   picked tab — highest in the list — which the caller opens without
+ *   clearing the pick (`activateId`). The only picked tab, when it is the
+ *   active one, cannot be toggled off.
+ * - Shift-click picks the range from the anchor (or, with no live anchor,
+ *   from the active tab — never from the top of the list) and opens the
+ *   clicked tab (`activateId`), keeping the range picked. Ctrl+Shift-click
+ *   unions that range with the pick instead and opens nothing.
  */
 export function clickListItem<Id extends string>(
   ordered: readonly Id[],
   clicked: Id,
   modifiers: ListClickModifiers,
   current: ListSelection<Id>,
-): { selection: ListSelection<Id>; activate: boolean } {
+  activeId?: Id,
+): { selection: ListSelection<Id>; activate: boolean; activateId?: Id } {
+  const liveActive = activeId != null && ordered.includes(activeId) ? activeId : undefined;
   if (modifiers.range) {
-    const from = current.anchor ?? ordered[0] ?? clicked;
-    const ranged = rangeIds(ordered, from, clicked);
+    const anchorLive =
+      current.anchor != null && ordered.includes(current.anchor) ? current.anchor : undefined;
+    const from = anchorLive ?? liveActive;
     if (modifiers.toggle) {
       const ids = new Set(current.ids);
-      for (const id of ranged) ids.add(id);
-      return { selection: { ids, anchor: current.anchor ?? clicked }, activate: false };
+      if (from != null) for (const id of rangeIds(ordered, from, clicked)) ids.add(id);
+      else ids.add(clicked);
+      if (liveActive != null) ids.add(liveActive);
+      return { selection: { ids, anchor: from ?? clicked }, activate: false };
     }
-    return { selection: { ids: new Set(ranged), anchor: current.anchor ?? clicked }, activate: false };
+    if (from == null) {
+      return {
+        selection: { ids: new Set([clicked]), anchor: clicked },
+        activate: false,
+        activateId: clicked,
+      };
+    }
+    return {
+      selection: { ids: new Set(rangeIds(ordered, from, clicked)), anchor: from },
+      activate: false,
+      activateId: clicked,
+    };
   }
   if (modifiers.toggle) {
     const ids = new Set(current.ids);
-    if (ids.has(clicked)) ids.delete(clicked);
-    else ids.add(clicked);
+    if (ids.has(clicked)) {
+      if (liveActive === clicked && ids.size > 1) {
+        ids.delete(clicked);
+        const topmost = ordered.find((id) => ids.has(id));
+        return {
+          selection: { ids, anchor: topmost ?? clicked },
+          activate: false,
+          ...(topmost != null ? { activateId: topmost } : {}),
+        };
+      }
+      if (liveActive === clicked) {
+        return { selection: { ids, anchor: current.anchor ?? clicked }, activate: false };
+      }
+      ids.delete(clicked);
+      return { selection: { ids, anchor: clicked }, activate: false };
+    }
+    ids.add(clicked);
+    if (liveActive != null) ids.add(liveActive);
     return { selection: { ids, anchor: clicked }, activate: false };
   }
-  return { selection: emptyListSelection<Id>(), activate: true };
+  return {
+    selection: { ids: new Set([clicked]), anchor: clicked },
+    activate: true,
+    activateId: clicked,
+  };
 }
 
 /**
