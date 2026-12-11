@@ -118,4 +118,24 @@ describe("TabSidebar", () => {
     );
     expect(root.querySelector('[data-testid="cd-pin-zone"]')).toBeNull();
   });
+
+  it("dragging a pin offers Drop to unpin instead, never Drop to pin", async () => {
+    const { root, sent } = await mount([row("p", { pinned: true }), row("n1")]);
+    const pinEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title p"))!;
+    await act(async () => {
+      pinEl.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    expect(root.querySelector('[data-testid="cd-pin-zone"]')).toBeNull();
+    const zone = root.querySelector<HTMLElement>('[data-testid="cd-unpin-zone"]')!;
+    expect(zone.textContent).toContain("Drop to unpin");
+    await act(async () => {
+      zone.dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
+    });
+    await act(async () => {
+      zone.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
+    });
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "arrangeDeckTabs", pinned: [], normal: ["p", "n1"] }),
+    );
+  });
 });

@@ -141,9 +141,60 @@ export function TabSidebar() {
     coolPinZone(0);
   };
 
+  /** Is the dragged tab or folder above the divider now? */
+  const draggingPinned =
+    dragging?.kind === "tab"
+      ? tabs.some((tab) => tab.domId === dragging.id && tab.pinned === true)
+      : dragging?.kind === "folder"
+        ? folders.some((folder) => folder.id === dragging.id && folder.pinned !== false)
+        : false;
+
+  /**
+   * Zen's section area while dragging: "Drop to pin" for something below the
+   * divider, "Drop to unpin" for something above it. A slim strip that grows
+   * under the pointer and lingers a moment after it leaves.
+   */
+  const sectionZone = (mode: "pin" | "unpin") => {
+    const target: DropTarget = mode === "pin" ? { kind: "pinnedEnd" } : { kind: "normalStart" };
+    const drop = dropProps(target);
+    const folder = dragging?.kind === "folder";
+    return (
+      <div
+        class="cd-pin-zone"
+        data-hot={pinHot || undefined}
+        data-testid={mode === "pin" ? "cd-pin-zone" : "cd-unpin-zone"}
+        onDragEnter={(event: DragEvent) => {
+          event.preventDefault();
+          heatPinZone();
+        }}
+        onDragOver={(event: DragEvent) => {
+          drop.onDragOver(event);
+          heatPinZone();
+        }}
+        onDragLeave={() => coolPinZone(400)}
+        onDrop={drop.onDrop}
+      >
+        <PinIcon />
+        <span>
+          {mode === "pin"
+            ? folder
+              ? "Drop to move to pinned"
+              : "Drop to pin"
+            : folder
+              ? "Drop to move to tabs"
+              : "Drop to unpin"}
+        </span>
+      </div>
+    );
+  };
+
   const dropProps = (target: DropTarget) => ({
     onDragOver: (event: DragEvent) => {
       if (!dragging) return;
+      // Anywhere else, the section area shrinks back at once.
+      if (pinHot && event.currentTarget instanceof Element && !event.currentTarget.classList.contains("cd-pin-zone")) {
+        coolPinZone(0);
+      }
       event.preventDefault();
       // The innermost target wins; lists behind a row must not take it too.
       event.stopPropagation();
@@ -283,27 +334,7 @@ export function TabSidebar() {
           {sections.pinnedFolders.map(folderBlock)}
         </ul>
 
-        {/* Zen's pin area: shown while dragging, grows under the pointer. */}
-        {dragging && (
-          <div
-            class="cd-pin-zone"
-            data-hot={pinHot || undefined}
-            data-testid="cd-pin-zone"
-            {...dropProps({ kind: "pinnedEnd" })}
-            onDragEnter={(event: DragEvent) => {
-              event.preventDefault();
-              heatPinZone();
-            }}
-            onDragOver={(event: DragEvent) => {
-              dropProps({ kind: "pinnedEnd" }).onDragOver(event);
-              heatPinZone();
-            }}
-            onDragLeave={() => coolPinZone(600)}
-          >
-            <PinIcon />
-            <span>{dragging.kind === "folder" ? "Drop to move to pinned" : "Drop to pin"}</span>
-          </div>
-        )}
+        {dragging && !draggingPinned && sectionZone("pin")}
 
         <div
           class="cd-divider"
@@ -311,6 +342,8 @@ export function TabSidebar() {
           role="separator"
           {...dropProps({ kind: "normalStart" })}
         />
+
+        {dragging && draggingPinned && sectionZone("unpin")}
 
         <button type="button" class="cd-row cd-new-tab" onClick={newTab}>
           <PlusIcon />
