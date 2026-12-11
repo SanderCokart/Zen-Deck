@@ -22,9 +22,9 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 - `apps/zen-deck`: the shipping Firefox/Zen extension.
 - `packages/deck`: search UI (`SearchApp`), display settings, complexity presets,
   message protocol. Both apps render it.
-- `apps/chrome-deck`: Chrome MV3 developer companion (not a tab-strip replacement).
-  Settings and overlay voices match Zen. Feature flags can be turned on; most Deck
-  messages still error until the transfer checklist is worked.
+- `apps/chrome-deck`: Chrome MV3 port. Deck owns the tab list (deck-state is
+  the only mode); side panel = Zen-style tab list. Phases 0–6 of
+  `deck-state-plan.md` done (2026-12-11). Commits are local, **not pushed**.
 
 ## Just pushed
 
@@ -306,12 +306,35 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** the user tries phase 6 in Chrome (timers/todos/status on unloaded
-pins; a notification click; Chrome pins imported). Then phase 8 (old code
-out; Organize as in Zen Deck; issues always leave the tab list), then
-phase 7. Not verified: the one-off move of old `tabValues:*` on a real
-profile; the timer popup window (toolbar fallback) still needs a live tab. Add to essentials is hidden once the
-grid holds `MAX_DECK_ESSENTIALS` (in `@browser-deck/deck/shared/types`).
+**Next: phase 8 cleanup** (user approved 2026-12-11; was not started,
+tokens ran out). Deck-owned tabs are the only mode, so:
+
+1. `isDeckStateOn()` (`deck-state/background/register.ts`) always resolves
+   true: delete it and every `if (await isDeckStateOn()) return;` branch
+   plus the code behind it in `entrypoints/background.ts` (Zen-pin
+   listeners on `tabs.onUpdated/onMoved/onRemoved/onStartup`, `syncPins`,
+   `scheduleSyncPins`, `ensureUnpinnedTab`, `unloadWhenReady`, discard
+   re-keying, the "Reset/Set/Edit pinned URL" page context menu items).
+2. Delete `features/pins/**` (pin-store, `window-queue`), `active-space`
+   (`chromeActiveSpaceStorage`, `setActiveSpace`), bookmark spaces and the
+   bookmark stash, and their tests. Check `message-router.ts` handlers
+   (`getPinnedUrl`, `setPinnedUrl`, `replacePinnedUrlWithCurrent`) still
+   needed — Deck pins use `ui-requests.ts` (`pinnedTarget`).
+3. Organize: drop "In tabs / In bookmarks" (`chromeDeckSpaces`,
+   `stashForgeBookmarks` capabilities in `packages/deck/.../complexity.ts`);
+   Organize arranges tabs in the issues pane's structure as Zen Deck does.
+4. Issues and requests always leave the tab list (remove the setting),
+   unless the Issues feature flag is off.
+5. `pnpm check`, `pnpm build:chrome-beta`, commit feature + beta rebuild.
+   Grep for dead imports; keep Zen untouched except shared-package edits.
+
+Then phase 7 (fixed manifest `key`, opt-in `storage.sync`, export/import).
+
+**User still to verify phase 6 in Chrome:** status/todo/timer on unloaded
+pins; notification click opens the tab; Chrome pins imported. Not verified:
+the one-off move of old `tabValues:*` on a real profile; the toolbar timer
+popup window still needs a live tab. Add to essentials hides at
+`MAX_DECK_ESSENTIALS` (`@browser-deck/deck/shared/types`).
 
 ## Chrome Deck, what works
 
@@ -438,6 +461,5 @@ In tabs / In bookmarks landed on `feature/custom-system` and merged into
 
 ## Next
 
-`.agents/deck-state-plan.md` phase 2 (phases 0 and 1 done). All decisions are
-settled, including Ctrl+W landing (story 4). Rebuild `chrome-deck/` after Chrome
+See **Next: phase 8 cleanup** above. Rebuild `chrome-deck/` after Chrome
 Deck source changes (`pnpm build:chrome-beta`).
