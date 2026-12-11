@@ -221,9 +221,23 @@ export function TabSidebar() {
     onDragEnd: endDrag,
   });
 
+  /** A row takes a drop above itself on its upper half, below on its lower half. */
+  const rowDropProps = (id: string) => {
+    const half = (event: DragEvent): DropTarget => {
+      const box = (event.currentTarget as Element).getBoundingClientRect();
+      return event.clientY > box.top + box.height / 2 ? { kind: "after", id } : { kind: "before", id };
+    };
+    return {
+      onDragOver: (event: DragEvent) => dropProps(half(event)).onDragOver(event),
+      onDrop: (event: DragEvent) => dropProps(half(event)).onDrop(event),
+    };
+  };
+
+  const rowDropMark = (id: string) =>
+    over && (over.kind === "before" || over.kind === "after") && over.id === id ? over.kind : undefined;
+
   const row = (tab: TabInfo) => {
     const id = tab.domId ?? `chrome:${tab.id}`;
-    const target: DropTarget = { kind: "before", id };
     const loaded = tab.loaded !== false;
     // A pin's × unloads it (or goes back to its pinned URL); only loaded pins have one.
     const canClose = !tab.pinned || loaded;
@@ -233,7 +247,7 @@ export function TabSidebar() {
         class="cd-row"
         data-active={tab.active || undefined}
         data-unloaded={!loaded || undefined}
-        data-drop={sameTarget(over, target) || undefined}
+        data-drop={rowDropMark(id)}
         data-dragging={(dragging?.kind === "tab" && dragging.id === tab.domId) || undefined}
         title={tab.url}
         onClick={() => open(tab)}
@@ -245,7 +259,7 @@ export function TabSidebar() {
           setMenu({ kind: "tab", tab, x: event.clientX, y: event.clientY });
         }}
         {...dragProps(tab.domId ? { kind: "tab", id: tab.domId } : undefined, tab.url)}
-        {...dropProps(target)}
+        {...rowDropProps(id)}
       >
         <Favicon tab={tab} />
         <span class="cd-title">{rowTitle(tab)}</span>

@@ -100,3 +100,21 @@ describe("dragging a folder", () => {
     expect(folderDrop({ kind: "before", id: "pf" })).toBeNull();
   });
 });
+
+describe("dropping on a row's lower half", () => {
+  it("puts the top pin below the other pin, still pinned", () => {
+    expect(dropPlan(sections, { kind: "tab", id: "p1" }, { kind: "after", id: "p2" })).toEqual({
+      kind: "arrange",
+      pinned: ["p2", "p1"],
+      normal: ["n1", "n2"],
+    });
+  });
+
+  it("puts a normal tab after the last normal tab", () => {
+    expect(dropPlan(sections, { kind: "tab", id: "n1" }, { kind: "after", id: "n2" })).toEqual({
+      kind: "arrange",
+      pinned: ["p1", "p2"],
+      normal: ["n2", "n1"],
+    });
+  });
+});

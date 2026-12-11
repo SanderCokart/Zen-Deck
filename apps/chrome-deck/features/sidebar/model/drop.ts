@@ -4,6 +4,8 @@ import { allFolders, type SidebarSections } from "./sections";
 export type DropTarget =
   /** On a row: the dragged tab goes just above it, in that row's section. */
   | { kind: "before"; id: string }
+  /** On a row's lower half: just below it, in that row's section. */
+  | { kind: "after"; id: string }
   /** On a folder's header: a tab goes into the folder; a folder goes before it. */
   | { kind: "folder"; folderId: string }
   /** Empty space in the pinned section: last loose pin. */
@@ -58,7 +60,8 @@ function folderDropPlan(sections: SidebarSections, id: string, target: DropTarge
     }
     case "normalEnd":
       return place(false);
-    case "before": {
+    case "before":
+    case "after": {
       const inPinned =
         ids(sections.pinned).includes(target.id) ||
         sections.pinnedFolders.some((entry) => ids(entry.tabs).includes(target.id));
@@ -72,7 +75,7 @@ function folderDropPlan(sections: SidebarSections, id: string, target: DropTarge
 function tabDropPlan(sections: SidebarSections, dragged: string, target: DropTarget): DropPlan | null {
   if (ids(sections.essentials).includes(dragged)) return null;
   if (target.kind === "folder") return { kind: "folder", folderId: target.folderId };
-  if (target.kind === "before" && target.id === dragged) return null;
+  if ((target.kind === "before" || target.kind === "after") && target.id === dragged) return null;
 
   const pinned = ids(sections.pinned).filter((id) => id !== dragged);
   const normal = ids(sections.normal).filter((id) => id !== dragged);
@@ -86,12 +89,13 @@ function tabDropPlan(sections: SidebarSections, dragged: string, target: DropTar
     case "normalEnd":
       normal.push(dragged);
       break;
-    case "before": {
+    case "before":
+    case "after": {
       const folder = allFolders(sections).find((entry) => ids(entry.tabs).includes(target.id));
       if (folder) return { kind: "folder", folderId: folder.folder.id };
       const list = pinned.includes(target.id) ? pinned : normal.includes(target.id) ? normal : null;
       if (!list) return null;
-      list.splice(list.indexOf(target.id), 0, dragged);
+      list.splice(list.indexOf(target.id) + (target.kind === "after" ? 1 : 0), 0, dragged);
       break;
     }
   }

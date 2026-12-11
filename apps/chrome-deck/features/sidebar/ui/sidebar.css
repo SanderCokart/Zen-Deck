@@ -66,7 +66,7 @@
   opacity: 0.4;
 }
 
-/* Where the dragged row will land: a neutral insertion line above the row. */
+/* Where the dragged row will land: a neutral line above or below the row. */
 .cd-row[data-drop]::before {
   position: absolute;
   top: -1px;
@@ -325,4 +325,10 @@
 
 .cd-pin-zone[data-hot] > * {
   opacity: 1;
+}
+
+/* After the generic rule above, so it wins: the line goes under the row. */
+.cd-row[data-drop="after"]::before {
+  top: auto;
+  bottom: -1px;
 }

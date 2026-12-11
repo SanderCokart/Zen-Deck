@@ -32,7 +32,9 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   gets a "Drop to pin" strip above it; a pin or pinned folder gets "Drop to
   unpin" / "Drop to move to tabs" below it, never the other. It grows on
   hover, shrinks at once over any other target, lingers 400 ms when the
-  pointer leaves to nothing. Insertion marks are a neutral ink line (they
+  pointer leaves to nothing. A row takes a drop above itself on its upper
+  half and below on its lower half (`after` target), so a pin can go after
+  the last pin without falling past the divider. Insertion marks are a neutral ink line (they
   were red, which read as a warning). Tests fire Preact's "DragStart"-cased
   events because happy-dom lacks `ondragstart` (`dragEvent` in
   `TabSidebar.test.tsx`).
