@@ -7,7 +7,7 @@
  */
 import { browserDeckStoreAreas } from "./store";
 import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
-import type { DeckEvent } from "../model/reducer";
+import { findTabByChromeId, type DeckEvent } from "../model/reducer";
 
 export const DECK_STATE_ENABLED_KEY = "deckStateEnabled";
 
@@ -124,8 +124,34 @@ export async function deckCtrlW(): Promise<boolean> {
   if (!(await isDeckStateOn())) return false;
   // Read the active tab now, at the key press, not when the queue gets to it.
   const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
-  if (tab?.id == null || tab.incognito) return true;
-  send({ type: "closeOrUnload", windowId: tab.windowId, chromeTabId: tab.id, active: true });
+  if (tab?.id == null) return true;
+  const chromeTabId = tab.id;
+  // Incognito is not Deck's: Ctrl+W closes the tab as Chrome would.
+  if (tab.incognito) {
+    await browser.tabs.remove(chromeTabId).catch(() => undefined);
+    return true;
+  }
+  void enqueue(async () => {
+    const model = await deckAdapter().read();
+    const owned =
+      findTabByChromeId(model, chromeTabId) != null ||
+      model.session.placeholders[String(chromeTabId)] != null;
+    if (owned) {
+      await deckAdapter().dispatch({
+        type: "closeOrUnload",
+        windowId: tab.windowId,
+        chromeTabId,
+        active: true,
+      });
+      return;
+    }
+    // A tab Deck does not own (New Tab, a blank page): close it while the
+    // window keeps another tab, so the last New Tab stays.
+    const others = await browser.tabs.query({ windowId: tab.windowId });
+    if (others.some((other) => other.id !== chromeTabId)) {
+      await browser.tabs.remove(chromeTabId).catch(() => undefined);
+    }
+  });
   return true;
 }
 
