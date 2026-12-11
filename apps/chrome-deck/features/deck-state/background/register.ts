@@ -1,9 +1,7 @@
 /**
- * Wires Chrome's tab and window events into the Deck adapter, behind the
- * experimental "Deck-owned tabs" switch (`deckStateEnabled`). While the
- * switch is off nothing here reacts, and the old Chrome-strip model (Zen pins,
- * bookmark spaces) keeps running. Listeners are added synchronously at worker
- * start, as MV3 requires; each one checks the switch when it fires.
+ * Wires Chrome's tab and window events into the Deck adapter. Deck owns the
+ * tabs (there is no other mode). Listeners are added synchronously at worker
+ * start, as MV3 requires; each job checks the window is Deck's when it fires.
  */
 import { tabValueHub } from "@/features/deck/background/tab-values";
 import { browserDeckStoreAreas } from "./store";
@@ -13,17 +11,6 @@ import { isDeckNewTabTab } from "@/features/search/deck-new-tab";
 import type { DeckModel } from "../model/schema";
 import { isExternalOpen } from "./external";
 import { FOCUS_QUIET_MS, FOCUS_RECHECK_MS, focusedShowsPlaceholder } from "./focus";
-
-/** Where the old experimental switch was stored; removed at start. */
-const OLD_SWITCH_KEY = "deckStateEnabled";
-
-/**
- * Deck owns the tabs; there is no other mode since 2026-12-11. The old
- * model's branches behind this stay until plan phase 8 removes them.
- */
-export function isDeckStateOn(): Promise<boolean> {
-  return Promise.resolve(true);
-}
 
 let adapter: DeckAdapter | undefined;
 
@@ -86,7 +73,6 @@ function enqueue(job: () => Promise<void>): Promise<void> {
 
 function send(event: DeckEvent | (() => Promise<DeckEvent | undefined>), windowId?: number): void {
   void enqueue(async () => {
-    if (!(await isDeckStateOn())) return;
     if (windowId != null && !(await isDeckWindow(windowId))) return;
     const resolved = typeof event === "function" ? await event() : event;
     if (resolved) await deckAdapter().dispatch(resolved);
@@ -121,7 +107,7 @@ function tabEvent(tab: Browser.tabs.Tab): DeckEvent | undefined {
 }
 
 /**
- * With no session (browser start, extension reload, switch just turned on),
+ * With no session (browser start or extension reload),
  * tell the model about every window and tab Chrome has, then which window
  * has focus. Restored tabs link to the Deck tab with their URL.
  */
@@ -130,7 +116,6 @@ export function syncDeckStateWithChrome(force = false): Promise<void> {
 }
 
 async function syncNow(force: boolean): Promise<void> {
-  if (!(await isDeckStateOn())) return;
   const deck = deckAdapter();
   const model = await deck.read();
   if (!force && Object.keys(model.session.windows).length > 0) return;
@@ -160,9 +145,8 @@ async function syncNow(force: boolean): Promise<void> {
   });
 }
 
-/** Ctrl+W through the model. Resolves false when the switch is off, so the caller runs the old path. */
+/** Ctrl+W through the model. */
 export async function deckCtrlW(): Promise<boolean> {
-  if (!(await isDeckStateOn())) return false;
   // Read the active tab now, at the key press, not when the queue gets to it.
   const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
   if (tab?.id == null) return true;
@@ -207,7 +191,6 @@ function checkFocusSoon(delay: number, tries = 0): void {
   clearTimeout(focusTimer);
   focusTimer = setTimeout(() => {
     void enqueue(async () => {
-      if (!(await isDeckStateOn())) return;
       const window = await browser.windows.getLastFocused().catch(() => undefined);
       const windowId = window?.focused ? window.id : undefined;
       const deck = deckAdapter();
@@ -224,8 +207,6 @@ function checkFocusSoon(delay: number, tries = 0): void {
 }
 
 export function registerDeckState(): void {
-  void browser.storage.local.remove(OLD_SWITCH_KEY).catch(() => undefined);
-
   browser.tabs.onCreated.addListener((tab) => {
     if (tab.id != null && isExternalOpen(tab)) externalTabs.add(tab.id);
     const event = tabEvent(tab);
@@ -234,7 +215,7 @@ export function registerDeckState(): void {
     if (isDeckNewTabTab(tab) && tab.id != null) {
       const created = tab.id;
       void enqueue(async () => {
-        if (!(await isDeckStateOn()) || !(await isDeckWindow(tab.windowId))) return;
+        if (!(await isDeckWindow(tab.windowId))) return;
         const others = await browser.tabs.query({ windowId: tab.windowId });
         const older = others.flatMap((other) =>
           other.id != null && other.id !== created && isDeckNewTabTab(other) ? [other.id] : [],
@@ -252,7 +233,7 @@ export function registerDeckState(): void {
   });
   browser.tabs.onActivated.addListener(({ tabId, windowId }) => {
     void enqueue(async () => {
-      if (!(await isDeckStateOn()) || !(await isDeckWindow(windowId))) return;
+      if (!(await isDeckWindow(windowId))) return;
       const deck = deckAdapter();
       const left = (await deck.read()).session.windows[String(windowId)]?.activeChromeTabId;
       await deck.dispatch({ type: "chromeTabActivated", chromeTabId: tabId, windowId });

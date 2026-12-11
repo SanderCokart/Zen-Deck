@@ -10,7 +10,6 @@ import {
   deckRead,
   deckSpacesForWindow,
   deckSwitchSpace,
-  isDeckStateOn,
   onDeckChanged,
 } from "@/features/deck-state/background/register";
 import { handleDeckRequest, NOT_HANDLED } from "@/features/deck-state/background/ui-requests";
@@ -48,29 +47,9 @@ import {
 } from "./tab-groups";
 import { fetchForgeTargetBranch } from "@/features/forge/background/page-info";
 import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
-import {
-  leaveChromeDeckSpace,
-  switchChromeDeckSpace,
-} from "@/features/forge/background/chrome-deck-spaces";
-import {
-  chromeActiveSpaceStorage,
-  getActiveSpace,
-  setActiveSpace,
-} from "@/features/forge/background/active-space";
-import { loadPins, savePins } from "@/features/pins/background/pin-store";
-import {
-  chromeBookmarkPort,
-  listChromeDeckSpaces,
-  stashForgeTabsInBookmarks,
-} from "@/features/forge/background/stash-forge-bookmarks";
+import { chromeBookmarkPort, stashForgeTabsInBookmarks } from "@/features/forge/background/stash-forge-bookmarks";
 
 type Sender = Browser.runtime.MessageSender;
-
-async function forgetZenPins(tabIds: number[]): Promise<void> {
-  const pins = await loadPins();
-  for (const id of tabIds) delete pins[id];
-  await savePins(pins);
-}
 
 /** The tab the search was opened over, or the focused window's active tab. */
 /** A side panel or popup names its window (`senderWindowId`); the router puts it here. */
@@ -127,25 +106,6 @@ async function pinTabs(tabIds: number[]): Promise<number> {
   return pinned;
 }
 
-function chromeSpaceTabPort() {
-  return {
-    query: (info: { windowId: number }) => browser.tabs.query(info),
-    create: (info: { windowId: number; url?: string; active?: boolean }) =>
-      browser.tabs.create(info),
-    remove: (ids: number[]) => browser.tabs.remove(ids).then(() => undefined),
-    ungroup: async (ids: number[]) => {
-      const first = ids[0];
-      if (first === undefined) return;
-      await browser.tabs.ungroup([first, ...ids.slice(1)]).catch(() => undefined);
-    },
-    unpin: async (ids: number[]) => {
-      for (const id of ids) {
-        await browser.tabs.update(id, { pinned: false }).catch(() => undefined);
-      }
-    },
-  };
-}
-
 async function switchTab(tabId: number | undefined) {
   if (tabId === undefined) throw new Error("Chrome Deck needs a tab ID to switch.");
   const tab = await browser.tabs.update(tabId, { active: true });
@@ -185,19 +145,17 @@ async function handle(
   handlers: DeckHandlers,
 ): Promise<unknown> {
   // Deck owns the tabs: the tab list comes from Deck state (plan phase 3).
-  if (await isDeckStateOn()) {
-    const { windowId } = await chromeWindowForSender(sender);
-    const answer = await handleDeckRequest(message, windowId, {
-      read: deckRead,
-      dispatch: deckDispatch,
-      compose: (tabs) => searchSnapshot.compose(tabs),
-      newTabIn: async (id) => {
-        const [active] = await browser.tabs.query({ active: true, windowId: id });
-        return isDeckNewTabTab(active) ? active?.id : undefined;
-      },
-    });
-    if (answer !== NOT_HANDLED) return answer;
-  }
+  const { windowId } = await chromeWindowForSender(sender);
+  const deckAnswer = await handleDeckRequest(message, windowId, {
+    read: deckRead,
+    dispatch: deckDispatch,
+    compose: (tabs) => searchSnapshot.compose(tabs),
+    newTabIn: async (id) => {
+      const [active] = await browser.tabs.query({ active: true, windowId: id });
+      return isDeckNewTabTab(active) ? active?.id : undefined;
+    },
+  });
+  if (deckAnswer !== NOT_HANDLED) return deckAnswer;
   switch (message.type) {
     case "getSnapshot":
       return getSnapshot(sender);
@@ -296,54 +254,16 @@ async function handle(
         fetchTargetBranch: fetchForgeTargetBranch,
       });
     }
-    case "listChromeDeckSpaces": {
-      if (await isDeckStateOn()) {
-        return deckSpacesForWindow((await chromeWindowForSender(sender)).windowId);
-      }
-      const [spaces, { windowId }] = await Promise.all([
-        listChromeDeckSpaces(chromeBookmarkPort()),
-        chromeWindowForSender(sender),
-      ]);
-      const active = await getActiveSpace(chromeActiveSpaceStorage(), windowId);
-      return spaces.map((space) => (space.id === active ? { ...space, active: true } : space));
-    }
-    case "leaveChromeDeckSpace": {
+    case "listChromeDeckSpaces":
+      return deckSpacesForWindow((await chromeWindowForSender(sender)).windowId);
+    case "leaveChromeDeckSpace":
       // Deck-owned tabs: there is always a space; never close the window's tabs.
-      if (await isDeckStateOn()) return undefined;
-      const { windowId } = await chromeWindowForSender(sender);
-      // Clear first: tabs closed on the way out must not delete bookmarks.
-      await setActiveSpace(chromeActiveSpaceStorage(), windowId, undefined);
-      await leaveChromeDeckSpace({
-        windowId,
-        tabs: chromeSpaceTabPort(),
-        forgetPins: forgetZenPins,
-      });
-      notifySnapshotChanged();
       return undefined;
-    }
     case "switchChromeDeckSpace": {
       const { windowId } = await chromeWindowForSender(sender);
-      if (await isDeckStateOn()) {
-        await deckSwitchSpace(windowId, message.spaceId);
-        notifySnapshotChanged();
-        return { tabsOpened: 0, foldersCreated: 0, tabsMoved: 0 };
-      }
-      const result = await switchChromeDeckSpace({
-        spaceId: message.spaceId,
-        mode: message.mode,
-        windowId,
-        bookmarks: chromeBookmarkPort(),
-        tabs: chromeSpaceTabPort(),
-        groupTabs: groupTabsByName,
-        pinTabs,
-        moveGroups: moveTabGroupsInOrder,
-        fetchTargetBranch: fetchForgeTargetBranch,
-        forgetPins: forgetZenPins,
-        onSpaceTabs: (tabUrls) =>
-          setActiveSpace(chromeActiveSpaceStorage(), windowId, message.spaceId, tabUrls),
-      });
+      await deckSwitchSpace(windowId, message.spaceId);
       notifySnapshotChanged();
-      return result;
+      return { tabsOpened: 0, foldersCreated: 0, tabsMoved: 0 };
     }
     case "groupTabs":
       await groupTabsByName(message.tabIds, message.name);
