@@ -1,0 +1,1 @@
+import"./browser-BnURzfs5.js";import{R as r,u as t}from"./styles-DUqWtvqk.js";import{g as e}from"./TimerPopup-IQYBTd-N.js";const o=document.getElementById("app");if(!o)throw new Error("Missing timer popup app mount.");const m=Number(new URLSearchParams(window.location.search).get("tabId"));r(t(e,{tabId:m,onClose:()=>window.close()}),o);
