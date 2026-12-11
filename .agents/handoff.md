@@ -446,29 +446,29 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next: phase 8 cleanup** (user approved 2026-12-11; was not started,
-tokens ran out). Deck-owned tabs are the only mode, so:
+**Phase 8 cleanup done (2026-12-12).** The old Chrome-strip model is gone:
+`isDeckStateOn` and every guard deleted (register listeners dispatch
+unconditionally; external-tab reuse registration deleted — the reducer
+adopts external tabs itself); `entrypoints/background.ts` rewritten without
+Zen-pin sync/respawn, page pinned-URL menus, `closeOrUnloadTab`/
+`unloadWhenReady` (Ctrl+W is `deckCtrlW` alone; the router's close/sleep
+handlers just remove/discard unclaimed tabs); `features/pins/**`,
+`active-space`, bookmark spaces (`chrome-deck-spaces`) and the bookmark
+stash (`stash-forge-bookmarks`) deleted with their tests — pinned-URL
+messages are answered by `ui-requests.ts` only. Organize dropped its
+Chrome-only **In tabs / In bookmarks** modes (`chromeDeckSpaces`/
+`stashForgeBookmarks` capabilities gone, `ForgeLayoutDialog` and the
+bookmark-draft builders in `forge-tab-organize.ts` deleted): both apps now
+organize as Zen does (As in this list / Group with issues). The
+`filterIssuesInOverlay`/`filterRequestsInOverlay` settings are gone:
+detected issue/request tabs **always** leave the tab list (detection off
+keeps them as ordinary tabs). `pnpm check` green (15/15), beta rebuilt.
+Not tried in Chrome: Ctrl+W on a tab Deck does not own (Deck New Tab now
+simply does nothing, as the reducer intends), and organize on Deck tabs
+(it still drives live Chrome tabs/groups through the old snapshot path).
 
-1. `isDeckStateOn()` (`deck-state/background/register.ts`) always resolves
-   true: delete it and every `if (await isDeckStateOn()) return;` branch
-   plus the code behind it in `entrypoints/background.ts` (Zen-pin
-   listeners on `tabs.onUpdated/onMoved/onRemoved/onStartup`, `syncPins`,
-   `scheduleSyncPins`, `ensureUnpinnedTab`, `unloadWhenReady`, discard
-   re-keying, the "Reset/Set/Edit pinned URL" page context menu items).
-2. Delete `features/pins/**` (pin-store, `window-queue`), `active-space`
-   (`chromeActiveSpaceStorage`, `setActiveSpace`), bookmark spaces and the
-   bookmark stash, and their tests. Check `message-router.ts` handlers
-   (`getPinnedUrl`, `setPinnedUrl`, `replacePinnedUrlWithCurrent`) still
-   needed — Deck pins use `ui-requests.ts` (`pinnedTarget`).
-3. Organize: drop "In tabs / In bookmarks" (`chromeDeckSpaces`,
-   `stashForgeBookmarks` capabilities in `packages/deck/.../complexity.ts`);
-   Organize arranges tabs in the issues pane's structure as Zen Deck does.
-4. Issues and requests always leave the tab list (remove the setting),
-   unless the Issues feature flag is off.
-5. `pnpm check`, `pnpm build:chrome-beta`, commit feature + beta rebuild.
-   Grep for dead imports; keep Zen untouched except shared-package edits.
-
-Then phase 7 (fixed manifest `key`, opt-in `storage.sync`, export/import).
+**Next: phase 7** (fixed manifest `key`, opt-in `storage.sync`,
+export/import).
 
 **Added 2026-12-11 (after phase 6):** commands `set-tab-timer` (Alt+T,
 timer popup window; takes `?deckTabId=` for unloaded tabs) and `rename-tab`
@@ -620,5 +620,5 @@ In tabs / In bookmarks landed on `feature/custom-system` and merged into
 
 ## Next
 
-See **Next: phase 8 cleanup** above. Rebuild `chrome-deck/` after Chrome
-Deck source changes (`pnpm build:chrome-beta`).
+See **Next: phase 7** above (phase 8 cleanup is done). Rebuild `chrome-deck/`
+after Chrome Deck source changes (`pnpm build:chrome-beta`).
