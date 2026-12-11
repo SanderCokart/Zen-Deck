@@ -24,9 +24,16 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   message protocol. Both apps render it.
 - `apps/chrome-deck`: Chrome MV3 port. Deck owns the tab list (deck-state is
   the only mode); side panel = Zen-style tab list. Phases 0–6 of
-  `deck-state-plan.md` done (2026-12-11). Commits are local, **not pushed**.
+  `deck-state-plan.md` done (2026-12-11).
 
 ## Just pushed
+
+- **Inline timer form no longer stretches the Alt+F / New Tab row** (user,
+  2026-12-11). Cause: digit size used `62cqh` against a size container on the
+  well, so opening the form grew the row and the digits together; Chrome's
+  Motion `Reorder.Item` then scaled the row. Digits follow `--timer-well-h`;
+  reorder items use `layout="position"`. Reload
+  `apps/chrome-deck/.output/chrome-mv3`.
 
 - **Phase 5, first cut (spaces and essentials), not tried in Chrome:**
   - **Deck-owned tabs are the only mode** (user, 2026-12-11). The toolbar
@@ -345,11 +352,8 @@ sidebar falls back to it when a saved icon fails. Pins on their pinned page
 update `pinnedFavicon`/`pinnedTitle` as the page loads. Unverified in Chrome
 (the permission must be accepted on reload of the unpacked build).
 
-**Open bug, not started:** opening/closing the inline timer form in an
-Alt+F row stretches the UI (user screenshot 2026-12-11; seen before, cause
-unknown). Suspect: `TimerForm` digits size with `62cqh` (container query
-height units), so the row growing resizes the nearest size container. Debug
-in the real overlay. Context menu now has Remove timer (`onClearTimer`).
+Context menu has Remove timer (`onClearTimer`). The inline timer stretch is
+fixed (see Just pushed).
 
 **User still to verify phase 6 in Chrome:** status/todo/timer on unloaded
 pins; notification click opens the tab; Chrome pins imported; the sidebar

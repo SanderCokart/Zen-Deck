@@ -114,6 +114,7 @@ function renderTabList(props: ListProps, tabs: SearchItem[], testId: string) {
         <Reorder.Item
           as="li"
           value={PIN_DIVIDER}
+          layout="position"
           dragListener={false}
           className="zs-pin-divider my-[2px] h-px shrink-0 bg-[var(--zen-divider,currentColor)] opacity-20"
           data-testid="zen-pin-divider"
@@ -347,7 +348,8 @@ function SearchResultRow({
   const live = item.kind === "tab" && item.data.id != null;
   const light = tabId === undefined ? undefined : statuses.get(tabId);
   const rowClass = cn(
-    "zen-search-row zs-row flex min-w-0 cursor-pointer items-center",
+    "zen-search-row zs-row flex min-w-0 cursor-pointer",
+    item.kind === "space" ? "items-center" : "items-start",
     item.kind === "space"
       ? "[--zen-row-pad-y:var(--zen-space-pad)]"
       : isEssentialTab(item.data)
@@ -468,6 +470,7 @@ function SearchResultRow({
       <Reorder.Item
         as="li"
         value={reorderValue}
+        layout="position"
         {...drag.itemProps}
         {...rowProps}
         className={rowClass}

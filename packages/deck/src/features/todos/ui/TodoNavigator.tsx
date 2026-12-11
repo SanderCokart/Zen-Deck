@@ -211,6 +211,7 @@ function ReorderTodoRow({
     <Reorder.Item
       as="div"
       value={tabId}
+      layout="position"
       {...drag.itemProps}
       onClick={(event: MouseEvent) => {
         if (isTodoRowAction(event.target)) return;

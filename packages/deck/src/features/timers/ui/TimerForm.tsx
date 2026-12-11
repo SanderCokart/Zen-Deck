@@ -103,12 +103,20 @@ export function TimerForm({
     onSet(nextEndAt, schedule?.repeat);
   };
 
+  // Well height is a definite length. Digit size follows it (62%), not `cqh`:
+  // a size container on the well made opening the inline form grow the row,
+  // which grew the digits, which grew the row again.
+  const wellHeight = compact
+    ? "calc(var(--zen-font-size)*5.5*var(--zen-scale))"
+    : "min(320px,24svh,28cqi)";
+
   return (
     <form
       class={cn(
         "[container-type:inline-size] flex min-h-0 flex-col",
         compact ? "gap-[var(--zen-space-2)]" : "flex-1 gap-[var(--zen-space-4)]",
       )}
+      data-testid="zen-timer-form"
       onClick={(event) => event.stopPropagation()}
       onSubmit={(event) => {
         event.preventDefault();
@@ -125,16 +133,12 @@ export function TimerForm({
               {label}
             </span>
             <span
-              class={cn(
-                "zs-well [container-type:size] flex flex-none items-center rounded-[var(--zs-r-lcd)] px-[var(--zen-space-2)]",
-                compact
-                  ? "h-[calc(var(--zen-font-size)*5.5*var(--zen-scale))]"
-                  : "h-[min(320px,24svh,28cqi)]",
-              )}
+              class="zs-well flex h-[var(--timer-well-h)] min-h-0 flex-none items-center overflow-hidden rounded-[var(--zs-r-lcd)] px-[var(--zen-space-2)]"
+              style={{ "--timer-well-h": wellHeight }}
             >
               <input
                 data-kit="input"
-                class="h-full w-full bg-transparent text-center font-[inherit] text-[length:min(62cqh,calc(var(--zen-font-size)*6))] leading-none text-inherit outline-none"
+                class="h-full w-full bg-transparent text-center font-[inherit] text-[length:min(calc(var(--timer-well-h)*0.62),calc(var(--zen-font-size)*6))] leading-none text-inherit outline-none"
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={2}

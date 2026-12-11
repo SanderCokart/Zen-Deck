@@ -88,6 +88,7 @@ export function CustomTodoRow({
     <Reorder.Item
       as="div"
       value={todo.id}
+      layout="position"
       {...drag.itemProps}
       className={cn(
         "zs-row relative flex w-full max-w-full min-w-0 shrink-0 cursor-grab items-center gap-[var(--zen-space-2)] rounded-[var(--zen-radius-lg)]",

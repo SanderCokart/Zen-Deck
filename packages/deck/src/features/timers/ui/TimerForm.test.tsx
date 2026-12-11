@@ -69,6 +69,35 @@ describe("TimerForm", () => {
     root.remove();
   });
 
+  it("sizes compact well digits from the well height, not container-query height", () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    render(
+      <TimerForm
+        compact
+        onSet={vi.fn()}
+        timer={{
+          timerId: "t1",
+          tabId: 1,
+          endAt: Date.now() + 60_000,
+          originalLabel: "",
+          title: "Tab",
+          url: "",
+        }}
+      />,
+      root,
+    );
+
+    const well = root.querySelector("[data-kit='field'] [data-kit='input']")?.parentElement;
+    const input = root.querySelector<HTMLInputElement>("[data-kit='field'] [data-kit='input']");
+    expect(well?.className ?? "").not.toContain("container-type:size");
+    expect(input?.className ?? "").not.toContain("cqh");
+    expect(input?.className ?? "").toContain("--timer-well-h");
+
+    render(null, root);
+    root.remove();
+  });
+
   it("sets the end from the days, hours and minutes wells", async () => {
     const { root, onSet } = mountTimerForm();
     const days = root.querySelector<HTMLInputElement>("input[aria-label='Days']")!;
