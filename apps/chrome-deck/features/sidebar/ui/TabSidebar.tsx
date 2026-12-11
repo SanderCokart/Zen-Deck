@@ -23,6 +23,7 @@ import {
   targetListContextMenu,
   type ListSelection,
 } from "@browser-deck/deck/features/search/model/list-multi-select";
+import { bookmarkTabs } from "@browser-deck/deck/features/search/model/bookmark-tabs";
 import {
   dropPlan,
   essentialColumns,
@@ -60,6 +61,7 @@ type Prompt =
   | { kind: "pinnedUrl"; tab: TabInfo; value: string }
   | { kind: "renameTab"; tab: TabInfo; value: string }
   | { kind: "newFolder"; tab?: TabInfo; tabs?: readonly TabInfo[]; pinned?: boolean; value: string }
+  | { kind: "bookmarkFolder"; tabs: readonly TabInfo[]; value: string }
   | { kind: "renameFolder"; folder: OverlayFolderInfo; value: string }
   | { kind: "newSpace"; value: string }
   | { kind: "renameSpace"; space: SpaceInfo; value: string }
@@ -366,23 +368,10 @@ export function TabSidebar() {
       .catch(warn("could not open a New Tab"));
   };
 
-  /** Bookmark the pick into a dated folder in the bookmarks bar. */
-  const bookmarkSelected = async (picked: readonly TabInfo[]) => {
-    const list = picked.filter((tab) => /^https?:\/\//.test(tab.url));
-    if (list.length === 0) return;
-    const tree = await browser.bookmarks.getTree();
-    const bar = tree[0]?.children?.find((child) => child.id === "1") ?? tree[0]?.children?.[0];
-    const folder = await browser.bookmarks.create({
-      parentId: bar?.id ?? "1",
-      title: `Tabs ${new Date().toLocaleString()}`,
-    });
-    for (const tab of list) {
-      await browser.bookmarks.create({
-        parentId: folder.id,
-        title: rowTitle(tab),
-        url: tab.url,
-      });
-    }
+  /** Bookmark asks for a folder name first, like New folder does. */
+  const openBookmarkPrompt = (picked: readonly TabInfo[]) => {
+    setMenu(null);
+    setPrompt({ kind: "bookmarkFolder", tabs: picked, value: "" });
   };
 
   /** Deck's own stack: the last tab closed for good, unloaded ones included (Chrome sessions never knew those). */
@@ -1089,10 +1078,7 @@ export function TabSidebar() {
               warn("could not reload"),
             );
           }}
-          onBookmarkTabs={(picked) => {
-            setMenu(null);
-            void bookmarkSelected(picked).catch(warn("could not bookmark"));
-          }}
+          onBookmarkTabs={(picked) => openBookmarkPrompt(picked)}
           onMoveTabsToFolder={(picked, folderId) => {
             setMenu(null);
             const ids = picked.flatMap((tab) => (tab.domId ? [tab.domId] : []));
@@ -1224,7 +1210,7 @@ export function TabSidebar() {
         <SidebarMenu
           menu={menu}
           canReload={selectedTabs.some((tab) => tab.id != null)}
-          canBookmark={selectedTabs.some((tab) => /^https?:\/\//.test(tab.url))}
+          canBookmark={selectedTabs.some((tab) => Boolean(tab.url))}
           onDone={() => setMenu(null)}
           onCloseSidebar={() => window.close()}
           onNewTab={newTab}
@@ -1236,7 +1222,7 @@ export function TabSidebar() {
               warn("could not reload"),
             );
           }}
-          onBookmark={() => void bookmarkSelected(selectedTabs).catch(warn("could not bookmark"))}
+          onBookmark={() => openBookmarkPrompt(selectedTabs)}
           onSelectAll={selectAllTabs}
           onReopen={() => void reopenClosedTab().catch(warn("could not reopen the closed tab"))}
         />
@@ -1357,6 +1343,24 @@ export function TabSidebar() {
                 }
               })
               .catch(warn("could not create the folder"));
+          }}
+        />
+      )}
+      {prompt?.kind === "bookmarkFolder" && (
+        <TextPromptDialog
+          title={prompt.tabs.length > 1 ? `Bookmark ${prompt.tabs.length} tabs` : "Bookmark tab"}
+          fieldLabel="Folder name"
+          description="Bookmarks are kept in a folder with this name in the bookmarks bar."
+          value={prompt.value}
+          error={null}
+          onChange={(value) => setPrompt({ ...prompt, value })}
+          onCancel={() => setPrompt(null)}
+          onSubmit={(raw) => {
+            const name = raw.trim().replace(/\s+/g, " ");
+            const picked = prompt.tabs;
+            setPrompt(null);
+            if (!name) return;
+            void bookmarkTabs(browser.bookmarks, name, picked).catch(warn("could not bookmark"));
           }}
         />
       )}

@@ -198,7 +198,7 @@ export function TabContextMenu({
   const pinned = isPinnedTab(tab);
   /** Bulk sets for the pick-wide items: only tabs those actions can touch. */
   const toReload = bulk?.filter((item) => tabBrowserId(item) !== undefined) ?? [];
-  const toBookmark = bulk?.filter((item) => /^https?:\/\//.test(item.url)) ?? [];
+  const toBookmark = bulk?.filter((item) => Boolean(item.url)) ?? [];
   const bulkCanMove =
     bulk !== undefined &&
     onMoveTabsToFolder !== undefined &&
@@ -418,7 +418,7 @@ export function TabContextMenu({
           Copy link
         </button>
       )}
-      {!bulk && onBookmarkTabs && /^https?:\/\//.test(tab.url) && (
+      {!bulk && onBookmarkTabs && Boolean(tab.url) && (
         <button
           type="button"
           class={itemClass}

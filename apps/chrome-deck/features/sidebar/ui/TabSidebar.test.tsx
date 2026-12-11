@@ -817,6 +817,20 @@ describe("TabSidebar", () => {
       (el) => el.textContent?.trim() === label,
     )!;
 
+  /** Types into the open text prompt and submits it, letting the async work settle. */
+  const submitTextPrompt = async (root: HTMLElement, value: string) => {
+    const input = root.querySelector<HTMLInputElement>(".zs-dialog-field")!;
+    await act(async () => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      input.closest("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+
   it("right-clicking the sidebar background opens its menu, in order, with dividers", async () => {
     const { root } = await mount([row("n1")]);
     const menu = await openSidebarMenu(root);
@@ -862,14 +876,9 @@ describe("TabSidebar", () => {
     expect(sent).toContainEqual(expect.objectContaining({ type: "reloadTabs", tabIds: [7, 8] }));
 
     await openSidebarMenu(root);
-    await act(async () => {
-      menuItem(root, "Bookmark selected tabs").click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(bookmarkCreates[0]).toEqual(
-      expect.objectContaining({ parentId: "1", title: expect.stringContaining("Tabs ") }),
-    );
+    await act(async () => menuItem(root, "Bookmark selected tabs").click());
+    await submitTextPrompt(root, "Trips");
+    expect(bookmarkCreates[0]).toEqual(expect.objectContaining({ parentId: "1", title: "Trips" }));
     expect(bookmarkCreates.slice(1)).toEqual([
       expect.objectContaining({ parentId: "new-folder", title: "Title n1", url: "https://x.test/n1" }),
       expect.objectContaining({ parentId: "new-folder", title: "Title n2", url: "https://x.test/n2" }),
@@ -991,11 +1000,9 @@ describe("TabSidebar", () => {
     expect(sent).toContainEqual(expect.objectContaining({ type: "reloadTabs", tabIds: [7, 8] }));
 
     await rightClickRow(root, "n1");
-    await act(async () => {
-      tabMenuItem(root, "zen-bookmark-tabs-menu").click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await act(async () => tabMenuItem(root, "zen-bookmark-tabs-menu").click());
+    await submitTextPrompt(root, "Trips");
+    expect(bookmarkCreates[0]).toEqual(expect.objectContaining({ parentId: "1", title: "Trips" }));
     expect(bookmarkCreates.slice(1)).toEqual([
       expect.objectContaining({ title: "Title n1", url: "https://x.test/n1" }),
       expect.objectContaining({ title: "Title n2", url: "https://x.test/n2" }),
@@ -1090,6 +1097,26 @@ describe("TabSidebar", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("bookmarking offers every URL, whatever the scheme", async () => {
+    const { root, bookmarkCreates } = await mount([
+      row("f", { id: 3, url: "ftp://files.test/report.pdf" }),
+    ]);
+    await act(async () => {
+      findRow(root, "f").dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, clientX: 5, clientY: 5 }),
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => tabMenuItem(root, "zen-bookmark-tab-menu").click());
+    await submitTextPrompt(root, "Files");
+    expect(bookmarkCreates[0]).toEqual(expect.objectContaining({ parentId: "1", title: "Files" }));
+    expect(bookmarkCreates.slice(1)).toEqual([
+      expect.objectContaining({ title: "Title f", url: "ftp://files.test/report.pdf" }),
+    ]);
   });
 
   const key = async (init: KeyboardEventInit) => {
