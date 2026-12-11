@@ -155,6 +155,9 @@ export function isPlaceholderUrl(url: string): boolean {
   }
 }
 
+/** How long after Deck moves a tab between windows a focus change is ignored. */
+export const FOCUS_SETTLE_MS = 1500;
+
 /** The space every window starts in, as in Zen. */
 export const DEFAULT_SPACE_NAME = "Default";
 
@@ -365,6 +368,7 @@ class Draft {
       }
       this.effects.push({ kind: "moveTabs", chromeTabIds: [link.chromeTabId], windowId });
       link.windowId = windowId;
+      this.session.movedAt = this.ctx.now;
     }
     this.effects.push({ kind: "activateTab", chromeTabId: link.chromeTabId, windowId });
     this.view(windowId).activeChromeTabId = link.chromeTabId;
@@ -628,13 +632,15 @@ class Draft {
   }
 
   private chromeTabActivated(chromeTabId: number, windowId: number): void {
-    this.view(windowId).activeChromeTabId = chromeTabId;
+    const view = this.view(windowId);
+    const already = view.activeChromeTabId === chromeTabId;
+    view.activeChromeTabId = chromeTabId;
     const placeholder = this.placeholder(chromeTabId);
     if (placeholder) {
-      // The user picked the placeholder in the window they are in: bring the
-      // live tab here. A placeholder Deck just made in a background window
-      // also activates, and must stay put.
-      if (this.session.focusedWindowId === windowId) this.open(placeholder.deckTabId, windowId);
+      // Chrome echoing a placeholder Deck just opened (it is already the
+      // window's active tab here): stay put. The user switching to it from
+      // another tab: bring the live tab here.
+      if (!already) this.open(placeholder.deckTabId, windowId);
       return;
     }
     const tab = findTabByChromeId(this.model, chromeTabId);
@@ -709,7 +715,10 @@ class Draft {
       delete this.session.focusedWindowId;
       return;
     }
+    const changed = this.session.focusedWindowId !== windowId;
     this.session.focusedWindowId = windowId;
+    // Focus that arrives while Deck's own move settles, or a repeat, pulls nothing.
+    if (!changed || this.ctx.now - (this.session.movedAt ?? 0) < FOCUS_SETTLE_MS) return;
     const active = this.session.windows[String(windowId)]?.activeChromeTabId;
     const placeholder = active != null ? this.placeholder(active) : undefined;
     if (placeholder) this.open(placeholder.deckTabId, windowId);

@@ -1,4 +1,5 @@
 import { render } from "preact";
+import { setSenderWindow } from "@browser-deck/deck/shared/messaging/client";
 import {
   createSearchSessionCache,
   SearchApp,
@@ -40,6 +41,9 @@ void (async () => {
     window.close();
   });
 })();
+
+// No tab of its own: every request names this page's window.
+setSenderWindow(browser.windows.getCurrent().then((window) => window.id));
 
 render(
   <SearchApp

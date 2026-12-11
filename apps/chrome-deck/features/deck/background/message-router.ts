@@ -71,9 +71,16 @@ async function forgetZenPins(tabIds: number[]): Promise<void> {
 }
 
 /** The tab the search was opened over, or the focused window's active tab. */
-async function anchorTab(sender: Sender): Promise<Browser.tabs.Tab | undefined> {
+/** A side panel or popup names its window (`senderWindowId`); the router puts it here. */
+type WindowedSender = Sender & { windowId?: number };
+
+async function anchorTab(sender: WindowedSender): Promise<Browser.tabs.Tab | undefined> {
   if (sender.tab?.id != null) return sender.tab;
-  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  const [tab] = await browser.tabs.query(
+    sender.windowId != null
+      ? { active: true, windowId: sender.windowId }
+      : { active: true, lastFocusedWindow: true },
+  );
   return tab;
 }
 
@@ -81,7 +88,7 @@ async function anchorTab(sender: Sender): Promise<Browser.tabs.Tab | undefined> 
  * The search lists Chrome tabs of the window it was opened in. Tab groups on
  * that strip show as folders; there is no second Deck-owned tree.
  */
-async function chromeWindowForSender(sender: Sender): Promise<{
+async function chromeWindowForSender(sender: WindowedSender): Promise<{
   windowId: number;
   live: Browser.tabs.Tab[];
   groups: ChromeGroupBits[];
@@ -89,7 +96,9 @@ async function chromeWindowForSender(sender: Sender): Promise<{
 }> {
   const anchor = await anchorTab(sender);
   const windowId =
-    anchor?.windowId ?? (await browser.windows.getLastFocused({ windowTypes: ["normal"] })).id;
+    sender.windowId ??
+    anchor?.windowId ??
+    (await browser.windows.getLastFocused({ windowTypes: ["normal"] })).id;
   if (windowId == null) return { windowId: -1, live: [], groups: [], anchor };
   const [live, groups] = await Promise.all([
     browser.tabs.query({ windowId }),
@@ -163,7 +172,7 @@ export interface DeckHandlers {
 
 async function handle(
   message: ExtensionRequest,
-  sender: Sender,
+  sender: WindowedSender,
   handlers: DeckHandlers,
 ): Promise<unknown> {
   // Deck owns the tabs: the tab list comes from Deck state (plan phase 3).
@@ -381,7 +390,12 @@ export function registerDeckMessageRouter(handlers: DeckHandlers): void {
       sendResponse({ error: invalidRequestMessage(type) });
       return false;
     }
-    handle(message, sender, handlers)
+    const senderWindowId = (raw as { senderWindowId?: unknown }).senderWindowId;
+    const windowed: WindowedSender =
+      typeof senderWindowId === "number" && Number.isInteger(senderWindowId) && senderWindowId >= 0
+        ? { ...sender, windowId: senderWindowId }
+        : sender;
+    handle(message, windowed, handlers)
       .then((value) => sendResponse(value === undefined ? null : value))
       .catch((error: unknown) =>
         sendResponse({ error: error instanceof Error ? error.message : String(error) }),

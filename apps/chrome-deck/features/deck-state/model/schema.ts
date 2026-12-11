@@ -96,6 +96,11 @@ export type DeckSession = {
   placeholders: Record<string, DeckPlaceholder>;
   /** The Chrome window with focus, if any. */
   focusedWindowId?: number;
+  /**
+   * When Deck last moved a live tab between windows. Focus events Chrome
+   * sends while that settles must not pull the tab straight back.
+   */
+  movedAt?: number;
 };
 
 /** Everything the reducer reads and writes. */
@@ -170,6 +175,7 @@ const sessionSchema = v.object({
     {},
   ),
   focusedWindowId: v.optional(chromeIdSchema),
+  movedAt: v.optional(v.number()),
 });
 
 /** A session that does not parse starts empty; the adapter relinks from Chrome. */

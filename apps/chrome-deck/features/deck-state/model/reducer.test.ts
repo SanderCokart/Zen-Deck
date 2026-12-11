@@ -3,7 +3,7 @@
  * ids are 100+, window ids are small numbers.
  */
 import { describe, expect, it } from "vitest";
-import { isPlaceholderUrl, reduceDeck, spaceTabs } from "./reducer";
+import { FOCUS_SETTLE_MS, isPlaceholderUrl, reduceDeck, spaceTabs } from "./reducer";
 import {
   essential,
   folder,
@@ -573,18 +573,69 @@ describe("story 11: two windows, one state", () => {
     expect(after.session.placeholders).toEqual({});
   });
 
-  it("a placeholder Deck activates in a background window stays put; one the user picks pulls", () => {
+  it("Chrome echoing the placeholder Deck opened does not pull the tab back (the bounce)", () => {
     const start = model({
       tabs: [normal("a", "s1")],
       links: { a: 100 },
       windows: { 1: "s1", 2: "s1" },
       active: { 1: 100 },
-      placeholders: { 900: ["a", 2] },
+      // The panel in window 2 is clicked while Deck still thinks window 1 has focus.
       focused: 1,
     });
-    const background = run(start, [{ type: "chromeTabActivated", chromeTabId: 900, windowId: 2 }]);
-    expect(background.effects).toEqual([]);
-    start.session.focusedWindowId = 2;
+    const { model: after, perEvent } = run(start, [
+      { type: "open", deckTabId: "a", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1 },
+      { type: "chromeTabActivated", chromeTabId: 900, windowId: 1 },
+      { type: "chromeTabAttached", chromeTabId: 100, windowId: 2 },
+      { type: "chromeTabActivated", chromeTabId: 100, windowId: 2 },
+    ]);
+    expect(perEvent.slice(2).flat()).toEqual([]);
+    expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 2 });
+    expect(after.session.placeholders).toEqual({ 900: { deckTabId: "a", windowId: 1 } });
+  });
+
+  it("a focus change right after Deck's move pulls nothing; a later one does", () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100 },
+      focused: 2,
+    });
+    let now = 1_000_000;
+    const ctx = () => ({ now, newId: () => "x" });
+    const moved = reduceDeck(start, { type: "open", deckTabId: "a", windowId: 2 }, ctx());
+    now += 10;
+    const linked = reduceDeck(
+      moved.model,
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1 },
+      ctx(),
+    );
+    now += 200;
+    const echo = reduceDeck(linked.model, { type: "windowFocused", windowId: 1 }, ctx());
+    expect(echo.effects).toEqual([]);
+    now += FOCUS_SETTLE_MS;
+    const away = reduceDeck(echo.model, { type: "windowFocused", windowId: 2 }, ctx());
+    now += 100;
+    const back = reduceDeck(away.model, { type: "windowFocused", windowId: 1 }, ctx());
+    expect(back.effects.map((effect) => effect.kind)).toEqual([
+      "createPlaceholder",
+      "moveTabs",
+      "activateTab",
+      "removeTab",
+    ]);
+  });
+
+  it("switching to the placeholder tab on Chrome's strip pulls the live tab here", () => {
+    const start = model({
+      tabs: [normal("a", "s1"), normal("b", "s1")],
+      links: { a: 100, b: 200 },
+      linkWindows: { b: 2 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100, 2: 200 },
+      placeholders: { 900: ["a", 2] },
+      focused: 2,
+    });
     const picked = run(start, [{ type: "chromeTabActivated", chromeTabId: 900, windowId: 2 }]);
     expect(picked.effects.map((effect) => effect.kind)).toEqual([
       "createPlaceholder",

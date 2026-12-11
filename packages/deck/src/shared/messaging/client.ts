@@ -24,10 +24,25 @@ export class ExtensionMessageError extends Error {
   }
 }
 
+let senderWindow: Promise<number | undefined> | undefined;
+
+/**
+ * Pages with no tab of their own (side panel, toolbar popup) name the
+ * browser window they belong to, so the background answers for that window
+ * instead of guessing the last focused one. Sent as `senderWindowId` next to
+ * the request; the background reads it before validating the request.
+ */
+export function setSenderWindow(windowId: Promise<number | undefined>): void {
+  senderWindow = windowId.catch(() => undefined);
+}
+
 export async function sendExtensionMessage<T extends ExtensionRequestType>(
   message: Extract<ExtensionRequest, { type: T }>,
 ): Promise<ExtensionSuccessMap[T]> {
-  const response: unknown = await browser.runtime.sendMessage(message);
+  const windowId = senderWindow ? await senderWindow : undefined;
+  const response: unknown = await browser.runtime.sendMessage(
+    windowId != null ? { ...message, senderWindowId: windowId } : message,
+  );
   if (isErrorResponse(response)) {
     throw new ExtensionMessageError(response.error);
   }

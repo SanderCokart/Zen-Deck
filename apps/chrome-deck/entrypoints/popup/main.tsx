@@ -1,4 +1,5 @@
 import { render } from "preact";
+import { setSenderWindow } from "@browser-deck/deck/shared/messaging/client";
 import { useEffect, useState } from "preact/hooks";
 import {
   createSearchSessionCache,
@@ -74,6 +75,9 @@ function OverlaySearch() {
 
 const root = document.getElementById("app");
 if (!root) throw new Error("Missing search app mount.");
+
+// No tab of its own: every request names this page's window.
+setSenderWindow(browser.windows.getCurrent().then((window) => window.id));
 
 render(
   inOverlay ? (

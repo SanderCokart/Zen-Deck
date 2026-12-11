@@ -28,6 +28,20 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Two-window bounce fixed.** Opening a tab from window B's panel while it
+  was on screen in window A pulled it straight back. Two causes:
+  - The side panel and popup have no tab, so the router guessed their
+    window as "last focused". They now call `setSenderWindow` (packages/deck
+    `shared/messaging/client`), which adds `senderWindowId` to every
+    request; the router reads it before validating.
+  - Chrome's `onActivated` for the placeholder Deck had just opened was
+    read as the user picking it. Now a placeholder pulls only when it was
+    not already the window's active tab, and `windowFocused` pulls only on a
+    real focus change and not within `FOCUS_SETTLE_MS` (1.5 s) of Deck's
+    own move (`session.movedAt`).
+  - The stale page follows `deckState` in `storage.local`: title and
+    address update when the live tab navigates; the screenshot does not.
+
 - **Deck-state plan phase 3, first cut:** the side panel, popup and New Tab
   list Deck's tabs (all windows mirror one state). Rows: `domId` is the Deck
   id; `id` is a Chrome id only when the tab is live in that window;
