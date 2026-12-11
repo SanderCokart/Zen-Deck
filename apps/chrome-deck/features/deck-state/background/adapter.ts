@@ -99,14 +99,18 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
         return;
       }
       case "createPlaceholder": {
-        const shot = await chrome.captureWindow(effect.windowId).catch(() => undefined);
-        if (shot) await chrome.saveShot(effect.deckTabId, shot).catch(() => undefined);
+        // Chrome only captures what a window shows: a background tab keeps
+        // the last picture Deck took of it, if any.
+        if (effect.active) {
+          const shot = await chrome.captureWindow(effect.windowId).catch(() => undefined);
+          if (shot) await chrome.saveShot(effect.deckTabId, shot).catch(() => undefined);
+        }
         const index = await chrome.tabIndex(effect.chromeTabId).catch(() => undefined);
         const title = (await current()).state.tabs.find((tab) => tab.id === effect.deckTabId)?.title ?? "";
         const tab = await chrome.createTab({
           windowId: effect.windowId,
           url: chrome.placeholderUrl(effect.deckTabId, title),
-          active: true,
+          active: effect.active,
           ...(index != null ? { index } : {}),
         });
         if (tab.id != null) {
@@ -115,6 +119,7 @@ export function createDeckAdapter(deps: DeckAdapterDeps): DeckAdapter {
             deckTabId: effect.deckTabId,
             chromeTabId: tab.id,
             windowId: tab.windowId ?? effect.windowId,
+            active: effect.active,
           });
         }
         return;

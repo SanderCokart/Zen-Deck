@@ -224,10 +224,13 @@ has one Chrome tab, and a Chrome tab lives in one window.
 - A new window shows the last space used.
 - **Opening a tab that is loaded in another window** moves its Chrome tab
   into this window (`tabs.move`, so the page keeps its state) and makes it
-  active here. If it was the tab on screen in the other window, that window
-  gets a **stale placeholder** in its place: a Deck page showing a dimmed
-  screenshot of the tab (`tabs.captureVisibleTab` just before the move)
-  and the tab's title, like Zen's locked tab.
+  active here. The other window always keeps a **stale placeholder** at
+  the tab's index, so a window never loses a tab because another window
+  took it (2026-12-11): a Deck page showing a dimmed screenshot of the tab
+  and its current title and address, like Zen's locked tab. Only a tab
+  that was on screen there is captured (`tabs.captureVisibleTab` just
+  before the move) and its placeholder opened active; one in the
+  background gets a background placeholder.
 - **Focusing a window whose active tab is a placeholder** (clicking into
   it, or Alt+Tab) pulls the real tab back the same way: the tab moves to
   the focused window, the placeholder there is removed, and the window it

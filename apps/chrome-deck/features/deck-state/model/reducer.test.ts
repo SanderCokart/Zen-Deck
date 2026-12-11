@@ -519,7 +519,7 @@ describe("story 11: two windows, one state", () => {
     expect(after.session.windows["2"]?.spaceId).toBe("s1");
     // s1's last-used tab is on screen in window 1, so window 2 takes it and 1 gets a placeholder.
     expect(effects).toEqual([
-      { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100 },
+      { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100, active: true },
       { kind: "moveTabs", chromeTabIds: [100], windowId: 2 },
       { kind: "activateTab", chromeTabId: 100, windowId: 2 },
       { kind: "focusWindow", windowId: 2 },
@@ -542,7 +542,7 @@ describe("story 11: two windows, one state", () => {
       { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1 },
     ]);
     expect(effects).toEqual([
-      { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100 },
+      { kind: "createPlaceholder", deckTabId: "a", windowId: 1, chromeTabId: 100, active: true },
       { kind: "moveTabs", chromeTabIds: [100], windowId: 2 },
       { kind: "activateTab", chromeTabId: 100, windowId: 2 },
       { kind: "focusWindow", windowId: 2 },
@@ -552,11 +552,55 @@ describe("story 11: two windows, one state", () => {
     expect(after.session.windows["1"]?.activeChromeTabId).toBe(900);
   });
 
-  it("no placeholder when the tab was live in the other window but not on screen there", () => {
+  it("a tab live in the other window's background leaves a background placeholder there", () => {
     const start = shared();
     start.session.windows["1"] = { spaceId: "s1", activeChromeTabId: 555 };
-    const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 2 }]);
-    expect(effects.map((effect) => effect.kind)).toEqual(["moveTabs", "activateTab", "focusWindow"]);
+    const { effects, model: after } = run(start, [
+      { type: "open", deckTabId: "a", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "a", chromeTabId: 900, windowId: 1, active: false },
+    ]);
+    expect(effects[0]).toEqual({
+      kind: "createPlaceholder",
+      deckTabId: "a",
+      windowId: 1,
+      chromeTabId: 100,
+      active: false,
+    });
+    // Window 1 keeps showing what it showed.
+    expect(after.session.windows["1"]?.activeChromeTabId).toBe(555);
+    expect(after.session.placeholders["900"]).toEqual({ deckTabId: "a", windowId: 1 });
+  });
+
+  it("YouTube in A, Google in B: swapping both ways leaves each window a stale copy of the other", () => {
+    const start = model({
+      tabs: [normal("yt", "s1"), normal("g", "s1")],
+      links: { yt: 100, g: 200 },
+      linkWindows: { g: 2 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 100, 2: 200 },
+      focused: 2,
+    });
+    const { model: after } = run(start, [
+      // Alt+F in B, pick YouTube: A keeps a stale YouTube.
+      { type: "open", deckTabId: "yt", windowId: 2 },
+      { type: "placeholderLinked", deckTabId: "yt", chromeTabId: 901, windowId: 1, active: true },
+      // Focus A: YouTube goes back to A; B gets a stale YouTube on screen.
+      { type: "windowFocused", windowId: 1 },
+      { type: "placeholderLinked", deckTabId: "yt", chromeTabId: 902, windowId: 2, active: true },
+      // Alt+F in A, pick Google (in B's background): B keeps a stale Google.
+      { type: "open", deckTabId: "g", windowId: 1 },
+      { type: "placeholderLinked", deckTabId: "g", chromeTabId: 903, windowId: 2, active: false },
+    ]);
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["yt", "g"]);
+    expect(after.session.links).toEqual({
+      yt: { chromeTabId: 100, windowId: 1 },
+      g: { chromeTabId: 200, windowId: 1 },
+    });
+    expect(after.session.placeholders).toEqual({
+      902: { deckTabId: "yt", windowId: 2 },
+      903: { deckTabId: "g", windowId: 2 },
+    });
+    expect(after.session.windows["2"]?.activeChromeTabId).toBe(902);
   });
 
   it("focusing the window with the placeholder pulls the live tab back, and the other window gets one", () => {
@@ -566,7 +610,7 @@ describe("story 11: two windows, one state", () => {
       { type: "windowFocused", windowId: 1 },
     ]);
     expect(perEvent[2]).toEqual([
-      { kind: "createPlaceholder", deckTabId: "a", windowId: 2, chromeTabId: 100 },
+      { kind: "createPlaceholder", deckTabId: "a", windowId: 2, chromeTabId: 100, active: true },
       { kind: "moveTabs", chromeTabIds: [100], windowId: 1 },
       { kind: "activateTab", chromeTabId: 100, windowId: 1 },
       { kind: "removeTab", chromeTabId: 900 },

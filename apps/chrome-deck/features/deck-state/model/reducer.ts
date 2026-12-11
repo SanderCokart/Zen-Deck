@@ -34,10 +34,17 @@ export type DeckEffect =
   | { kind: "openNewTab"; windowId: number }
   /**
    * Stand-in for `deckTabId` in `windowId`, which is about to lose the live
-   * tab. Capture `chromeTabId` (still on screen there) first, then open the
-   * placeholder page active in its place and report `placeholderLinked`.
+   * tab: every window keeps the tabs it had, stale when live elsewhere. When
+   * `active` (the tab is on screen there) capture it first; then open the
+   * placeholder page at the live tab's index and report `placeholderLinked`.
    */
-  | { kind: "createPlaceholder"; deckTabId: string; windowId: number; chromeTabId: number }
+  | {
+      kind: "createPlaceholder";
+      deckTabId: string;
+      windowId: number;
+      chromeTabId: number;
+      active: boolean;
+    }
   /** Bring a window to the front (after Deck moved a tab into it). */
   | { kind: "focusWindow"; windowId: number }
   /** Drop the tab's labels, timers, todos, tags and status. */
@@ -91,7 +98,14 @@ export type DeckEvent =
   /** The Chrome tab a `createTab` effect made. */
   | { type: "linked"; deckTabId: string; chromeTabId: number; windowId: number }
   /** The Chrome tab a `createPlaceholder` effect made. */
-  | { type: "placeholderLinked"; deckTabId: string; chromeTabId: number; windowId: number }
+  | {
+      type: "placeholderLinked";
+      deckTabId: string;
+      chromeTabId: number;
+      windowId: number;
+      /** Opened as the window's active tab. Default true. */
+      active?: boolean;
+    }
   /** `tabs.onCreated` / `onUpdated` for any tab, linked or not. */
   | {
       type: "chromeTabChanged";
@@ -257,7 +271,12 @@ class Draft {
       case "linked":
         return this.linked(event.deckTabId, event.chromeTabId, event.windowId);
       case "placeholderLinked":
-        return this.placeholderLinked(event.deckTabId, event.chromeTabId, event.windowId);
+        return this.placeholderLinked(
+          event.deckTabId,
+          event.chromeTabId,
+          event.windowId,
+          event.active ?? true,
+        );
       case "chromeTabChanged":
         return this.chromeTabChanged(event);
       case "chromeTabActivated":
@@ -363,9 +382,14 @@ class Draft {
     const moved = link.windowId !== windowId;
     if (moved) {
       const from = link.windowId;
-      if (this.session.windows[String(from)]?.activeChromeTabId === link.chromeTabId) {
-        this.effects.push({ kind: "createPlaceholder", deckTabId: tab.id, windowId: from, chromeTabId: link.chromeTabId });
-      }
+      // The other window keeps the tab, stale; on screen there or not.
+      this.effects.push({
+        kind: "createPlaceholder",
+        deckTabId: tab.id,
+        windowId: from,
+        chromeTabId: link.chromeTabId,
+        active: this.session.windows[String(from)]?.activeChromeTabId === link.chromeTabId,
+      });
       this.effects.push({ kind: "moveTabs", chromeTabIds: [link.chromeTabId], windowId });
       link.windowId = windowId;
     }
@@ -587,13 +611,18 @@ class Draft {
     this.session.links[deckTabId] = { chromeTabId, windowId };
   }
 
-  private placeholderLinked(deckTabId: string, chromeTabId: number, windowId: number): void {
+  private placeholderLinked(
+    deckTabId: string,
+    chromeTabId: number,
+    windowId: number,
+    active: boolean,
+  ): void {
     if (!this.tab(deckTabId)) {
       this.effects.push({ kind: "removeTab", chromeTabId });
       return;
     }
     this.session.placeholders[String(chromeTabId)] = { deckTabId, windowId };
-    this.view(windowId).activeChromeTabId = chromeTabId;
+    if (active) this.view(windowId).activeChromeTabId = chromeTabId;
   }
 
   private chromeTabChanged(event: Extract<DeckEvent, { type: "chromeTabChanged" }>): void {

@@ -140,3 +140,24 @@ describe("deck adapter", () => {
     expect((await deck.read()).state.tabs[0]?.kind).toBe("pinned");
   });
 });
+
+describe("background placeholders", () => {
+  it("takes no screenshot for a tab that was not on screen, and opens it in the background", async () => {
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      windows: { 1: "s1", 2: "s1" },
+      active: { 1: 555 },
+    });
+    const { deck, chrome } = adapterWith(start);
+    await deck.dispatch({ type: "open", deckTabId: "a", windowId: 2 });
+    expect(chrome.port.captureWindow).not.toHaveBeenCalled();
+    expect(chrome.port.createTab).toHaveBeenCalledWith({
+      windowId: 1,
+      url: "stale:a:a",
+      active: false,
+      index: 3,
+    });
+    expect((await deck.read()).session.windows["1"]?.activeChromeTabId).toBe(555);
+  });
+});

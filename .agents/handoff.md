@@ -42,6 +42,9 @@ spaces and Ctrl+W code described below is the old model that plan removes.
     pulls whenever that window shows a placeholder. (A 1.5 s ignore-window
     after each move was tried first; it swallowed fast clicks and left the
     tab stuck.)
+  - Every move leaves a placeholder in the window the tab left, also for
+    a tab in that window's background (`createPlaceholder.active: false`,
+    no screenshot). Before, such a tab just vanished from that window.
   - After moving a tab between windows Deck focuses the receiving window
     (`focusWindow` effect): opening the placeholder in the other window
     raised that window on Windows.
