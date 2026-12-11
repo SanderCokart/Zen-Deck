@@ -339,6 +339,12 @@ pages); both need binding in chrome://extensions/shortcuts (listed in
 (Alt+F too). TabContextMenu has dividers between groups; `menu.css` hides
 leading, trailing and doubled ones.
 
+**Icons:** the `favicon` permission; rows with no saved icon use Chrome's
+cache (`chromeFaviconUrl` in `deck-state/background/snapshot.ts`), and the
+sidebar falls back to it when a saved icon fails. Pins on their pinned page
+update `pinnedFavicon`/`pinnedTitle` as the page loads. Unverified in Chrome
+(the permission must be accepted on reload of the unpacked build).
+
 **User still to verify phase 6 in Chrome:** status/todo/timer on unloaded
 pins; notification click opens the tab; Chrome pins imported; the sidebar
 row countdown (`cd-timer`, from `getTimers`). Not verified:

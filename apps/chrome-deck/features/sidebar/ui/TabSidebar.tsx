@@ -23,6 +23,7 @@ import {
   type DropTarget,
 } from "../model/drop";
 import { EmojiPicker } from "./EmojiPicker";
+import { chromeFaviconUrl } from "@/features/deck-state/background/snapshot";
 import { TimerCountdown } from "@browser-deck/deck/features/timers/ui/TimerCountdown";
 import {
   itemKey,
@@ -1028,10 +1029,14 @@ function MenuButton({
 }
 
 function Favicon({ tab }: { tab: TabInfo }) {
-  const [broken, setBroken] = useState(false);
-  const src = tab.favIconUrl && !broken ? tab.favIconUrl : undefined;
+  // A saved icon that no longer loads falls back to Chrome's icon cache, then a letter.
+  const [failed, setFailed] = useState(0);
+  const sources = [tab.favIconUrl, chromeFaviconUrl(tab.url)].filter(
+    (url, index, all) => url && all.indexOf(url) === index,
+  );
+  const src = sources[failed];
   return src ? (
-    <img class="cd-favicon" src={src} alt="" onError={() => setBroken(true)} />
+    <img class="cd-favicon" src={src} alt="" onError={() => setFailed((count) => count + 1)} />
   ) : (
     <span class="cd-favicon cd-favicon-blank" aria-hidden="true">
       {(rowTitle(tab).replace(/^https?:\/\/(www\.)?/, "") || "?").slice(0, 1).toUpperCase()}

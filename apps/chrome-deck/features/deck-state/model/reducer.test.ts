@@ -56,7 +56,9 @@ describe("story 3: opening a tab", () => {
 
   it("does nothing for a tab that no longer exists", () => {
     const start = model();
-    expect(reduceDeck(start, { type: "open", deckTabId: "gone", windowId: 1 }, ctx()).effects).toEqual([]);
+    expect(
+      reduceDeck(start, { type: "open", deckTabId: "gone", windowId: 1 }, ctx()).effects,
+    ).toEqual([]);
   });
 });
 
@@ -164,7 +166,12 @@ describe("story 4: Ctrl+W lands where Zen lands", () => {
 
   it("spamming Ctrl+W closes the normal tabs one by one and ends on New Tab", () => {
     const start = model({
-      tabs: [pinned("P", "s1", 1), normal("N1", "s1", 30), normal("N2", "s1", 20), normal("N3", "s1", 10)],
+      tabs: [
+        pinned("P", "s1", 1),
+        normal("N1", "s1", 30),
+        normal("N2", "s1", 20),
+        normal("N3", "s1", 10),
+      ],
       links: { N1: 101 },
     });
     // Each press: Deck opens the next tab, Chrome reports its id, the next press closes it.
@@ -209,7 +216,10 @@ describe("story 4: Ctrl+W lands where Zen lands", () => {
 
 describe("story 5: closing a tab Chrome's way", () => {
   it("applies the Ctrl+W rule after the fact: normal tabs close", () => {
-    const start = model({ tabs: [normal("N1", "s1", 20), normal("N2", "s1", 10)], links: { N1: 101, N2: 102 } });
+    const start = model({
+      tabs: [normal("N1", "s1", 20), normal("N2", "s1", 10)],
+      links: { N1: 101, N2: 102 },
+    });
     const { effects, model: after } = run(start, [
       { type: "chromeTabRemoved", chromeTabId: 101, windowClosing: false, wasActive: true },
     ]);
@@ -233,7 +243,9 @@ describe("story 5: closing a tab Chrome's way", () => {
   it("ignores removals Deck made itself (the link is already gone)", () => {
     const start = model({ tabs: [normal("N", "s1")] });
     expect(
-      run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false, wasActive: true }]).effects,
+      run(start, [
+        { type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false, wasActive: true },
+      ]).effects,
     ).toEqual([]);
   });
 });
@@ -244,7 +256,11 @@ describe("story 6: tabs Deck did not open", () => {
 
   it("a link opened from a normal tab lands right after its opener", () => {
     const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")], links: { a: 100 } });
-    const { model: after } = run(start, [changed(150, "https://x.test/new", { openerChromeTabId: 100 })], testContext());
+    const { model: after } = run(
+      start,
+      [changed(150, "https://x.test/new", { openerChromeTabId: 100 })],
+      testContext(),
+    );
     expect(ids(after.state.tabs)).toEqual(["a", "new-1", "b"]);
     expect(after.session.links["new-1"]).toEqual({ chromeTabId: 150, windowId: 1 });
   });
@@ -258,7 +274,12 @@ describe("story 6: tabs Deck did not open", () => {
 
   it("Deck's New Tab and blank pages are not tabs", () => {
     const start = model();
-    for (const url of ["chrome://newtab/", "about:blank", "", "chrome-extension://abc/newtab.html"]) {
+    for (const url of [
+      "chrome://newtab/",
+      "about:blank",
+      "",
+      "chrome-extension://abc/newtab.html",
+    ]) {
       expect(isPlaceholderUrl(url)).toBe(true);
       expect(run(start, [changed(150, url)]).model.state.tabs).toEqual([]);
     }
@@ -266,13 +287,21 @@ describe("story 6: tabs Deck did not open", () => {
 
   it("a tab that started blank is adopted once it gets a URL", () => {
     const start = model();
-    const { model: after } = run(start, [changed(150, "about:blank"), changed(150, "https://x.test/later")], testContext());
+    const { model: after } = run(
+      start,
+      [changed(150, "about:blank"), changed(150, "https://x.test/later")],
+      testContext(),
+    );
     expect(after.state.tabs.map((tab) => tab.url)).toEqual(["https://x.test/later"]);
   });
 
   it("a Chrome tab in a window with no space gives the window one", () => {
     const start = model({ windows: {} });
-    const { model: after } = run(start, [{ ...changed(150, "https://x.test/a"), windowId: 7 }], testContext());
+    const { model: after } = run(
+      start,
+      [{ ...changed(150, "https://x.test/a"), windowId: 7 }],
+      testContext(),
+    );
     expect(after.session.windows["7"]).toEqual({ spaceId: "s1" });
     expect(after.state.tabs[0]?.spaceId).toBe("s1");
   });
@@ -282,7 +311,13 @@ describe("story 7: navigating inside a pin", () => {
   it("the row follows the page and the pinned URL stays", () => {
     const start = model({ tabs: [pinned("p", "s1")], links: { p: 100 } });
     const { model: after } = run(start, [
-      { type: "chromeTabChanged", chromeTabId: 100, windowId: 1, url: "https://x.test/p/deep", title: "Deep" },
+      {
+        type: "chromeTabChanged",
+        chromeTabId: 100,
+        windowId: 1,
+        url: "https://x.test/p/deep",
+        title: "Deep",
+      },
     ]);
     expect(after.state.tabs[0]).toMatchObject({
       url: "https://x.test/p/deep",
@@ -292,7 +327,10 @@ describe("story 7: navigating inside a pin", () => {
   });
 
   it("Reset to pinned URL navigates a loaded pin back", () => {
-    const start = model({ tabs: [pinned("p", "s1", 0, { url: "https://x.test/p/deep" })], links: { p: 100 } });
+    const start = model({
+      tabs: [pinned("p", "s1", 0, { url: "https://x.test/p/deep" })],
+      links: { p: 100 },
+    });
     const { effects, model: after } = run(start, [{ type: "resetPinnedUrl", deckTabId: "p" }]);
     expect(effects).toEqual([{ kind: "navigateTab", chromeTabId: 100, url: "https://x.test/p" }]);
     expect(after.state.tabs[0]?.url).toBe("https://x.test/p");
@@ -302,7 +340,9 @@ describe("story 7: navigating inside a pin", () => {
     const start = model({ tabs: [pinned("p", "s1", 0, { url: "https://x.test/p/deep" })] });
     const current = run(start, [{ type: "setPinnedUrl", deckTabId: "p" }]).model;
     expect(current.state.tabs[0]?.pinnedUrl).toBe("https://x.test/p/deep");
-    const edited = run(start, [{ type: "setPinnedUrl", deckTabId: "p", url: " https://x.test/q " }]).model;
+    const edited = run(start, [
+      { type: "setPinnedUrl", deckTabId: "p", url: " https://x.test/q " },
+    ]).model;
     expect(edited.state.tabs[0]?.pinnedUrl).toBe("https://x.test/q");
   });
 });
@@ -339,10 +379,18 @@ describe("story 8: pinning, unpinning, folders", () => {
   it("dragging a normal tab into a folder pins it there, before a given tab", () => {
     const start = model({
       folders: [folder("f", "s1")],
-      tabs: [pinned("p1", "s1", 0, { folderId: "f" }), pinned("p2", "s1", 0, { folderId: "f" }), normal("a", "s1")],
+      tabs: [
+        pinned("p1", "s1", 0, { folderId: "f" }),
+        pinned("p2", "s1", 0, { folderId: "f" }),
+        normal("a", "s1"),
+      ],
     });
     const { model: after } = run(start, [
-      { type: "move", deckTabIds: ["a"], to: { section: "pinned", spaceId: "s1", folderId: "f", beforeId: "p2" } },
+      {
+        type: "move",
+        deckTabIds: ["a"],
+        to: { section: "pinned", spaceId: "s1", folderId: "f", beforeId: "p2" },
+      },
     ]);
     expect(ids(after.state.tabs)).toEqual(["p1", "a", "p2"]);
     expect(after.state.tabs[1]).toMatchObject({ kind: "pinned", folderId: "f" });
@@ -350,7 +398,9 @@ describe("story 8: pinning, unpinning, folders", () => {
 
   it("dragging onto the essentials makes an essential that every space shows", () => {
     const start = model({ spaces: [space("s1"), space("s2")], tabs: [normal("a", "s1")] });
-    const { model: after } = run(start, [{ type: "move", deckTabIds: ["a"], to: { section: "essentials" } }]);
+    const { model: after } = run(start, [
+      { type: "move", deckTabIds: ["a"], to: { section: "essentials" } },
+    ]);
     expect(after.state.tabs[0]).toMatchObject({ kind: "essential", pinnedUrl: "https://x.test/a" });
     expect(after.state.tabs[0]?.spaceId).toBeUndefined();
     expect(ids(spaceTabs(after.state, "s2"))).toEqual(["a"]);
@@ -371,7 +421,11 @@ describe("story 8: pinning, unpinning, folders", () => {
   it("deleting a folder deletes its tabs, closing their Chrome tabs; the window on one lands", () => {
     const start = model({
       folders: [folder("f", "s1")],
-      tabs: [pinned("p", "s1", 0, { folderId: "f" }), pinned("q", "s1", 0, { folderId: "f" }), normal("n", "s1", 5)],
+      tabs: [
+        pinned("p", "s1", 0, { folderId: "f" }),
+        pinned("q", "s1", 0, { folderId: "f" }),
+        normal("n", "s1", 5),
+      ],
       links: { p: 100, n: 102 },
       active: { 1: 100 },
     });
@@ -394,7 +448,9 @@ describe("story 8: pinning, unpinning, folders", () => {
       ],
       testContext(),
     );
-    expect(after.state.folders).toEqual([{ id: "new-1", spaceId: "s1", name: "Work", collapsed: true, pinned: true }]);
+    expect(after.state.folders).toEqual([
+      { id: "new-1", spaceId: "s1", name: "Work", collapsed: true, pinned: true },
+    ]);
   });
 
   it("moving a loaded tab to another space leaves its Chrome tab where it is", () => {
@@ -420,7 +476,9 @@ describe("story 9: switching space", () => {
       tabs: [normal("a", "s1", 50), normal("b", "s2", 10), pinned("c", "s2", 20)],
       links: { a: 100, c: 102 },
     });
-    const { effects, model: after } = run(start, [{ type: "switchSpace", windowId: 1, spaceId: "s2" }]);
+    const { effects, model: after } = run(start, [
+      { type: "switchSpace", windowId: 1, spaceId: "s2" },
+    ]);
     expect(effects).toEqual([{ kind: "activateTab", chromeTabId: 102, windowId: 1 }]);
     expect(after.session.links.a).toEqual({ chromeTabId: 100, windowId: 1 });
     expect(after.session.windows["1"]?.spaceId).toBe("s2");
@@ -443,20 +501,32 @@ describe("story 9: switching space", () => {
       tabs: [normal("a", "s1"), normal("b", "s2")],
       links: { a: 100, b: 200 },
     });
-    const { model: after, effects } = run(start, [{ type: "chromeTabActivated", chromeTabId: 200, windowId: 1 }]);
+    const { model: after, effects } = run(start, [
+      { type: "chromeTabActivated", chromeTabId: 200, windowId: 1 },
+    ]);
     expect(effects).toEqual([]);
     expect(after.session.windows["1"]?.spaceId).toBe("s2");
     expect(after.state.tabs[1]?.lastUsed).toBeGreaterThan(0);
   });
 
   it("activating an essential keeps the window's space", () => {
-    const start = model({ spaces: [space("s1"), space("s2")], tabs: [essential("e")], links: { e: 100 } });
-    const { model: after } = run(start, [{ type: "chromeTabActivated", chromeTabId: 100, windowId: 1 }]);
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [essential("e")],
+      links: { e: 100 },
+    });
+    const { model: after } = run(start, [
+      { type: "chromeTabActivated", chromeTabId: 100, windowId: 1 },
+    ]);
     expect(after.session.windows["1"]?.spaceId).toBe("s1");
   });
 
   it("creates a space and switches the window to it", () => {
-    const { model: after } = run(model(), [{ type: "createSpace", name: "Work", windowId: 1 }], testContext());
+    const { model: after } = run(
+      model(),
+      [{ type: "createSpace", name: "Work", windowId: 1 }],
+      testContext(),
+    );
     expect(after.state.spaces.map((s) => s.name)).toEqual(["s1", "Work"]);
     expect(after.session.windows["1"]).toEqual({ spaceId: "new-1" });
   });
@@ -476,7 +546,9 @@ describe("story 9: switching space", () => {
   });
 
   it("the last space cannot be deleted", () => {
-    expect(run(model(), [{ type: "deleteSpace", spaceId: "s1" }]).model.state.spaces).toHaveLength(1);
+    expect(run(model(), [{ type: "deleteSpace", spaceId: "s1" }]).model.state.spaces).toHaveLength(
+      1,
+    );
   });
 });
 
@@ -521,7 +593,9 @@ describe("story 11: two windows, one state", () => {
       windows: { 1: "s1", 2: "s2" },
       active: { 1: 100, 2: 200 },
     });
-    const { model: after, effects } = run(start, [{ type: "switchSpace", windowId: 2, spaceId: "s1" }]);
+    const { model: after, effects } = run(start, [
+      { type: "switchSpace", windowId: 2, spaceId: "s1" },
+    ]);
     expect(after.session.windows["1"]?.spaceId).toBe("s1");
     expect(after.session.windows["2"]?.spaceId).toBe("s1");
     // s1's last-used tab is on screen in window 1, so window 2 takes it and 1 gets a placeholder.
@@ -778,24 +852,37 @@ describe("story 11: two windows, one state", () => {
 
 describe("story 13: per-tab metadata", () => {
   it("is forgotten only when a tab is closed, never when it unloads", () => {
-    const start = model({ tabs: [pinned("p", "s1"), normal("n", "s1")], links: { p: 100, n: 101 } });
-    const unload = run(start, [{ type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: false }]);
+    const start = model({
+      tabs: [pinned("p", "s1"), normal("n", "s1")],
+      links: { p: 100, n: 101 },
+    });
+    const unload = run(start, [
+      { type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: false },
+    ]);
     expect(unload.effects).not.toContainEqual(expect.objectContaining({ kind: "forgetTab" }));
-    const close = run(start, [{ type: "closeOrUnload", windowId: 1, chromeTabId: 101, active: false }]);
+    const close = run(start, [
+      { type: "closeOrUnload", windowId: 1, chromeTabId: 101, active: false },
+    ]);
     expect(close.effects).toContainEqual({ kind: "forgetTab", deckTabId: "n" });
   });
 });
 
 describe("linking", () => {
   it("a tab closed before Chrome finished creating it is removed again", () => {
-    const { effects } = run(model(), [{ type: "linked", deckTabId: "gone", chromeTabId: 100, windowId: 1 }]);
+    const { effects } = run(model(), [
+      { type: "linked", deckTabId: "gone", chromeTabId: 100, windowId: 1 },
+    ]);
     expect(effects).toEqual([{ kind: "removeTab", chromeTabId: 100 }]);
   });
 
   it("never mutates the model it was given", () => {
     const start = model({ tabs: [normal("a", "s1")], links: { a: 100 } });
     const before = structuredClone(start);
-    reduceDeck(start, { type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: true }, ctx());
+    reduceDeck(
+      start,
+      { type: "closeOrUnload", windowId: 1, chromeTabId: 100, active: true },
+      ctx(),
+    );
     expect(start).toEqual(before);
   });
 });
@@ -806,7 +893,10 @@ describe("worker start and Chrome id changes", () => {
 
   it("a tab Chrome restored links to the unloaded Deck tab with its URL", () => {
     const start = model({ tabs: [pinned("p", "s1"), normal("n", "s1")], windows: { 1: "s1" } });
-    const { model: after } = run(start, [found(100, "https://x.test/p", true), found(101, "https://x.test/n")]);
+    const { model: after } = run(start, [
+      found(100, "https://x.test/p", true),
+      found(101, "https://x.test/n"),
+    ]);
     expect(after.session.links).toEqual({
       p: { chromeTabId: 100, windowId: 1 },
       n: { chromeTabId: 101, windowId: 1 },
@@ -847,7 +937,11 @@ describe("worker start and Chrome id changes", () => {
   });
 
   it("onAttached keeps a dragged tab's window up to date", () => {
-    const start = model({ tabs: [normal("a", "s1")], links: { a: 100 }, placeholders: { 900: ["a", 2] } });
+    const start = model({
+      tabs: [normal("a", "s1")],
+      links: { a: 100 },
+      placeholders: { 900: ["a", 2] },
+    });
     const { model: after } = run(start, [
       { type: "chromeTabAttached", chromeTabId: 100, windowId: 3 },
       { type: "chromeTabAttached", chromeTabId: 900, windowId: 4 },
@@ -862,7 +956,9 @@ describe("worker start and Chrome id changes", () => {
       links: { a: 100, b: 101 },
       active: { 1: 100 },
     });
-    const { effects } = run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false }]);
+    const { effects } = run(start, [
+      { type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false },
+    ]);
     expect(effects[0]).toEqual({ kind: "activateTab", chromeTabId: 101, windowId: 1 });
   });
 });
@@ -870,7 +966,13 @@ describe("worker start and Chrome id changes", () => {
 describe("side panel list actions", () => {
   it("reorder keeps the dragged tabs in their own slots", () => {
     const start = model({
-      tabs: [pinned("p1", "s1"), normal("a", "s1"), pinned("p2", "s1"), normal("b", "s1"), normal("c", "s1")],
+      tabs: [
+        pinned("p1", "s1"),
+        normal("a", "s1"),
+        pinned("p2", "s1"),
+        normal("b", "s1"),
+        normal("c", "s1"),
+      ],
     });
     const { model: after } = run(start, [{ type: "reorder", deckTabIds: ["c", "a", "b"] }]);
     expect(ids(after.state.tabs)).toEqual(["p1", "c", "p2", "a", "b"]);
@@ -878,7 +980,9 @@ describe("side panel list actions", () => {
 
   it("reorder with an unknown id does nothing", () => {
     const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")] });
-    expect(ids(run(start, [{ type: "reorder", deckTabIds: ["b", "zz"] }]).model.state.tabs)).toEqual(["a", "b"]);
+    expect(
+      ids(run(start, [{ type: "reorder", deckTabIds: ["b", "zz"] }]).model.state.tabs),
+    ).toEqual(["a", "b"]);
   });
 
   it("unload keeps a normal row, removes its Chrome tab, and lands when it was on screen", () => {
@@ -897,7 +1001,11 @@ describe("side panel list actions", () => {
   });
 
   it("unloading a background tab moves nothing", () => {
-    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")], links: { a: 100, b: 101 }, active: { 1: 101 } });
+    const start = model({
+      tabs: [normal("a", "s1"), normal("b", "s1")],
+      links: { a: 100, b: 101 },
+      active: { 1: 101 },
+    });
     expect(run(start, [{ type: "unload", deckTabIds: ["a"] }]).effects).toEqual([
       { kind: "removeTab", chromeTabId: 100 },
     ]);
@@ -907,7 +1015,9 @@ describe("side panel list actions", () => {
 describe("picking a tab from the New Tab page", () => {
   it("the New Tab page closes once the picked tab is on screen", () => {
     const start = model({ tabs: [normal("a", "s1")] });
-    const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 1, replaceChromeTabId: 50 }]);
+    const { effects } = run(start, [
+      { type: "open", deckTabId: "a", windowId: 1, replaceChromeTabId: 50 },
+    ]);
     expect(effects).toEqual([
       { kind: "createTab", deckTabId: "a", windowId: 1, url: "https://x.test/a", active: true },
       { kind: "removeTab", chromeTabId: 50 },
@@ -921,7 +1031,9 @@ describe("picking a tab from the New Tab page", () => {
       placeholders: { 900: ["b", 1] },
     });
     for (const replaceChromeTabId of [101, 900]) {
-      const { effects } = run(start, [{ type: "open", deckTabId: "a", windowId: 1, replaceChromeTabId }]);
+      const { effects } = run(start, [
+        { type: "open", deckTabId: "a", windowId: 1, replaceChromeTabId },
+      ]);
       expect(effects).toEqual([{ kind: "activateTab", chromeTabId: 100, windowId: 1 }]);
     }
   });
@@ -970,7 +1082,10 @@ describe("the pinned/normal divider", () => {
     const { model: after } = run(other, [
       { type: "arrange", spaceId: "s1", pinned: ["x", "e", "p1"], normal: ["n1"] },
     ]);
-    expect(after.state.tabs.find((tab) => tab.id === "x")).toMatchObject({ kind: "pinned", spaceId: "s1" });
+    expect(after.state.tabs.find((tab) => tab.id === "x")).toMatchObject({
+      kind: "pinned",
+      spaceId: "s1",
+    });
     expect(after.state.tabs.find((tab) => tab.id === "e")?.kind).toBe("pinned");
   });
 });
@@ -985,7 +1100,10 @@ describe("folders in the normal section", () => {
   it("dragging a folder below the divider turns its pins into normal tabs", () => {
     const { model: after } = run(start(), [{ type: "placeFolder", folderId: "f", pinned: false }]);
     expect(after.state.folders[0]?.pinned).toBe(false);
-    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({ kind: "normal", folderId: "f" });
+    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({
+      kind: "normal",
+      folderId: "f",
+    });
     expect(after.state.tabs.find((tab) => tab.id === "p")?.pinnedUrl).toBeUndefined();
   });
 
@@ -1006,7 +1124,10 @@ describe("folders in the normal section", () => {
       { type: "placeFolder", folderId: "f", pinned: true, beforeFolderId: "g" },
     ]);
     expect(after.state.folders.map((row) => row.id)).toEqual(["f", "g"]);
-    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({ kind: "pinned", folderId: "f" });
+    expect(after.state.tabs.find((tab) => tab.id === "p")).toMatchObject({
+      kind: "pinned",
+      folderId: "f",
+    });
   });
 
   it("a tab dragged out of a normal folder onto the loose list leaves the folder", () => {
@@ -1020,12 +1141,22 @@ describe("folders in the normal section", () => {
 
 describe("pins remember where they were pinned (Zen)", () => {
   it("pinning keeps the current page; closing after browsing goes back to it", () => {
-    const start = model({ tabs: [normal("a", "s1", 0, "https://youtube.com/")], links: { a: 100 } });
+    const start = model({
+      tabs: [normal("a", "s1", 0, "https://youtube.com/")],
+      links: { a: 100 },
+    });
     start.state.tabs[0]!.title = "YouTube";
     start.state.tabs[0]!.favicon = "yt.ico";
     const { model: after } = run(start, [
       { type: "pin", deckTabIds: ["a"] },
-      { type: "chromeTabChanged", chromeTabId: 100, windowId: 1, url: "https://google.com/", title: "Google", favicon: "g.ico" },
+      {
+        type: "chromeTabChanged",
+        chromeTabId: 100,
+        windowId: 1,
+        url: "https://google.com/",
+        title: "Google",
+        favicon: "g.ico",
+      },
       { type: "closeOrUnload", deckTabId: "a", windowId: 1, active: false },
     ]);
     expect(after.state.tabs[0]).toMatchObject({
@@ -1041,7 +1172,9 @@ describe("pins remember where they were pinned (Zen)", () => {
   it("Chrome's × on a pin goes back too; a closing window keeps the page", () => {
     const start = model({ tabs: [pinned("a", "s1")], links: { a: 100 } });
     start.state.tabs[0]!.url = "https://elsewhere.test/";
-    const closed = run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false }]);
+    const closed = run(start, [
+      { type: "chromeTabRemoved", chromeTabId: 100, windowClosing: false },
+    ]);
     expect(closed.model.state.tabs[0]?.url).toBe("https://x.test/a");
     const shut = run(start, [{ type: "chromeTabRemoved", chromeTabId: 100, windowClosing: true }]);
     expect(shut.model.state.tabs[0]?.url).toBe("https://elsewhere.test/");
@@ -1051,7 +1184,10 @@ describe("pins remember where they were pinned (Zen)", () => {
     const { model: after } = run(model({ tabs: [pinned("a", "s1")] }), [
       { type: "setPinnedUrl", deckTabId: "a", url: "https://new.test/" },
     ]);
-    expect(after.state.tabs[0]).toMatchObject({ url: "https://new.test/", pinnedUrl: "https://new.test/" });
+    expect(after.state.tabs[0]).toMatchObject({
+      url: "https://new.test/",
+      pinnedUrl: "https://new.test/",
+    });
   });
 
   it("any tab can be named; blank clears it; the name survives pin and unpin", () => {
@@ -1059,20 +1195,34 @@ describe("pins remember where they were pinned (Zen)", () => {
       { type: "renameTab", deckTabId: "a", name: "  My   tube " },
     ]).model;
     expect(named.state.tabs[0]?.name).toBe("My tube");
-    expect(run(named, [{ type: "renameTab", deckTabId: "a", name: " " }]).model.state.tabs[0]?.name).toBeUndefined();
+    expect(
+      run(named, [{ type: "renameTab", deckTabId: "a", name: " " }]).model.state.tabs[0]?.name,
+    ).toBeUndefined();
     const unpinned = run(named, [{ type: "unpin", deckTabIds: ["a"], spaceId: "s1" }]).model;
     expect(unpinned.state.tabs[0]?.name).toBe("My tube");
-    const plain = run(model({ tabs: [normal("n", "s1")] }), [{ type: "renameTab", deckTabId: "n", name: "x" }]).model;
+    const plain = run(model({ tabs: [normal("n", "s1")] }), [
+      { type: "renameTab", deckTabId: "n", name: "x" },
+    ]).model;
     expect(plain.state.tabs[0]?.name).toBe("x");
   });
 });
 
 describe("story 6: links from other apps", () => {
   const ext = (url: string) =>
-    ({ type: "chromeTabChanged", chromeTabId: 500, windowId: 1, url, title: "x", active: true, external: true }) as const;
+    ({
+      type: "chromeTabChanged",
+      chromeTabId: 500,
+      windowId: 1,
+      url,
+      title: "x",
+      active: true,
+      external: true,
+    }) as const;
 
   it("an unloaded Deck tab with that page takes the new Chrome tab; no duplicate row", () => {
-    const start = model({ tabs: [normal("a", "s1", 0, "https://docs.test/page?utm_source=slack")] });
+    const start = model({
+      tabs: [normal("a", "s1", 0, "https://docs.test/page?utm_source=slack")],
+    });
     const { model: after, effects } = run(start, [ext("https://docs.test/page")]);
     expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);
     expect(after.session.links.a).toEqual({ chromeTabId: 500, windowId: 1 });
@@ -1080,7 +1230,10 @@ describe("story 6: links from other apps", () => {
   });
 
   it("a loaded one is shown and the new Chrome tab closes", () => {
-    const start = model({ tabs: [normal("a", "s1", 0, "https://docs.test/page")], links: { a: 100 } });
+    const start = model({
+      tabs: [normal("a", "s1", 0, "https://docs.test/page")],
+      links: { a: 100 },
+    });
     const { model: after, effects } = run(start, [ext("https://docs.test/page")]);
     expect(after.state.tabs).toHaveLength(1);
     expect(effects).toEqual([
@@ -1098,7 +1251,6 @@ describe("story 6: links from other apps", () => {
   });
 });
 
-
 describe("remove", () => {
   it("deletes an unloaded pin, which Close would only leave unloaded", () => {
     const start = model({ tabs: [pinned("p", "s1"), normal("a", "s1")] });
@@ -1107,7 +1259,11 @@ describe("remove", () => {
   });
 
   it("closes a loaded pin's Chrome tab and lands the window", () => {
-    const start = model({ tabs: [pinned("p", "s1"), normal("a", "s1")], links: { p: 100, a: 101 }, active: { 1: 100 } });
+    const start = model({
+      tabs: [pinned("p", "s1"), normal("a", "s1")],
+      links: { p: 100, a: 101 },
+      active: { 1: 100 },
+    });
     const { model: after, effects } = run(start, [{ type: "removeTabs", deckTabIds: ["p"] }]);
     expect(effects).toContainEqual({ kind: "removeTab", chromeTabId: 100 });
     expect(after.session.links.p).toBeUndefined();
@@ -1138,8 +1294,12 @@ describe("spaces (phase 5)", () => {
   });
 
   it("an essential dragged into the pins joins the space as a pin, keeping its pinned page", () => {
-    const start = model({ tabs: [{ ...essential("e"), pinnedUrl: "https://e.test/" }, normal("a", "s1")] });
-    const { model: after } = run(start, [{ type: "arrange", spaceId: "s1", pinned: ["e"], normal: ["a"] }]);
+    const start = model({
+      tabs: [{ ...essential("e"), pinnedUrl: "https://e.test/" }, normal("a", "s1")],
+    });
+    const { model: after } = run(start, [
+      { type: "arrange", spaceId: "s1", pinned: ["e"], normal: ["a"] },
+    ]);
     expect(after.state.tabs.find((tab) => tab.id === "e")).toMatchObject({
       kind: "pinned",
       spaceId: "s1",
@@ -1152,7 +1312,9 @@ describe("essentials cap", () => {
   it("takes no more than 12 essentials; ones already there still reorder", () => {
     const essentials = Array.from({ length: 12 }, (_, index) => essential(`e${index}`));
     const start = model({ tabs: [...essentials, normal("a", "s1")] });
-    const full = run(start, [{ type: "move", deckTabIds: ["a"], to: { section: "essentials" } }]).model;
+    const full = run(start, [
+      { type: "move", deckTabIds: ["a"], to: { section: "essentials" } },
+    ]).model;
     expect(full.state.tabs.find((tab) => tab.id === "a")?.kind).toBe("normal");
     const reordered = run(start, [
       { type: "move", deckTabIds: ["e5"], to: { section: "essentials", beforeId: "e0" } },
@@ -1184,8 +1346,23 @@ describe("folders across spaces", () => {
 describe("story 1: importing Chrome's tabs", () => {
   it("a tab pinned on Chrome's strip becomes a Deck pin and is unpinned in Chrome", () => {
     const { model: after, effects } = run(model({ tabs: [] }), [
-      { type: "chromeTabFound", chromeTabId: 100, windowId: 1, url: "https://mail.test/", title: "Mail", active: false, pinned: true },
-      { type: "chromeTabFound", chromeTabId: 101, windowId: 1, url: "https://docs.test/", title: "Docs", active: true },
+      {
+        type: "chromeTabFound",
+        chromeTabId: 100,
+        windowId: 1,
+        url: "https://mail.test/",
+        title: "Mail",
+        active: false,
+        pinned: true,
+      },
+      {
+        type: "chromeTabFound",
+        chromeTabId: 101,
+        windowId: 1,
+        url: "https://docs.test/",
+        title: "Docs",
+        active: true,
+      },
     ]);
     expect(after.state.tabs.map((tab) => [tab.url, tab.kind])).toEqual([
       ["https://mail.test/", "pinned"],
@@ -1200,5 +1377,28 @@ describe("story 1: importing Chrome's tabs", () => {
     const { model: after, effects } = run(start, [{ type: "chromeTabPinned", chromeTabId: 100 }]);
     expect(after.state.tabs[0]?.kind).toBe("pinned");
     expect(effects).toEqual([{ kind: "unpinChromeTab", chromeTabId: 100 }]);
+  });
+});
+
+describe("pin icons", () => {
+  it("a pin on its pinned page keeps the icon that loads later, for when it closes", () => {
+    const start = model({
+      tabs: [pinned("p", "s1", 0, { url: "https://yt.test/", pinnedUrl: "https://yt.test/" })],
+      links: { p: 100 },
+    });
+    const { model: after } = run(start, [
+      {
+        type: "chromeTabChanged",
+        chromeTabId: 100,
+        windowId: 1,
+        url: "https://yt.test/",
+        title: "YT",
+        favicon: "https://yt.test/i.ico",
+      },
+    ]);
+    expect(after.state.tabs[0]).toMatchObject({
+      pinnedFavicon: "https://yt.test/i.ico",
+      pinnedTitle: "YT",
+    });
   });
 });

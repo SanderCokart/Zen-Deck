@@ -21,6 +21,8 @@ export default defineConfig({
     permissions: [
       "tabs",
       "storage",
+      // Chrome's icon cache: unloaded tabs keep their site's icon.
+      "favicon",
       "contextMenus",
       "search",
       "activeTab",

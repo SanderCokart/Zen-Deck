@@ -832,6 +832,11 @@ class Draft {
       if (event.url && !isPlaceholderUrl(event.url)) tab.url = event.url;
       if (event.title) tab.title = event.title;
       if (event.favicon) tab.favicon = event.favicon;
+      // A pin on its pinned page keeps that page's title and icon for when it closes.
+      if (tab.pinnedUrl && tab.url === tab.pinnedUrl) {
+        if (event.title) tab.pinnedTitle = tab.title;
+        if (event.favicon) tab.pinnedFavicon = event.favicon;
+      }
       return;
     }
     if (isPlaceholderUrl(event.url)) return;

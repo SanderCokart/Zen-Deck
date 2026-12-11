@@ -40,6 +40,23 @@ export function deckSpaceInfos(model: DeckModel, windowId: number): SpaceInfo[] 
   }));
 }
 
+/**
+ * Chrome's own icon cache for a page (the `favicon` permission), so a tab
+ * with no live tab still shows its site's icon. Empty outside an extension.
+ */
+export function chromeFaviconUrl(pageUrl: string, size = 32): string {
+  if (!/^https?:/i.test(pageUrl)) return "";
+  try {
+    // WXT types only list its own pages; `_favicon` is Chrome's.
+    const url = new URL(`chrome-extension://${browser.runtime.id}/_favicon/`);
+    url.searchParams.set("pageUrl", pageUrl);
+    url.searchParams.set("size", String(size));
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
 export function deckTabInfos(model: DeckModel, windowId: number): TabInfo[] {
   const view = model.session.windows[String(windowId)];
   const onScreen = view?.activeChromeTabId;
@@ -55,7 +72,7 @@ export function deckTabInfos(model: DeckModel, windowId: number): TabInfo[] {
       domId: tab.id,
       title: tab.title || tab.url || "Untitled",
       url: tab.url,
-      favIconUrl: tab.favicon ?? "",
+      favIconUrl: tab.favicon || chromeFaviconUrl(tab.url),
       windowId,
       ...(folder ? { folderId: folder.id, folderName: folder.name } : {}),
       ...(tab.name ? { customLabel: tab.name } : {}),
