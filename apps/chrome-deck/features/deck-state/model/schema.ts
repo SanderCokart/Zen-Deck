@@ -64,12 +64,16 @@ export const deckSpaceSchema = v.object({
   icon: v.optional(v.string()),
 });
 
+/** How many just-closed tabs Reopen closed tab can bring back. */
+export const MAX_CLOSED_TABS = 25;
+
 const deckStateEnvelopeSchema = v.object({
   version: v.literal(DECK_STATE_VERSION),
   spaces: v.array(v.unknown()),
   folders: v.array(v.unknown()),
   tabs: v.array(v.unknown()),
   lastSpaceId: v.optional(idSchema),
+  closedTabs: v.optional(v.array(v.unknown()), []),
 });
 
 
@@ -88,6 +92,12 @@ export type DeckState = {
   tabs: DeckTab[];
   /** The space the last focused window showed; the first window after a restart gets it. */
   lastSpaceId?: string;
+  /**
+   * Recently closed tabs, most recent last — Deck's own reopen stack (a tab
+   * closed while unloaded never appears in Chrome's sessions list). Rows may
+   * name a space or folder that has since gone; reopening fixes them up.
+   */
+  closedTabs?: DeckTab[];
 };
 
 export type DeckLink = { chromeTabId: number; windowId: number };
@@ -123,7 +133,7 @@ export type DeckSession = {
 export type DeckModel = { state: DeckState; session: DeckSession };
 
 export function emptyDeckState(): DeckState {
-  return { version: DECK_STATE_VERSION, spaces: [], folders: [], tabs: [] };
+  return { version: DECK_STATE_VERSION, spaces: [], folders: [], tabs: [], closedTabs: [] };
 }
 
 export function emptyDeckSession(): DeckSession {
@@ -164,6 +174,7 @@ export function parseDeckState(raw: unknown): DeckState | undefined {
     folders,
     tabs,
     ...(lastSpaceId && spaceIds.has(lastSpaceId) ? { lastSpaceId } : {}),
+    closedTabs: parseItems(envelope.output.closedTabs, deckTabSchema).slice(-MAX_CLOSED_TABS),
   };
 }
 

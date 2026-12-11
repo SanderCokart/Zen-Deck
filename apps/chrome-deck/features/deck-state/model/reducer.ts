@@ -17,6 +17,7 @@
 import { normalizeComparableUrl } from "@browser-deck/core/search/reuse-url";
 import { MAX_DECK_ESSENTIALS } from "@browser-deck/deck/shared/types";
 import { ctrlWLanding } from "./landing";
+import { MAX_CLOSED_TABS } from "./schema";
 import type { DeckFolder, DeckModel, DeckSession, DeckSpace, DeckState, DeckTab } from "./schema";
 
 export type { DeckModel } from "./schema";
@@ -104,6 +105,8 @@ export type DeckEvent =
   | { type: "unload"; deckTabIds: string[] }
   /** Deletes the tabs whatever their kind (Remove on a pin or essential). */
   | { type: "removeTabs"; deckTabIds: string[] }
+  /** Bring back the most recently closed tab (Deck's own stack, unloaded ones included). */
+  | { type: "reopenClosedTab"; windowId: number }
   | { type: "resetPinnedUrl"; deckTabId: string }
   /** No `url`: the page the tab shows now becomes its pinned URL. */
   | { type: "setPinnedUrl"; deckTabId: string; url?: string }
@@ -321,6 +324,8 @@ class Draft {
         return this.setPinnedUrl(event.deckTabId, event.url);
       case "removeTabs":
         return this.removeTabs(event.deckTabIds.flatMap((id) => this.tab(id) ?? []));
+      case "reopenClosedTab":
+        return this.reopenClosedTab(event.windowId);
       case "renameTab":
         return this.renameTab(event.deckTabId, event.name);
       case "createFolder":
@@ -412,10 +417,50 @@ class Draft {
   }
 
   private removeTabRow(id: string): void {
+    const gone = this.tab(id);
+    if (gone) this.rememberClosed(gone);
     this.state.tabs = this.state.tabs.filter((row) => row.id !== id);
     this.unlink(id);
     this.dropPlaceholders(id);
     this.effects.push({ kind: "forgetTab", deckTabId: id });
+  }
+
+  /** Deck's own reopen stack: every row that leaves for good is remembered, loaded or not. */
+  private rememberClosed(tab: DeckTab): void {
+    const stack = (this.state.closedTabs ??= []);
+    const at = stack.findIndex((row) => row.id === tab.id);
+    if (at >= 0) stack.splice(at, 1);
+    stack.push({ ...tab });
+    if (stack.length > MAX_CLOSED_TABS) stack.splice(0, stack.length - MAX_CLOSED_TABS);
+  }
+
+  /**
+   * Bring the last closed tab back where it was, as far as it still exists:
+   * its folder decides its section, a gone space falls back to the window's.
+   */
+  private reopenClosedTab(windowId: number): void {
+    const stack = this.state.closedTabs ?? [];
+    const closed = stack.pop();
+    if (!closed) return;
+    const tab: DeckTab = { ...closed };
+    const folder = tab.folderId
+      ? this.state.folders.find((row) => row.id === tab.folderId)
+      : undefined;
+    if (tab.folderId && !folder) delete tab.folderId;
+    if (folder) {
+      tab.kind = folder.pinned === false ? "normal" : "pinned";
+      tab.spaceId = folder.spaceId;
+    }
+    if (tab.kind === "essential") delete tab.spaceId;
+    else if (!tab.spaceId || !this.state.spaces.some((space) => space.id === tab.spaceId)) {
+      tab.spaceId =
+        windowSpaceId(this.session, windowId) ??
+        this.state.lastSpaceId ??
+        this.state.spaces[0]?.id;
+    }
+    if (this.tab(tab.id)) tab.id = this.ctx.newId();
+    this.state.tabs.push(tab);
+    this.open(tab.id, windowId);
   }
 
   private showSpace(windowId: number, spaceId: string): void {
@@ -678,6 +723,8 @@ class Draft {
    */
   private removeTabs(doomed: DeckTab[]): void {
     if (doomed.length === 0) return;
+    // Remember before the rows go (removeTabRow below then finds nothing to remember).
+    for (const tab of doomed) this.rememberClosed(tab);
     const doomedIds = new Set(doomed.map((tab) => tab.id));
     this.state.tabs = this.state.tabs.filter((tab) => !doomedIds.has(tab.id));
     for (const [key, view] of Object.entries(this.session.windows)) {

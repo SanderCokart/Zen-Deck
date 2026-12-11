@@ -385,11 +385,9 @@ export function TabSidebar() {
     }
   };
 
-  /** Chrome's reopen-closed-tab, as its shortcut does. */
+  /** Deck's own stack: the last tab closed for good, unloaded ones included (Chrome sessions never knew those). */
   const reopenClosedTab = async () => {
-    const [closed] = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
-    const sessionId = closed?.tab?.sessionId ?? closed?.window?.sessionId;
-    if (sessionId) await browser.sessions.restore(sessionId);
+    await sendExtensionMessage({ type: "reopenClosedDeckTab" });
   };
 
   const selectAllTabs = () =>

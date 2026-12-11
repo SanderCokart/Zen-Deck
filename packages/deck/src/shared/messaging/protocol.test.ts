@@ -69,6 +69,9 @@ describe("parseExtensionRequest", () => {
       type: "closeDeckTabs",
       ids: ["a", "b"],
     });
+    expect(parseExtensionRequest({ type: "reopenClosedDeckTab" })).toEqual({
+      type: "reopenClosedDeckTab",
+    });
     expect(parseExtensionRequest({ type: "createDeckFolder", name: "  Work  " })).toEqual({
       type: "createDeckFolder",
       name: "Work",

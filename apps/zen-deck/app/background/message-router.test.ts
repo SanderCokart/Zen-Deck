@@ -62,6 +62,7 @@ function handlers(overrides: Partial<MessageRouterHandlers> = {}): MessageRouter
     openUpdate: vi.fn(async () => undefined),
     installUpdate: vi.fn(async () => undefined),
     closeTab: vi.fn(async () => undefined),
+    reopenClosedTab: vi.fn(async () => undefined),
     reloadTabs: vi.fn(async () => undefined),
     sleepTabs: vi.fn(async () => undefined),
     groupTabs: vi.fn(async () => undefined),

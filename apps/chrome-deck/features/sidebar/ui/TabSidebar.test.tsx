@@ -928,14 +928,14 @@ describe("TabSidebar", () => {
     expect(sent).toContainEqual(expect.objectContaining({ type: "createDeckFolder", name: "Trips" }));
   });
 
-  it("sidebar menu: Reopen closed tab restores Chrome's most recently closed tab", async () => {
-    const { root, restoredSessions } = await mount([row("n1")]);
+  it("sidebar menu: Reopen closed tab asks Deck for its last closed tab", async () => {
+    const { root, sent } = await mount([row("n1")]);
     await openSidebarMenu(root);
     await act(async () => {
       menuItem(root, "Reopen closed tab").click();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(restoredSessions).toEqual(["sess-1"]);
+    expect(sent).toContainEqual(expect.objectContaining({ type: "reopenClosedDeckTab" }));
   });
 
   it("sidebar menu: Close sidebar closes the panel page", async () => {

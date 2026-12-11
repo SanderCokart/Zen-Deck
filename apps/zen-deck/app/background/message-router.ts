@@ -64,6 +64,8 @@ export interface MessageRouterHandlers {
   openUpdate(page: "download" | "releaseNotes"): Promise<void>;
   installUpdate(): Promise<void>;
   closeTab(tabId: number): Promise<void>;
+  /** Restore the most recently closed tab (Chrome Deck keeps its own stack instead). */
+  reopenClosedTab(): Promise<void>;
   reloadTabs(tabIds: number[]): Promise<void>;
   sleepTabs(tabIds: number[]): Promise<void>;
   groupTabs(tabIds: number[], name: string, anchorTabId?: number): Promise<void>;
@@ -231,6 +233,8 @@ function handleParsedRequest(
       return handlers.installUpdate();
     case "closeTab":
       return handlers.closeTab(message.tabId);
+    case "reopenClosedDeckTab":
+      return handlers.reopenClosedTab();
     case "reloadTabs":
       return handlers.reloadTabs(message.tabIds);
     case "sleepTabs":

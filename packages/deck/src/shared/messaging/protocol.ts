@@ -526,6 +526,10 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("closeDeckTabs"),
     ids: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
   }),
+  /** Bring back the most recently closed Deck tab (the background's own stack). */
+  v.object({
+    type: v.literal("reopenClosedDeckTab"),
+  }),
   v.object({
     type: v.literal("createDeckSpace"),
     name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
@@ -769,6 +773,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "moveDeckTabsToFolder",
   "setDeckTabsPinned",
   "closeDeckTabs",
+  "reopenClosedDeckTab",
   "removeDeckTabs",
   "moveDeckFolderToSpace",
   "moveDeckTabsToSpace",
@@ -892,6 +897,7 @@ export type ExtensionSuccessMap = {
   moveDeckTabsToFolder: void;
   setDeckTabsPinned: void;
   closeDeckTabs: void;
+  reopenClosedDeckTab: void;
   removeDeckTabs: void;
   moveDeckFolderToSpace: void;
   moveDeckTabsToSpace: void;
@@ -1072,6 +1078,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "moveDeckTabsToFolder":
     case "setDeckTabsPinned":
     case "closeDeckTabs":
+    case "reopenClosedDeckTab":
     case "removeDeckTabs":
     case "moveDeckFolderToSpace":
     case "moveDeckTabsToSpace":

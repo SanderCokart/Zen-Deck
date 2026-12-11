@@ -33,8 +33,6 @@ export default defineConfig({
       // `>group` puts tabs in a Chrome tab group, the Chrome stand-in for a folder (item 1.8).
       "tabGroups",
       "bookmarks",
-      // Sidebar context menu: reopen the last closed tab.
-      "sessions",
       // Tab timers (item 1.2) and custom todo timers (item 2.3).
       // Chrome drops sub-minute delays.
       "alarms",

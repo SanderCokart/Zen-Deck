@@ -1408,6 +1408,69 @@ describe("story 1: importing Chrome's tabs", () => {
   });
 });
 
+describe("reopen closed tab: Deck's own stack", () => {
+  it("closing a normal tab remembers it; reopening brings it back and loads it", () => {
+    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1")], links: { a: 100, b: 101 } });
+    const closed = run(start, [
+      { type: "closeOrUnload", windowId: 1, deckTabId: "a", active: false },
+    ]);
+    expect(ids(closed.model.state.tabs)).toEqual(["b"]);
+    expect(closed.model.state.closedTabs?.map((tab) => tab.id)).toEqual(["a"]);
+
+    const { model: after, effects } = run(closed.model, [{ type: "reopenClosedTab", windowId: 1 }]);
+    expect(ids(after.state.tabs)).toEqual(["b", "a"]);
+    expect(after.state.closedTabs).toEqual([]);
+    expect(effects).toContainEqual({
+      kind: "createTab",
+      deckTabId: "a",
+      windowId: 1,
+      url: "https://x.test/a",
+      active: true,
+    });
+  });
+
+  it("an unloaded tab deleted outright can still be reopened (Chrome sessions never knew it)", () => {
+    const start = model({ tabs: [normal("u", "s1")] });
+    const deleted = run(start, [{ type: "removeTabs", deckTabIds: ["u"] }]);
+    expect(deleted.model.state.tabs).toEqual([]);
+    const { model: after, effects } = run(deleted.model, [
+      { type: "reopenClosedTab", windowId: 1 },
+    ]);
+    expect(ids(after.state.tabs)).toEqual(["u"]);
+    expect(effects).toContainEqual(
+      expect.objectContaining({ kind: "createTab", deckTabId: "u", url: "https://x.test/u" }),
+    );
+  });
+
+  it("a removed pin comes back as a pin; unloading one does not enter the stack", () => {
+    const start = model({ tabs: [pinned("p", "s1")], links: { p: 100 } });
+    const unloaded = run(start, [{ type: "unload", deckTabIds: ["p"] }]);
+    expect(unloaded.model.state.closedTabs ?? []).toEqual([]);
+    const removed = run(unloaded.model, [{ type: "removeTabs", deckTabIds: ["p"] }]);
+    const { model: after } = run(removed.model, [{ type: "reopenClosedTab", windowId: 1 }]);
+    expect(after.state.tabs[0]).toMatchObject({ id: "p", kind: "pinned", spaceId: "s1" });
+  });
+
+  it("reopening with an empty stack does nothing; a gone space falls back to the window's", () => {
+    const empty = run(model({ tabs: [normal("a", "s1")] }), [
+      { type: "reopenClosedTab", windowId: 1 },
+    ]);
+    expect(empty.effects).toEqual([]);
+    expect(ids(empty.model.state.tabs)).toEqual(["a"]);
+
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [normal("a", "s2")],
+    });
+    const closed = run(start, [
+      { type: "removeTabs", deckTabIds: ["a"] },
+      { type: "deleteSpace", spaceId: "s2" },
+    ]);
+    const { model: after } = run(closed.model, [{ type: "reopenClosedTab", windowId: 1 }]);
+    expect(after.state.tabs[0]).toMatchObject({ id: "a", kind: "normal", spaceId: "s1" });
+  });
+});
+
 describe("pin icons", () => {
   it("a pin on its pinned page keeps the icon that loads later, for when it closes", () => {
     const start = model({

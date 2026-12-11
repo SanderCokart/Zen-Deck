@@ -396,6 +396,12 @@ export default defineBackground(() => {
       await workspace.closeTab(tabId);
       notify();
     },
+    // Zen tabs are real browser tabs, so the browser's own closed list is the stack.
+    reopenClosedTab: async () => {
+      const [closed] = await browser.sessions.getRecentlyClosed({ maxResults: 1 });
+      const sessionId = closed?.tab?.sessionId ?? closed?.window?.sessionId;
+      if (sessionId) await browser.sessions.restore(sessionId);
+    },
     reloadTabs: async (tabIds) => {
       await workspace.reloadTabs(tabIds);
     },
