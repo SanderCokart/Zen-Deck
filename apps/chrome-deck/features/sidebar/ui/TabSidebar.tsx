@@ -43,6 +43,17 @@ export function TabSidebar() {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [dragging, setDragging] = useState<Dragged | null>(null);
   const [over, setOver] = useState<DropTarget | null>(null);
+  // The "Drop to pin" area stays grown a moment after the pointer leaves it.
+  const [pinHot, setPinHot] = useState(false);
+  const pinCool = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const heatPinZone = () => {
+    clearTimeout(pinCool.current);
+    setPinHot(true);
+  };
+  const coolPinZone = (delay: number) => {
+    clearTimeout(pinCool.current);
+    pinCool.current = setTimeout(() => setPinHot(false), delay);
+  };
 
   const refresh = useCallback(async () => {
     const [nextTabs, nextFolders, nextSpaces] = await Promise.all([
@@ -127,6 +138,7 @@ export function TabSidebar() {
   const endDrag = () => {
     setDragging(null);
     setOver(null);
+    coolPinZone(0);
   };
 
   const dropProps = (target: DropTarget) => ({
@@ -270,6 +282,28 @@ export function TabSidebar() {
           {sections.pinned.map(row)}
           {sections.pinnedFolders.map(folderBlock)}
         </ul>
+
+        {/* Zen's pin area: shown while dragging, grows under the pointer. */}
+        {dragging && (
+          <div
+            class="cd-pin-zone"
+            data-hot={pinHot || undefined}
+            data-testid="cd-pin-zone"
+            {...dropProps({ kind: "pinnedEnd" })}
+            onDragEnter={(event: DragEvent) => {
+              event.preventDefault();
+              heatPinZone();
+            }}
+            onDragOver={(event: DragEvent) => {
+              dropProps({ kind: "pinnedEnd" }).onDragOver(event);
+              heatPinZone();
+            }}
+            onDragLeave={() => coolPinZone(600)}
+          >
+            <PinIcon />
+            <span>{dragging.kind === "folder" ? "Drop to move to pinned" : "Drop to pin"}</span>
+          </div>
+        )}
 
         <div
           class="cd-divider"
@@ -572,6 +606,14 @@ function Favicon({ tab }: { tab: TabInfo }) {
     <span class="cd-favicon cd-favicon-blank" aria-hidden="true">
       {(rowTitle(tab).replace(/^https?:\/\/(www\.)?/, "") || "?").slice(0, 1).toUpperCase()}
     </span>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg class="cd-favicon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 17v5M9 10V4h6v6l2 3H7l2-3z" />
+    </svg>
   );
 }
 

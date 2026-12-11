@@ -14,6 +14,15 @@ const row = (domId: string, extra: Partial<TabInfo> = {}): TabInfo => ({
   ...extra,
 });
 
+/**
+ * The test DOM has no `ondragstart`-style properties, so Preact listens for
+ * the prop's own casing there ("DragStart"); a browser gets "dragstart".
+ */
+function dragEvent(name: "dragstart" | "dragover" | "drop"): string {
+  if (`on${name}` in document.createElement("li")) return name;
+  return { dragstart: "DragStart", dragover: "DragOver", drop: "Drop" }[name];
+}
+
 let root: HTMLDivElement | undefined;
 afterEach(() => {
   if (root) render(null, root);
@@ -86,5 +95,27 @@ describe("TabSidebar", () => {
     expect(root.querySelector('[data-testid="zen-tab-context-menu"]')).not.toBeNull();
     await act(async () => root.querySelector<HTMLButtonElement>('[data-testid="zen-pin-tab-menu"]')!.click());
     expect(sent).toContainEqual(expect.objectContaining({ type: "setDeckTabsPinned", ids: ["n"], pinned: true }));
+  });
+
+  it("dragging a normal tab shows the pin area; dropping there pins it", async () => {
+    const { root, sent } = await mount([row("n1"), row("n2")]);
+    expect(root.querySelector('[data-testid="cd-pin-zone"]')).toBeNull();
+    const rowEl = [...root.querySelectorAll<HTMLElement>(".cd-row")].find((el) => el.textContent?.includes("Title n2"))!;
+    await act(async () => {
+      rowEl.dispatchEvent(new Event(dragEvent("dragstart"), { bubbles: true }));
+    });
+    const zone = root.querySelector<HTMLElement>('[data-testid="cd-pin-zone"]')!;
+    expect(zone.textContent).toContain("Drop to pin");
+    await act(async () => {
+      zone.dispatchEvent(new Event(dragEvent("dragover"), { bubbles: true, cancelable: true }));
+    });
+    expect(zone.getAttribute("data-hot")).toBe("true");
+    await act(async () => {
+      zone.dispatchEvent(new Event(dragEvent("drop"), { bubbles: true, cancelable: true }));
+    });
+    expect(sent).toContainEqual(
+      expect.objectContaining({ type: "arrangeDeckTabs", pinned: ["n2"], normal: ["n1"] }),
+    );
+    expect(root.querySelector('[data-testid="cd-pin-zone"]')).toBeNull();
   });
 });

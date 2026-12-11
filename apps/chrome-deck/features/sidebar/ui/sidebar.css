@@ -281,3 +281,42 @@
 .cd-folder[data-dragging] {
   opacity: 0.4;
 }
+
+/* Zen's pin area while dragging: a slim strip that grows under the pointer
+   and lingers a moment after it leaves. */
+.cd-pin-zone {
+  display: flex;
+  height: 14px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 2px 0;
+  overflow: hidden;
+  border: 1px dashed var(--zs-line-strong, rgb(128 128 128 / 50%));
+  border-radius: 8px;
+  color: var(--zs-ink-2);
+  font-size: 11px;
+  opacity: 0.7;
+  transition:
+    height 160ms ease,
+    background 160ms ease,
+    opacity 160ms ease;
+}
+
+.cd-pin-zone > * {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.cd-pin-zone[data-hot] {
+  height: 48px;
+  border-color: var(--zs-red);
+  background: var(--zs-card);
+  opacity: 1;
+}
+
+.cd-pin-zone[data-hot] > * {
+  opacity: 1;
+}

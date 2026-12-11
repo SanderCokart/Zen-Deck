@@ -28,6 +28,13 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **"Drop to pin" area** (sidebar): while anything is dragged, a slim
+  dashed strip shows under the pinned section; hovering grows it to 48px
+  with "Drop to pin" and it stays grown 600 ms after the pointer leaves.
+  The pinned list alone was 0px tall with no pins, so nothing could be
+  pinned by dragging. Tests fire Preact's "DragStart"-cased events because
+  happy-dom lacks `ondragstart` (see `dragEvent` in `TabSidebar.test.tsx`).
+
 - **Folders have a section** (`DeckFolder.pinned`, default true). A folder
   below the divider holds normal tabs, so Ctrl+W/× closes them for good; a
   tab filed into a folder takes the folder's kind (`move`). Dragging a
