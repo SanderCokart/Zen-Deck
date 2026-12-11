@@ -401,7 +401,15 @@ handoff entry.
    folders, normal tabs, space switcher, loaded dot, drag reorder,
    multi-pick, context menu with pinned-URL actions. Bring back the UI from
    the commits above.
-4. **Ctrl+W, Chrome close, reopen closed tab** (stories 4–6).
+4. **Done (2026-12-11), not tried in Chrome.** Ctrl+W, Chrome close,
+   reopen closed tab (stories 4–6). Links from other apps
+   (`background/external.ts`: no opener, not a New Tab page) reuse a Deck
+   tab of the window's space with the same URL (`reuseFor`): a loaded one
+   is shown and the new Chrome tab closes, an unloaded one adopts the new
+   Chrome tab. Reopen closed tab: `DeckState.closed` (last 25 user-closed
+   rows with neighbours), event `reopenClosed`, command
+   `reopen-closed-tab` (unbound; bind Ctrl+Shift+T by hand). Per-tab
+   values (timers, todos…) of a closed tab are not restored.
 5. **Spaces and windows** (stories 9–11).
 6. **First run and migration** (story 1): Chrome pins, open tabs and
    bookmark spaces imported; per-tab metadata re-keyed to Deck ids.

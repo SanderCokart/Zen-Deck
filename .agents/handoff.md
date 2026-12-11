@@ -28,6 +28,12 @@ spaces and Ctrl+W code described below is the old model that plan removes.
 
 ## Just pushed
 
+- **Phase 4 done** (see the plan): link reuse for tabs from other apps and
+  **Reopen closed tab** (`reopen-closed-tab`, no default key). Also fixed:
+  normal tabs in a folder below the divider lost their folder on reload
+  (`normalizeTab` now keeps a folder's own section's tabs, and
+  `pinnedTitle`/`pinnedFavicon`).
+
 - **Pins remember their page (Zen):** pinning records `pinnedUrl`,
   `pinnedTitle`, `pinnedFavicon` from the page it is on. Closing a pin
   (Ctrl+W, ×, Chrome's × — not a closing window, not Unload) puts it back
@@ -237,8 +243,11 @@ spaces and Ctrl+W code described below is the old model that plan removes.
   restart (window ids change). Old-Chrome discard re-keys tab ids; then the
   sync falls back to URL matching.
 
-**Next:** try the new side panel in Chrome, fix what shows up, then
-phase 4 (Ctrl+W, Chrome's ×, reopen closed tab).
+**Next:** phase 5 (spaces and windows) with the user's additions
+(2026-12-11): next/previous space shortcuts (unbound, warned), the spaces
+dropdown becomes Zen Deck's "Spaces and Essentials" menu, an essentials
+section above the pins in the sidebar (one copy for every space, pinned-URL
+rules), switching space from Chrome's strip, dragging tabs between spaces.
 
 ## Chrome Deck, what works
 

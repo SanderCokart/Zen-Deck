@@ -78,6 +78,16 @@ describe("parseDeckState", () => {
       { id: "e", url: "u", title: "t", kind: "essential", pinnedUrl: "u", lastUsed: 0 },
     ]);
   });
+
+  it("a normal tab keeps its folder when the folder sits below the divider", () => {
+    const parsed = parseDeckState({
+      version: DECK_STATE_VERSION,
+      spaces: [{ id: "s1", name: "Work" }],
+      folders: [{ id: "g", spaceId: "s1", name: "Later", pinned: false }],
+      tabs: [{ id: "n", url: "u", title: "t", kind: "normal", spaceId: "s1", folderId: "g" }],
+    });
+    expect(parsed?.tabs[0]?.folderId).toBe("g");
+  });
 });
 
 describe("ensureSpace", () => {

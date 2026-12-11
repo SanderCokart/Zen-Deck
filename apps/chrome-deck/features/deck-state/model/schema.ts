@@ -70,7 +70,21 @@ const deckStateEnvelopeSchema = v.object({
   folders: v.array(v.unknown()),
   tabs: v.array(v.unknown()),
   lastSpaceId: v.optional(idSchema),
+  closed: v.optional(v.array(v.unknown())),
 });
+
+/** A closed tab, for Reopen closed tab: the row as it was, and its neighbours then. */
+export const closedTabSchema = v.object({
+  tab: deckTabSchema,
+  /** The row below it when it closed; it goes back above that row. */
+  beforeId: v.optional(idSchema),
+  /** The row above it, used when `beforeId` is gone too. */
+  afterId: v.optional(idSchema),
+});
+export type ClosedTab = v.InferOutput<typeof closedTabSchema>;
+
+/** How many closed tabs Reopen closed tab remembers. */
+export const CLOSED_TABS_KEPT = 25;
 
 export type DeckTab = v.InferOutput<typeof deckTabSchema>;
 export type DeckFolder = v.InferOutput<typeof deckFolderSchema>;
@@ -87,6 +101,8 @@ export type DeckState = {
   tabs: DeckTab[];
   /** The space the last focused window showed; the first window after a restart gets it. */
   lastSpaceId?: string;
+  /** Closed normal tabs, newest last, for Reopen closed tab. */
+  closed?: ClosedTab[];
 };
 
 export type DeckLink = { chromeTabId: number; windowId: number };
@@ -150,30 +166,40 @@ export function parseDeckState(raw: unknown): DeckState | undefined {
   const folders = parseItems(envelope.output.folders, deckFolderSchema).filter((folder) =>
     spaceIds.has(folder.spaceId),
   );
-  const folderIds = new Set(folders.map((folder) => folder.id));
+  const folderSections = new Map(folders.map((folder) => [folder.id, folder.pinned !== false]));
   const tabs = parseItems(envelope.output.tabs, deckTabSchema)
     .filter((tab) => (tab.kind === "essential" ? true : tab.spaceId != null && spaceIds.has(tab.spaceId)))
-    .map((tab) => normalizeTab(tab, folderIds));
+    .map((tab) => normalizeTab(tab, folderSections));
   const lastSpaceId = envelope.output.lastSpaceId;
+  const closed = parseItems(envelope.output.closed ?? [], closedTabSchema).slice(-CLOSED_TABS_KEPT);
   return {
     version: DECK_STATE_VERSION,
     spaces,
     folders,
     tabs,
+    ...(closed.length > 0 ? { closed } : {}),
     ...(lastSpaceId && spaceIds.has(lastSpaceId) ? { lastSpaceId } : {}),
   };
 }
 
-/** Keeps each kind's fields honest: only pins have folders, normal tabs have no pinned URL. */
-function normalizeTab(tab: DeckTab, folderIds: ReadonlySet<string>): DeckTab {
-  const { folderId, pinnedUrl, spaceId, ...rest } = tab;
-  if (tab.kind === "essential") return { ...rest, pinnedUrl: pinnedUrl ?? tab.url };
-  if (tab.kind === "normal") return { ...rest, spaceId };
+/** Keeps each kind's fields honest: essentials have no folder, normal tabs no pinned URL. */
+function normalizeTab(tab: DeckTab, folderSections: ReadonlyMap<string, boolean>): DeckTab {
+  const { folderId, pinnedUrl, pinnedTitle, pinnedFavicon, spaceId, ...rest } = tab;
+  const pinPage = {
+    ...(pinnedTitle ? { pinnedTitle } : {}),
+    ...(pinnedFavicon ? { pinnedFavicon } : {}),
+  };
+  if (tab.kind === "essential") return { ...rest, ...pinPage, pinnedUrl: pinnedUrl ?? tab.url };
+  // A folder keeps the tabs of its own section: normal tabs below the divider.
+  const inFolder = (pinned: boolean) =>
+    folderId && folderSections.get(folderId) === pinned ? { folderId } : {};
+  if (tab.kind === "normal") return { ...rest, spaceId, ...inFolder(false) };
   return {
     ...rest,
+    ...pinPage,
     spaceId,
     pinnedUrl: pinnedUrl ?? tab.url,
-    ...(folderId && folderIds.has(folderId) ? { folderId } : {}),
+    ...inFolder(true),
   };
 }
 

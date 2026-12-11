@@ -52,6 +52,8 @@ export default defineConfig({
       // No suggested_key: Chrome rejects Ctrl+W there. Bind it by hand at
       // chrome://extensions/shortcuts to replace Chrome's tab close.
       "close-or-unload": { description: "Close tab (unloads Zen pins instead)" },
+      // No suggested_key either: bind it (Ctrl+Shift+T, say) by hand.
+      "reopen-closed-tab": { description: "Reopen the last closed Deck tab where it was" },
       // Toolbar click still opens the popup. Chrome only applies suggested_key
       // on first install; set it again at chrome://extensions/shortcuts if needed.
       "open-side-panel": {

@@ -52,6 +52,7 @@ import { restrictStorageToTrustedContexts } from "@/features/deck-state/backgrou
 import {
   DECK_STATE_ENABLED_KEY,
   deckCtrlW,
+  deckReopenClosed,
   isDeckStateOn,
   registerDeckState,
   setDeckStateOn,
@@ -384,6 +385,10 @@ export default defineBackground(() => {
       void deckCtrlW().then((handled) => {
         if (!handled) void closeOrUnloadActiveTab();
       });
+    }
+    if (command === "reopen-closed-tab") {
+      // Deck-owned tabs only; with them off, Chrome's own Ctrl+Shift+T is there.
+      void deckReopenClosed();
     }
     if (command === "show-omnibar") void toggleOmnibar();
   });

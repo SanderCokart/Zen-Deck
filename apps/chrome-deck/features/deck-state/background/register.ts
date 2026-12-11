@@ -7,9 +7,10 @@
  */
 import { browserDeckStoreAreas } from "./store";
 import { browserDeckChromePort, createDeckAdapter, type DeckAdapter } from "./adapter";
-import { findTabByChromeId, type DeckEvent } from "../model/reducer";
+import { findTabByChromeId, isPlaceholderUrl, type DeckEvent } from "../model/reducer";
 import { isDeckNewTabTab } from "@/features/search/deck-new-tab";
 import type { DeckModel } from "../model/schema";
+import { isExternalOpen } from "./external";
 import { FOCUS_QUIET_MS, FOCUS_RECHECK_MS, focusedShowsPlaceholder } from "./focus";
 
 export const DECK_STATE_ENABLED_KEY = "deckStateEnabled";
@@ -95,9 +96,23 @@ function send(event: DeckEvent | (() => Promise<DeckEvent | undefined>), windowI
   });
 }
 
+/**
+ * Chrome tabs another app opened (Slack, mail, a terminal), until their first
+ * real URL reaches Deck. Chrome has no "external" flag; such a tab has no
+ * opener and is not a New Tab page (plan story 6). Only for the worker's
+ * life, which covers the moment between create and first URL.
+ */
+const externalTabs = new Set<number>();
+
+
 function tabEvent(tab: Browser.tabs.Tab): DeckEvent | undefined {
   if (tab.id == null || tab.incognito) return undefined;
+  const url = tab.pendingUrl || tab.url || "";
+  const external = externalTabs.has(tab.id);
+  // Asked once, with the first real URL; after that it is a Deck tab like any other.
+  if (external && !isPlaceholderUrl(url)) externalTabs.delete(tab.id);
   return {
+    ...(external ? { external: true } : {}),
     type: "chromeTabChanged",
     chromeTabId: tab.id,
     windowId: tab.windowId,
@@ -146,6 +161,18 @@ async function syncNow(force: boolean): Promise<void> {
 }
 
 /** Ctrl+W through the model. Resolves false when the switch is off, so the caller runs the old path. */
+/** Deck's Reopen closed tab command: the last closed tab, in the focused window. */
+export async function deckReopenClosed(): Promise<boolean> {
+  if (!(await isDeckStateOn())) return false;
+  const focused = await browser.windows.getLastFocused().catch(() => undefined);
+  if (focused?.id == null || focused.incognito) return true;
+  const windowId = focused.id;
+  void enqueue(async () => {
+    await deckAdapter().dispatch({ type: "reopenClosed", windowId });
+  });
+  return true;
+}
+
 export async function deckCtrlW(): Promise<boolean> {
   if (!(await isDeckStateOn())) return false;
   // Read the active tab now, at the key press, not when the queue gets to it.
@@ -216,6 +243,7 @@ export function registerDeckState(): void {
   });
 
   browser.tabs.onCreated.addListener((tab) => {
+    if (tab.id != null && isExternalOpen(tab)) externalTabs.add(tab.id);
     const event = tabEvent(tab);
     if (event) send(event, tab.windowId);
     // One New Tab page per window: Ctrl+T replaces an older one.
@@ -252,6 +280,7 @@ export function registerDeckState(): void {
     });
   });
   browser.tabs.onRemoved.addListener((tabId, { isWindowClosing }) => {
+    externalTabs.delete(tabId);
     send({ type: "chromeTabRemoved", chromeTabId: tabId, windowClosing: isWindowClosing });
   });
   browser.tabs.onReplaced.addListener((added, removed) => {

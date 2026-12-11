@@ -1066,3 +1066,68 @@ describe("pins remember where they were pinned (Zen)", () => {
     expect(plain.state.tabs[0]?.name).toBe("x");
   });
 });
+
+describe("story 6: links from other apps", () => {
+  const ext = (url: string) =>
+    ({ type: "chromeTabChanged", chromeTabId: 500, windowId: 1, url, title: "x", active: true, external: true }) as const;
+
+  it("an unloaded Deck tab with that page takes the new Chrome tab; no duplicate row", () => {
+    const start = model({ tabs: [normal("a", "s1", 0, "https://docs.test/page?utm_source=slack")] });
+    const { model: after, effects } = run(start, [ext("https://docs.test/page")]);
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a"]);
+    expect(after.session.links.a).toEqual({ chromeTabId: 500, windowId: 1 });
+    expect(effects).toEqual([]);
+  });
+
+  it("a loaded one is shown and the new Chrome tab closes", () => {
+    const start = model({ tabs: [normal("a", "s1", 0, "https://docs.test/page")], links: { a: 100 } });
+    const { model: after, effects } = run(start, [ext("https://docs.test/page")]);
+    expect(after.state.tabs).toHaveLength(1);
+    expect(effects).toEqual([
+      { kind: "activateTab", chromeTabId: 100, windowId: 1 },
+      { kind: "removeTab", chromeTabId: 500 },
+    ]);
+  });
+
+  it("no match: a new normal tab at the top; a typed address is never matched", () => {
+    const start = model({ tabs: [normal("a", "s1", 0, "https://docs.test/page")] });
+    const other = run(start, [ext("https://elsewhere.test/")]).model;
+    expect(other.state.tabs[0]?.url).toBe("https://elsewhere.test/");
+    const typed = run(start, [{ ...ext("https://docs.test/page"), external: false }]).model;
+    expect(typed.state.tabs).toHaveLength(2);
+  });
+});
+
+describe("reopen closed tab", () => {
+  it("brings the last closed tab back where it was, and opens it", () => {
+    const start = model({ tabs: [normal("a", "s1"), normal("b", "s1"), normal("c", "s1")], links: { b: 101 } });
+    const closed = run(start, [{ type: "closeOrUnload", deckTabId: "b", windowId: 1, active: false }]).model;
+    expect(closed.state.tabs.map((tab) => tab.id)).toEqual(["a", "c"]);
+    const { model: after, effects } = run(closed, [{ type: "reopenClosed", windowId: 1 }]);
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["a", "b", "c"]);
+    expect(effects).toContainEqual(expect.objectContaining({ kind: "createTab", deckTabId: "b", windowId: 1 }));
+    expect(after.state.closed ?? []).toEqual([]);
+  });
+
+  it("keeps its name and goes back into its folder", () => {
+    const start = model({
+      folders: [{ ...folder("g", "s1"), pinned: false }],
+      tabs: [{ ...normal("a", "s1"), folderId: "g", name: "Mine" }],
+    });
+    const { model: after } = run(start, [
+      { type: "closeOrUnload", deckTabId: "a", windowId: 1, active: false },
+      { type: "reopenClosed", windowId: 1 },
+    ]);
+    expect(after.state.tabs[0]).toMatchObject({ id: "a", folderId: "g", name: "Mine" });
+  });
+
+  it("does nothing with nothing closed; pins that unload are not 'closed'", () => {
+    const start = model({ tabs: [pinned("p", "s1")], links: { p: 100 } });
+    const { model: after } = run(start, [
+      { type: "closeOrUnload", deckTabId: "p", windowId: 1, active: false },
+      { type: "reopenClosed", windowId: 1 },
+    ]);
+    expect(after.state.tabs.map((tab) => tab.id)).toEqual(["p"]);
+    expect(after.state.closed ?? []).toEqual([]);
+  });
+});

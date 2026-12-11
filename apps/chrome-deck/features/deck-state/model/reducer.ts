@@ -14,8 +14,18 @@
  *   A Deck tab is live in one window; another window showing it gets a
  *   placeholder, and focusing that window pulls the live tab over (story 11).
  */
+import { normalizeComparableUrl } from "@browser-deck/core/search/reuse-url";
 import { ctrlWLanding } from "./landing";
-import type { DeckFolder, DeckModel, DeckSession, DeckSpace, DeckState, DeckTab } from "./schema";
+import {
+  CLOSED_TABS_KEPT,
+  type ClosedTab,
+  type DeckFolder,
+  type DeckModel,
+  type DeckSession,
+  type DeckSpace,
+  type DeckState,
+  type DeckTab,
+} from "./schema";
 
 export type { DeckModel } from "./schema";
 
@@ -139,7 +149,14 @@ export type DeckEvent =
       favicon?: string;
       openerChromeTabId?: number;
       active?: boolean;
+      /**
+       * Opened by another app (no opener, not a New Tab page): a Deck tab of
+       * the window's space with the same URL is used instead (story 6).
+       */
+      external?: boolean;
     }
+  /** Deck's Reopen closed tab: the last closed tab, back where it was. */
+  | { type: "reopenClosed"; windowId: number }
   | { type: "chromeTabActivated"; chromeTabId: number; windowId: number }
   /**
    * `wasActive` defaults to whether the session had it on screen in its
@@ -295,6 +312,8 @@ class Draft {
         return this.resetPinnedUrl(event.deckTabId);
       case "setPinnedUrl":
         return this.setPinnedUrl(event.deckTabId, event.url);
+      case "reopenClosed":
+        return this.reopenClosed(event.windowId);
       case "renameTab":
         return this.renameTab(event.deckTabId, event.name);
       case "createFolder":
@@ -379,8 +398,11 @@ class Draft {
     }
   }
 
-  private removeTabRow(id: string): void {
-    this.state.tabs = this.state.tabs.filter((tab) => tab.id !== id);
+  /** `remember`: the user closed it, so Reopen closed tab can bring it back. */
+  private removeTabRow(id: string, remember = false): void {
+    const tab = this.tab(id);
+    if (tab && remember) this.rememberClosed(tab);
+    this.state.tabs = this.state.tabs.filter((row) => row.id !== id);
     this.unlink(id);
     this.dropPlaceholders(id);
     this.effects.push({ kind: "forgetTab", deckTabId: id });
@@ -489,7 +511,7 @@ class Draft {
       backToPin(tab);
       return;
     }
-    else this.removeTabRow(tab.id);
+    else this.removeTabRow(tab.id, true);
   }
 
   private unload(ids: string[]): void {
@@ -646,7 +668,7 @@ class Draft {
           this.effects.push({ kind: "removeTab", chromeTabId: Number(chromeTabId) });
         }
       }
-      this.removeTabRow(tab.id);
+      this.removeTabRow(tab.id, true);
     }
   }
 
@@ -757,7 +779,78 @@ class Draft {
       return;
     }
     if (isPlaceholderUrl(event.url)) return;
+    if (event.external && this.reuseFor(event)) return;
     this.adopt(event);
+  }
+
+  /**
+   * A link from another app for a page Deck already has in this window's
+   * space: that tab shows it. A loaded one is brought here and the new Chrome
+   * tab closes; an unloaded one takes the new Chrome tab as its own.
+   */
+  private reuseFor(event: Extract<DeckEvent, { type: "chromeTabChanged" }>): boolean {
+    const target = normalizeComparableUrl(event.url);
+    const spaceId = windowSpaceId(this.session, event.windowId) ?? this.state.lastSpaceId;
+    if (!target || !spaceId) return false;
+    let match: DeckTab | undefined;
+    for (const tab of spaceTabs(this.state, spaceId)) {
+      if (normalizeComparableUrl(tab.url) !== target) continue;
+      if (!match || tab.lastUsed > match.lastUsed) match = tab;
+    }
+    if (!match) return false;
+    if (this.link(match.id)) {
+      this.open(match.id, event.windowId);
+      this.effects.push({ kind: "removeTab", chromeTabId: event.chromeTabId });
+      return true;
+    }
+    this.session.links[match.id] = { chromeTabId: event.chromeTabId, windowId: event.windowId };
+    this.dropPlaceholders(match.id, event.windowId);
+    this.touch(match);
+    if (match.spaceId) this.showSpace(event.windowId, match.spaceId);
+    match.url = event.url;
+    if (event.title) match.title = event.title;
+    return true;
+  }
+
+  private rememberClosed(tab: DeckTab): void {
+    const sameList = (row: DeckTab) =>
+      row.kind === tab.kind && row.spaceId === tab.spaceId && row.folderId === tab.folderId;
+    const list = this.state.tabs.filter(sameList);
+    const at = list.indexOf(tab);
+    const entry: ClosedTab = {
+      tab: structuredClone(tab),
+      ...(list[at + 1] ? { beforeId: list[at + 1]!.id } : {}),
+      ...(at > 0 && list[at - 1] ? { afterId: list[at - 1]!.id } : {}),
+    };
+    this.state.closed = [...(this.state.closed ?? []), entry].slice(-CLOSED_TABS_KEPT);
+  }
+
+  /** The last closed tab comes back above the row that followed it, and opens here. */
+  private reopenClosed(windowId: number): void {
+    const closed = this.state.closed ?? [];
+    const entry = closed.at(-1);
+    if (!entry) return;
+    this.state.closed = closed.slice(0, -1);
+    if (this.tab(entry.tab.id)) return;
+    const tab: DeckTab = structuredClone(entry.tab);
+    const spaces = new Set(this.state.spaces.map((space) => space.id));
+    if (tab.kind !== "essential" && (!tab.spaceId || !spaces.has(tab.spaceId))) {
+      const here = windowSpaceId(this.session, windowId) ?? this.state.lastSpaceId;
+      if (!here) return;
+      tab.spaceId = here;
+    }
+    if (tab.folderId && !this.state.folders.some((folder) => folder.id === tab.folderId)) {
+      delete tab.folderId;
+    }
+    if (entry.beforeId && this.tab(entry.beforeId)) {
+      this.insertBefore([tab], entry.beforeId);
+    } else if (entry.afterId && this.tab(entry.afterId)) {
+      const index = this.state.tabs.findIndex((row) => row.id === entry.afterId);
+      this.state.tabs.splice(index + 1, 0, tab);
+    } else {
+      this.insertAtTop([tab], (row) => row.kind === tab.kind && row.spaceId === tab.spaceId);
+    }
+    this.open(tab.id, windowId);
   }
 
   /** A Chrome tab Deck did not create becomes a normal tab (story 6). */
@@ -820,7 +913,7 @@ class Draft {
       (link != null &&
         this.session.windows[String(link.windowId)]?.activeChromeTabId === event.chromeTabId);
     if (wasActive && link) this.land(tab, link.windowId);
-    if (!isKept(tab)) this.removeTabRow(tab.id);
+    if (!isKept(tab)) this.removeTabRow(tab.id, true);
     // Closed by the user (not with its window): the pin goes back to its URL.
     else backToPin(tab);
   }
