@@ -1,6 +1,6 @@
 {
   "name": "chrome-deck",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,14 @@
     "test": "vitest run",
     "check": "tsc --noEmit && eslint . && vitest run",
     "postinstall": "wxt prepare",
-    "generate-icons": "node scripts/generate-icons.mjs"
+    "generate-icons": "node scripts/generate-icons.mjs",
+    "release": "node scripts/release.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify:commands": "node scripts/verify-commands.mjs",
+    "recordings": "node scripts/record-videos.mjs",
+    "screenshots": "playwright install chromium && playwright test -c screenshots/playwright.config.ts",
+    "screenshots:dev": "vite --config screenshots/vite.config.ts"
   },
   "dependencies": {
     "@browser-deck/core": "workspace:*",
@@ -27,8 +34,10 @@
   },
   "devDependencies": {
     "@browser-deck/eslint-config": "workspace:*",
+    "@browser-deck/screenshot-harness": "workspace:*",
     "@browser-deck/tsconfig": "workspace:*",
     "@browser-deck/vitest-config": "workspace:*",
+    "@playwright/test": "^1.56.1",
     "@preact/preset-vite": "^2.10.6",
     "@tailwindcss/vite": "^4.3.3",
     "eslint": "^9.28.0",

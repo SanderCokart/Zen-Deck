@@ -12,7 +12,7 @@ const tab = (extra: Partial<TabInfo>): TabInfo => ({
 });
 
 describe("canRenameTab", () => {
-  it("a Chrome Deck tab can be renamed by its Deck id, loaded or not, pinned or not", () => {
+  it("a ChromeDeck tab can be renamed by its Deck id, loaded or not, pinned or not", () => {
     expect(canRenameTab(tab({ deckOwned: true, domId: "d" }))).toBe(true);
     expect(canRenameTab(tab({ deckOwned: true, domId: "d", pinned: true }))).toBe(true);
     expect(canRenameTab(tab({ deckOwned: true }))).toBe(false);

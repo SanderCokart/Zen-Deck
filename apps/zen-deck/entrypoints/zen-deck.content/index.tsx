@@ -19,7 +19,7 @@ export default defineContentScript({
   runAt: "document_end",
   cssInjectionMode: "ui",
   async main(ctx) {
-    debugLog("Zen Deck content script loaded at", new Date().toISOString());
+    debugLog("Zendeck content script loaded at", new Date().toISOString());
     // The shadow root cannot declare its own font; see page-fonts.ts.
     injectPageFonts();
     ctx.onInvalidated(watchNewTabLinkClicks());

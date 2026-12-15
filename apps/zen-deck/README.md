@@ -1,8 +1,12 @@
-# Zen Deck
+# Zendeck
 
 Find any tab, switch spaces, add context, and stay focused in Zen Browser.
 
-Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
+Zendeck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
+
+If Zendeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+
+Zendeck is one of the two **BrowserDeck** apps. Its sibling [ChromeDeck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them (the root [README](../../README.md) lists what each borrowed from the other).
 
 ## Contents
 
@@ -41,7 +45,7 @@ Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): searc
 
 ### From a GitHub release (recommended)
 
-1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/Zen-Deck/releases).
+1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/BrowserDeck/releases).
 2. Open `about:config` in Zen Browser.
 3. Set these preferences and restart Zen:
   - `extensions.experiments.enabled` = `true`
@@ -71,11 +75,11 @@ The zip is produced by WXT and writes only the Firefox zip, with debug off. `pnp
 
 ## Features
 
-Change or assign shortcuts in `about:addons` → **Zen Deck** → **Manage Extension Shortcuts** (`Ctrl+Shift+A` opens `about:addons`).
+Change or assign shortcuts in `about:addons` → **Zendeck** → **Manage Extension Shortcuts** (`Ctrl+Shift+A` opens `about:addons`).
 
 ### Settings
 
-Every option in this guide lives in **Display options**. Open it by clicking Zen Deck's toolbar button, or from the ⚙ gear at the right of the search field on the omnibar. It also sits in `about:addons` → **Zen Deck** → **Preferences**. Changes apply as you make them, with no save button.
+Every option in this guide lives in **Display options**. Open it by clicking Zendeck's toolbar button, or from the ⚙ gear at the right of the search field on the omnibar. It also sits in `about:addons` → **Zendeck** → **Preferences**. Changes apply as you make them, with no save button.
 
 ![The gear beside the search field opens Display options](docs/screenshots/settings-gear.png)
 
@@ -219,7 +223,7 @@ The engine sits at the left end of the search field. Click it to pick Google, Du
 
 ### Toolbar button
 
-Clicking Zen Deck's toolbar button opens **Display options** in its own window. Use `Alt+F` to open the omnibar.
+Clicking Zendeck's toolbar button opens **Display options** in its own window. Use `Alt+F` to open the omnibar.
 
 ### Status, rename, and the tab menu
 
@@ -242,7 +246,7 @@ The status is a traffic light you set per tab: red, orange, and green dots, plus
 
 #### Renaming essential tabs
 
-Zen does not offer a way to rename essential tabs, but Zen Deck does. Rename one from its tile and the extension keeps that name itself. It shows on the tile, and search matches it too, so `inbox` finds the essential you named Inbox even though its page is titled Mail. You can find an essential tab by its URL, by the page title from the browser, or by your custom name. The name lives only in the extension's views; Zen's own sidebar keeps the page title.
+Zen does not offer a way to rename essential tabs, but Zendeck does. Rename one from its tile and the extension keeps that name itself. It shows on the tile, and search matches it too, so `inbox` finds the essential you named Inbox even though its page is titled Mail. You can find an essential tab by its URL, by the page title from the browser, or by your custom name. The name lives only in the extension's views; Zen's own sidebar keeps the page title.
 
 ![Renaming the Mail essential tab to Inbox](docs/screenshots/rename-essential.png)
 
@@ -399,12 +403,14 @@ Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree pa
 
 ## Credits and license
 
-Zen Deck stands on two pieces of work we could not have done without:
+Zendeck stands on two pieces of work we could not have done without:
 
 - **Anton Dobrovinskiy** — this repository is a fork of [Zen Tab Search](https://github.com/AntonDobrovinskiy/Zen-Tab-Search) (MIT). Anton retains copyright as per that license. The git history here was rewritten.
 - **Shu Ding** ([@shuding](https://github.com/shuding)) — [SPEC-01](https://github.com/shuding/spec-01) is the hardware kit behind the look and the interface sounds ([live demo](https://spec-01.vercel.app)). The keys, wells, LCD, and the clicks, latches, and chimes are his design.
 
 See [LICENSE](LICENSE) for the full MIT license text.
+
+If Zendeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
 
 ## Why this cannot be published on AMO
 
@@ -424,7 +430,7 @@ pnpm release major --title "A new feel for Zen" --canary --notes-file ./RELEASE.
 pnpm release patch --dry-run --generate-notes
 ```
 
-Use `patch`/`bump`, `minor`, `major`, or an exact `x.y.z` version. Minor and major (`x.y.0`) need `--title`, which becomes the GitHub title `Zen Deck x.y.0 — …`. Patches stay `vX.Y.Z`. Release notes can be supplied with `--message`, loaded with `--notes-file`, or generated from commits since the latest tag with `--generate-notes`. Add `--canary` to publish that tag as a GitHub prerelease, so it is not marked Latest. The script requires a clean working tree and an authenticated GitHub CLI session (`gh auth login`) before it starts.
+Use `patch`/`bump`, `minor`, `major`, or an exact `x.y.z` version. Minor and major (`x.y.0`) need `--title`, which becomes the GitHub title `Zendeck x.y.0 — …`. Patches stay `vX.Y.Z`. Release notes can be supplied with `--message`, loaded with `--notes-file`, or generated from commits since the latest tag with `--generate-notes`. Add `--canary` to publish that tag as a GitHub prerelease, so it is not marked Latest. The script requires a clean working tree and an authenticated GitHub CLI session (`gh auth login`) before it starts.
 
 Release checklist:
 
@@ -479,7 +485,7 @@ Pre-commit hooks run through Husky (installed at the repository root) and lint-s
 
 ## Project structure
 
-Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Shared tooling (ESLint, Vitest, TypeScript, Prettier configs and the screenshot harness) lives in `packages/`; see the root README.
+Zendeck is `apps/zen-deck` in the browser-deck monorepo. Shared tooling (ESLint, Vitest, TypeScript, Prettier configs and the screenshot harness) lives in `packages/`; see the root README.
 
 ```
 entrypoints/          WXT entry points (background, content script, options)

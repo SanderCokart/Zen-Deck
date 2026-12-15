@@ -30,7 +30,7 @@ export default defineConfig({
     ...(zipSources === false ? { zipSources } : {}),
   },
   manifest: {
-    name: "Zen Deck",
+    name: "Zendeck",
     description:
       "Control surface for Zen Browser: tab search, spaces, timers, hosts, and AI agents.",
     permissions: [
@@ -51,7 +51,7 @@ export default defineConfig({
         suggested_key: {
           default: "Alt+F",
         },
-        description: "Open the Zen Deck omnibar",
+        description: "Open the Zendeck omnibar",
       },
       "change-tab-label": {
         suggested_key: {
@@ -69,7 +69,7 @@ export default defineConfig({
     // No default_popup: a click on the toolbar button fires browserAction.onClicked,
     // which opens the settings window (app/background/commands.ts).
     browser_action: {
-      default_title: "Zen Deck: settings",
+      default_title: "Zendeck: settings",
       default_icon: {
         48: "icon/48.png",
         96: "icon/96.png",

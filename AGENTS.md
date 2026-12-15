@@ -1,4 +1,4 @@
-# Browser Deck — monorepo guide
+# BrowserDeck — monorepo guide
 
 Turborepo + pnpm workspaces holding the Deck browser extensions. Each app has
 its own `AGENTS.md`; read it before working in that app.
@@ -37,7 +37,7 @@ so a missing dependency fails there even if another workspace has it. Consequenc
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@browser-deck/core`               | Browser-agnostic logic with tests: `debug` (WXT_DEBUG logging), `number`, `search/ranking`, `search/web-search` (engines, `searchEngineHome`), `search/reuse-url` (match an already-open tab, unwrap mail links). No `browser.*`, no DOM.                                                                                           |
 | `@browser-deck/deck`               | The Deck search UI both apps render (`features/search/ui/SearchApp`) and everything it imports: the message protocol (`shared/messaging/protocol`), display settings, complexity presets, parts of timers/tags/todos/forge/hosts. Paths mirror zen-deck's old ones under `src/`. `styles.css` = ui styles + a scan of this package. |
-| `@browser-deck/ui`                 | Zen Deck's design system: `styles.css` tokens, `primitives/`, `hardware/*.css`, `sound/`, `theme`, `cn`. Each module is listed in `exports`.                                                                                                                                                                                        |
+| `@browser-deck/ui`                 | Zendeck's design system: `styles.css` tokens, `primitives/`, `hardware/*.css`, `sound/`, `theme`, `cn`. Each module is listed in `exports`.                                                                                                                                                                                         |
 | `@browser-deck/tsconfig`           | `base.json` for packages; `wxt-app.json` layered over `.wxt/tsconfig.json`.                                                                                                                                                                                                                                                         |
 | `@browser-deck/eslint-config`      | `browserDeckConfig()` and `boundary(files, banned, message)`.                                                                                                                                                                                                                                                                       |
 | `@browser-deck/vitest-config`      | `browserDeckVitest(new URL(".", import.meta.url), { include })`.                                                                                                                                                                                                                                                                    |
@@ -54,7 +54,7 @@ step. App Vite builds compile them.
 
 - **Dependencies point down:** apps → packages. A package never imports an app,
   and `core` never imports `ui`.
-- **Move code down only when a second app needs it.** Zen Deck's `shared/` and
+- **Move code down only when a second app needs it.** Zendeck's `shared/` and
   `features/*/model` are candidates, but move them one area at a time with tests.
 - **Browser-specific code stays in the app.** Zen's experiment APIs and Chrome's
   overlay and pin workarounds are not shared.
@@ -69,11 +69,11 @@ the work stands, what was just pushed, what is next, and the things a new agent
 must know before touching it (gotchas, decisions, unverified bits). Replace
 stale entries rather than appending a log; git history is the log.
 
-Porting Zen Deck into Chrome Deck: `.agents/chrome-deck-transfer.md`. After
+Porting Zendeck into ChromeDeck: `.agents/chrome-deck-transfer.md`. After
 each transferred feature, check that item off and point handoff **Next** at
 the next unchecked box.
 
-Chrome Deck **direction** (2026-12-11): Deck owns the tab list and behaves
+ChromeDeck **direction** (2026-12-11): Deck owns the tab list and behaves
 like Zen; the side panel is the tab list and a Chrome tab exists only while a
 Deck tab is loaded. Plan: `.agents/deck-state-plan.md`. It replaces
 `.agents/trim.md`. `.agents/custom-plan.md` stays abandoned (its UI commits
@@ -81,12 +81,28 @@ are reused, not its model).
 
 ## Releases
 
-Only Zen Deck releases today (`apps/zen-deck/scripts/release.mjs`, tags
-`vX.Y.Z`). Its in-extension updater reads this repository's latest GitHub
-release and its `-firefox.zip` asset. Before Chrome Deck publishes releases here,
-give each app its own tag prefix and teach the Zen updater to skip Chrome
-releases.
+Each app releases from this repository with its own tag prefix, so they
+never collide: Zendeck `vX.Y.Z` (`apps/zen-deck/scripts/release.mjs`,
+assets `zen-deck-<tag>-firefox.zip` + `zen-deck-mcp.mjs`), ChromeDeck
+`chrome-vX.Y.Z` (`apps/chrome-deck/scripts/release.mjs`, asset
+`chrome-deck-<version>-chrome.zip`). Zendeck's in-extension updater scans
+the releases list and only trusts plain-semver tags carrying a
+`-firefox.zip` asset under either repo name (BrowserDeck, or the
+pre-rename Zen-Deck its older releases live under), so ChromeDeck releases
+never hide Zendeck updates. ChromeDeck releases are GitHub prereleases by
+default (`--full` lifts that): installs on Zendeck 5.6.0 or older read
+GitHub's `releases/latest`, which a full ChromeDeck release would claim.
 
-Chrome Deck **beta** (unpacked, `feature/monorepo` only): `pnpm build:chrome-beta`
+**Publish order matters.** Zendeck 5.7.0 (the first monorepo build; the
+branch's `main` shipped 5.6.0 from the old layout) must publish _before_
+the GitHub repo is renamed `Zen-Deck` → `BrowserDeck`: installs on 5.6.0
+or older only accept download URLs under the Zen-Deck name, in both the
+updater and the `zenUpdate` experiment. 5.7.0 accepts both names, so after
+it ships the rename is safe. Release Zendeck with an exact version
+(`pnpm release 5.7.0 --title "…" --notes-since v5.6.0`): a minor bump
+from this branch's 5.5.0 base would collide with the existing `v5.6.0`
+tag. See `.agents/handoff.md` for the full runbook.
+
+ChromeDeck **beta** (unpacked, `feature/monorepo` only): `pnpm build:chrome-beta`
 writes `chrome-deck/` (Load unpacked) and `chrome-deck.zip` at the repo root.
 Do not land those artifacts on `main`.

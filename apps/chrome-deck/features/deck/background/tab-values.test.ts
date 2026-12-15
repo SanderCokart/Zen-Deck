@@ -61,7 +61,7 @@ describe("createTabValues", () => {
     const values = createTabValues("todos", v.string(), { storage: memoryStorage(), index: deck().index });
     await values.set("notes", "read");
     await expect(values.entries()).resolves.toEqual([{ deckId: "notes", value: "read" }]);
-    await expect(values.set(77, "x")).rejects.toThrow("That tab is not in Chrome Deck.");
+    await expect(values.set(77, "x")).rejects.toThrow("That tab is not in ChromeDeck.");
   });
 
   it("drops a value the schema rejects", async () => {

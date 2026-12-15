@@ -59,7 +59,7 @@ describe("todo model", () => {
 
   it("reads a saved todo order, and treats junk as none", () => {
     expect(parseTodoOrder([3, 1, 2])).toEqual([3, 1, 2]);
-    // Strings are Chrome Deck ids of tabs with no live tab.
+    // Strings are ChromeDeck ids of tabs with no live tab.
     expect(parseTodoOrder([3, "deck-a"])).toEqual([3, "deck-a"]);
     expect(parseTodoOrder([-1])).toEqual([]);
     expect(parseTodoOrder(undefined)).toEqual([]);

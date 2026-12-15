@@ -16,7 +16,7 @@ const FONT_FILES = [
 
 export default defineConfig({
   manifest: {
-    name: "Chrome Deck",
+    name: "ChromeDeck",
     description: "Zen-style tab search and persistent pinned tabs for Chrome.",
     permissions: [
       "tabs",
@@ -61,7 +61,7 @@ export default defineConfig({
       // on first install; set it again at chrome://extensions/shortcuts if needed.
       "open-side-panel": {
         suggested_key: { default: "Alt+S" },
-        description: "Open the Chrome Deck side panel",
+        description: "Open the ChromeDeck side panel",
       },
       // Chrome refuses Ctrl+Alt combinations (they clash with AltGr), so the
       // space shortcuts suggest Alt+Shift+arrows. Four suggested keys at most.

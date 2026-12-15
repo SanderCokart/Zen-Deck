@@ -65,7 +65,7 @@ function printUsage() {
     "",
     "Title:",
     "  --title <text>  Required for minor and major (x.y.0). GitHub title becomes",
-    "                  Zen Deck x.y.0 — <text>. Patch releases stay vX.Y.Z.",
+    "                  Zendeck x.y.0 — <text>. Patch releases stay vX.Y.Z.",
     "",
     "Options:",
     "  --canary       GitHub prerelease; not marked Latest",
@@ -321,7 +321,7 @@ function needsNamedTitle(version) {
 function releaseTitle(newVersion, canary, title) {
   const tagName = `v${newVersion}`;
   if (title) {
-    const named = `Zen Deck ${newVersion} — ${title}`;
+    const named = `Zendeck ${newVersion} — ${title}`;
     return canary ? `${named} (canary)` : named;
   }
   return canary ? `${tagName} (canary)` : tagName;

@@ -73,8 +73,8 @@ describe("parseForgeUrl", () => {
 describe("forgeProjectHomeUrl", () => {
   it("builds the repository homepage from an issue or pull request", () => {
     expect(
-      forgeProjectHomeUrl(parseForgeUrl("https://github.com/SanderCokart/Zen-Deck/pull/1")!),
-    ).toBe("https://github.com/SanderCokart/Zen-Deck");
+      forgeProjectHomeUrl(parseForgeUrl("https://github.com/SanderCokart/BrowserDeck/pull/1")!),
+    ).toBe("https://github.com/SanderCokart/BrowserDeck");
     expect(
       forgeProjectHomeUrl(parseForgeUrl("https://gitlab.com/gitlab-org/quality/app/-/issues/12")!),
     ).toBe("https://gitlab.com/gitlab-org/quality/app");
@@ -83,19 +83,19 @@ describe("forgeProjectHomeUrl", () => {
 
 describe("tabMatchesForgeProjectHome", () => {
   it("matches the homepage even with a trailing slash or query", () => {
-    const home = "https://github.com/SanderCokart/Zen-Deck";
-    expect(tabMatchesForgeProjectHome("https://github.com/SanderCokart/Zen-Deck", home)).toBe(true);
-    expect(tabMatchesForgeProjectHome("https://github.com/SanderCokart/Zen-Deck/", home)).toBe(
+    const home = "https://github.com/SanderCokart/BrowserDeck";
+    expect(tabMatchesForgeProjectHome("https://github.com/SanderCokart/BrowserDeck", home)).toBe(true);
+    expect(tabMatchesForgeProjectHome("https://github.com/SanderCokart/BrowserDeck/", home)).toBe(
       true,
     );
     expect(
       tabMatchesForgeProjectHome(
-        "https://github.com/SanderCokart/Zen-Deck?tab=readme-ov-file",
+        "https://github.com/SanderCokart/BrowserDeck?tab=readme-ov-file",
         home,
       ),
     ).toBe(true);
     expect(
-      tabMatchesForgeProjectHome("https://github.com/SanderCokart/Zen-Deck/pull/1", home),
+      tabMatchesForgeProjectHome("https://github.com/SanderCokart/BrowserDeck/pull/1", home),
     ).toBe(false);
   });
 });

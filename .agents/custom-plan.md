@@ -1,8 +1,8 @@
-# Chrome Deck — custom tab system
+# ChromeDeck — custom tab system
 
 Checklist for replacing Chrome’s tab strip as the source of truth with a
 **Deck-owned tab model** persisted in `storage.local`, with optional bookmark
-export for cross-device recovery. Zen Deck behaviour (pin + folder together,
+export for cross-device recovery. Zendeck behaviour (pin + folder together,
 drag reorder, essentials-like semantics) becomes possible because Chrome’s
 pinned-tab and tab-group rules no longer gate the UI.
 
@@ -46,7 +46,7 @@ open; closing in Chrome updates or clears the link without losing Deck state.
 Opening from Deck creates or focuses the browser tab.
 
 **Cross-device:** `chrome.storage.sync` is size-limited and not ideal for full
-session trees. Phase 4 adds optional sync via a **Chrome Deck** bookmark folder
+session trees. Phase 4 adds optional sync via a **ChromeDeck** bookmark folder
 (tree mirrors folders + URLs + metadata exports).
 
 ## Concepts

@@ -1,4 +1,4 @@
-// Builds icon.png from Zen Deck's icon (make-icon.mjs), then the sizes WXT
+// Builds icon.png from Zendeck's icon (make-icon.mjs), then the sizes WXT
 // puts in the manifest under public/icon/.
 import fs from "node:fs";
 import path from "node:path";

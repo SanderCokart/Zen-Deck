@@ -54,7 +54,7 @@ export function isActivatableTab(tab: TabInfo): boolean {
   return tabBrowserId(tab) !== undefined || (typeof tab.domId === "string" && tab.domId.length > 0);
 }
 
-/** Chrome Deck's essentials grid holds 4 columns by 3 rows, as Zen's does. */
+/** ChromeDeck's essentials grid holds 4 columns by 3 rows, as Zen's does. */
 export const MAX_DECK_ESSENTIALS = 12;
 
 export function isEssentialTab(tab: TabInfo): boolean {
@@ -72,7 +72,7 @@ export function tabBrowserId(tab: TabInfo): number | undefined {
 
 /**
  * How timers, statuses, tags and todos find a row: its browser id, or for a
- * Chrome Deck tab with no live tab here, its Deck id.
+ * ChromeDeck tab with no live tab here, its Deck id.
  */
 export type TabKey = number | string;
 

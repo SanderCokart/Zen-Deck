@@ -1,4 +1,4 @@
-# The architecture of Zen Deck
+# The architecture of Zendeck
 
 A guide for contributors. `CLAUDE.md` is the short reference card; this is the long
 version, told as a story — what the extension is trying to do, why the code is

@@ -1,5 +1,5 @@
 /**
- * Chrome Deck's background worker: Deck-owned tabs (deck-state), the Alt+F
+ * ChromeDeck's background worker: Deck-owned tabs (deck-state), the Alt+F
  * overlay, the side panel, and the timers/todos/forge services behind the
  * search UI. State lives in storage.local because the MV3 worker sleeps
  * between events.
@@ -127,7 +127,7 @@ export default defineBackground(() => {
     browser.contextMenus.removeAll(() => {
       browser.contextMenus.create({
         id: MENU_SIDE_PANEL,
-        title: "Open Chrome Deck side panel",
+        title: "Open ChromeDeck side panel",
         contexts: ["page", "action"],
       });
     });

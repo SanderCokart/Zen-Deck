@@ -40,7 +40,7 @@ run("pnpm", ["--filter", "chrome-deck", "build"]);
 run("pnpm", ["--filter", "chrome-deck", "zip"]);
 
 if (!existsSync(join(unpackedSrc, "manifest.json"))) {
-  fail(`Chrome Deck build missing at ${unpackedSrc}`);
+  fail(`ChromeDeck build missing at ${unpackedSrc}`);
 }
 
 rmSync(destDir, { recursive: true, force: true });
@@ -48,12 +48,12 @@ cpSync(unpackedSrc, destDir, { recursive: true });
 
 const manifestPath = join(destDir, "manifest.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-manifest.name = "Chrome Deck (Beta)";
+manifest.name = "ChromeDeck (Beta)";
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
 const zipSrc = findChromeZip();
 if (!zipSrc) {
-  fail("Chrome Deck zip was not written to apps/chrome-deck/.output");
+  fail("ChromeDeck zip was not written to apps/chrome-deck/.output");
 }
 cpSync(zipSrc, destZip);
 

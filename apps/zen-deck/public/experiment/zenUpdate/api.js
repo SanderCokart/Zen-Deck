@@ -12,8 +12,12 @@
 
 // Every experiment script of an add-on shares one global; keep everything local.
 (() => {
-  // Must match RELEASE_DOWNLOAD_PREFIX in features/updates/model/release.ts.
-  const RELEASE_DOWNLOAD_PREFIX = "https://github.com/SanderCokart/Zen-Deck/releases/download/";
+  // Must match RELEASE_DOWNLOAD_PREFIXES in features/updates/model/release.ts:
+  // the BrowserDeck name and the pre-rename Zen-Deck name its releases carry.
+  const RELEASE_DOWNLOAD_PREFIXES = [
+    "https://github.com/SanderCokart/BrowserDeck/releases/download/",
+    "https://github.com/SanderCokart/Zen-Deck/releases/download/",
+  ];
 
   function getExtensionError() {
     try {
@@ -48,7 +52,10 @@
   }
 
   async function installFromUrl(extension, url, version) {
-    if (typeof url !== "string" || !url.startsWith(RELEASE_DOWNLOAD_PREFIX)) {
+    if (
+      typeof url !== "string" ||
+      !RELEASE_DOWNLOAD_PREFIXES.some((prefix) => url.startsWith(prefix))
+    ) {
       throw new Error("Updates are only installed from this add-on's GitHub releases.");
     }
     const { AddonManager } = ChromeUtils.importESModule(

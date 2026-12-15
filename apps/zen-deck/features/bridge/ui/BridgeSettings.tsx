@@ -6,7 +6,7 @@ import {
   mcpConfigFragment,
   MCP_PATH_PLACEHOLDER,
   MCP_SERVER_FILE_NAME,
-  mcpServerDownloadUrl,
+  mcpServerDownloadUrls,
   mcpServerReleasePageUrl,
 } from "@/features/bridge/model/mcp-install";
 import { settingsKeyClass } from "@browser-deck/ui/button-styles";
@@ -75,9 +75,17 @@ export function BridgeSettings() {
     setFailedVersion(undefined);
     const extensionVersion = browser.runtime.getManifest().version;
     try {
-      const response = await fetch(mcpServerDownloadUrl(extensionVersion));
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+      // Releases from before the BrowserDeck rename answer under the old
+      // repo name; try both until one answers.
+      let response: Response | undefined;
+      for (const url of mcpServerDownloadUrls(extensionVersion)) {
+        response = await fetch(url);
+        if (response.ok) {
+          break;
+        }
+      }
+      if (!response?.ok) {
+        throw new Error(`HTTP ${response?.status ?? "no response"}`);
       }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
@@ -101,7 +109,7 @@ export function BridgeSettings() {
       >
         <FieldText
           label="Let a local MCP server control Zen"
-          hint={`Claude, Cursor and other MCP clients can then read and organise your tabs, folders and spaces through the Zen Deck MCP server. It connects only over this computer (127.0.0.1:${BRIDGE_PORT}) and only with the token below.`}
+          hint={`Claude, Cursor and other MCP clients can then read and organise your tabs, folders and spaces through the Zendeck MCP server. It connects only over this computer (127.0.0.1:${BRIDGE_PORT}) and only with the token below.`}
         />
       </Switch>
       {token && (

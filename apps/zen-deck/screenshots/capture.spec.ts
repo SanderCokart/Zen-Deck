@@ -343,10 +343,9 @@ const captures: Capture[] = [
     file: "collapse-all.png",
     ready: (page) => waitForSearch(page, true),
     after: async (page) => {
+      // Detection is off in this scene, so there is no issues pane to fold.
       await page.locator("[data-testid='zen-collapse-tabs']").click();
-      await page.locator("[data-testid='zen-collapse-issues']").click();
       await expect(page.locator("[data-testid='zen-collapse-tabs']")).toHaveText("Expand all");
-      await expect(page.locator("[data-testid='zen-collapse-issues']")).toHaveText("Expand all");
     },
     clip: "omnibar",
   },
@@ -498,7 +497,7 @@ const captures: Capture[] = [
       await expect(page.getByRole("textbox", { name: "Days" })).toBeVisible();
     },
     after: async (page) => {
-      await page.getByPlaceholder("tomorrow at 9am or 1d 30m").fill("friday at 5pm");
+      await page.getByPlaceholder("tomorrow at 9am, 1d 30m, or every 25 minutes").fill("friday at 5pm");
       await expect(page.getByText("Use a time like")).toHaveCount(0);
     },
     clip: "card",
@@ -578,9 +577,9 @@ const captures: Capture[] = [
     after: async (page) => {
       const input = page.locator("[data-testid='zen-search-input']");
       await input.fill("tag:Bug");
-      await expect(
-        page.getByTestId("zen-issue-entry").filter({ hasText: "Fix the search results" }),
-      ).toBeVisible();
+      // The tagged issue is also a todo, so it sits in Todos as a row button.
+      const entry = page.getByRole("button", { name: /Fix the search results/ }).first();
+      await expect(entry).toBeVisible();
     },
     clip: "omnibar",
   },
@@ -600,12 +599,12 @@ const captures: Capture[] = [
     file: "issue-tags.png",
     ready: (page) => waitForSearch(page, true),
     after: async (page) => {
-      const issue = page
-        .getByTestId("zen-issue-entry")
-        .filter({ hasText: "Fix the search results" })
-        .first();
+      // The tagged issue is also a todo, so it sits in Todos as a row button.
+      const issue = page.getByRole("button", { name: /Fix the search results/ }).first();
+      await issue.scrollIntoViewIfNeeded();
       await issue.hover();
-      await expect(issue.getByTestId("zen-tag-chip").first()).toBeVisible();
+      // The chips sit beside the row button, not inside it.
+      await expect(page.getByRole("button", { name: "Remove tag Bug" })).toBeVisible();
     },
     clip: "omnibar",
   },

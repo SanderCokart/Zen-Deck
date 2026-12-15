@@ -1,4 +1,4 @@
-# Chrome extension APIs — what Chrome Deck can actually own
+# Chrome extension APIs — what ChromeDeck can actually own
 
 Researched against Chrome’s own docs (December 2026). Goal: decide whether a
 Deck-owned tab tree is worth fighting for, and what a **developer-only** Chrome
@@ -22,7 +22,7 @@ Chrome **will** let an extension:
 - Read and switch **live** tabs; group them; discard (unload) them; search URLs.
 - Scrape GitHub/GitLab pages, timers, todos, tags, overlay names.
 
-For a trimmed Chrome Deck, the side panel is the interesting unused surface.
+For a trimmed ChromeDeck, the side panel is the interesting unused surface.
 Keep Alt+F as a command that opens that panel (or the overlay as a fallback on
 `chrome://`). Do not try to own tab identity again.
 
@@ -33,7 +33,7 @@ Chrome’s own list is
 That is the complete set of **browser chrome** touchpoints. Vertical-tab
 extensions put a tab _list_ in a side panel; the top strip stays Chrome’s.
 
-| Touchpoint                                    | API / manifest         | Chrome Deck today             | Trimmed product                                     |
+| Touchpoint                                    | API / manifest         | ChromeDeck today              | Trimmed product                                     |
 | --------------------------------------------- | ---------------------- | ----------------------------- | --------------------------------------------------- |
 | **Side panel**                                | `sidePanel`            | Unused                        | **Primary UI:** issues, requests, todos             |
 | **Toolbar icon + popup**                      | `action`               | Popup 800×600 fallback        | Icon opens the side panel; popup only where needed  |
@@ -120,7 +120,7 @@ and MDN’s
 - `tabs.captureVisibleTab` (screenshot of the visible page).
 - Zoom (`tabs.getZoom` / `setZoom`).
 
-If Chrome Deck stops owning tab identity, treat the strip as source of truth:
+If ChromeDeck stops owning tab identity, treat the strip as source of truth:
 list what `tabs.query` returns, optional `tabGroups` as one-level folders, no
 ghosts, no Deck UUID store.
 
@@ -169,7 +169,7 @@ MCP unless you still want it for Cursor.
 
 1. **Abandon** Deck-owned tab identity on Chrome (`deckTabStore`, overlay as
    tab strip, pin+folder as Chrome-independent state).
-2. **Use the side panel** as the main Chrome Deck UI: issues, requests, todos,
+2. **Use the side panel** as the main ChromeDeck UI: issues, requests, todos,
    tags, timers, theme. Toolbar action opens the panel (`openPanelOnActionClick`).
 3. **Keep** Alt+F as a command: open the side panel when possible; overlay or
    800×600 popup on pages that cannot host a content script.

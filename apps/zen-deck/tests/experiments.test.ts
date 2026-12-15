@@ -28,7 +28,7 @@ describe("experiment scripts", () => {
 
 describe("zenUpdate", () => {
   const url =
-    "https://github.com/SanderCokart/Zen-Deck/releases/download/v4.0.2/zen-deck-v4.0.2-firefox.zip";
+    "https://github.com/SanderCokart/BrowserDeck/releases/download/v4.0.2/zen-deck-v4.0.2-firefox.zip";
 
   /** Runs the experiment against a fake AddonManager whose download holds `addon`. */
   function installer(addon: { id: string; version: string }) {
@@ -78,6 +78,17 @@ describe("zenUpdate", () => {
       version: "4.0.2",
     });
     await expect(installFromUrl(url, "4.0.2")).resolves.toBeUndefined();
+    expect(install.installed).toBe(true);
+  });
+
+  it("also installs from the pre-rename repo name's releases", async () => {
+    const { install, installFromUrl } = installer({
+      id: "zen-deck@extension.example",
+      version: "4.0.2",
+    });
+    const legacyUrl =
+      "https://github.com/SanderCokart/Zen-Deck/releases/download/v4.0.2/zen-deck-v4.0.2-firefox.zip";
+    await expect(installFromUrl(legacyUrl, "4.0.2")).resolves.toBeUndefined();
     expect(install.installed).toBe(true);
   });
 

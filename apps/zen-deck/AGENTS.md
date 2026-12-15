@@ -1,4 +1,4 @@
-# Zen Deck — architecture guide
+# Zendeck — architecture guide
 
 A Firefox/Zen Browser extension (WXT + Preact + Tailwind v4 + valibot) that provides
 fuzzy tab search, tab timers and automatic GitLab/GitHub labels.

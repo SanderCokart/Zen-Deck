@@ -1,4 +1,8 @@
-import { RELEASE_DOWNLOAD_PREFIX, RELEASES_REPO } from "@/features/updates/model/release";
+import {
+  LEGACY_RELEASE_DOWNLOAD_PREFIX,
+  RELEASE_DOWNLOAD_PREFIX,
+  RELEASES_REPO,
+} from "@/features/updates/model/release";
 
 /** Name the MCP server is registered under in client configs. */
 export const MCP_SERVER_NAME = "zen-deck";
@@ -12,6 +16,18 @@ export const MCP_SERVER_FILE_NAME = "zen-deck-mcp.mjs";
  */
 export function mcpServerDownloadUrl(extensionVersion: string): string {
   return `${RELEASE_DOWNLOAD_PREFIX}v${extensionVersion}/${MCP_SERVER_FILE_NAME}`;
+}
+
+/**
+ * The same asset under both repo names: releases published before the
+ * BrowserDeck rename live under the old name until the rename carries them
+ * over, so the settings page tries the current name, then the legacy one.
+ */
+export function mcpServerDownloadUrls(extensionVersion: string): string[] {
+  return [
+    mcpServerDownloadUrl(extensionVersion),
+    `${LEGACY_RELEASE_DOWNLOAD_PREFIX}v${extensionVersion}/${MCP_SERVER_FILE_NAME}`,
+  ];
 }
 
 /** The release page, for downloading by hand when the direct download fails. */

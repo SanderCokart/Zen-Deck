@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The Deck search UI shared by Zen Deck and Chrome Deck, with the message protocol it speaks.",
+  "description": "The Deck search UI shared by Zendeck and ChromeDeck, with the message protocol it speaks.",
   "exports": {
     "./features/actions/model/icons": "./src/features/actions/model/icons.ts",
     "./features/actions/model/quick-actions": "./src/features/actions/model/quick-actions.ts",
