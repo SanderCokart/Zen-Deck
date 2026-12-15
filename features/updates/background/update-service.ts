@@ -45,7 +45,7 @@ export interface UpdateServiceDeps {
 function defaultDeps(): UpdateServiceDeps {
   return {
     currentVersion: () => browser.runtime.getManifest().version,
-    // Tries the Zen-Deck then the BrowserDeck repo name (see release.ts),
+    // Tries the Zen-Deck then the browser-deck repo name (see release.ts),
     // so the check keeps working across the repository rename.
     fetchLatestRelease: fetchReleasesListResponse,
     readCheck: async () =>

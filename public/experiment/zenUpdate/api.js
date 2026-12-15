@@ -13,11 +13,11 @@
 // Every experiment script of an add-on shares one global; keep everything local.
 (() => {
   // Must match RELEASE_DOWNLOAD_PREFIXES in features/updates/model/release.ts:
-  // the Zen-Deck name and the post-rename BrowserDeck name its releases
+  // the Zen-Deck name and the post-rename browser-deck name its releases
   // will carry, so a 5.6.1 install can still install 5.7.0 across the rename.
   const RELEASE_DOWNLOAD_PREFIXES = [
     "https://github.com/SanderCokart/Zen-Deck/releases/download/",
-    "https://github.com/SanderCokart/BrowserDeck/releases/download/",
+    "https://github.com/SanderCokart/browser-deck/releases/download/",
   ];
 
   function getExtensionError() {

@@ -6,13 +6,13 @@ import type { LatestRelease } from "@/shared/types";
 export const RELEASES_REPO = "SanderCokart/Zen-Deck";
 
 /**
- * The repository's name after its planned rename to BrowserDeck. Asset URLs
+ * The repository's name after its planned rename to browser-deck. Asset URLs
  * in GitHub responses switch to this name the moment the rename happens,
  * including for releases published before it, so the update check accepts
  * both names' download URLs. This 5.6.1 shim exists to teach installed
  * 5.6.0 clients that second name so 5.7.0 stays reachable across the rename.
  */
-export const BROWSERDECK_RELEASES_REPO = "SanderCokart/BrowserDeck";
+export const BROWSERDECK_RELEASES_REPO = "SanderCokart/browser-deck";
 
 /**
  * Recent releases, newest first, under both repo names, tried in order.
@@ -20,7 +20,7 @@ export const BROWSERDECK_RELEASES_REPO = "SanderCokart/BrowserDeck";
  * release — tag `chrome-vX.Y.Z`, no Firefox zip — from ever hiding Zendeck
  * updates. The Zen-Deck name comes first: canonical until the rename, and
  * after it GitHub redirects the old path (which fetch follows) or errors,
- * in which case the BrowserDeck endpoint answers directly. Either way a
+ * in which case the browser-deck endpoint answers directly. Either way a
  * 5.6.1 install resolves releases on both sides of the rename.
  */
 export const RELEASES_API_URLS = [
@@ -35,7 +35,7 @@ export const LATEST_RELEASE_API_URL = RELEASES_API_URLS[0]!;
  * Fetches the releases list, trying each repo name in order until one
  * answers. Before the rename the Zen-Deck endpoint succeeds at once;
  * after it, a failed or redirected-away legacy answer falls through to
- * the canonical BrowserDeck endpoint.
+ * the canonical browser-deck endpoint.
  */
 export async function fetchReleasesListResponse(): Promise<unknown> {
   let lastError: unknown;

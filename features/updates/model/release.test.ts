@@ -49,11 +49,11 @@ describe("parseLatestRelease", () => {
     expect(parseLatestRelease(release({ assets }))).toBeUndefined();
   });
 
-  // The 5.6.1 shim: after the repo is renamed to BrowserDeck, GitHub answers
-  // with BrowserDeck asset URLs even for older releases. A 5.6.0 client
+  // The 5.6.1 shim: after the repo is renamed to browser-deck, GitHub answers
+  // with browser-deck asset URLs even for older releases. A 5.6.0 client
   // (single prefix, latest endpoint) cannot see 5.7.0 across that rename;
   // a 5.6.1 client must still find and accept it.
-  it("accepts a zip under the post-rename BrowserDeck name", () => {
+  it("accepts a zip under the post-rename browser-deck name", () => {
     const renamedZipUrl = `${BROWSERDECK_RELEASE_DOWNLOAD_PREFIX}v4.0.2/zen-deck-v4.0.2-firefox.zip`;
     const assets = [
       { name: "zen-deck-v4.0.2-firefox.zip", browser_download_url: renamedZipUrl },
@@ -102,9 +102,9 @@ describe("fetchReleasesListResponse", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(RELEASES_API_URLS[0]);
   });
 
-  it("falls through to the BrowserDeck endpoint after the rename", async () => {
+  it("falls through to the browser-deck endpoint after the rename", async () => {
     const fetchMock = vi.fn(async (url: string) =>
-      url.includes("SanderCokart/BrowserDeck")
+      url.includes("SanderCokart/browser-deck")
         ? okResponse([release()])
         : ({ ok: false, status: 404, json: async () => ({}) } as Response),
     );
@@ -116,7 +116,7 @@ describe("fetchReleasesListResponse", () => {
 
   it("falls through when the Zen-Deck endpoint rejects outright", async () => {
     const fetchMock = vi.fn(async (url: string) => {
-      if (url.includes("SanderCokart/BrowserDeck")) {
+      if (url.includes("SanderCokart/browser-deck")) {
         return okResponse([release()]);
       }
       throw new Error("network unreachable");
