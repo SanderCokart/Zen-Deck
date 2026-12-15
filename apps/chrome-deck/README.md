@@ -1,29 +1,29 @@
-# ChromeDeck
+# Chrome Deck
 
 Zen's tab deck, rebuilt for Chrome. Deck owns your tabs: search them all with
 `Alt+F`, live in them from the side panel with `Alt+S`, and pin pages the way
 Zen pins tabs — close one and it unloads instead of disappearing.
 
-ChromeDeck is the Chrome (MV3) sibling of [Zendeck](../zen-deck/README.md) —
+Chrome Deck is the Chrome (MV3) sibling of [Zen Deck](../zen-deck/README.md) —
 together they are the two **browser-deck** apps. The search UI, timers, todos,
-tags and settings are shared with the Zendeck build; what is different is the
+tags and settings are shared with the Zen Deck build; what is different is the
 tab model underneath, rebuilt around what Chrome actually lets an extension
 do (see [How it works in Chrome](#how-it-works-in-chrome)).
 
-The borrowing runs both ways. ChromeDeck took Zendeck's deck wholesale —
+The borrowing runs both ways. Chrome Deck took Zen Deck's deck wholesale —
 search, sidebar behaviour, commands, the hardware look — and the port gave
 ideas back into the shared deck: `>` commands planned against tab rows so
 unloaded tabs stay reachable, the active-tab picking model, and the
 navigator's section model, and the MCP bridge shape itself (ZenMCP's
-design, adapted to Deck tab ids and an offscreen socket). A few ChromeDeck behaviours stay Chrome-only
-where Zendeck's native spaces already answer differently (by-issue grouping,
+design, adapted to Deck tab ids and an offscreen socket). A few Chrome Deck behaviours stay Chrome-only
+where Zen Deck's native spaces already answer differently (by-issue grouping,
 pin-unpinned, open-all); the root [README](../../README.md) lists what each
 app borrowed from the other.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/chrome-search.png">
-    <img src="docs/screenshots/chrome-search.png" alt="ChromeDeck's Alt+F search over a page in Chrome, with spaces, essentials, tabs and the issue navigator" width="100%" />
+    <img src="docs/screenshots/chrome-search.png" alt="Chrome Deck's Alt+F search over a page in Chrome, with spaces, essentials, tabs and the issue navigator" width="100%" />
   </picture>
 </p>
 
@@ -84,7 +84,7 @@ app borrowed from the other.
    | Command                              | Bind to                       | What it does                                                 |
    | :----------------------------------- | :---------------------------- | :----------------------------------------------------------- |
    | Open the tab search                  | `Alt+F`                       | Opens the Deck search over the current page                  |
-   | Open the ChromeDeck side panel      | `Alt+S`                       | Toggles the side panel tab list                              |
+   | Open the Chrome Deck side panel      | `Alt+S`                       | Toggles the side panel tab list                              |
    | Close tab (unloads Zen pins instead) | `Ctrl+W`                      | Closes tabs the Deck way: a pin unloads, a normal tab closes |
    | Set a timer on the current tab       | `Alt+T`                       | Opens the timer window                                       |
    | Rename the current tab               | `Alt+R`                       | Names the tab in Deck                                        |
@@ -654,7 +654,7 @@ extension is allowed in incognito windows.
 
 Every option in this guide lives in Settings. Open it by clicking the
 gear at the right of the search field, from the toolbar button's popup, or
-in `chrome://extensions` → ChromeDeck → **Options**. Changes apply as you
+in `chrome://extensions` → Chrome Deck → **Options**. Changes apply as you
 make them, with no save button.
 
 ![The gear beside the search field opens Settings](docs/screenshots/settings-gear.png)
@@ -679,14 +679,14 @@ make them, with no save button.
 - **Data** wipes the extension's storage when you want a clean slate.
   Uninstalling does not clear it, so onboarding would not run again.
 
-Host overrides are a Zendeck experiment and stay hidden here. The MCP
-bridge is ChromeDeck's own: in the Dev preset, the **AI agents (MCP)**
+Host overrides are a Zen Deck experiment and stay hidden here. The MCP
+bridge is Chrome Deck's own: in the Dev preset, the **AI agents (MCP)**
 module pairs this browser with the standalone `chrome-mcp` server
-(token-gated, loopback only — see `apps/chrome-mcp`). Zendeck carries
+(token-gated, loopback only — see `apps/chrome-mcp`). Zen Deck carries
 the parallel ZenMCP server (`apps/zen-deck/mcp`, port 47652) for the
 same Deck in Zen; host overrides and nested folders remain
-Zendeck-only, while Deck-owned spaces, the side-panel tab list,
-by-issue grouping, Pin unpinned and Open all remain ChromeDeck-only
+Zen Deck-only, while Deck-owned spaces, the side-panel tab list,
+by-issue grouping, Pin unpinned and Open all remain Chrome Deck-only
 for now.
 
 ![The complexity module: preset slider and a switch per feature](docs/screenshots/complexity-settings.png)
@@ -762,7 +762,7 @@ The sounds come from the hardware kit in
 
 When another app opens a link in Chrome (a mail client, Slack, a terminal),
 or a page link opens a new tab, Chrome normally opens a new tab every time.
-Turn on **Reuse tab** in the **ChromeDeck** module in Settings, and Deck
+Turn on **Reuse tab** in the **Chrome Deck** module in Settings, and Deck
 focuses the tab that already has that address instead — across spaces, so
 the same page does not pile up in duplicates, and closing the duplicate it
 just opened. Middle-clicks and Ctrl/Shift-clicks on page links still open a
@@ -839,9 +839,9 @@ limit:
   its override) the stock New Tab page; the popup stands in there.
 - Deck names do not appear in Chrome's tab strip — Chrome has no API for
   that. Titles there are the pages' own.
-- Host overrides are a Zendeck-only feature (Zen's experiment APIs).
+- Host overrides are a Zen Deck-only feature (Zen's experiment APIs).
   AI-agent (MCP) control runs through the separate `chrome-mcp` server
-  (Zendeck's twin is ZenMCP),
+  (Zen Deck's twin is ZenMCP),
   opt-in in Settings (Dev preset) with a token; nothing connects until
   you pair it.
 - Tree-style nested folders are a Zen feature; Deck folders are one level
@@ -885,15 +885,15 @@ shot, then regenerate. Recordings are the flows in
 `scripts/record-videos.mjs` against the same harness; add a flow there
 when a feature needs movement, then regenerate. Stills are captured in
 both colour schemes (`docs/screenshots/` and `docs/screenshots/dark/`);
-recordings are dark-only, like Zendeck's GIFs.
+recordings are dark-only, like Zen Deck's GIFs.
 
-## Releasing ChromeDeck
+## Releasing Chrome Deck
 
 Releases are GitHub prereleases from this monorepo, tagged `chrome-vX.Y.Z`
-(Zendeck's updater only trusts plain-semver tags with a `-firefox.zip`
-asset, so it skips these; the prerelease default also keeps ChromeDeck out
-of GitHub's "Latest", which older Zendeck installs read). `--full` lifts
-that once Zendeck 5.7.0's list-based updater has shipped.
+(Zen Deck's updater only trusts plain-semver tags with a `-firefox.zip`
+asset, so it skips these; the prerelease default also keeps Chrome Deck out
+of GitHub's "Latest", which older Zen Deck installs read). `--full` lifts
+that once Zen Deck 5.7.0's list-based updater has shipped.
 
 ```bash
 pnpm release patch --dry-run --generate-notes   # preview
@@ -929,7 +929,7 @@ releases stay `chrome-vX.Y.Z`. Draft notes live in
 
 ## Credits and license
 
-ChromeDeck is a fork, through Zendeck, of **Anton Dobrovinskiy's**
+Chrome Deck is a fork, through Zen Deck, of **Anton Dobrovinskiy's**
 [Zen Tab Search](https://github.com/AntonDobrovinskiy/Zen-Tab-Search) (MIT).
 Look and interface sounds come from **Shu Ding's**
 [SPEC-01](https://github.com/shuding/spec-01) hardware kit.
@@ -937,4 +937,4 @@ Look and interface sounds come from **Shu Ding's**
 MIT — see [LICENSE](LICENSE), the license text carried from the
 original project.
 
-If ChromeDeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+If Chrome Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.

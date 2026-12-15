@@ -1,7 +1,7 @@
-# browser-deck marketing kit
+# Browser Deck marketing kit
 
-One tab deck for two browsers. **Zendeck** is the Zen/Firefox app
-(`apps/zen-deck`), **ChromeDeck** is the Chrome app (`apps/chrome-deck`);
+One tab deck for two browsers. **Zen Deck** is the Zen/Firefox app
+(`apps/zen-deck`), **Chrome Deck** is the Chrome app (`apps/chrome-deck`);
 both render the shared search UI from `@browser-deck/deck`. Copy below is
 the single source for store listings, the GitHub repo description, and
 announcements — keep feature claims in step with the app READMEs.
@@ -11,9 +11,9 @@ announcements — keep feature claims in step with the app READMEs.
 | Thing           | Name                                                                                                            |
 | --------------- | --------------------------------------------------------------------------------------------------------------- |
 | Repository      | `SanderCokart/browser-deck` (renamed from `Zen-Deck`; links redirect)                                           |
-| Family          | browser-deck                                                                                                    |
-| Zen/Firefox app | Zendeck (package `zen-deck`, releases `vX.Y.Z`)                                                                 |
-| Chrome app      | ChromeDeck (package `chrome-deck`, releases `chrome-vX.Y.Z`)                                                    |
+| Family          | Browser Deck                                                                                                    |
+| Zen/Firefox app | Zen Deck (package `zen-deck`, releases `vX.Y.Z`)                                                                |
+| Chrome app      | Chrome Deck (package `chrome-deck`, releases `chrome-vX.Y.Z`)                                                   |
 | Release assets  | `zen-deck-vX.Y.Z-firefox.zip`, `zen-deck-mcp.mjs` (kept for installed installs), `chrome-deck-X.Y.Z-chrome.zip` |
 | npm scopes      | `@browser-deck/{core,deck,ui,...}` (unchanged by the rename)                                                    |
 
@@ -21,17 +21,17 @@ Both releases ship their MCP twin attached (`zen-deck-mcp.mjs` / `chrome-deck-mc
 
 ## Loglines
 
-- **browser-deck** (family): one tab deck for Zen and Chrome — search every
+- **Browser Deck** (family): one tab deck for Zen and Chrome — search every
   tab, pin the pages that matter, and stay focused.
-- **Zendeck**: control surface for Zen Browser: tab search, spaces, timers,
+- **Zen Deck**: control surface for Zen Browser: tab search, spaces, timers,
   hosts, and AI agents.
-- **ChromeDeck**: Zendeck's tab deck, rebuilt for Chrome — Deck owns your
+- **Chrome Deck**: Zen Deck's tab deck, rebuilt for Chrome — Deck owns your
   tabs: search them with `Alt+F`, live in them from the side panel, and pin
   pages that unload instead of disappearing.
 
-## Store listing — ChromeDeck (Chrome Web Store)
+## Store listing — Chrome Deck (Chrome Web Store)
 
-**Name:** ChromeDeck
+**Name:** Chrome Deck
 
 **Summary (short description):**
 
@@ -39,7 +39,7 @@ Search every tab, pin pages that unload instead of vanishing, and work in spaces
 
 **Detailed description:**
 
-ChromeDeck is a tab deck for Chrome. Press `Alt+F` and search every tab you
+Chrome Deck is a tab deck for Chrome. Press `Alt+F` and search every tab you
 have — across every space — by title, URL, or the name you gave it. Press
 `Alt+S` for the side panel: essentials on top, pinned pages and folders,
 then your normal tabs, with a space bar along the bottom.
@@ -69,10 +69,10 @@ search shows a bar until the keys are bound).
 Honest limits: Deck names live in Deck's list, panel and search — Chrome
 offers no way to rename its tab strip. The search cannot overlay
 `chrome://` pages or the Web Store; a compact toolbar popup stands in
-there. Host overrides and AI-agent (MCP) control are Zendeck-only today.
+there. Host overrides and AI-agent (MCP) control are Zen Deck-only today.
 Nothing leaves your browser; there is no account and no analytics.
 
-ChromeDeck is a fork, through Zendeck, of Anton Dobrovinskiy's Zen Tab
+Chrome Deck is a fork, through Zen Deck, of Anton Dobrovinskiy's Zen Tab
 Search (MIT). Look and interface sounds come from Shu Ding's SPEC-01
 hardware kit. MIT licensed.
 
@@ -87,7 +87,7 @@ hardware kit. MIT licensed.
 
 **Description:**
 
-browser-deck — Zendeck for Zen/Firefox and ChromeDeck for Chrome: one tab-search deck (spaces, pins, timers, todos, issue navigator) for two browsers.
+Browser Deck — Zen Deck for Zen/Firefox and Chrome Deck for Chrome: one tab-search deck (spaces, pins, timers, todos, issue navigator) for two browsers.
 
 **Topics:** `zen-browser`, `firefox-extension`, `chrome-extension`,
 `tab-manager`, `productivity`, `browser-extension`
@@ -97,21 +97,21 @@ browser-deck — Zendeck for Zen/Firefox and ChromeDeck for Chrome: one tab-sear
 Fill `<version>`, `<tagline>` and the GIF/screenshot link from the release
 notes (`apps/zen-deck/docs/releases/`, `apps/chrome-deck/docs/releases/`);
 the release-announce skill (`.cursor/skills/release-announce`) turns a
-shipped Zendeck release into the full kit. Keep ChromeDeck claims inside
+shipped Zen Deck release into the full kit. Keep Chrome Deck claims inside
 the honest-limits list above.
 
-**X thread (Zendeck or ChromeDeck):**
+**X thread (Zen Deck or Chrome Deck):**
 
 > `<App> <version> — <tagline>.`
-> One deck, two browsers: the browser-deck tab search now lives in <Zen/Chrome> too.
+> One deck, two browsers: the Browser Deck tab search now lives in <Zen/Chrome> too.
 > <Highlight 1, with GIF>
 > <Highlight 2, with GIF>
 > Free and open source (MIT). <link>
 
 **LinkedIn:**
 
-> Zendeck/ChromeDeck `<version>` is out: `<tagline>`. <Two sentences on the
-> headline change and who it helps, with a screenshot.> browser-deck is the
+> Zen Deck/Chrome Deck `<version>` is out: `<tagline>`. <Two sentences on the
+> headline change and who it helps, with a screenshot.> Browser Deck is the
 > monorepo behind both — one shared search UI, two browsers. <link>
 
 **Discord / community:**
@@ -122,9 +122,9 @@ the honest-limits list above.
 
 ## What not to claim
 
-- ChromeDeck has no host overrides and no MCP/AI-agent control yet.
-- ChromeDeck cannot rename Chrome's tab strip, overlay `chrome://` pages,
+- Chrome Deck has no host overrides and no MCP/AI-agent control yet.
+- Chrome Deck cannot rename Chrome's tab strip, overlay `chrome://` pages,
   or create a tab that starts unloaded (a returning pin loads briefly).
-- Zendeck cannot be published on AMO (privileged experiment APIs);
-  sideloading only. ChromeDeck installs unpacked today; Web Store wording
+- Zen Deck cannot be published on AMO (privileged experiment APIs);
+  sideloading only. Chrome Deck installs unpacked today; Web Store wording
   changes only once the listing is live.

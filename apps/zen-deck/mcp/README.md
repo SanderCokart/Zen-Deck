@@ -1,4 +1,4 @@
-# Zendeck MCP server
+# Zen Deck MCP server
 
 Lets Claude, Cursor and other MCP clients drive the same deck the omnibar uses: spaces, folders,
 tabs (including essentials and pinned URLs), timers, tab todos, tabless custom todos, traffic-light
@@ -6,10 +6,10 @@ colors, and GitHub / GitLab labels. Host overrides, display theme, sound, and in
 in the extension UI. Layout create/rename/move is one tool (`zen_apply_patch`); close, delete, and
 the rest take ids.
 
-Zendeck's twin for ChromeDeck is `chrome-mcp` (`apps/chrome-mcp`, port 47653): same bridge shape (loopback WebSocket dialed by the extension, token auth, stdio MCP front), adapted to Deck tab ids and flat folders. Run both at once — different ports, different browsers, no interference. Zendeck-only capabilities here (host overrides in `zen_apply_patch`) have no ChromeDeck equivalent.
+Zen Deck's twin for Chrome Deck is `chrome-mcp` (`apps/chrome-mcp`, port 47653): same bridge shape (loopback WebSocket dialed by the extension, token auth, stdio MCP front), adapted to Deck tab ids and flat folders. Run both at once — different ports, different browsers, no interference. Zen Deck-only capabilities here (host overrides in `zen_apply_patch`) have no Chrome Deck equivalent.
 
 ```
-MCP client ──stdio──▶ zen-deck-mcp ◀──WebSocket (127.0.0.1:47652)── Zendeck extension ──▶ Zen
+MCP client ──stdio──▶ zen-deck-mcp ◀──WebSocket (127.0.0.1:47652)── Zen Deck extension ──▶ Zen
 ```
 
 The MCP server listens on loopback only. The extension dials in and must present a token you
@@ -17,7 +17,7 @@ generate in its settings, so nothing else on your machine or on the web can driv
 
 ## Install
 
-You need the Zendeck extension from the same release (see the main
+You need the Zen Deck extension from the same release (see the main
 [installation steps](../README.md#installation)) and [Node.js](https://nodejs.org) 20 or newer.
 
 ### 1. Download the server
@@ -50,7 +50,7 @@ from that release's page instead.
 
 ### 2. Turn the bridge on in Zen
 
-Open Zendeck's settings, tick **AI agents (MCP) → Let a local MCP server control Zen**,
+Open Zen Deck's settings, tick **AI agents (MCP) → Let a local MCP server control Zen**,
 and copy the token it shows.
 
 ### 3. Register the server with your MCP client
@@ -117,7 +117,7 @@ an SSH tunnel carries that port from your computer to the server:
 ```
 Server:    Claude / Cursor ─▶ zen-deck-mcp ◀─ 127.0.0.1:47652 ─┐
                                                                      │  SSH tunnel
-Your PC:   Zendeck extension ─▶ 127.0.0.1:47652 ──────────────┘
+Your PC:   Zen Deck extension ─▶ 127.0.0.1:47652 ──────────────┘
 ```
 
 The bridge stays on loopback at both ends, so nothing on the network can reach it directly.
@@ -173,7 +173,7 @@ if `ssh.exe` isn't there, install the "OpenSSH Client" optional feature.
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -Command `"& 'C:\Windows\System32\OpenSSH\ssh.exe' -N -o BatchMode=yes zen-bridge`""
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName 'Zen MCP SSH Tunnel' -Action $action -Trigger $trigger -Settings $settings -Description 'Forwards the Zendeck MCP bridge port to the server.'
+Register-ScheduledTask -TaskName 'Zen MCP SSH Tunnel' -Action $action -Trigger $trigger -Settings $settings -Description 'Forwards the Zen Deck MCP bridge port to the server.'
 Start-ScheduledTask -TaskName 'Zen MCP SSH Tunnel'
 ```
 
@@ -214,7 +214,7 @@ passphrase, add `AddKeysToAgent yes` and `UseKeychain yes` to the `zen-bridge` h
 
 ```ini
 [Unit]
-Description=SSH tunnel for the Zendeck MCP bridge
+Description=SSH tunnel for the Zen Deck MCP bridge
 After=network-online.target
 Wants=network-online.target
 

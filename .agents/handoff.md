@@ -7,7 +7,7 @@ Recap for the next agent. Updated at the end of every push (see root `AGENTS.md`
 Each AGENTS.md maps only its own folder: `packages/deck/AGENTS.md` for the
 shared search UI, the app guides for app code (rows spanning both stay in the app).
 
-**ChromeDeck port:** feature-by-feature checklist is
+**Chrome Deck port:** feature-by-feature checklist is
 `.agents/chrome-deck-transfer.md`. One unchecked box per commit; check it off
 and point **Next** here at the following box.
 
@@ -24,29 +24,29 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
 
 - Turborepo + pnpm 12 (`pnpm check` at the root runs typecheck, lint, tests
   for all; 15/15 green, deck 813 tests).
-- `apps/zen-deck` (**Zendeck**): the shipping Firefox/Zen extension. This
+- `apps/zen-deck` (**Zen Deck**): the shipping Firefox/Zen extension. This
   branch has never shipped: `main` released 5.6.0 (2026-12-05) from the old
   single-app layout, and 15 of its commits are not here (see Upgrade path).
   Prepared version here: **5.7.0** (first monorepo build).
 - `packages/deck`: shared search UI (`SearchApp`), display settings,
   complexity presets, message protocol. Both apps render it.
-- `apps/chrome-deck` (**ChromeDeck**): Chrome MV3 port, Deck-owned tabs are
+- `apps/chrome-deck` (**Chrome Deck**): Chrome MV3 port, Deck-owned tabs are
   the only mode (phases 0–6 + phase 8 cleanup). Prepared version: **1.0.0**.
   `pnpm verify:commands` 18/18 in real Chromium.
-- `apps/chrome-mcp`: standalone MCP server for ChromeDeck (port 47653, so
-  it runs alongside Zendeck's MCP in `apps/zen-deck/mcp` on 47652). Built
+- `apps/chrome-mcp`: standalone MCP server for Chrome Deck (port 47653, so
+  it runs alongside Zen Deck's MCP in `apps/zen-deck/mcp` on 47652). Built
   this session; `pnpm verify:mcp` 10/10 end-to-end.
-- Naming sweep done: display names are Zendeck / ChromeDeck / browser-deck
+- Naming sweep done: display names are Zen Deck / Chrome Deck / browser-deck
   (manifests, titles, READMEs, settings). Package ids (`zen-deck`,
   `chrome-deck`, `@browser-deck/*`), the add-on ID
   (`zen-deck@extension.example`), asset names (`zen-deck-<tag>-firefox.zip`,
   `zen-deck-mcp.mjs`) and storage keys are unchanged on purpose — installed
   clients and the updater depend on them.
-- Screenshots fresh both apps (Zendeck 114 captures, ChromeDeck 84);
-  ChromeDeck recordings 18 MP4 flows (9 original + 9 added mirroring
-  Zendeck's: command-menu, query-operator, tag-query, query-exclude,
+- Screenshots fresh both apps (Zen Deck 114 captures, Chrome Deck 84);
+  Chrome Deck recordings 18 MP4 flows (9 original + 9 added mirroring
+  Zen Deck's: command-menu, query-operator, tag-query, query-exclude,
   issue-sort, todo-reorder, timer-form, folder-collapse, grouping-toggle).
-  Zendeck capture.spec was repaired (todo-row tag pattern, timer
+  Zen Deck capture.spec was repaired (todo-row tag pattern, timer
   placeholder, collapse-all tabs-only) after the stacked-todos rework
   invalidated it; two early-scene timeouts are flakes (rerun passes).
 
@@ -61,10 +61,10 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
    harness + 84 stills, README rewrite, 9→18 recording flows,
    `verify:commands` (18/18). Organize filing deleted in both apps'
    Chrome paths; detected issue/request tabs always leave the tab list.
-2. **Zendeck 5.6.0 parity ports** (from `main`-only commits, so 5.7.0 is not
+2. **Zen Deck 5.6.0 parity ports** (from `main`-only commits, so 5.7.0 is not
    a downgrade): `>open *` wakes discarded tabs together (new `openTabs`
-   protocol message; Zendeck adapter reloads discarded in parallel, activates
-   last once; ChromeDeck router handles it too, UI only sends it outside
+   protocol message; Zen Deck adapter reloads discarded in parallel, activates
+   last once; Chrome Deck router handles it too, UI only sends it outside
    Deck-owned mode); compact LCD upcoming-timer chips in the NOW row when
    stacked (`UpcomingTimersStrip`, `listSoonestTimers`); dark AUTO chassis/
    panels now `#000` (stored `#121212`/`#1b1b1b` migrate back to auto);
@@ -72,23 +72,23 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
    both READMEs; stacked-mode todo **Clear** restored (`TodoClearMenu`
    extracted from TodoNavigator, wired as the stacked navigator header's
    `todoClear` — stacked mode had lost the button entirely).
-3. **Release readiness:** versions Zendeck 5.7.0 / ChromeDeck 1.0.0;
-   name sweep (83 files); ChromeDeck `LICENSE`; list-based Zendeck updater
+3. **Release readiness:** versions Zen Deck 5.7.0 / Chrome Deck 1.0.0;
+   name sweep (83 files); Chrome Deck `LICENSE`; list-based Zen Deck updater
    (walks releases, skips `chrome-v*` tags + prereleases, accepts Zen-Deck
    and browser-deck asset URLs; `zenUpdate` experiment and MCP download
-   accept/fall back across both names); ChromeDeck `scripts/release.mjs`
+   accept/fall back across both names); Chrome Deck `scripts/release.mjs`
    (`chrome-v` tags, prerelease by default, `--full` to lift; dry-run
    verified); marketing kit + cross-borrowing sections in root/both READMEs;
    draft `docs/releases/v1.0.0.md`; regenerated screenshots/recordings;
-   deleted stale artifacts (ChromeDeck `organize-tabs.mp4`, three 0-byte
-   Zendeck GIFs).
+   deleted stale artifacts (Chrome Deck `organize-tabs.mp4`, three 0-byte
+   Zen Deck GIFs).
 4. **Chrome MCP** (afterthought pass, same session): standalone
    `apps/chrome-mcp` server (24 `chrome_*` tools, Deck-id addressed,
    `chrome_apply_patch` adapted for flat folders) plus the extension
    bridge in `apps/chrome-deck/features/bridge/` (offscreen WebSocket
    client with backoff, token lifecycle + keepalive alarm, command
    handlers over deck-state, pairing UI in Dev settings, real
-   `getBridgeStatus`). ChromeDeck's release script now builds and attaches
+   `getBridgeStatus`). Chrome Deck's release script now builds and attaches
    `chrome-deck-mcp.mjs`. ZenMCP still lacks a replace-pinned-url tool and
    tag tools (ChromeMCP ships both); its code stays in `apps/zen-deck/mcp`
    for 5.7.0.
@@ -101,7 +101,7 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
 
 Root `pnpm check` 15/15 after all of the above; `verify:commands` 18/18.
 
-## Upgrade path: Zendeck 5.6.0 (`main`) → 5.7.0 (this branch) — viable, with order
+## Upgrade path: Zen Deck 5.6.0 (`main`) → 5.7.0 (this branch) — viable, with order
 
 Mechanically sound, verified this session: addon ID, permissions and the
 four experiments are byte-identical between the official 5.6.0 zip and this
@@ -124,7 +124,7 @@ eyeball the regenerated `search-omnibar` still when smoke-testing.
 ## Publish runbook (do in this order)
 
 1. Commit everything (this handoff included); `pnpm check` green.
-2. **Zendeck 5.7.0 first, repo still named Zen-Deck:**
+2. **Zen Deck 5.7.0 first, repo still named Zen-Deck:**
    `cd apps/zen-deck && pnpm release 5.7.0 --title "<tagline>" --notes-file <notes>`
    (exact version — a minor bump collides with the existing `v5.6.0` tag;
    `--notes-since v5.6.0` if generating). This ships the dual-name updater
@@ -134,35 +134,35 @@ eyeball the regenerated `search-omnibar` still when smoke-testing.
    (`gh repo rename browser-deck`; update the local remote). Old URLs
    redirect; 5.7.0 accepts both names. Update the repo description/topics
    from `docs/marketing.md`.
-4. **ChromeDeck 1.0.0:** `cd apps/chrome-deck && pnpm release 1.0.0 --title "Deck, owned" --notes-file docs/releases/v1.0.0.md`
+4. **Chrome Deck 1.0.0:** `cd apps/chrome-deck && pnpm release 1.0.0 --title "Deck, owned" --notes-file docs/releases/v1.0.0.md`
    (prerelease by default). Publish `--full` only after 5.7.0 has had time
    to propagate. Web Store submission is separate (phase 7 below: fixed
    manifest `key`, export/import, store listing from `docs/marketing.md`).
 
-## ChromeDeck ↔ Zendeck remaining differences (by design vs debt)
+## Chrome Deck ↔ Zen Deck remaining differences (by design vs debt)
 
-By design: host overrides + MCP (Zendeck-only, needs experiments); nested
-folders (Zendeck-only); Deck-owned spaces/essentials/pins/side-panel and
-per-space landing+picks (ChromeDeck-only — Zendeck has native Zen spaces);
-by-issue grouping, Pin unpinned, Open all (ChromeDeck-only, gated on
+By design: host overrides + MCP (Zen Deck-only, needs experiments); nested
+folders (Zen Deck-only); Deck-owned spaces/essentials/pins/side-panel and
+per-space landing+picks (Chrome Deck-only — Zen Deck has native Zen spaces);
+by-issue grouping, Pin unpinned, Open all (Chrome Deck-only, gated on
 Deck-owned mode; port candidates — see the readiness report, undecided);
-Alt+F background menu + Deck-id bulk menu actions (ChromeDeck); Deck's own
-reopen stack (ChromeDeck; Zendeck uses `browser.sessions`); bookmark-ask
+Alt+F background menu + Deck-id bulk menu actions (Chrome Deck); Deck's own
+reopen stack (Chrome Deck; Zen Deck uses `browser.sessions`); bookmark-ask
 (Chrome side panel/Alt+F only). Debt: `getUpdateStatus`/bridge stubs in
-ChromeDeck's router (in-extension updates + MCP are transfer items 4.1/3.6,
-both open); `getDebugInfo` prints Zendeck-shaped data on Chrome (4.2).
+Chrome Deck's router (in-extension updates + MCP are transfer items 4.1/3.6,
+both open); `getDebugInfo` prints Zen Deck-shaped data on Chrome (4.2).
 
 ## Next
 
 **Publish sequence above**, then phase 7 (fixed manifest `key`, opt-in
 `storage.sync`, export/import) for a real Web Store release. ChromeMCP is
 built (`apps/chrome-mcp`, transfer 3.6 checked off); remaining MCP debt is
-Zendeck-side (replace-pinned tool, tag tools) and transfer 4.1
+Zen Deck-side (replace-pinned tool, tag tools) and transfer 4.1
 in-extension updates. Decide the port candidates from the
-readiness report: by-issue grouping for Zendeck, Zen-side e2e command
-verification (ChromeDeck's `verify:commands` has no Zendeck equivalent).
+readiness report: by-issue grouping for Zen Deck, Zen-side e2e command
+verification (Chrome Deck's `verify:commands` has no Zen Deck equivalent).
 
-Known smaller things: Zendeck GIFs beyond the 10 scripted flows are orphans
+Known smaller things: Zen Deck GIFs beyond the 10 scripted flows are orphans
 from older recording scripts (kept; release docs pin them by tag URL);
 `to-dos.md` at the root is still uncommitted scratch. Rebuild `chrome-deck/`
-after ChromeDeck source changes (`pnpm build:chrome-beta`).
+after Chrome Deck source changes (`pnpm build:chrome-beta`).

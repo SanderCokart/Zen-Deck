@@ -1,12 +1,12 @@
-# Zendeck
+# Zen Deck
 
 Find any tab, switch spaces, add context, and stay focused in Zen Browser.
 
-Zendeck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
+Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
 
-If Zendeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
 
-Zendeck is one of the two **browser-deck** apps. Its sibling [ChromeDeck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them — search, timers, todos, tags, the issue navigator, and even the MCP servers (`zen_*` here, `chrome_*` in ChromeDeck) — (the root [README](../../README.md) lists what each borrowed from the other).
+Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them — search, timers, todos, tags, the issue navigator, and even the MCP servers (`zen_*` here, `chrome_*` in Chrome Deck) — (the root [README](../../README.md) lists what each borrowed from the other).
 
 ## Contents
 
@@ -77,11 +77,11 @@ The zip is produced by WXT and writes only the Firefox zip, with debug off. `pnp
 
 ## Features
 
-Change or assign shortcuts in `about:addons` → **Zendeck** → **Manage Extension Shortcuts** (`Ctrl+Shift+A` opens `about:addons`).
+Change or assign shortcuts in `about:addons` → **Zen Deck** → **Manage Extension Shortcuts** (`Ctrl+Shift+A` opens `about:addons`).
 
 ### Settings
 
-Every option in this guide lives in **Display options**. Open it by clicking Zendeck's toolbar button, or from the ⚙ gear at the right of the search field on the omnibar. It also sits in `about:addons` → **Zendeck** → **Preferences**. Changes apply as you make them, with no save button.
+Every option in this guide lives in **Display options**. Open it by clicking Zen Deck's toolbar button, or from the ⚙ gear at the right of the search field on the omnibar. It also sits in `about:addons` → **Zen Deck** → **Preferences**. Changes apply as you make them, with no save button.
 
 ![The gear beside the search field opens Display options](docs/screenshots/settings-gear.png)
 
@@ -225,7 +225,7 @@ The engine sits at the left end of the search field. Click it to pick Google, Du
 
 ### Toolbar button
 
-Clicking Zendeck's toolbar button opens **Display options** in its own window. Use `Alt+F` to open the omnibar.
+Clicking Zen Deck's toolbar button opens **Display options** in its own window. Use `Alt+F` to open the omnibar.
 
 ### Status, rename, and the tab menu
 
@@ -248,7 +248,7 @@ The status is a traffic light you set per tab: red, orange, and green dots, plus
 
 #### Renaming essential tabs
 
-Zen does not offer a way to rename essential tabs, but Zendeck does. Rename one from its tile and the extension keeps that name itself. It shows on the tile, and search matches it too, so `inbox` finds the essential you named Inbox even though its page is titled Mail. You can find an essential tab by its URL, by the page title from the browser, or by your custom name. The name lives only in the extension's views; Zen's own sidebar keeps the page title.
+Zen does not offer a way to rename essential tabs, but Zen Deck does. Rename one from its tile and the extension keeps that name itself. It shows on the tile, and search matches it too, so `inbox` finds the essential you named Inbox even though its page is titled Mail. You can find an essential tab by its URL, by the page title from the browser, or by your custom name. The name lives only in the extension's views; Zen's own sidebar keeps the page title.
 
 ![Renaming the Mail essential tab to Inbox](docs/screenshots/rename-essential.png)
 
@@ -394,7 +394,7 @@ When another app opens a link in Zen (a mail client, Slack, a terminal), or you 
 
 Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs (and set a tab's host overrides), close and delete, reorder tabs, set colors, timers and todos (including tabless custom todos), edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
 
-ChromeDeck has its own twin: the standalone `chrome-mcp` server (`apps/chrome-mcp` in this repo, port 47653) drives the same Deck in Chrome by Deck tab id, loaded or unloaded. Zendeck-only stays Zendeck-only — host overrides, nested folders, native Zen spaces — just as Deck-owned spaces, the side-panel tab list, by-issue grouping, Pin unpinned and Open all stay ChromeDeck-only for now.
+Chrome Deck has its own twin: the standalone `chrome-mcp` server (`apps/chrome-mcp` in this repo, port 47653) drives the same Deck in Chrome by Deck tab id, loaded or unloaded. Zen Deck-only stays Zen Deck-only — host overrides, nested folders, native Zen spaces — just as Deck-owned spaces, the side-panel tab list, by-issue grouping, Pin unpinned and Open all stay Chrome Deck-only for now.
 
 ![AI agents (MCP) setting](docs/screenshots/mcp-settings.png)
 
@@ -407,14 +407,14 @@ ChromeDeck has its own twin: the standalone `chrome-mcp` server (`apps/chrome-mc
 
 ## Credits and license
 
-Zendeck stands on two pieces of work we could not have done without:
+Zen Deck stands on two pieces of work we could not have done without:
 
 - **Anton Dobrovinskiy** — this repository is a fork of [Zen Tab Search](https://github.com/AntonDobrovinskiy/Zen-Tab-Search) (MIT). Anton retains copyright as per that license. The git history here was rewritten.
 - **Shu Ding** ([@shuding](https://github.com/shuding)) — [SPEC-01](https://github.com/shuding/spec-01) is the hardware kit behind the look and the interface sounds ([live demo](https://spec-01.vercel.app)). The keys, wells, LCD, and the clicks, latches, and chimes are his design.
 
 See [LICENSE](LICENSE) for the full MIT license text.
 
-If Zendeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
 
 ## Why this cannot be published on AMO
 
@@ -434,7 +434,7 @@ pnpm release major --title "A new feel for Zen" --canary --notes-file ./RELEASE.
 pnpm release patch --dry-run --generate-notes
 ```
 
-Use `patch`/`bump`, `minor`, `major`, or an exact `x.y.z` version. Minor and major (`x.y.0`) need `--title`, which becomes the GitHub title `Zendeck x.y.0 — …`. Patches stay `vX.Y.Z`. Release notes can be supplied with `--message`, loaded with `--notes-file`, or generated from commits since the latest tag with `--generate-notes`. Add `--canary` to publish that tag as a GitHub prerelease, so it is not marked Latest. The script requires a clean working tree and an authenticated GitHub CLI session (`gh auth login`) before it starts.
+Use `patch`/`bump`, `minor`, `major`, or an exact `x.y.z` version. Minor and major (`x.y.0`) need `--title`, which becomes the GitHub title `Zen Deck x.y.0 — …`. Patches stay `vX.Y.Z`. Release notes can be supplied with `--message`, loaded with `--notes-file`, or generated from commits since the latest tag with `--generate-notes`. Add `--canary` to publish that tag as a GitHub prerelease, so it is not marked Latest. The script requires a clean working tree and an authenticated GitHub CLI session (`gh auth login`) before it starts.
 
 Release checklist:
 
@@ -489,7 +489,7 @@ Pre-commit hooks run through Husky (installed at the repository root) and lint-s
 
 ## Project structure
 
-Zendeck is `apps/zen-deck` in the browser-deck monorepo. Shared tooling (ESLint, Vitest, TypeScript, Prettier configs and the screenshot harness) lives in `packages/`; see the root README.
+Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Shared tooling (ESLint, Vitest, TypeScript, Prettier configs and the screenshot harness) lives in `packages/`; see the root README.
 
 ```
 entrypoints/          WXT entry points (background, content script, options)

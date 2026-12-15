@@ -1,6 +1,6 @@
-# ChromeDeck — agent guide
+# Chrome Deck — agent guide
 
-Chrome (MV3) port of Zendeck. WXT + Preact + Tailwind v4. Lives at
+Chrome (MV3) port of Zen Deck. WXT + Preact + Tailwind v4. Lives at
 `apps/chrome-deck` in the browser-deck monorepo; monorepo rules are in the root
 `AGENTS.md`. Read `README.md` first: it explains which Chrome limits shaped
 each feature, and those limits are easy to forget.
@@ -13,7 +13,7 @@ pnpm check   # tsc + eslint + vitest, in apps/chrome-deck
 
 Install with `pnpm install` at the repository root, never here.
 
-Porting a Zendeck feature: `.agents/chrome-deck-transfer.md` (one checkbox per
+Porting a Zen Deck feature: `.agents/chrome-deck-transfer.md` (one checkbox per
 commit; check it off when the Chrome handler exists).
 
 **Direction:** `.agents/deck-state-plan.md`. Deck owns the tab list (side
@@ -51,7 +51,7 @@ superseded; `.agents/custom-plan.md` stays abandoned.
 | Reuse external tab               | The reducer itself (`reuseFor` in `reducer.ts`, story 6): a tab another app opened for a page this space already has loads into that Deck tab (or focuses it, closing the duplicate). Flag `reuseExternalTabs` gates the `external` event in `register.ts`. Matcher: `@browser-deck/core/search/reuse-url`. In-page links are 1.7.                                                                                                                                                                                                                       |
 | Forge page info                  | `features/forge/background/page-info.ts`. `scripting.executeScript` on http(s) (`host_permissions`); the collector is self-contained because Chrome serializes only `func` (its label reader mirrors `@browser-deck/deck` `forge-label-dom`; keep them in step). Labels: `forge-label-service.ts` → snapshot `forgeLabels` while the setting is on. Issue tree itself is `parseForgeUrl`. Target branch: `target-branch-service.ts` → snapshot `forgeTargetBranch`.                                                                                      |
 | Forge auto names                 | `features/forge/background/auto-label.ts`. On load (and a few retries), GitHub/GitLab issue/MR/PR tabs get overlay `ISSUE:` / `MR:` / `PR:` names. A name the user typed is left alone.                                                                                                                                                                                                                                                                                                                                                                  |
-| Organize issues/requests         | The issues pane groups by issue built-in (`forgeProjectSections` with `groupByIssue`, Deck mode only: unmatched issues, unmatched requests, then per-issue sections; Zen keeps the tree) — there is no organize filing in ChromeDeck (no handler in `ui-requests.ts`; Zen's folder organize is its own router's). Beside the sort, the grouping fork toggle (`zen-forge-grouping-toggle`, persisted `forgeGroupByIssue`) flips by-issue/by-branch, the pin-all button (`zen-pin-unpinned-forge`, count badge) pins unpinned listed entries by Deck id, open-all (`zen-open-all-forge`) switches to every forge tab in the space (filters ignored, per-tab failures isolated) so labels refresh from their pages, and unpinned issue/request rows carry a pin-off mark; all only in Deck-owned mode. Spaces are Deck spaces (`switchSpace`, per-space last-on-screen tab remembered in `activeBySpace`); there are no bookmark spaces or stashes anymore.                                                                                                                                                                                                                                                                                                                                      |
+| Organize issues/requests         | The issues pane groups by issue built-in (`forgeProjectSections` with `groupByIssue`, Deck mode only: unmatched issues, unmatched requests, then per-issue sections; Zen keeps the tree) — there is no organize filing in Chrome Deck (no handler in `ui-requests.ts`; Zen's folder organize is its own router's). Beside the sort, the grouping fork toggle (`zen-forge-grouping-toggle`, persisted `forgeGroupByIssue`) flips by-issue/by-branch, the pin-all button (`zen-pin-unpinned-forge`, count badge) pins unpinned listed entries by Deck id, open-all (`zen-open-all-forge`) switches to every forge tab in the space (filters ignored, per-tab failures isolated) so labels refresh from their pages, and unpinned issue/request rows carry a pin-off mark; all only in Deck-owned mode. Spaces are Deck spaces (`switchSpace`, per-space last-on-screen tab remembered in `activeBySpace`); there are no bookmark spaces or stashes anymore.                                                                                                                                                                                                                                                                                                                                      |
 
 ## Chrome gotchas
 

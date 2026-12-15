@@ -10,13 +10,13 @@ timers, todos, tags, forge, status, actions, hosts and updates. Moved from
   `@browser-deck/deck/<path>`; every module is listed in `package.json`
   `exports` — add a line there for a new module.
 - No browser-specific code: the UI only talks to its background through
-  `shared/messaging/client.ts`. Zendeck answers in
-  `apps/zen-deck/app/background/message-router.ts`, ChromeDeck in
+  `shared/messaging/client.ts`. Zen Deck answers in
+  `apps/zen-deck/app/background/message-router.ts`, Chrome Deck in
   `apps/chrome-deck/features/deck/background/message-router.ts`. A new request
   type needs a handler (or a deliberate error) in both.
 - Apps load `@browser-deck/deck/styles.css` (the ui design system plus a
   Tailwind scan of this package), not `@browser-deck/ui/styles.css`.
-- Changing anything here changes Zendeck's shipped build; check its output
+- Changing anything here changes Zen Deck's shipped build; check its output
   still matches when a change is meant to be a move.
 
 ## Code map (paths under `src/`)

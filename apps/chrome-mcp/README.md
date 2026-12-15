@@ -1,24 +1,24 @@
-# ChromeDeck MCP server
+# Chrome Deck MCP server
 
-Lets Claude, Cursor and other MCP clients drive the same Deck the ChromeDeck
+Lets Claude, Cursor and other MCP clients drive the same Deck the Chrome Deck
 search uses: spaces, folders, tabs (loaded and unloaded), timers, tab todos,
 tabless custom todos, traffic-light colors, tags, pinned URLs, GitHub/GitLab
 labels — addressed by Deck tab id throughout. Host overrides stay in the
-extension UI (they are Zendeck-only). Layout create/rename/move is one tool
+extension UI (they are Zen Deck-only). Layout create/rename/move is one tool
 (`chrome_apply_patch`); close, delete, and the rest take ids.
 
 ```
-MCP client ──stdio──▶ chrome-deck-mcp ◀──WebSocket (127.0.0.1:47653)── ChromeDeck extension ──▶ Chrome
+MCP client ──stdio──▶ chrome-deck-mcp ◀──WebSocket (127.0.0.1:47653)── Chrome Deck extension ──▶ Chrome
 ```
 
 This is a standalone app in the browser-deck monorepo (`apps/chrome-mcp`),
-separate from Zendeck's MCP server (`apps/zen-deck/mcp`, port 47652) so both
-browsers can be driven at once. Modeled on Zendeck's ZenMCP
+separate from Zen Deck's MCP server (`apps/zen-deck/mcp`, port 47652) so both
+browsers can be driven at once. Modeled on Zen Deck's ZenMCP
 (`apps/zen-deck/mcp`) — same stdio front, loopback bridge, token pairing
 and port takeover — adapted where Chrome differs: Deck tab ids instead
 of browser tab ids, flat folders, essentials/pins as Deck state, and an
-offscreen-document socket because the MV3 worker sleeps. Zendeck-only:
-host overrides. ChromeDeck-only: Deck-owned spaces/essentials,
+offscreen-document socket because the MV3 worker sleeps. Zen Deck-only:
+host overrides. Chrome Deck-only: Deck-owned spaces/essentials,
 unload-keeps-the-row, by-issue grouping tools. The server listens on loopback only. The
 extension dials in from its offscreen document (the MV3 worker cannot hold
 a socket) and must present a token you generate in its settings, so nothing
@@ -26,12 +26,12 @@ else on your machine or on the web can drive Chrome through it.
 
 ## Install
 
-You need the ChromeDeck extension (from the same release as this server)
+You need the Chrome Deck extension (from the same release as this server)
 and [Node.js](https://nodejs.org) 20 or newer.
 
 ### 1. Get the server
 
-Every ChromeDeck GitHub release attaches `chrome-deck-mcp.mjs`: one
+Every Chrome Deck GitHub release attaches `chrome-deck-mcp.mjs`: one
 self-contained file with no dependencies to install. Put it somewhere
 stable, because your MCP client will point at this path. (Until such a
 release exists, build it from source — see Development.)
@@ -54,9 +54,9 @@ Check it runs. It prints the release version. Replace `<home>` with your home fo
 node <home>/.chrome-deck/chrome-deck-mcp.mjs --version
 ```
 
-### 2. Turn the bridge on in ChromeDeck
+### 2. Turn the bridge on in Chrome Deck
 
-Open ChromeDeck's settings, tick **AI agents (MCP) → Let a local MCP server control Chrome** (the module shows in the Dev preset), and copy the token it shows. Storing a token is what turns the bridge on; the extension reconnects whenever the token changes. Turning it off deletes the token.
+Open Chrome Deck's settings, tick **AI agents (MCP) → Let a local MCP server control Chrome** (the module shows in the Dev preset), and copy the token it shows. Storing a token is what turns the bridge on; the extension reconnects whenever the token changes. Turning it off deletes the token.
 
 ### 3. Register the server with your MCP client
 
@@ -82,7 +82,7 @@ claude mcp add chrome-deck -e CHROME_BRIDGE_TOKEN=<token> -- node <home>/.chrome
 }
 ```
 
-ChromeDeck's settings page can also copy this fragment for you, or add the server to Cursor with one click (**Add to Cursor**), then replace the path placeholder with where you saved the file.
+Chrome Deck's settings page can also copy this fragment for you, or add the server to Cursor with one click (**Add to Cursor**), then replace the path placeholder with where you saved the file.
 
 Desktop apps don't always see the `PATH` from your shell, especially with version managers such as nvm, mise or fnm. If the client says it cannot find `node`, set `command` to Node's full path (`which node` on macOS/Linux, `where.exe node` on Windows).
 
@@ -94,7 +94,7 @@ Ask the agent to call `chrome_status`. Within a few seconds of the client starti
 
 ### Updating
 
-Update the extension and the server together: install the new ChromeDeck release, then run the download command again and restart your MCP client. When they come from different releases and the bridge protocol has changed, `chrome_status` reports a version mismatch rather than failing silently.
+Update the extension and the server together: install the new Chrome Deck release, then run the download command again and restart your MCP client. When they come from different releases and the bridge protocol has changed, `chrome_status` reports a version mismatch rather than failing silently.
 
 ## Remote agents over SSH
 
@@ -103,7 +103,7 @@ Use this when the agent runs on another machine, such as a Linux server, and Chr
 ```
 Server:    Claude / Cursor ─▶ chrome-deck-mcp ◀─ 127.0.0.1:47653 ─┐
                                                                      │  SSH tunnel
-Your PC:   ChromeDeck extension ─▶ 127.0.0.1:47653 ────────────────┘
+Your PC:   Chrome Deck extension ─▶ 127.0.0.1:47653 ────────────────┘
 ```
 
 The bridge stays on loopback at both ends, so nothing on the network can reach it directly.
@@ -135,7 +135,7 @@ ssh -N chrome-bridge
 
 The command stays in the foreground and prints nothing while the tunnel is open. Leave it running, or stop it with Ctrl+C. `ExitOnForwardFailure` makes ssh exit with an error when port 47653 is already in use, instead of quietly opening a session without the forward.
 
-Once the tunnel is up, ChromeDeck connects by itself. The extension retries every few seconds, slowing to once a minute while nothing answers.
+Once the tunnel is up, Chrome Deck connects by itself. The extension retries every few seconds, slowing to once a minute while nothing answers.
 
 ### 2. Keep the tunnel running
 
@@ -147,7 +147,7 @@ Running `ssh -N chrome-bridge` by hand works only while the terminal stays open.
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -Command `"& 'C:\Windows\System32\OpenSSH\ssh.exe' -N -o BatchMode=yes chrome-bridge`""
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName 'Chrome MCP SSH Tunnel' -Action $action -Trigger $trigger -Settings $settings -Description 'Forwards the ChromeDeck MCP bridge port to the server.'
+Register-ScheduledTask -TaskName 'Chrome MCP SSH Tunnel' -Action $action -Trigger $trigger -Settings $settings -Description 'Forwards the Chrome Deck MCP bridge port to the server.'
 Start-ScheduledTask -TaskName 'Chrome MCP SSH Tunnel'
 ```
 
@@ -193,7 +193,7 @@ Keep the token on the server private. Anyone who can log in to the server can re
 
 | Tool                                     | What it does                                                                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `chrome_status`                          | Whether ChromeDeck is connected; if not, why (see [Troubleshooting](#troubleshooting))            |
+| `chrome_status`                          | Whether Chrome Deck is connected; if not, why (see [Troubleshooting](#troubleshooting))           |
 | `chrome_list_tabs`                       | Totals per space and folder, then tabs (Deck IDs live here; loaded and unloaded alike)            |
 | `chrome_list_folders`                    | Folders, including empty ones, with space and section                                             |
 | `chrome_apply_patch`                     | Create, rename and move spaces, folders and tabs as a tree; `dryRun` returns the plan             |
@@ -214,7 +214,7 @@ Keep the token on the server private. Anyone who can log in to the server can re
 | `chrome_add_custom_todo`                 | Create a tabless todo (`title`, optional `when` like `20m` or `every weekday at 9am`)             |
 | `chrome_delete_custom_todo`              | Delete tabless todos by `ids` from `chrome_list_custom_todos`                                     |
 | `chrome_set_color`                       | Traffic light: `red`, `orange`, `green`, or `none` to clear                                       |
-| `chrome_list_tags`                       | Tag definitions (id, name, color) configured in ChromeDeck settings                               |
+| `chrome_list_tags`                       | Tag definitions (id, name, color) configured in Chrome Deck settings                              |
 | `chrome_set_tags`                        | Replace the tags on tabs with the given tag IDs (`[]` clears)                                     |
 | `chrome_detect_forge_tabs`               | Label every loaded GitHub and GitLab tab (issue, PR or MR number and title); `dryRun` previews it |
 
@@ -285,13 +285,13 @@ Each node in the result is `created`, `patched`, `moved` or `failed`, with the r
 ## Behaviour worth knowing
 
 - **Folders are flat and hold a section each.** A tab filed into a pinned folder is a pin; into a normal folder, a normal tab. A folder nested under a folder in a patch lands as a sibling in the same space.
-- **Deleting a folder deletes its tabs**, loaded ones included. `chrome_delete_folder` is destructive in a way Zendeck's empty-only delete is not.
-- **Closing and unloading are different.** `chrome_close_tab` removes Deck rows entirely. `chrome_unload_tab` keeps the row (the ChromeDeck equivalent of Zendeck's close on a pin, for every kind).
+- **Deleting a folder deletes its tabs**, loaded ones included. `chrome_delete_folder` is destructive in a way Zen Deck's empty-only delete is not.
+- **Closing and unloading are different.** `chrome_close_tab` removes Deck rows entirely. `chrome_unload_tab` keeps the row (the Chrome Deck equivalent of Zen Deck's close on a pin, for every kind).
 - **`chrome_apply_patch` creates when a node has no `id`**, so repeating a create-heavy tree will duplicate unless you pass the ids back. It does not close or delete.
 - **Essential tabs** are marked with `"essential": true` on a tab node (and cleared with `false`). Patch clears essential before a move, then sets it last.
 - **Reordering stays within a section.** `chrome_move_tab` moves within one space section or folder; move across sections with `chrome_apply_patch` (`pinned`, `folderId`) instead.
 - **One server owns the bridge.** Only one process can listen on port 47653. A server that starts takes the port over from one already running (for example from another Cursor window or MCP client). The older server then reports that it was taken over and stays passive, and it takes the port back once the newer server exits. Restart that client to use it again. A server only takes over with the token, and only from a build of the same bridge protocol. `CHROME_BRIDGE_PORT` changes the server's port for testing only; the extension always connects to 47653.
-- **The socket lives in an offscreen document.** The MV3 worker sleeps, so ChromeDeck holds the WebSocket in its offscreen page and wakes the worker per command. If Chrome closes the offscreen document, a one-minute keepalive alarm recreates it and reconnects.
+- **The socket lives in an offscreen document.** The MV3 worker sleeps, so Chrome Deck holds the WebSocket in its offscreen page and wakes the worker per command. If Chrome closes the offscreen document, a one-minute keepalive alarm recreates it and reconnects.
 
 ## Troubleshooting
 
@@ -306,7 +306,7 @@ Each node in the result is `created`, `patched`, `moved` or `failed`, with the r
 | "has not connected since this server started"             | Chrome isn't open, the installed extension has no bridge, or "AI agents (MCP)" is off in the Dev preset settings.                                                                    |
 | "token does not match CHROME_BRIDGE_TOKEN"                | Copy the token again from the extension's settings, update your MCP config, and restart the client.                                                                                  |
 | "Version mismatch"                                        | The extension and the server come from different releases. Install both from the same one.                                                                                           |
-| "ChromeDeck disconnected at …"                            | Chrome closed or restarted; it reconnects within a minute once it is open.                                                                                                           |
+| "Chrome Deck disconnected at …"                           | Chrome closed or restarted; it reconnects within a minute once it is open.                                                                                                           |
 | SSH: `bind [127.0.0.1]:47653: Address already in use`     | Your computer already runs a chrome-deck server on port 47653. Quit the MCP client that started it, or run the tunnel again (see [Remote agents over SSH](#remote-agents-over-ssh)). |
 
 ## Development
@@ -316,7 +316,7 @@ Each node in the result is `created`, `patched`, `moved` or `failed`, with the r
 - `src/server.ts` is the entry point, `src/tools.ts` defines the tools, and `src/bridge-server.ts` is the WebSocket side.
 - The wire protocol shared with the extension lives in `@browser-deck/deck/shared/messaging/chrome-bridge-protocol`. The extension side is `apps/chrome-deck/features/bridge/` (offscreen WebSocket client plus Deck-state command handlers).
 - To add an operation: add a command to `chromeBridgeCommandSchema`, handle it in `chrome-bridge-commands.ts`, then register a tool in `src/tools.ts`.
-- End-to-end check against the real extension: `pnpm --filter chrome-deck verify:mcp` builds both, loads ChromeDeck unpacked in Chromium, pairs a token, and drives representative tools over stdio.
+- End-to-end check against the real extension: `pnpm --filter chrome-deck verify:mcp` builds both, loads Chrome Deck unpacked in Chromium, pairs a token, and drives representative tools over stdio.
 
 Credits: fork of [Anton Dobrovinskiy's Zen Tab Search](https://github.com/AntonDobrovinskiy/Zen-Tab-Search)
-(MIT), through Zendeck. UI kit and sounds: [Shu Ding's SPEC-01](https://github.com/shuding/spec-01).
+(MIT), through Zen Deck. UI kit and sounds: [Shu Ding's SPEC-01](https://github.com/shuding/spec-01).
