@@ -45,7 +45,7 @@ Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../c
 
 ### From a GitHub release (recommended)
 
-1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/browser-deck/releases).
+1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/Zen-Deck/releases). (The repository becomes `SanderCokart/browser-deck` after the rename; this link redirects in the meantime.)
 2. Open `about:config` in Zen Browser.
 3. Set these preferences and restart Zen:
 
