@@ -81,6 +81,17 @@ describe("zenUpdate", () => {
     expect(install.installed).toBe(true);
   });
 
+  it("also installs from the post-rename BrowserDeck releases", async () => {
+    const { install, installFromUrl } = installer({
+      id: "zen-deck@extension.example",
+      version: "4.0.2",
+    });
+    const renamedUrl =
+      "https://github.com/SanderCokart/BrowserDeck/releases/download/v4.0.2/zen-deck-v4.0.2-firefox.zip";
+    await expect(installFromUrl(renamedUrl, "4.0.2")).resolves.toBeUndefined();
+    expect(install.installed).toBe(true);
+  });
+
   it("refuses URLs outside the repository's releases", async () => {
     const { installFromUrl } = installer({
       id: "zen-deck@extension.example",
