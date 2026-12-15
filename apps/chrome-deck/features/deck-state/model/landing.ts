@@ -17,11 +17,13 @@ export type LandingInput = {
   /** Every tab the window's space shows: its pins, folders, normal tabs, and the essentials. */
   spaceTabs: readonly DeckTab[];
   isLoaded: (deckTabId: string) => boolean;
+  /** Tabs that may not be landed on (the rest of a batch unload). */
+  excludeIds?: ReadonlySet<string>;
 };
 
-export function ctrlWLanding({ leaving, spaceTabs, isLoaded }: LandingInput): DeckTab | undefined {
+export function ctrlWLanding({ leaving, spaceTabs, isLoaded, excludeIds }: LandingInput): DeckTab | undefined {
   const candidates = spaceTabs.filter((tab) => {
-    if (tab.id === leaving.id) return false;
+    if (tab.id === leaving.id || excludeIds?.has(tab.id)) return false;
     if (tab.kind === "normal") return true;
     return leaving.kind !== "normal" && isLoaded(tab.id);
   });

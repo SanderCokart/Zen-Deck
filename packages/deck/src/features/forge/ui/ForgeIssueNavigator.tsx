@@ -10,9 +10,8 @@ import {
 } from "../../search/model/ranking";
 import {
   FORGE_TODOS_GROUP_KEY,
-  forgeBranchKey,
-  forgeIssuesKey,
   forgeProjectKey,
+  forgeProjectSections,
   isCurrentForgeEntry,
 } from "../model/forge-collapse";
 import type { ForgeKindCounts, ForgeKindFilter } from "../model/forge-filter";
@@ -25,15 +24,11 @@ import { tabActionFlags } from "../../settings/model/complexity";
 import { forgeListId } from "../../search/model/list-multi-select";
 import type { ForgeIssueEntry } from "../model/forge-label";
 import { countMovableForgeTabs, type ForgeOrganizeMode } from "../model/forge-tab-organize";
-import {
-  forgeBranchFolderName,
-  forgeProjectHomeUrl,
-  forgeRequestsFolderName,
-  formatForgePlatform,
-} from "../model/forge-label";
+import { forgeProjectHomeUrl, formatForgePlatform } from "../model/forge-label";
 import { TimerForm } from "../../timers/ui/TimerForm";
 import { statusRowClass } from "../../status/ui/traffic-light";
 import {
+  isPinnedTab,
   tabKey,
   type TabInfo,
   type TabTimer,
@@ -48,7 +43,69 @@ import { Segmented } from "@browser-deck/ui/primitives/Segmented";
 import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
 import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
 import { OrganizeForgeMenu } from "./components/OrganizeForgeMenu";
+import { TooltipButton } from "../../search/ui/components/TooltipButton";
 import { tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
+
+/** Lucide external-link: open every listed issue and request tab. */
+function OpenAllIcon({ class: className }: { class?: string }) {
+  return (
+    <svg
+      class={cn("zen-icon", className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
+  );
+}
+
+/** A fork splitting into two: switch the navigator between by-issue and by-branch grouping. */
+function GroupingIcon({ class: className }: { class?: string }) {
+  return (
+    <svg
+      class={cn("zen-icon", className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="6" cy="5" r="2.5" />
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="12" cy="19" r="2.5" />
+      <path d="M6 7.5V12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7.5" />
+      <path d="M12 14v2.5" />
+    </svg>
+  );
+}
+
+/** Lucide pin: pin every issue and request tab that is not pinned yet. */
+function PinIcon({ class: className }: { class?: string }) {
+  return (
+    <svg
+      class={cn("zen-icon", className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 17v5" />
+      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+    </svg>
+  );
+}
 
 /** What sets the sort select's width: its padding (room for the chevron) and type. */
 const SORT_TEXT_CLASS =
@@ -89,6 +146,10 @@ export function ForgeIssueNavigator({
   onOpenStatusMenu,
   displaySettings,
   onOrganize,
+  onPinUnpinnedForgeEntries,
+  onOpenAllForgeEntries,
+  onToggleGrouping,
+  groupByIssue = false,
   onConfirmOrganizeChange,
   onFilterRef,
   showTodoTab = false,
@@ -140,6 +201,17 @@ export function ForgeIssueNavigator({
   onOpenStatusMenu: (tab: TabInfo, anchor: DOMRect) => void;
   displaySettings?: DisplaySettings;
   onOrganize?: (mode: ForgeOrganizeMode) => void;
+  /**
+   * Pin every listed issue/request tab that is not pinned yet. Its presence
+   * also turns on the per-row "not pinned" marks; left out (Zen), neither shows.
+   */
+  onPinUnpinnedForgeEntries?: () => void;
+  /** Open every listed entry (loads unloaded ones so their labels refresh). */
+  onOpenAllForgeEntries?: () => void;
+  /** Flip between by-issue and by-branch grouping; its presence shows the toggle. */
+  onToggleGrouping?: () => void;
+  /** Group by issue: unmatched issues, unmatched requests, then per-issue sections. */
+  groupByIssue?: boolean;
   onConfirmOrganizeChange?: (confirm: boolean) => void;
   /** Right-click on an entry's number: filter strictly to it (`ref:`). */
   onFilterRef?: (ref: string) => void;
@@ -157,6 +229,10 @@ export function ForgeIssueNavigator({
   todoClear?: ComponentChildren;
 }) {
   const providers = useMemo(() => groupForgeIssueEntries(entries, sortMode), [entries, sortMode]);
+  const unpinnedCount = entries.filter((entry) => !isPinnedTab(entry.tab)).length;
+  const showPinUnpinned = onPinUnpinnedForgeEntries !== undefined && unpinnedCount > 0 && !todoPane;
+  const showOpenAll = onOpenAllForgeEntries !== undefined && entries.length > 0 && !todoPane;
+  const showGroupingToggle = onToggleGrouping !== undefined && !todoPane;
   const showTodosInAll = showTodoTab && kindFilter === "all" && Boolean(todosPane);
   const headTools = useTooltip();
   const headToolsDisabled = todoPane;
@@ -217,6 +293,7 @@ export function ForgeIssueNavigator({
               timer={timer}
               showTimer={displaySettings?.timers !== false}
               todoDot={isTodo}
+              unpinned={onPinUnpinnedForgeEntries !== undefined && !isPinnedTab(entry.tab)}
               onActivate={(event) => {
                 if (onListClick && !onListClick(entry, event)) {
                   event.preventDefault();
@@ -366,9 +443,62 @@ export function ForgeIssueNavigator({
                 : []),
             ]}
           />
-          {(todoClear || onOrganize) && (
+          {(todoClear || onOrganize || showPinUnpinned || showOpenAll || showGroupingToggle) && (
             <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
               {todoClear}
+              {showGroupingToggle && (
+                <TooltipButton
+                  label={`Forge grouping: ${groupByIssue ? "by issue" : "by branch"}`}
+                  tooltip={
+                    groupByIssue
+                      ? "Grouped by issue — switch to by branch"
+                      : "Grouped by branch — switch to by issue"
+                  }
+                  data-testid="zen-forge-grouping-toggle"
+                  class={cn(
+                    "zs-key relative inline-flex shrink-0 items-center justify-center p-0 font-[inherit]",
+                    "h-[calc(var(--zen-font-size)*2.286+var(--zen-space-1)*2)] w-[calc(var(--zen-font-size)*2.286+var(--zen-space-1)*2)]",
+                    "rounded-[var(--zs-r-seg)]",
+                  )}
+                  aria-pressed={groupByIssue}
+                  onClick={onToggleGrouping}
+                >
+                  <GroupingIcon class="size-[var(--zen-icon-md)]" />
+                </TooltipButton>
+              )}
+              {showPinUnpinned && (
+                <TooltipButton
+                  label="Pin all unpinned issues and requests"
+                  tooltip="Pin unpinned issues and requests"
+                  data-testid="zen-pin-unpinned-forge"
+                  class={cn(
+                    "zs-key relative inline-flex shrink-0 items-center justify-center p-0 font-[inherit]",
+                    "h-[calc(var(--zen-font-size)*2.286+var(--zen-space-1)*2)] w-[calc(var(--zen-font-size)*2.286+var(--zen-space-1)*2)]",
+                    "rounded-[var(--zs-r-seg)]",
+                  )}
+                  onClick={onPinUnpinnedForgeEntries}
+                >
+                  <PinIcon class="size-[var(--zen-icon-md)]" />
+                  <span class="bg-zen-badge absolute -top-1 -right-1 min-w-[var(--zen-icon-md)] rounded-full px-[var(--zen-space-1)] text-center text-[length:var(--zen-text-xs)] leading-[var(--zen-icon-md)] text-white">
+                    {unpinnedCount}
+                  </span>
+                </TooltipButton>
+              )}
+              {showOpenAll && (
+                <TooltipButton
+                  label="Open all issues and requests"
+                  tooltip="Open all — loads every tab so labels refresh"
+                  data-testid="zen-open-all-forge"
+                  class={cn(
+                    "zs-key relative inline-flex shrink-0 items-center justify-center p-0 font-[inherit]",
+                    "h-[calc(var(--zen-font-size)*2.286+var(--zen-space-1)*2)] w-[calc(var(--zen-font-size)*2.286+var(--zen-space-1)*2)]",
+                    "rounded-[var(--zs-r-seg)]",
+                  )}
+                  onClick={onOpenAllForgeEntries}
+                >
+                  <OpenAllIcon class="size-[var(--zen-icon-md)]" />
+                </TooltipButton>
+              )}
               {onOrganize && (
                 <OrganizeForgeMenu
                   tabCount={countMovableForgeTabs(entries)}
@@ -410,31 +540,7 @@ export function ForgeIssueNavigator({
                     <section key={platform} class="min-w-0">
                       <div class="flex min-w-0 flex-col gap-[var(--zen-space-5)]">
                         {projects.map((project) => {
-                          const folderPrefix = forgeRequestsFolderName(platform);
-                          const folders = [
-                            ...(project.issues.length > 0
-                              ? [
-                                  {
-                                    key: forgeIssuesKey(platform, project.projectLabel),
-                                    label: "Issues",
-                                    chip: undefined,
-                                    entries: project.issues,
-                                  },
-                                ]
-                              : []),
-                            ...project.branches.map((branch) => ({
-                              key: forgeBranchKey(
-                                platform,
-                                project.projectLabel,
-                                branch.targetBranch,
-                              ),
-                              label: folderPrefix,
-                              chip: branch.targetBranch
-                                ? `→ ${branch.targetBranch}`
-                                : forgeBranchFolderName(),
-                              entries: branch.requests,
-                            })),
-                          ];
+                          const folders = forgeProjectSections(platform, project, groupByIssue);
                           const projectKey = forgeProjectKey(platform, project.projectLabel);
                           const projectOpen = !collapsed.has(projectKey);
                           const homeRef =

@@ -84,6 +84,8 @@ export interface UseSearchResultsOptions {
   statuses?: ReadonlyMap<TabKey, TrafficLight>;
   /** Keep snapshot order (Deck) instead of bubbling essentials/spaces. */
   preserveTabOrder?: boolean;
+  /** ChromeDeck: the navigator groups by issue (unmatched first, then per-issue sections). */
+  groupByIssue?: boolean;
 }
 
 /**
@@ -116,6 +118,7 @@ export function useSearchResults({
   timers = NO_TIMERS,
   statuses = NO_STATUSES,
   preserveTabOrder = false,
+  groupByIssue = false,
 }: UseSearchResultsOptions) {
   const commandQuery = useMemo(() => parseSearchCommand(rawQuery), [rawQuery]);
   const operatorQuery = useMemo(() => parseQueryOperators(commandQuery.rest), [commandQuery.rest]);
@@ -311,8 +314,8 @@ export function useSearchResults({
   // What the arrow keys walk: the visible entries only, so a hidden or
   // collapsed one can never be selected.
   const navigatorEntries = useMemo(
-    () => visibleForgeEntries(forgeProviderGroups, forgeTreeCollapsed),
-    [forgeProviderGroups, forgeTreeCollapsed],
+    () => visibleForgeEntries(forgeProviderGroups, forgeTreeCollapsed, groupByIssue),
+    [forgeProviderGroups, forgeTreeCollapsed, groupByIssue],
   );
 
   const bestForgeIndex = useMemo(

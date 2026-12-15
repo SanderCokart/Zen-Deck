@@ -38,8 +38,7 @@ function keepTab(group: TabInfo[]): TabInfo {
   });
 }
 
-/** Browser ids to close so each duplicate group keeps one tab (NOW, else newest). */
-export function duplicateTabIdsToClose(tabs: readonly TabInfo[]): number[] {
+function duplicateGroups(tabs: readonly TabInfo[]): TabInfo[][] {
   const groups = new Map<string, TabInfo[]>();
   for (const tab of tabs) {
     const key = tabDedupeKey(tab);
@@ -48,11 +47,26 @@ export function duplicateTabIdsToClose(tabs: readonly TabInfo[]): number[] {
     if (group) group.push(tab);
     else groups.set(key, [tab]);
   }
-  const close: number[] = [];
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
+  return [...groups.values()].filter((group) => group.length >= 2);
+}
+
+/** Tabs to close so each duplicate group keeps one tab (NOW, else newest). */
+export function duplicateTabsToClose(tabs: readonly TabInfo[]): TabInfo[] {
+  const close: TabInfo[] = [];
+  for (const group of duplicateGroups(tabs)) {
     const kept = keepTab(group);
-    const keptId = tabBrowserId(kept);
+    for (const tab of group) {
+      if (tab !== kept) close.push(tab);
+    }
+  }
+  return close;
+}
+
+/** Browser ids to close so each duplicate group keeps one tab (NOW, else newest). */
+export function duplicateTabIdsToClose(tabs: readonly TabInfo[]): number[] {
+  const close: number[] = [];
+  for (const group of duplicateGroups(tabs)) {
+    const keptId = tabBrowserId(keepTab(group));
     for (const tab of group) {
       const id = tabBrowserId(tab);
       if (id !== undefined && id !== keptId) close.push(id);

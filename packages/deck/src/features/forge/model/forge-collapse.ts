@@ -1,10 +1,14 @@
 import * as v from "valibot";
 import type { ForgeKindFilter } from "./forge-filter";
-import type { ForgeIssueEntry } from "./forge-label";
-import type {
-  ForgeIssueProjectGroup,
-  ForgeIssueProviderGroup,
-} from "../../search/model/ranking";
+import {
+  forgeBranchFolderName,
+  forgeRequestsFolderName,
+  forgeUnmatchedRequestsFolderName,
+  issueGroupFolderName,
+  relatedIssueIdFromLabel,
+  type ForgeIssueEntry,
+} from "./forge-label";
+import type { ForgeIssueProjectGroup, ForgeIssueProviderGroup } from "../../search/model/ranking";
 
 /** The groups that were collapsed, by key; disposable UI state. */
 export type ForgeCollapsedSet = ReadonlySet<string>;
@@ -25,6 +29,9 @@ export const FORGE_COLLAPSED_STORAGE_KEYS: Record<ForgeKindFilter, string> = {
 /** Enough for any real workspace; older keys fall off the front. */
 export const MAX_COLLAPSED_GROUPS = 200;
 
+/** The navigator grouping preference (by issue vs by branch), stored as a boolean. */
+export const FORGE_GROUP_BY_ISSUE_KEY = "forgeGroupByIssue";
+
 const collapsedGroupsSchema = v.fallback(v.array(v.string()), []);
 
 /** Whatever storage holds, as a list of keys; anything unreadable is "nothing collapsed". */
@@ -43,20 +50,110 @@ export function forgeIssuesKey(platform: string, projectLabel: string): string {
 /** The Todos folder at the top of All on a stacked overlay. */
 export const FORGE_TODOS_GROUP_KEY = "todos";
 
-/** Every project, Issues folder and branch folder, in the order the tree draws them. */
+export function forgeUnmatchedRequestsKey(platform: string, projectLabel: string): string {
+  return `requests:${platform}:${projectLabel}`;
+}
+
+export function forgeIssueGroupKey(platform: string, projectLabel: string, refId: string): string {
+  return `issue:${platform}:${projectLabel}:${refId}`;
+}
+
+/** One collapsible section of a project in the navigator. */
+export type ForgeProjectSection = {
+  key: string;
+  label: string;
+  chip?: string;
+  entries: ForgeIssueEntry[];
+};
+
+/**
+ * A project's sections in navigator order. Tree mode: Issues, then one
+ * folder per target branch. By-issue mode: unmatched issues, unmatched
+ * requests, then one collapsible section per issue with its matching
+ * requests (the issue first).
+ */
+export function forgeProjectSections(
+  platform: ForgeIssueProviderGroup["platform"],
+  project: ForgeIssueProjectGroup,
+  groupByIssue = false,
+): ForgeProjectSection[] {
+  if (!groupByIssue) {
+    return [
+      ...(project.issues.length > 0
+        ? [
+            {
+              key: forgeIssuesKey(platform, project.projectLabel),
+              label: "Issues",
+              entries: project.issues,
+            },
+          ]
+        : []),
+      ...project.branches.map((branch) => ({
+        key: forgeBranchKey(platform, project.projectLabel, branch.targetBranch),
+        label: forgeRequestsFolderName(platform),
+        chip: branch.targetBranch ? `→ ${branch.targetBranch}` : forgeBranchFolderName(),
+        entries: branch.requests,
+      })),
+    ];
+  }
+  const requestsByIssue = new Map<string, ForgeIssueEntry[]>();
+  const placed = new Set<ForgeIssueEntry>();
+  for (const branch of project.branches) {
+    for (const request of branch.requests) {
+      const related = relatedIssueIdFromLabel(request.tab.customLabel, request.ref.id);
+      const issue = related ? project.issues.find((entry) => entry.ref.id === related) : undefined;
+      if (!related || !issue) continue;
+      const list = requestsByIssue.get(related) ?? [];
+      list.push(request);
+      requestsByIssue.set(related, list);
+      placed.add(request);
+    }
+  }
+  const unmatchedIssues = project.issues.filter((issue) => !requestsByIssue.has(issue.ref.id));
+  const unmatchedRequests = project.branches.flatMap((branch) =>
+    branch.requests.filter((request) => !placed.has(request)),
+  );
+  return [
+    ...(unmatchedIssues.length > 0
+      ? [
+          {
+            key: forgeIssuesKey(platform, project.projectLabel),
+            label: "Issues",
+            entries: unmatchedIssues,
+          },
+        ]
+      : []),
+    ...(unmatchedRequests.length > 0
+      ? [
+          {
+            key: forgeUnmatchedRequestsKey(platform, project.projectLabel),
+            label: forgeUnmatchedRequestsFolderName(platform),
+            entries: unmatchedRequests,
+          },
+        ]
+      : []),
+    ...project.issues
+      .filter((issue) => requestsByIssue.has(issue.ref.id))
+      .map((issue) => ({
+        key: forgeIssueGroupKey(platform, project.projectLabel, issue.ref.id),
+        label: issueGroupFolderName(issue.ref.id, issue),
+        entries: [issue, ...(requestsByIssue.get(issue.ref.id) ?? [])],
+      })),
+  ];
+}
+
+/** Every project and section key, in the order the tree draws them. */
 export function forgeTreeKeys(
   providers: readonly ForgeIssueProviderGroup[],
   includeTodos = false,
+  groupByIssue = false,
 ): string[] {
   const keys: string[] = includeTodos ? [FORGE_TODOS_GROUP_KEY] : [];
   for (const provider of providers) {
     for (const project of provider.projects) {
       keys.push(forgeProjectKey(provider.platform, project.projectLabel));
-      if (project.issues.length > 0) {
-        keys.push(forgeIssuesKey(provider.platform, project.projectLabel));
-      }
-      for (const branch of project.branches) {
-        keys.push(forgeBranchKey(provider.platform, project.projectLabel, branch.targetBranch));
+      for (const section of forgeProjectSections(provider.platform, project, groupByIssue)) {
+        keys.push(section.key);
       }
     }
   }
@@ -103,19 +200,34 @@ function projectEntries(
   platform: ForgeIssueProviderGroup["platform"],
   project: ForgeIssueProjectGroup,
   collapsed: ForgeCollapsedSet,
+  groupByIssue = false,
 ): ForgeIssueEntry[] {
   const projectClosed = collapsed.has(forgeProjectKey(platform, project.projectLabel));
-  const folders = [
-    { key: forgeIssuesKey(platform, project.projectLabel), entries: project.issues },
-    ...project.branches.map((branch) => ({
-      key: forgeBranchKey(platform, project.projectLabel, branch.targetBranch),
-      entries: branch.requests,
-    })),
-  ];
+  const sections = forgeProjectSections(platform, project, groupByIssue);
   // Closed at either level, a group still shows the current entry, and only it.
-  return folders.flatMap((folder) =>
-    collapsedForgeEntries(folder.entries, projectClosed || collapsed.has(folder.key)),
+  return sections.flatMap((section) =>
+    collapsedForgeEntries(section.entries, projectClosed || collapsed.has(section.key)),
   );
+}
+
+/** The section key `entry` sits under in the current grouping. */
+export function forgeFolderKeyFor(
+  entry: ForgeIssueEntry,
+  providers: readonly ForgeIssueProviderGroup[],
+  groupByIssue = false,
+): string {
+  if (!groupByIssue) return forgeGroupKeys(entry).folder;
+  for (const provider of providers) {
+    if (provider.platform !== entry.ref.platform) continue;
+    for (const project of provider.projects) {
+      if (project.projectLabel !== entry.projectLabel) continue;
+      const section = forgeProjectSections(provider.platform, project, true).find((candidate) =>
+        candidate.entries.includes(entry),
+      );
+      if (section) return section.key;
+    }
+  }
+  return forgeGroupKeys(entry).folder;
 }
 
 /**
@@ -137,8 +249,18 @@ export function openedForgeCollapsed(
   const next = new Set<string>();
   for (const key of collapsed) {
     if (key.startsWith("project:")) continue;
-    if (kind === "all" || (kind === "issues" && key.startsWith("issues:"))) continue;
-    if (kind === "requests" && key.startsWith("branch:")) continue;
+    if (
+      kind === "all" ||
+      (kind === "issues" && (key.startsWith("issues:") || key.startsWith("issue:")))
+    ) {
+      continue;
+    }
+    if (
+      kind === "requests" &&
+      (key.startsWith("branch:") || key.startsWith("requests:") || key.startsWith("issue:"))
+    ) {
+      continue;
+    }
     next.add(key);
   }
   return next;
@@ -147,9 +269,12 @@ export function openedForgeCollapsed(
 export function visibleForgeEntries(
   providers: readonly ForgeIssueProviderGroup[],
   collapsed: ForgeCollapsedSet,
+  groupByIssue = false,
 ): ForgeIssueEntry[] {
   return providers.flatMap((provider) =>
-    provider.projects.flatMap((project) => projectEntries(provider.platform, project, collapsed)),
+    provider.projects.flatMap((project) =>
+      projectEntries(provider.platform, project, collapsed, groupByIssue),
+    ),
   );
 }
 
@@ -171,9 +296,11 @@ export function toggleCollapsedKey(collapsed: readonly string[], key: string): s
 export function groupToCollapse(
   entry: ForgeIssueEntry,
   collapsed: ForgeCollapsedSet,
+  folderKey?: string,
 ): string | undefined {
   const { project, folder } = forgeGroupKeys(entry);
-  if (!collapsed.has(folder)) return folder;
+  const section = folderKey ?? folder;
+  if (!collapsed.has(section)) return section;
   return collapsed.has(project) ? undefined : project;
 }
 
@@ -184,10 +311,12 @@ export function groupToCollapse(
 export function groupToExpand(
   entry: ForgeIssueEntry,
   collapsed: ForgeCollapsedSet,
+  folderKey?: string,
 ): string | undefined {
   const { project, folder } = forgeGroupKeys(entry);
+  const section = folderKey ?? folder;
   if (collapsed.has(project)) return project;
-  return collapsed.has(folder) ? folder : undefined;
+  return collapsed.has(section) ? section : undefined;
 }
 
 /**
@@ -200,6 +329,7 @@ export function nearestCollapsedGroup(
   providers: readonly ForgeIssueProviderGroup[],
   collapsed: ForgeCollapsedSet,
   anchor: number,
+  groupByIssue = false,
 ): string | undefined {
   /** Each group with the number of visible entries that come before it. */
   const slots: { key: string; before: number }[] = [];
@@ -211,20 +341,11 @@ export function nearestCollapsedGroup(
         slots.push({ key: projectKey, before: visible });
         continue;
       }
-      const folders = [
-        {
-          key: forgeIssuesKey(provider.platform, project.projectLabel),
-          size: project.issues.length,
-        },
-        ...project.branches.map((branch) => ({
-          key: forgeBranchKey(provider.platform, project.projectLabel, branch.targetBranch),
-          size: branch.requests.length,
-        })),
-      ];
-      for (const folder of folders) {
-        if (folder.size === 0) continue;
-        if (collapsed.has(folder.key)) slots.push({ key: folder.key, before: visible });
-        else visible += folder.size;
+      const sections = forgeProjectSections(provider.platform, project, groupByIssue);
+      for (const section of sections) {
+        if (section.entries.length === 0) continue;
+        if (collapsed.has(section.key)) slots.push({ key: section.key, before: visible });
+        else visible += section.entries.length;
       }
     }
   }

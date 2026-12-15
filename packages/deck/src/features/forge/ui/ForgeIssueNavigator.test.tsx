@@ -31,7 +31,11 @@ function tagContext(): TagContextValue {
   };
 }
 
-function mount(entries: ForgeIssueEntry[], tags: TagContextValue | null) {
+function mount(
+  entries: ForgeIssueEntry[],
+  tags: TagContextValue | null,
+  extra: Partial<ComponentProps<typeof ForgeIssueNavigator>> = {},
+) {
   const root = document.createElement("div");
   document.body.appendChild(root);
   roots.push(root);
@@ -61,6 +65,7 @@ function mount(entries: ForgeIssueEntry[], tags: TagContextValue | null) {
     statuses: new Map(),
     statusMenuTabId: null,
     onOpenStatusMenu: vi.fn(),
+    ...extra,
   };
   render(
     <TagContext.Provider value={tags}>
@@ -96,5 +101,82 @@ describe("ForgeIssueNavigator tags", () => {
     const root = mount([issue()], null);
     expect(root.querySelector("[data-testid='zen-issue-entry']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-tag-button']")).toBeNull();
+  });
+});
+
+describe("ForgeIssueNavigator pin unpinned", () => {
+  const mixed = () => {
+    const unpinned = entry(1, "https://gitlab.com/group/project/-/issues/42", "Fix the login");
+    const pinnedEntry = entry(2, "https://gitlab.com/group/project/-/issues/43", "Pin me not");
+    pinnedEntry.tab.pinned = true;
+    return [unpinned, pinnedEntry];
+  };
+
+  it("marks only the unpinned row and badges the pin-all button with its count", () => {
+    const onPinUnpinnedForgeEntries = vi.fn();
+    const root = mount(mixed(), null, { onPinUnpinnedForgeEntries });
+    const rows = root.querySelectorAll("[data-testid='zen-issue-entry']");
+    expect(rows[0]?.querySelector("[data-testid='zen-unpinned-mark']")).toBeTruthy();
+    expect(rows[1]?.querySelector("[data-testid='zen-unpinned-mark']")).toBeNull();
+    const button = root.querySelector<HTMLButtonElement>("[data-testid='zen-pin-unpinned-forge']")!;
+    expect(button.textContent).toContain("1");
+    button.click();
+    expect(onPinUnpinnedForgeEntries).toHaveBeenCalledOnce();
+  });
+
+  it("hides the button when every entry is pinned", () => {
+    const [, pinnedEntry] = mixed();
+    const root = mount([pinnedEntry!], null, { onPinUnpinnedForgeEntries: vi.fn() });
+    expect(root.querySelector("[data-testid='zen-pin-unpinned-forge']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-unpinned-mark']")).toBeNull();
+  });
+
+  it("shows no marks or button without the pin callback (Zen)", () => {
+    const root = mount(mixed(), null);
+    expect(root.querySelector("[data-testid='zen-pin-unpinned-forge']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-unpinned-mark']")).toBeNull();
+  });
+});
+
+describe("ForgeIssueNavigator groupByIssue", () => {
+  it("lists unmatched issues, unmatched requests, then per-issue groups", () => {
+    const lone = entry(1, "https://gitlab.com/group/project/-/issues/1", "Lone issue");
+    const issue = entry(2, "https://gitlab.com/group/project/-/issues/2", "Fix login");
+    const mr = entry(3, "https://gitlab.com/group/project/-/merge_requests/8", "Login fix");
+    mr.tab.customLabel = "MR: #2 - !8 - Fix login";
+    const stray = entry(4, "https://gitlab.com/group/project/-/merge_requests/9", "Stray MR");
+    const root = mount([lone, issue, mr, stray], null, { groupByIssue: true });
+    const titles = [...root.querySelectorAll("[data-testid='zen-issue-entry']")].map(
+      (row) => row.querySelector("[data-testid='zen-issue-activate']")?.textContent ?? "",
+    );
+    const order = ["#1", "!9", "#2", "!8"].map((ref) =>
+      titles.findIndex((text) => text.includes(ref)),
+    );
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(root.textContent).toContain("Merge requests");
+    expect(root.textContent).toContain("#2");
+  });
+
+  it("keeps the tree grouping by default", () => {
+    const lone = entry(1, "https://gitlab.com/group/project/-/issues/1", "Lone issue");
+    const root = mount([lone], null);
+    expect(root.textContent).toContain("Issues");
+    expect(root.textContent).not.toContain("#1 Lone issue");
+  });
+
+  it("toggles grouping from the fork button only when wired", () => {
+    const onToggleGrouping = vi.fn();
+    const lone = entry(1, "https://gitlab.com/group/project/-/issues/1", "Lone issue");
+    const root = mount([lone], null, { groupByIssue: true, onToggleGrouping });
+    const button = root.querySelector<HTMLButtonElement>(
+      "[data-testid='zen-forge-grouping-toggle']",
+    )!;
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    button.click();
+    expect(onToggleGrouping).toHaveBeenCalledOnce();
+
+    const bare = mount([lone], null);
+    expect(bare.querySelector("[data-testid='zen-forge-grouping-toggle']")).toBeNull();
   });
 });

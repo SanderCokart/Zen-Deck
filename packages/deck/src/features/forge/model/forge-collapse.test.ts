@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   forgeBranchKey,
   forgeGroupKeys,
+  forgeIssueGroupKey,
   forgeIssuesKey,
   forgeProjectKey,
+  forgeProjectSections,
   forgeTreeKeys,
+  forgeUnmatchedRequestsKey,
   FORGE_TODOS_GROUP_KEY,
   groupToCollapse,
   groupToExpand,
@@ -13,12 +16,10 @@ import {
   openedForgeCollapsed,
   parseCollapsedGroups,
   toggleCollapsedKey,
+  visibleForgeEntries,
 } from "./forge-collapse";
 import type { ForgeIssueEntry, ForgeKind, ForgePlatform } from "./forge-label";
-import {
-  flattenForgeNavigatorEntries,
-  groupForgeIssueEntries,
-} from "../../search/model/ranking";
+import { flattenForgeNavigatorEntries, groupForgeIssueEntries } from "../../search/model/ranking";
 
 function entry(
   kind: ForgeKind,
@@ -178,6 +179,39 @@ describe("collapsed group storage", () => {
     expect(parseCollapsedGroups(Array.from({ length: 300 }, (_, i) => `k${i}`))).toHaveLength(
       MAX_COLLAPSED_GROUPS,
     );
+  });
+});
+
+describe("groupByIssue sections", () => {
+  const mrFor2 = entry("merge_request", "3", "a/b", "main");
+  mrFor2.tab.customLabel = "MR: #2 - !3 - Fix login";
+  const providers = groupForgeIssueEntries([issue1, issue2, mrFor2, mrDev], "recent");
+  const project = providers[0]!.projects[0]!;
+
+  it("splits unmatched issues, unmatched requests, then per-issue groups", () => {
+    const sections = forgeProjectSections("gitlab", project, true);
+    expect(sections.map((section) => section.label)).toEqual(["Issues", "Merge requests", "#2 2"]);
+    expect(sections.map((section) => ids(section.entries))).toEqual([["1"], ["4"], ["2", "3"]]);
+    expect(sections.map((section) => section.key)).toEqual([
+      forgeIssuesKey("gitlab", "a/b"),
+      forgeUnmatchedRequestsKey("gitlab", "a/b"),
+      forgeIssueGroupKey("gitlab", "a/b", "2"),
+    ]);
+  });
+
+  it("lists the same keys for collapse-all and keeps collapsed groups out of the keyboard order", () => {
+    expect(forgeTreeKeys(providers, false, true)).toEqual([
+      forgeProjectKey("gitlab", "a/b"),
+      forgeIssuesKey("gitlab", "a/b"),
+      forgeUnmatchedRequestsKey("gitlab", "a/b"),
+      forgeIssueGroupKey("gitlab", "a/b", "2"),
+    ]);
+    expect(ids(visibleForgeEntries(providers, new Set(), true))).toEqual(["1", "4", "2", "3"]);
+    expect(
+      ids(
+        visibleForgeEntries(providers, new Set([forgeIssueGroupKey("gitlab", "a/b", "2")]), true),
+      ),
+    ).toEqual(["1", "4"]);
   });
 });
 

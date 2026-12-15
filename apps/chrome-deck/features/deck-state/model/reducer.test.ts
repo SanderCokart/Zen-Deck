@@ -502,6 +502,71 @@ describe("story 9: switching space", () => {
     ]);
   });
 
+  it("coming back to a space lands on the essential that was on screen when it was left", () => {
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [essential("yt", 100), pinned("issue", "s1", 50)],
+      links: { yt: 100 },
+      windows: { 1: "s1" },
+      active: { 1: 100 },
+    });
+    const { perEvent, model: after } = run(start, [
+      { type: "switchSpace", windowId: 1, spaceId: "s2" },
+      { type: "switchSpace", windowId: 1, spaceId: "s1" },
+    ]);
+    expect(perEvent[0]).toEqual([{ kind: "openNewTab", windowId: 1 }]);
+    // Not the space's most recent tab (the issue): the essential we left on.
+    expect(perEvent[1]).toEqual([{ kind: "activateTab", chromeTabId: 100, windowId: 1 }]);
+    expect(after.session.windows["1"]?.activeBySpace?.s1).toBe("yt");
+  });
+
+  it("coming back to a space lands on its tab again, not its most recent tab", () => {
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [normal("a", "s1", 10), normal("b", "s1", 99)],
+      links: { a: 100, b: 101 },
+      windows: { 1: "s1" },
+      active: { 1: 100 },
+    });
+    const { perEvent } = run(start, [
+      { type: "switchSpace", windowId: 1, spaceId: "s2" },
+      { type: "switchSpace", windowId: 1, spaceId: "s1" },
+    ]);
+    expect(perEvent[1]).toEqual([{ kind: "activateTab", chromeTabId: 100, windowId: 1 }]);
+  });
+
+  it("a tab clicked on Chrome's strip is remembered for its space", () => {
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [normal("a", "s1", 10), normal("b", "s2", 20)],
+      links: { a: 100, b: 200 },
+      windows: { 1: "s1" },
+      active: { 1: 100 },
+    });
+    const { perEvent } = run(start, [
+      { type: "chromeTabActivated", chromeTabId: 200, windowId: 1 },
+      { type: "chromeTabActivated", chromeTabId: 100, windowId: 1 },
+      { type: "switchSpace", windowId: 1, spaceId: "s2" },
+    ]);
+    expect(perEvent[2]).toEqual([{ kind: "activateTab", chromeTabId: 200, windowId: 1 }]);
+  });
+
+  it("a remembered tab deleted while away falls back to the space's most recent tab", () => {
+    const start = model({
+      spaces: [space("s1"), space("s2")],
+      tabs: [normal("a", "s1", 10), normal("b", "s1", 99)],
+      links: { a: 100, b: 101 },
+      windows: { 1: "s1" },
+      active: { 1: 100 },
+    });
+    const { perEvent } = run(start, [
+      { type: "switchSpace", windowId: 1, spaceId: "s2" },
+      { type: "removeTabs", deckTabIds: ["a"] },
+      { type: "switchSpace", windowId: 1, spaceId: "s1" },
+    ]);
+    expect(perEvent[2]).toEqual([{ kind: "activateTab", chromeTabId: 101, windowId: 1 }]);
+  });
+
   it("a space left on a New Tab comes back on a New Tab, not its pin", () => {
     // Space 1: an unloaded pin, the user on a New Tab (Chrome tab 500, not a Deck tab).
     const start = model({
@@ -1026,6 +1091,25 @@ describe("side panel list actions", () => {
       { kind: "activateTab", chromeTabId: 101, windowId: 1 },
       { kind: "removeTab", chromeTabId: 100 },
     ]);
+  });
+
+  it("a batch unload lands outside the batch, never reopening a tab it just unloaded", () => {
+    const start = model({
+      tabs: [normal("a", "s1", 50), normal("b", "s1", 40), normal("c", "s1", 10)],
+      links: { a: 100, b: 101, c: 102 },
+      active: { 1: 101 },
+    });
+    const { model: after, effects } = run(start, [{ type: "unload", deckTabIds: ["a", "b"] }]);
+    // b was on screen; without the exclusion it would land back on a (the
+    // most recent normal tab) and reopen it. It lands on c instead.
+    expect(effects).toEqual([
+      { kind: "removeTab", chromeTabId: 100 },
+      { kind: "activateTab", chromeTabId: 102, windowId: 1 },
+      { kind: "removeTab", chromeTabId: 101 },
+    ]);
+    expect(after.session.links.a).toBeUndefined();
+    expect(after.session.links.b).toBeUndefined();
+    expect(after.session.links.c).toEqual({ chromeTabId: 102, windowId: 1 });
   });
 
   it("unloading a background tab moves nothing", () => {

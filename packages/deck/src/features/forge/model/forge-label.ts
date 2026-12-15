@@ -200,7 +200,9 @@ export function buildForgeLabel(url: string, tabTitle = "", page?: ForgePageInfo
   const fromPage = page?.title ? cleanForgeTitle(page.title, ref) : "";
   const fromTab = cleanForgeTitle(tabTitle, ref);
   const title =
-    fromPage && fromTab.toLowerCase().startsWith(fromPage.toLowerCase()) ? fromTab : fromPage || fromTab;
+    fromPage && fromTab.toLowerCase().startsWith(fromPage.toLowerCase())
+      ? fromTab
+      : fromPage || fromTab;
   const relatedIssueId =
     ref.kind === "issue" ? undefined : extractRelatedIssueId(page?.bodyText || "", ref.id);
 
@@ -295,4 +297,13 @@ export function forgeUnmatchedRequestsFolderName(
 /** The folder name for requests merging into `targetBranch`; unknown until the page was read. */
 export function forgeBranchFolderName(targetBranch?: string): string {
   return targetBranch ?? "target unknown";
+}
+
+/** The collapsible section name for an issue and its matching requests. */
+export function issueGroupFolderName(id: string, issue: ForgeIssueEntry | undefined): string {
+  if (!issue) {
+    return `#${id}`;
+  }
+  const title = forgeRowParts(issue.ref, issue.tab.customLabel?.trim() || issue.title).title;
+  return title ? `#${id} ${title}` : `#${id}`;
 }

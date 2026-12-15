@@ -24,6 +24,22 @@ function command(name: SearchCommand["name"], extra: Partial<SearchCommand> = {}
   return { name, arg: "", all: false, ...extra };
 }
 
+/** A ChromeDeck tab with no live tab in this window: its Deck id is its only handle. */
+function unloadedTab(domId: string, extra: Partial<TabInfo> = {}): TabInfo {
+  return {
+    id: null,
+    domId,
+    deckOwned: true,
+    loaded: false,
+    title: `Tab ${domId}`,
+    url: `https://example.com/${domId}`,
+    favIconUrl: "",
+    windowId: 1,
+    active: false,
+    ...extra,
+  };
+}
+
 describe("planSearchCommand", () => {
   it("unloads the selected tab with >close", () => {
     expect(
@@ -33,7 +49,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: tab(9, { active: true }),
       }),
-    ).toEqual({ type: "close", tabIds: [1] });
+    ).toEqual({ type: "close", tabIds: [1], tabs: [items[0]!.data] });
   });
 
   it("deletes every match only when * is present", () => {
@@ -44,7 +60,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "delete", tabIds: [1, 2] });
+    ).toEqual({ type: "delete", tabIds: [1, 2], tabs: [items[0]!.data, items[1]!.data] });
   });
 
   it("keeps a filtered delete on the selected match without *", () => {
@@ -55,7 +71,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "delete", tabIds: [1] });
+    ).toEqual({ type: "delete", tabIds: [1], tabs: [items[0]!.data] });
   });
 
   it("rejects a second star", () => {
@@ -110,7 +126,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "open", tabIds: [1, 2] });
+    ).toEqual({ type: "open", tabIds: [1, 2], tabs: [items[0]!.data, items[1]!.data] });
   });
 
   it("closes every match when * is present", () => {
@@ -121,7 +137,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "close", tabIds: [1, 2] });
+    ).toEqual({ type: "close", tabIds: [1, 2], tabs: [items[0]!.data, items[1]!.data] });
   });
 
   it("leaves essentials out of a wildcard group", () => {
@@ -137,7 +153,12 @@ describe("planSearchCommand", () => {
         selected: mixed[0],
         current: undefined,
       }),
-    ).toEqual({ type: "group", tabIds: [1, 3], name: "Google 2" });
+    ).toEqual({
+      type: "group",
+      tabIds: [1, 3],
+      tabs: [mixed[0]!.data, mixed[2]!.data],
+      name: "Google 2",
+    });
     expect(
       planSearchCommand({
         command: command("delete", { all: true }),
@@ -145,7 +166,7 @@ describe("planSearchCommand", () => {
         selected: mixed[0],
         current: undefined,
       }),
-    ).toEqual({ type: "delete", tabIds: [1, 3] });
+    ).toEqual({ type: "delete", tabIds: [1, 3], tabs: [mixed[0]!.data, mixed[2]!.data] });
     expect(
       planSearchCommand({
         command: command("close", { all: true }),
@@ -153,7 +174,7 @@ describe("planSearchCommand", () => {
         selected: mixed[0],
         current: undefined,
       }),
-    ).toEqual({ type: "close", tabIds: [1, 3] });
+    ).toEqual({ type: "close", tabIds: [1, 3], tabs: [mixed[0]!.data, mixed[2]!.data] });
     expect(
       planSearchCommand({
         command: command("open", { all: true }),
@@ -161,7 +182,7 @@ describe("planSearchCommand", () => {
         selected: mixed[0],
         current: undefined,
       }),
-    ).toEqual({ type: "open", tabIds: [1, 3] });
+    ).toEqual({ type: "open", tabIds: [1, 3], tabs: [mixed[0]!.data, mixed[2]!.data] });
   });
 
   it("groups the selected tab, or every match with *", () => {
@@ -172,7 +193,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "group", tabIds: [1], name: "Work" });
+    ).toEqual({ type: "group", tabIds: [1], tabs: [items[0]!.data], name: "Work" });
     expect(
       planSearchCommand({
         command: command("group", { arg: "#123 -- Work", all: true }),
@@ -180,7 +201,12 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "group", tabIds: [1, 2], name: "Work" });
+    ).toEqual({
+      type: "group",
+      tabIds: [1, 2],
+      tabs: [items[0]!.data, items[1]!.data],
+      name: "Work",
+    });
   });
 
   it("rejects a group with no dest name", () => {
@@ -202,7 +228,12 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "space", tabIds: [1, 2], name: "Personal" });
+    ).toEqual({
+      type: "space",
+      tabIds: [1, 2],
+      tabs: [items[0]!.data, items[1]!.data],
+      name: "Personal",
+    });
   });
 
   it("reloads the selected tab", () => {
@@ -213,7 +244,7 @@ describe("planSearchCommand", () => {
         selected: items[0],
         current: undefined,
       }),
-    ).toEqual({ type: "reload", tabIds: [1] });
+    ).toEqual({ type: "reload", tabIds: [1], tabs: [items[0]!.data] });
   });
 
   it("closes extras of the same page, even with no typed filter", () => {
@@ -229,6 +260,88 @@ describe("planSearchCommand", () => {
         selected: copies[0],
         current: copies[0]?.data,
       }),
-    ).toEqual({ type: "dedupe", tabIds: [2] });
+    ).toEqual({ type: "dedupe", tabIds: [2], tabs: [copies[1]!.data] });
+  });
+
+  it("keeps unloaded Deck tabs as targets, with no browser id", () => {
+    const parked = { kind: "tab" as const, data: unloadedTab("deck-1") };
+    const mixed = [items[0]!, parked];
+    expect(
+      planSearchCommand({
+        command: command("close", { all: true }),
+        items: mixed,
+        selected: mixed[0],
+        current: undefined,
+      }),
+    ).toEqual({ type: "close", tabIds: [1], tabs: [items[0]!.data, parked.data] });
+    expect(
+      planSearchCommand({
+        command: command("delete", { all: true }),
+        items: mixed,
+        selected: mixed[0],
+        current: undefined,
+      }),
+    ).toEqual({ type: "delete", tabIds: [1], tabs: [items[0]!.data, parked.data] });
+    expect(
+      planSearchCommand({
+        command: command("reload"),
+        items: [parked],
+        selected: parked,
+        current: undefined,
+      }),
+    ).toEqual({ type: "reload", tabIds: [], tabs: [parked.data] });
+  });
+
+  it("sets timers and todos on an unloaded Deck tab by its Deck id", () => {
+    const parked = { kind: "tab" as const, data: unloadedTab("deck-1") };
+    const timer = planSearchCommand({
+      command: command("timer", { arg: "20m" }),
+      items: [parked],
+      selected: parked,
+      current: undefined,
+    });
+    expect(timer.type).toBe("timer");
+    expect(timer).toMatchObject({ tabIds: [], tabs: [parked.data] });
+
+    expect(
+      planSearchCommand({
+        command: command("todo"),
+        items: [parked],
+        selected: parked,
+        current: undefined,
+      }),
+    ).toEqual({ type: "todo", tabIds: [], tabs: [parked.data], status: "todo" });
+    expect(
+      planSearchCommand({
+        command: command("space", { arg: "Personal" }),
+        items: [parked],
+        selected: parked,
+        current: undefined,
+      }),
+    ).toEqual({ type: "space", tabIds: [], tabs: [parked.data], name: "Personal" });
+  });
+
+  it("dedupes against an unloaded copy, closing the spare by Deck id", () => {
+    const live = {
+      kind: "tab" as const,
+      data: tab(1, {
+        url: "https://example.com/a",
+        active: true,
+        domId: "deck-1",
+        deckOwned: true,
+      }),
+    };
+    const parkedCopy = {
+      kind: "tab" as const,
+      data: unloadedTab("deck-2", { url: "https://example.com/a#note" }),
+    };
+    expect(
+      planSearchCommand({
+        command: command("dedupe"),
+        items: [live, parkedCopy],
+        selected: live,
+        current: live.data,
+      }),
+    ).toEqual({ type: "dedupe", tabIds: [], tabs: [parkedCopy.data] });
   });
 });

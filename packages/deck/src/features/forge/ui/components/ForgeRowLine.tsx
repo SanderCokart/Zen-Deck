@@ -20,6 +20,26 @@ export const TAG_CLASS = {
   EPIC: "border-zen-text bg-zen-text text-zen-raised",
 } as const;
 
+/** Lucide pin with a slash: an issue or request tab that is not pinned yet. */
+function PinOffIcon({ class: className }: { class?: string }) {
+  return (
+    <svg
+      class={cn("zen-icon", className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 17v5" />
+      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+      <path d="m2 2 20 20" />
+    </svg>
+  );
+}
+
 /**
  * The title line of an issue, request or todo row: the kind tag and ref for a
  * forge entry, the title, NOW, then the timer and age on the right. The issue
@@ -34,6 +54,7 @@ export function ForgeRowLine({
   timer,
   showTimer = true,
   todoDot = false,
+  unpinned = false,
   onActivate,
   onFocus,
   onFilterRef,
@@ -46,6 +67,8 @@ export function ForgeRowLine({
   showTimer?: boolean;
   /** The lamp at the far right that marks a todo; the todo column leaves it out. */
   todoDot?: boolean;
+  /** Marks an issue/request tab that is not pinned yet (navigator only). */
+  unpinned?: boolean;
   onActivate: (event: MouseEvent) => void;
   onFocus: () => void;
   /** Right-click on the `#12` / `!7`: list only that issue or request and its kin. */
@@ -78,6 +101,15 @@ export function ForgeRowLine({
           text={parts ? parts.title : formatTabDisplayTitle(tab)}
         />
         {current && <NowTag />}
+        {unpinned && (
+          <span
+            class="text-zen-muted inline-flex shrink-0"
+            data-testid="zen-unpinned-mark"
+            title="Not pinned"
+          >
+            <PinOffIcon class="size-[var(--zen-icon-sm)]" />
+          </span>
+        )}
         <span class="zs-meta">
           {timer && showTimer && (
             <span class="zs-meta-timer zs-digits">

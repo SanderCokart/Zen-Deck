@@ -1,0 +1,264 @@
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #202124;
+}
+
+/* The fake Chrome window the surfaces sit in: a tab strip, the toolbar with
+   its address pill, and the page below. Colours follow the colour scheme
+   Playwright asks for, like Chrome follows the system theme. */
+.ccd {
+  --ccd-strip: #dee1e6;
+  --ccd-toolbar: #ffffff;
+  --ccd-page: #ffffff;
+  --ccd-pill: #f1f3f4;
+  --ccd-ink: #202124;
+  --ccd-sub: #5f6368;
+  --ccd-line: #dadce0;
+  --ccd-line-strong: rgb(32 33 36 / 13%);
+  --ccd-code: #f1f3f4;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: var(--ccd-page);
+  color: var(--ccd-ink);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ccd {
+    --ccd-strip: #202124;
+    --ccd-toolbar: #35363a;
+    --ccd-page: #202124;
+    --ccd-pill: #202124;
+    --ccd-ink: #e8eaed;
+    --ccd-sub: #bdc1c6;
+    --ccd-line: #3c4043;
+    --ccd-line-strong: rgb(255 255 255 / 16%);
+    --ccd-code: #282a2d;
+  }
+}
+
+.ccd-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px 12px 0;
+  background: var(--ccd-strip);
+}
+
+.ccd-tab {
+  display: flex;
+  min-width: 0;
+  max-width: 230px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px 10px 0 0;
+  color: var(--ccd-sub);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ccd-tab[data-active] {
+  background: var(--ccd-toolbar);
+  color: var(--ccd-ink);
+}
+
+.ccd-tab-icon {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.ccd-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ccd-tab-x {
+  opacity: 0.55;
+  font-size: 10px;
+}
+
+.ccd-plus {
+  align-self: center;
+  padding: 2px 8px;
+  color: var(--ccd-sub);
+  font-size: 16px;
+}
+
+.ccd-win {
+  display: flex;
+  gap: 20px;
+  margin-left: auto;
+  padding: 0 6px 10px;
+  color: var(--ccd-sub);
+  font-size: 11px;
+}
+
+.ccd-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ccd-line);
+  background: var(--ccd-toolbar);
+}
+
+.ccd-nav {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--ccd-sub);
+  font-size: 14px;
+}
+
+.ccd-address {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ccd-pill);
+  color: var(--ccd-ink);
+  font-size: 13px;
+}
+
+.ccd-address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ccd-tools {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--ccd-sub);
+}
+
+.ccd-tools[data-active] {
+  background: var(--ccd-pill);
+  color: var(--ccd-ink);
+  box-shadow: inset 0 0 0 1px var(--ccd-line);
+}
+
+.ccd-avatar {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8ab4f8, #c58af9);
+}
+
+.ccd-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+/* The Alt+F frame covers the whole page area, like the real overlay. */
+.ccd-overlaywrap {
+  position: absolute;
+  inset: 0;
+}
+
+/* The page the overlay covers, and the article beside the side panel. */
+.ccd-page {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  background: var(--ccd-page);
+}
+
+.ccd-article {
+  max-width: 860px;
+  padding: 54px 68px;
+}
+
+.ccd-h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ccd-sub {
+  margin: 0 0 30px;
+  color: var(--ccd-sub);
+  font-size: 15px;
+}
+
+.ccd-h2 {
+  margin: 30px 0 14px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.ccd-line {
+  height: 11px;
+  margin: 0 0 12px;
+  border-radius: 6px;
+  background: var(--ccd-line-strong);
+}
+
+.ccd-code {
+  margin: 18px 0;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--ccd-code);
+}
+
+.ccd-code .ccd-line {
+  height: 9px;
+  background: var(--ccd-line-strong);
+}
+
+/* The side panel: Deck's tab list (TabSidebar) at Chrome's panel width.
+   Block, not flex: as a flex item the sidebar's min-content (long titles)
+   would stretch it past the panel, where Chrome's own page just clips. */
+.ccd-sidepanel {
+  width: 340px;
+  flex: none;
+  overflow: hidden;
+  border-left: 1px solid var(--ccd-line);
+  background: var(--ccd-toolbar);
+}
+
+/* The toolbar popup hanging from the toolbar button, at Chrome's 800x600. */
+.ccd-popup {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 800px;
+  height: 600px;
+  overflow: hidden;
+  border: 1px solid var(--ccd-line);
+  border-radius: 12px;
+  background: var(--ccd-toolbar);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 35%);
+}

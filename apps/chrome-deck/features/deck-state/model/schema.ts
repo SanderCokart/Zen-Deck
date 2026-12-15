@@ -108,6 +108,12 @@ export type DeckWindowView = {
   activeChromeTabId?: number;
   /** Spaces this window left while on a New Tab: coming back lands on a New Tab. */
   newTabSpaces?: string[];
+  /**
+   * The last Deck tab on screen in each space (an essential counts for the
+   * space it was opened in): switching back to a space lands there again
+   * instead of on its most recent tab.
+   */
+  activeBySpace?: Record<string, string>;
 };
 
 /** A Deck page standing in for a tab that is live in another window (plan story 11). */
@@ -207,6 +213,7 @@ const sessionSchema = v.object({
       spaceId: v.optional(idSchema),
       activeChromeTabId: v.optional(chromeIdSchema),
       newTabSpaces: v.optional(v.array(idSchema)),
+      activeBySpace: v.optional(v.record(v.string(), idSchema)),
     }),
   ),
   placeholders: v.optional(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duplicateTabIdsToClose, tabDedupeKey } from "./tab-dedupe";
+import { duplicateTabIdsToClose, duplicateTabsToClose, tabDedupeKey } from "./tab-dedupe";
 import type { TabInfo } from "../../../shared/types";
 
 function tab(id: number, extra: Partial<TabInfo> = {}): TabInfo {
@@ -47,5 +47,23 @@ describe("duplicateTabIdsToClose", () => {
         tab(3, { url: "https://gitlab.com/acme/app/-/merge_requests/84?tab=commits" }),
       ]),
     ).toEqual([1, 3]);
+  });
+
+  it("names the spare tabs themselves, unloaded Deck copies included", () => {
+    const parked: TabInfo = {
+      id: null,
+      domId: "deck-copy",
+      deckOwned: true,
+      loaded: false,
+      title: "Parked copy",
+      url: "https://gitlab.com/acme/app/-/merge_requests/84?tab=commits",
+      favIconUrl: "",
+      windowId: 1,
+      workspaceId: "work",
+    };
+    expect(
+      duplicateTabsToClose([tab(1, { active: true }), parked]).map((spare) => spare.domId),
+    ).toEqual(["deck-copy"]);
+    expect(duplicateTabIdsToClose([tab(1, { active: true }), parked])).toEqual([]);
   });
 });

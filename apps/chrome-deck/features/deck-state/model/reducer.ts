@@ -468,6 +468,18 @@ class Draft {
     this.state.lastSpaceId = spaceId;
   }
 
+  /**
+   * Remember the tab on screen for its space (an essential counts for the
+   * window's current space), so switching away and back lands on it again
+   * rather than on the space's most recent tab.
+   */
+  private rememberActive(windowId: number, tab: DeckTab): void {
+    const spaceId = tab.spaceId ?? windowSpaceId(this.session, windowId) ?? this.state.lastSpaceId;
+    if (!spaceId) return;
+    const view = this.view(windowId);
+    view.activeBySpace = { ...view.activeBySpace, [spaceId]: tab.id };
+  }
+
   /** Insert `tabs` at the top of a list (before its first tab), or at the end when it is empty. */
   private insertAtTop(tabs: DeckTab[], inList: (tab: DeckTab) => boolean): void {
     const index = this.state.tabs.findIndex(inList);
@@ -548,12 +560,13 @@ class Draft {
   }
 
   /** Ctrl+W's landing spot, opened before the current tab goes (story 4). */
-  private land(leaving: DeckTab, windowId: number): void {
+  private land(leaving: DeckTab, windowId: number, excludeIds?: ReadonlySet<string>): void {
     const spaceId = windowSpaceId(this.session, windowId) ?? leaving.spaceId;
     const landing = ctrlWLanding({
       leaving,
       spaceTabs: spaceTabs(this.state, spaceId),
       isLoaded: (id) => this.link(id) != null,
+      excludeIds,
     });
     if (landing) this.open(landing.id, windowId);
     else this.effects.push({ kind: "openNewTab", windowId });
@@ -570,13 +583,15 @@ class Draft {
   }
 
   private unload(ids: string[]): void {
+    // Landing must not reopen a tab that is itself being unloaded in this batch.
+    const batch = new Set(ids);
     for (const id of ids) {
       const tab = this.tab(id);
       const link = tab ? this.link(tab.id) : undefined;
       if (!tab || !link) continue;
       const onScreen = this.view(link.windowId).activeChromeTabId === link.chromeTabId;
       this.unlink(tab.id);
-      if (onScreen) this.land(tab, link.windowId);
+      if (onScreen) this.land(tab, link.windowId, batch);
       this.effects.push({ kind: "removeTab", chromeTabId: link.chromeTabId });
     }
   }
@@ -830,9 +845,10 @@ class Draft {
   }
 
   /**
-   * Show `spaceId` in the window and put its last-used tab on screen, loading
-   * it or pulling it from another window if needed, or Deck's New Tab when
-   * the space is empty (story 9).
+   * Show `spaceId` in the window and put back the tab that was on screen
+   * when it was left (else its last-used tab), loading it or pulling it
+   * from another window if needed, or Deck's New Tab when the space is
+   * empty (story 9).
    */
   private switchSpace(windowId: number, spaceId: string, force = false): void {
     if (!this.state.spaces.some((space) => space.id === spaceId)) return;
@@ -845,6 +861,12 @@ class Draft {
       onScreen != null &&
       !findTabByChromeId(this.model, onScreen) &&
       !this.session.placeholders[String(onScreen)];
+    // Capture the tab on screen for the space being left, whatever path got
+    // it there, so coming back lands on it again.
+    if (leaving && leaving !== spaceId && !onNewTab && onScreen != null) {
+      const onScreenTab = findTabByChromeId(this.model, onScreen);
+      if (onScreenTab) this.rememberActive(windowId, onScreenTab);
+    }
     const marked = new Set(view.newTabSpaces ?? []);
     if (leaving && leaving !== spaceId) {
       if (onNewTab) marked.add(leaving);
@@ -858,10 +880,23 @@ class Draft {
       this.effects.push({ kind: "openNewTab", windowId });
       return;
     }
+    // Land on the tab that was on screen when this space was left (an
+    // essential counts), else its most recent tab, else Deck's New Tab.
+    const rememberedId = view.activeBySpace?.[spaceId];
+    const remembered = rememberedId ? this.tab(rememberedId) : undefined;
     let best: DeckTab | undefined;
-    for (const tab of this.state.tabs) {
-      if (tab.spaceId !== spaceId) continue;
-      if (!best || tab.lastUsed > best.lastUsed) best = tab;
+    if (remembered && (remembered.kind === "essential" || remembered.spaceId === spaceId)) {
+      best = remembered;
+    } else {
+      if (rememberedId && view.activeBySpace) {
+        const activeBySpace = { ...view.activeBySpace };
+        delete activeBySpace[spaceId];
+        view.activeBySpace = activeBySpace;
+      }
+      for (const tab of this.state.tabs) {
+        if (tab.spaceId !== spaceId) continue;
+        if (!best || tab.lastUsed > best.lastUsed) best = tab;
+      }
     }
     if (best) this.open(best.id, windowId);
     else this.effects.push({ kind: "openNewTab", windowId });
@@ -982,6 +1017,7 @@ class Draft {
     this.touch(tab);
     if (tab.spaceId) this.showSpace(windowId, tab.spaceId);
     else this.state.lastSpaceId = windowSpaceId(this.session, windowId) ?? this.state.lastSpaceId;
+    this.rememberActive(windowId, tab);
   }
 
   /** Chrome's ×, middle-click, "Close other tabs": the Ctrl+W rule, after the fact (story 5). */

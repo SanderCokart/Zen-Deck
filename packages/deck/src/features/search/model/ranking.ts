@@ -822,8 +822,9 @@ export function flattenForgeNavigatorEntries(
   entries: ForgeIssueEntry[],
   sortMode: ForgeIssueSortMode,
   collapsed: ReadonlySet<string> = new Set(),
+  groupByIssue = false,
 ): ForgeIssueEntry[] {
-  return visibleForgeEntries(groupForgeIssueEntries(entries, sortMode), collapsed);
+  return visibleForgeEntries(groupForgeIssueEntries(entries, sortMode), collapsed, groupByIssue);
 }
 
 /**

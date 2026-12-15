@@ -1,16 +1,15 @@
+import { groupForgeIssueEntries, type ForgeIssueProjectGroup } from "../../search/model/ranking";
 import {
-  groupForgeIssueEntries,
-  type ForgeIssueProjectGroup,
-} from "../../search/model/ranking";
-import {
-  forgeRowParts,
   relatedIssueIdFromLabel,
   forgeBranchFolderName,
   forgeRequestsFolderName,
   forgeUnmatchedRequestsFolderName,
+  issueGroupFolderName,
   type ForgeIssueEntry,
   type ForgePlatform,
 } from "./forge-label";
+
+export { issueGroupFolderName };
 import { ticketNumbersIn } from "./ticket-number";
 import type { ZenFolderInfo } from "../../../shared/messaging/bridge-protocol";
 import { pluralize } from "../../../shared/text";
@@ -36,11 +35,12 @@ export interface ForgeFolderPlan {
   children: ForgeFolderPlan[];
 }
 
-export function movableForgeTabId(tab: ForgeIssueEntry["tab"]): number | undefined {
+/** The key a forge tab can be organized by: its browser id, or a Deck tab's Deck id. */
+export function movableForgeTabId(tab: ForgeIssueEntry["tab"]): number | string | undefined {
   if (isEssentialTab(tab)) {
     return undefined;
   }
-  return tabBrowserId(tab);
+  return tabBrowserId(tab) ?? (tab.deckOwned === true && tab.domId ? tab.domId : undefined);
 }
 
 export function countMovableForgeTabs(entries: readonly ForgeIssueEntry[]): number {
@@ -103,14 +103,6 @@ export function forgeProjectFolderName(
     (other) => other !== projectLabel && (other.split("/").pop() || other) === short,
   );
   return clash ? projectLabel : short;
-}
-
-export function issueGroupFolderName(id: string, issue: ForgeIssueEntry | undefined): string {
-  if (!issue) {
-    return `#${id}`;
-  }
-  const title = forgeRowParts(issue.ref, issue.tab.customLabel?.trim() || issue.title).title;
-  return title ? `#${id} ${title}` : `#${id}`;
 }
 
 function treeChildren(platform: ForgePlatform, project: ForgeIssueProjectGroup): ForgeFolderPlan[] {

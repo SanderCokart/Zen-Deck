@@ -1,5 +1,5 @@
 /**
- * `>group` and Organize: Chrome tab groups, one level, per window.
+ * `>group`: Chrome tab groups, one level, per window.
  * Pinned tabs cannot join a group. Groups are Chrome's, not a Deck store.
  */
 
@@ -96,27 +96,4 @@ export async function groupTabsByName(
     tabsMoved += ids.length;
   }
   return { groupsCreated, tabsMoved, groupIds };
-}
-
-/** Places groups after pins, in the given order: Issues, then requests, then issue groups. */
-export async function moveTabGroupsInOrder(groupIds: readonly number[]): Promise<void> {
-  const seen = new Set<number>();
-  const ordered = groupIds.filter((id) => {
-    if (id < 0 || seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-  for (let index = 0; index < ordered.length; index += 1) {
-    const groupId = ordered[index];
-    if (groupId === undefined) continue;
-    const group = await browser.tabGroups.get(groupId).catch(() => undefined);
-    if (!group || group.windowId == null) continue;
-    const tabs = await browser.tabs.query({ windowId: group.windowId });
-    let at = tabs.filter((tab) => tab.pinned).length;
-    for (let previous = 0; previous < index; previous += 1) {
-      const prevId = ordered[previous];
-      at += tabs.filter((tab) => tab.groupId === prevId).length;
-    }
-    await browser.tabGroups.move(groupId, { index: at }).catch(() => undefined);
-  }
 }
