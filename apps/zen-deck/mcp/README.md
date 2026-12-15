@@ -6,6 +6,8 @@ colors, and GitHub / GitLab labels. Host overrides, display theme, sound, and in
 in the extension UI. Layout create/rename/move is one tool (`zen_apply_patch`); close, delete, and
 the rest take ids.
 
+Zendeck's twin for ChromeDeck is `chrome-mcp` (`apps/chrome-mcp`, port 47653): same bridge shape (loopback WebSocket dialed by the extension, token auth, stdio MCP front), adapted to Deck tab ids and flat folders. Run both at once — different ports, different browsers, no interference. Zendeck-only capabilities here (host overrides in `zen_apply_patch`) have no ChromeDeck equivalent.
+
 ```
 MCP client ──stdio──▶ zen-deck-mcp ◀──WebSocket (127.0.0.1:47652)── Zendeck extension ──▶ Zen
 ```
@@ -250,28 +252,28 @@ port and must still have the token to drive Zen. Only use the tunnel on a server
 
 ## Tools
 
-| Tool                    | What it does                                                                              |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| `zen_status`            | Whether Zen is connected; if not, why (see [Troubleshooting](#troubleshooting))           |
-| `zen_list_tabs`         | Totals per space and folder, then tabs (space IDs live here; there is no list-spaces tool) |
-| `zen_list_folders`      | Folders, including empty ones, with space, parent, and `path` (`Work / repo / master`)    |
-| `zen_apply_patch`       | Create, rename and move spaces, folders and tabs as a tree; `dryRun` returns the plan     |
-| `zen_activate_tab`      | Focus a tab, switching space if needed                                                    |
-| `zen_close_tab`         | Close tabs (`tabIds`)                                                                     |
-| `zen_delete_folder`     | Delete empty folders (`folderIds`); nested empties are removed innermost first            |
-| `zen_delete_space`      | Delete spaces and the tabs in them (essentials kept); cannot delete the last space        |
-| `zen_move_tab`          | Place a tab directly before or after another tab in the same space                        |
-| `zen_get_pinned_url`    | Stored restore URL of a pinned or essential tab, plus the page currently open there       |
-| `zen_set_pinned_url`    | Set that stored URL (`tabId` + http(s) `url`); does not navigate the tab                  |
-| `zen_list_timers`       | Running tab timers with the tab, its label and when it ends                               |
-| `zen_set_timer`         | Set a timer (`tabIds` + `when`, such as `45m` or `every 25 minutes`); omit `when` to clear |
-| `zen_list_todos`        | Tabs marked as todo, with title, URL and where they sit                                   |
-| `zen_set_todo`          | Mark tabs as todo, or `"done"` to clear them                                              |
-| `zen_list_custom_todos` | Tabless todos (title, timer, status)                                                      |
-| `zen_add_custom_todo`   | Create a tabless todo (`title`, optional `when` like `20m` or `every weekday at 9am`)     |
-| `zen_delete_custom_todo`| Delete tabless todos by `ids` from `zen_list_custom_todos`                                |
-| `zen_set_color`         | Traffic light: `red`, `orange`, `green`, or `none` to clear                               |
-| `zen_detect_forge_tabs` | Label every open GitHub and GitLab tab (issue, PR or MR number and title); `dryRun` previews it |
+| Tool                     | What it does                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `zen_status`             | Whether Zen is connected; if not, why (see [Troubleshooting](#troubleshooting))                 |
+| `zen_list_tabs`          | Totals per space and folder, then tabs (space IDs live here; there is no list-spaces tool)      |
+| `zen_list_folders`       | Folders, including empty ones, with space, parent, and `path` (`Work / repo / master`)          |
+| `zen_apply_patch`        | Create, rename and move spaces, folders and tabs as a tree; `dryRun` returns the plan           |
+| `zen_activate_tab`       | Focus a tab, switching space if needed                                                          |
+| `zen_close_tab`          | Close tabs (`tabIds`)                                                                           |
+| `zen_delete_folder`      | Delete empty folders (`folderIds`); nested empties are removed innermost first                  |
+| `zen_delete_space`       | Delete spaces and the tabs in them (essentials kept); cannot delete the last space              |
+| `zen_move_tab`           | Place a tab directly before or after another tab in the same space                              |
+| `zen_get_pinned_url`     | Stored restore URL of a pinned or essential tab, plus the page currently open there             |
+| `zen_set_pinned_url`     | Set that stored URL (`tabId` + http(s) `url`); does not navigate the tab                        |
+| `zen_list_timers`        | Running tab timers with the tab, its label and when it ends                                     |
+| `zen_set_timer`          | Set a timer (`tabIds` + `when`, such as `45m` or `every 25 minutes`); omit `when` to clear      |
+| `zen_list_todos`         | Tabs marked as todo, with title, URL and where they sit                                         |
+| `zen_set_todo`           | Mark tabs as todo, or `"done"` to clear them                                                    |
+| `zen_list_custom_todos`  | Tabless todos (title, timer, status)                                                            |
+| `zen_add_custom_todo`    | Create a tabless todo (`title`, optional `when` like `20m` or `every weekday at 9am`)           |
+| `zen_delete_custom_todo` | Delete tabless todos by `ids` from `zen_list_custom_todos`                                      |
+| `zen_set_color`          | Traffic light: `red`, `orange`, `green`, or `none` to clear                                     |
+| `zen_detect_forge_tabs`  | Label every open GitHub and GitLab tab (issue, PR or MR number and title); `dryRun` previews it |
 
 Tool results are JSON. Tab lists leave out favicons, which are large data URLs an agent has no
 use for.
@@ -345,9 +347,7 @@ has the current IDs. Space IDs are on `tabsBySpace`.
         {
           "type": "folder",
           "name": "Docs",
-          "children": [
-            { "type": "tab", "name": "Drive", "url": "https://drive.google.com/" }
-          ]
+          "children": [{ "type": "tab", "name": "Drive", "url": "https://drive.google.com/" }]
         }
       ]
     }
@@ -390,17 +390,17 @@ or `folderId`. New tabs need a `url`. Patching an existing tab does not change i
 `zen_status` reports `connected`, the bridge state, this server's `pid` and `version`, and, when
 something is wrong, a `problem` that says what to do:
 
-| `bridge` or `problem`                                 | Meaning and fix                                                                                                                       |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `held`: "held by another zen-deck MCP server"   | Another MCP client's server owns the port (`portHolder` has its process ID). Quit that client or remove the server from its config.   |
-| `yielded`: "taken over by another zen-deck MCP server" | A newer server with the same token took this port. This process stays passive and retries when the other exits. Restart this MCP client to take it back. |
-| `transient`: "briefly unavailable"                    | The port was released moments ago, for example a connection in TIME_WAIT. It retries every second.                                    |
-| `other-program`                                       | Something else is using port 47652. Stop that program.                                                                                |
-| "has not connected since this server started"         | Zen isn't open, the installed extension has no bridge, or "AI agents (MCP)" is off.                                                   |
-| "token does not match ZEN_BRIDGE_TOKEN"               | Copy the token again from the extension's settings, update your MCP config, and restart the client.                                   |
-| "Version mismatch"                                    | The extension and the server come from different releases. Install both from the same one.                                            |
-| "Zen disconnected at …"                               | Zen closed or restarted; it reconnects within a minute once it is open.                                                               |
-| SSH: `bind [127.0.0.1]:47652: Address already in use` | Your computer already runs a server on port 47652. Quit the MCP client that started it, then start the tunnel again (see [Remote agents over SSH](#remote-agents-over-ssh)). |
+| `bridge` or `problem`                                  | Meaning and fix                                                                                                                                                              |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `held`: "held by another zen-deck MCP server"          | Another MCP client's server owns the port (`portHolder` has its process ID). Quit that client or remove the server from its config.                                          |
+| `yielded`: "taken over by another zen-deck MCP server" | A newer server with the same token took this port. This process stays passive and retries when the other exits. Restart this MCP client to take it back.                     |
+| `transient`: "briefly unavailable"                     | The port was released moments ago, for example a connection in TIME_WAIT. It retries every second.                                                                           |
+| `other-program`                                        | Something else is using port 47652. Stop that program.                                                                                                                       |
+| "has not connected since this server started"          | Zen isn't open, the installed extension has no bridge, or "AI agents (MCP)" is off.                                                                                          |
+| "token does not match ZEN_BRIDGE_TOKEN"                | Copy the token again from the extension's settings, update your MCP config, and restart the client.                                                                          |
+| "Version mismatch"                                     | The extension and the server come from different releases. Install both from the same one.                                                                                   |
+| "Zen disconnected at …"                                | Zen closed or restarted; it reconnects within a minute once it is open.                                                                                                      |
+| SSH: `bind [127.0.0.1]:47652: Address already in use`  | Your computer already runs a server on port 47652. Quit the MCP client that started it, then start the tunnel again (see [Remote agents over SSH](#remote-agents-over-ssh)). |
 
 ## Development
 

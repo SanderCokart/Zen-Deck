@@ -14,7 +14,8 @@ The borrowing runs both ways. ChromeDeck took Zendeck's deck wholesale —
 search, sidebar behaviour, commands, the hardware look — and the port gave
 ideas back into the shared deck: `>` commands planned against tab rows so
 unloaded tabs stay reachable, the active-tab picking model, and the
-navigator's section model. A few ChromeDeck behaviours stay Chrome-only
+navigator's section model, and the MCP bridge shape itself (ZenMCP's
+design, adapted to Deck tab ids and an offscreen socket). A few ChromeDeck behaviours stay Chrome-only
 where Zendeck's native spaces already answer differently (by-issue grouping,
 pin-unpinned, open-all); the root [README](../../README.md) lists what each
 app borrowed from the other.
@@ -681,7 +682,12 @@ make them, with no save button.
 Host overrides are a Zendeck experiment and stay hidden here. The MCP
 bridge is ChromeDeck's own: in the Dev preset, the **AI agents (MCP)**
 module pairs this browser with the standalone `chrome-mcp` server
-(token-gated, loopback only — see `apps/chrome-mcp`).
+(token-gated, loopback only — see `apps/chrome-mcp`). Zendeck carries
+the parallel ZenMCP server (`apps/zen-deck/mcp`, port 47652) for the
+same Deck in Zen; host overrides and nested folders remain
+Zendeck-only, while Deck-owned spaces, the side-panel tab list,
+by-issue grouping, Pin unpinned and Open all remain ChromeDeck-only
+for now.
 
 ![The complexity module: preset slider and a switch per feature](docs/screenshots/complexity-settings.png)
 
@@ -834,7 +840,8 @@ limit:
 - Deck names do not appear in Chrome's tab strip — Chrome has no API for
   that. Titles there are the pages' own.
 - Host overrides are a Zendeck-only feature (Zen's experiment APIs).
-  AI-agent (MCP) control runs through the separate `chrome-mcp` server,
+  AI-agent (MCP) control runs through the separate `chrome-mcp` server
+  (Zendeck's twin is ZenMCP),
   opt-in in Settings (Dev preset) with a token; nothing connects until
   you pair it.
 - Tree-style nested folders are a Zen feature; Deck folders are one level

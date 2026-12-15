@@ -46,6 +46,8 @@ each other constantly:
   spaces and essentials as Deck state, pins that remember their page, and a
   side-panel tab list.
 
+Even the MCP servers are twins: ZenMCP (in `apps/zen-deck/mcp`, port 47652) and the standalone `chrome-mcp` app (port 47653) drive the same Deck in their own browser.
+
 Store copy, loglines and announcement skeletons live in
 [docs/marketing.md](docs/marketing.md).
 

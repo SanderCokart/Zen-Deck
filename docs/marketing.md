@@ -17,6 +17,8 @@ announcements — keep feature claims in step with the app READMEs.
 | Release assets  | `zen-deck-vX.Y.Z-firefox.zip`, `zen-deck-mcp.mjs` (kept for installed installs), `chrome-deck-X.Y.Z-chrome.zip` |
 | npm scopes      | `@browser-deck/{core,deck,ui,...}` (unchanged by the rename)                                                    |
 
+Both releases ship their MCP twin attached (`zen-deck-mcp.mjs` / `chrome-deck-mcp.mjs`): one agent can drive the same Deck in either browser.
+
 ## Loglines
 
 - **BrowserDeck** (family): one tab deck for Zen and Chrome — search every

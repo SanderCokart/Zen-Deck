@@ -92,6 +92,12 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
    `chrome-deck-mcp.mjs`. ZenMCP still lacks a replace-pinned-url tool and
    tag tools (ChromeMCP ships both); its code stays in `apps/zen-deck/mcp`
    for 5.7.0.
+5. **Cross-mentions** for the simultaneous 5.7.0/1.0.0 releases: both
+   READMEs, both MCP READMEs, both draft release docs (new
+   `apps/zen-deck/docs/releases/v5.7.0.md`), root README and
+   `docs/marketing.md` now name the sibling app and its MCP twin, based-
+   on-each-other/shared-functionality wording included, with app-specific
+   behaviours called out honestly. Historical release docs untouched.
 
 Root `pnpm check` 15/15 after all of the above; `verify:commands` 18/18.
 

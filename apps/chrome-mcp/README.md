@@ -13,7 +13,13 @@ MCP client ──stdio──▶ chrome-deck-mcp ◀──WebSocket (127.0.0.1:47
 
 This is a standalone app in the BrowserDeck monorepo (`apps/chrome-mcp`),
 separate from Zendeck's MCP server (`apps/zen-deck/mcp`, port 47652) so both
-browsers can be driven at once. The server listens on loopback only. The
+browsers can be driven at once. Modeled on Zendeck's ZenMCP
+(`apps/zen-deck/mcp`) — same stdio front, loopback bridge, token pairing
+and port takeover — adapted where Chrome differs: Deck tab ids instead
+of browser tab ids, flat folders, essentials/pins as Deck state, and an
+offscreen-document socket because the MV3 worker sleeps. Zendeck-only:
+host overrides. ChromeDeck-only: Deck-owned spaces/essentials,
+unload-keeps-the-row, by-issue grouping tools. The server listens on loopback only. The
 extension dials in from its offscreen document (the MV3 worker cannot hold
 a socket) and must present a token you generate in its settings, so nothing
 else on your machine or on the web can drive Chrome through it.

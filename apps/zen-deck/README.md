@@ -6,7 +6,7 @@ Zendeck is a control surface for [Zen Browser](https://zen-browser.app/): search
 
 If Zendeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
 
-Zendeck is one of the two **BrowserDeck** apps. Its sibling [ChromeDeck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them (the root [README](../../README.md) lists what each borrowed from the other).
+Zendeck is one of the two **BrowserDeck** apps. Its sibling [ChromeDeck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them — search, timers, todos, tags, the issue navigator, and even the MCP servers (`zen_*` here, `chrome_*` in ChromeDeck) — (the root [README](../../README.md) lists what each borrowed from the other).
 
 ## Contents
 
@@ -48,12 +48,14 @@ Zendeck is one of the two **BrowserDeck** apps. Its sibling [ChromeDeck](../chro
 1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/BrowserDeck/releases).
 2. Open `about:config` in Zen Browser.
 3. Set these preferences and restart Zen:
-  - `extensions.experiments.enabled` = `true`
-  - `xpinstall.signatures.required` = `false`
+
+- `extensions.experiments.enabled` = `true`
+- `xpinstall.signatures.required` = `false`
+
 4. Open `about:addons`, click the gear icon, and choose **Install Add-on From File…**.
 5. Select the downloaded `.zip` (you can also drag it onto the page).
 
-**Updating.** The extension checks GitHub for a newer release every few hours. When there is one, the status bar along the bottom of the omnibar shows *There is a new version available!*. Click it to install the update in place (your settings are kept) or to download the zip and install it the same way as above. Otherwise the status bar shows your version and a **Check for updates** button that asks GitHub straight away.
+**Updating.** The extension checks GitHub for a newer release every few hours. When there is one, the status bar along the bottom of the omnibar shows _There is a new version available!_. Click it to install the update in place (your settings are kept) or to download the zip and install it the same way as above. Otherwise the status bar shows your version and a **Check for updates** button that asks GitHub straight away.
 
 **Status bar.** Under the search, the omnibar counts your tabs, essential tabs and spaces, plus the GitHub and GitLab issue tabs, todos and running timers once there are any.
 
@@ -125,22 +127,22 @@ Type to filter. **Show issues only in the Issue Navigator** and **Show merge req
 
 Type `>` at the start of the query, or after a filter. The names appear under Search, each with a line saying what it does. `Shift+Enter` runs the command; `Enter` still opens the highlighted tab.
 
-What you typed is the filter, and the highlighted row is the target. `>close` unloads the selected tab. Add `*` for every tab still in the list: `>close * search`. A comma adds another word to match: `>close * gitlab, docs`. Once the command has a name, the line under Search says what will happen, such as *This will close every tab that contains search.*
+What you typed is the filter, and the highlighted row is the target. `>close` unloads the selected tab. Add `*` for every tab still in the list: `>close * search`. A comma adds another word to match: `>close * gitlab, docs`. Once the command has a name, the line under Search says what will happen, such as _This will close every tab that contains search._
 
-| Command | What it does |
-| :--- | :--- |
-| `>close` | Unload the tab. It stays in the list, parked. Zen's hidden empty tab takes the selection. |
-| `>delete` | Remove the tab. |
-| `>todo` / `>done` | Mark the tab as a todo, or clear that todo. |
-| `>timer` | Set a timer on the tab: `>timer 20m`, `>timer every 25 minutes`. |
-| `>alarm` | A timer with no tab: `>alarm stretch in 20m`. It sits in the timers dock. |
-| `>open` | Switch to the tab. |
-| `>group` | Put the tabs in a folder. `>group Google -- Work` keeps Google and names the folder Work. Without `--`, the name is also the filter. |
-| `>space` | Move the tabs to a space, with the same `--` destination as group. |
-| `>reload` | Reload the tab. |
-| `>fold` / `>unfold` | Collapse or expand folders in the list. |
-| `>clear-todos` | Clear every todo, including ones with no tab. |
-| `>dedupe` | Delete extra copies of the same page, keeping one. |
+| Command             | What it does                                                                                                                         |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `>close`            | Unload the tab. It stays in the list, parked. Zen's hidden empty tab takes the selection.                                            |
+| `>delete`           | Remove the tab.                                                                                                                      |
+| `>todo` / `>done`   | Mark the tab as a todo, or clear that todo.                                                                                          |
+| `>timer`            | Set a timer on the tab: `>timer 20m`, `>timer every 25 minutes`.                                                                     |
+| `>alarm`            | A timer with no tab: `>alarm stretch in 20m`. It sits in the timers dock.                                                            |
+| `>open`             | Switch to the tab.                                                                                                                   |
+| `>group`            | Put the tabs in a folder. `>group Google -- Work` keeps Google and names the folder Work. Without `--`, the name is also the filter. |
+| `>space`            | Move the tabs to a space, with the same `--` destination as group.                                                                   |
+| `>reload`           | Reload the tab.                                                                                                                      |
+| `>fold` / `>unfold` | Collapse or expand folders in the list.                                                                                              |
+| `>clear-todos`      | Clear every todo, including ones with no tab.                                                                                        |
+| `>dedupe`           | Delete extra copies of the same page, keeping one.                                                                                   |
 
 Open, close, delete, group and space leave essential tabs alone. While you type close, delete, group, space or dedupe, the Tabs pane becomes **To close**, **To delete**, **To group · dest** or **To move · dest**, a flat list of what the command will touch. Issue and request tabs show there too, so `>close * 346323` reaches a merge request.
 
@@ -150,15 +152,15 @@ Open, close, delete, group and space leave essential tabs alone. While you type 
 
 These terms narrow tabs, and issues when the navigator is on. They complete from a dropdown, stack with ordinary search words, and a comma adds another word to match.
 
-| Term | Example | Keeps |
-| :--- | :--- | :--- |
-| `status:` | `status:red` | Red, orange, green, or `none` for no light |
-| `is:` | `is:todo` | `essential`, `pinned`, `todo` or `timer`; repeat `is:` to require more than one |
-| `space:` | `space:Work` | Tabs in that space |
-| `in:` | `in:Search` | Tabs in that folder |
-| `timer:` | `timer:on` | `on` has a timer, `off` does not |
-| `tag:` | `tag:Bug,"my tag"` | Issues that have every named tag |
-| `-` | `-beta` | Hides titles that contain that word |
+| Term      | Example            | Keeps                                                                           |
+| :-------- | :----------------- | :------------------------------------------------------------------------------ |
+| `status:` | `status:red`       | Red, orange, green, or `none` for no light                                      |
+| `is:`     | `is:todo`          | `essential`, `pinned`, `todo` or `timer`; repeat `is:` to require more than one |
+| `space:`  | `space:Work`       | Tabs in that space                                                              |
+| `in:`     | `in:Search`        | Tabs in that folder                                                             |
+| `timer:`  | `timer:on`         | `on` has a timer, `off` does not                                                |
+| `tag:`    | `tag:Bug,"my tag"` | Issues that have every named tag                                                |
+| `-`       | `-beta`            | Hides titles that contain that word                                             |
 
 ### Tags
 
@@ -238,8 +240,8 @@ The right-click opens this menu and nothing else, so Zen's own menu does not app
 
 The status is a traffic light you set per tab: red, orange, and green dots, plus a forbidden sign for no status. It tints the tab's row in every column. The colours are blank canvas: what they mean is entirely up to you.
 
-| Context menu | Status |
-| :----------: | :----: |
+|                        Context menu                        |                            Status                             |
+| :--------------------------------------------------------: | :-----------------------------------------------------------: |
 | ![Tab context menu](docs/screenshots/tab-context-menu.png) | ![Traffic-light status menu](docs/screenshots/tab-status.png) |
 
 ![Rename dialog on a result](docs/screenshots/rename-tab.png)
@@ -331,14 +333,14 @@ The four colour keys start on AUTO. Light and dark each keep their own palette u
   </picture>
 </p>
 
-| Hidden grids | Wrapping titles |
-| :----------: | :-------------: |
+|                                         Hidden grids                                         |                                   Wrapping titles                                   |
+| :------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------: |
 | ![Omnibar without spaces or essential tabs](docs/screenshots/hide-spaces-and-essentials.png) | ![Long titles wrapping onto several lines](docs/screenshots/display-truncation.png) |
 
 **Custom colors** tint the hardware tokens: the red accent, the chassis frame, the cards, and the ink. Pick a colour for each and the omnibar uses it in both light and dark. Each colour has a reset that returns it to AUTO. The example is a warm dark palette, bronze on brown, with the text left on AUTO.
 
-| Color keys | On the omnibar |
-| :--------: | :------------: |
+|                                           Color keys                                           |                              On the omnibar                              |
+| :--------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------: |
 | ![Accent, frame and panels set to a kiln palette](docs/screenshots/custom-colors-settings.png) | ![Omnibar with themed panel colors](docs/screenshots/display-colors.png) |
 
 <p align="center">
@@ -359,8 +361,8 @@ The **Gaps** module has a slider for each kind of neighbour: spaces, essentials,
   </picture>
 </p>
 
-| Ratio 0: all gap | Ratio 4: mostly padding |
-| :---: | :---: |
+|                       Ratio 0: all gap                        |                       Ratio 4: mostly padding                       |
+| :-----------------------------------------------------------: | :-----------------------------------------------------------------: |
 | ![Rows separated by gaps](docs/screenshots/gap-ratio-gap.png) | ![Rows with taller padding](docs/screenshots/gap-ratio-padding.png) |
 
 ### Sound
@@ -391,6 +393,8 @@ When another app opens a link in Zen (a mail client, Slack, a terminal), or you 
 ### AI agents (MCP)
 
 Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs (and set a tab's host overrides), close and delete, reorder tabs, set colors, timers and todos (including tabless custom todos), edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
+
+ChromeDeck has its own twin: the standalone `chrome-mcp` server (`apps/chrome-mcp` in this repo, port 47653) drives the same Deck in Chrome by Deck tab id, loaded or unloaded. Zendeck-only stays Zendeck-only — host overrides, nested folders, native Zen spaces — just as Deck-owned spaces, the side-panel tab list, by-issue grouping, Pin unpinned and Open all stay ChromeDeck-only for now.
 
 ![AI agents (MCP) setting](docs/screenshots/mcp-settings.png)
 
