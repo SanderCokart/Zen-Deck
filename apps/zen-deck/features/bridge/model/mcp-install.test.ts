@@ -64,7 +64,7 @@ describe("cursorInstallUrl", () => {
 describe("mcpServerDownloadUrl", () => {
   it("points at the asset of the release matching the extension, not the latest", () => {
     expect(mcpServerDownloadUrl("5.4.0")).toBe(
-      "https://github.com/SanderCokart/BrowserDeck/releases/download/v5.4.0/zen-deck-mcp.mjs",
+      "https://github.com/SanderCokart/browser-deck/releases/download/v5.4.0/zen-deck-mcp.mjs",
     );
   });
 
@@ -74,7 +74,7 @@ describe("mcpServerDownloadUrl", () => {
 
   it("falls back to the pre-rename repo name", () => {
     expect(mcpServerDownloadUrls("5.4.0")).toEqual([
-      "https://github.com/SanderCokart/BrowserDeck/releases/download/v5.4.0/zen-deck-mcp.mjs",
+      "https://github.com/SanderCokart/browser-deck/releases/download/v5.4.0/zen-deck-mcp.mjs",
       "https://github.com/SanderCokart/Zen-Deck/releases/download/v5.4.0/zen-deck-mcp.mjs",
     ]);
   });
@@ -83,7 +83,7 @@ describe("mcpServerDownloadUrl", () => {
 describe("mcpServerReleasePageUrl", () => {
   it("links the release page of the matching version", () => {
     expect(mcpServerReleasePageUrl("5.4.0")).toBe(
-      "https://github.com/SanderCokart/BrowserDeck/releases/tag/v5.4.0",
+      "https://github.com/SanderCokart/browser-deck/releases/tag/v5.4.0",
     );
   });
 });

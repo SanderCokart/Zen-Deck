@@ -95,7 +95,7 @@ Rules:
 Pin to the tag so images never change under old notes:
 
 ```
-![Alt text describing the screen](https://raw.githubusercontent.com/SanderCokart/BrowserDeck/vX.Y.Z/apps/zen-deck/docs/screenshots/dark/<file>.png)
+![Alt text describing the screen](https://raw.githubusercontent.com/SanderCokart/browser-deck/vX.Y.Z/apps/zen-deck/docs/screenshots/dark/<file>.png)
 ```
 
 GIFs: same URL shape with `docs/gifs/<file>.gif`. Alt text says what is shown. Always add the italic caption line beneath.

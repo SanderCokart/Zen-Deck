@@ -6,7 +6,7 @@ Zendeck is a control surface for [Zen Browser](https://zen-browser.app/): search
 
 If Zendeck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
 
-Zendeck is one of the two **BrowserDeck** apps. Its sibling [ChromeDeck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them — search, timers, todos, tags, the issue navigator, and even the MCP servers (`zen_*` here, `chrome_*` in ChromeDeck) — (the root [README](../../README.md) lists what each borrowed from the other).
+Zendeck is one of the two **browser-deck** apps. Its sibling [ChromeDeck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them — search, timers, todos, tags, the issue navigator, and even the MCP servers (`zen_*` here, `chrome_*` in ChromeDeck) — (the root [README](../../README.md) lists what each borrowed from the other).
 
 ## Contents
 
@@ -45,7 +45,7 @@ Zendeck is one of the two **BrowserDeck** apps. Its sibling [ChromeDeck](../chro
 
 ### From a GitHub release (recommended)
 
-1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/BrowserDeck/releases).
+1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/browser-deck/releases).
 2. Open `about:config` in Zen Browser.
 3. Set these preferences and restart Zen:
 

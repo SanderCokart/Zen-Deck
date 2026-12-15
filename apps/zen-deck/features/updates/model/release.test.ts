@@ -63,7 +63,7 @@ describe("parseLatestRelease", () => {
         {
           name: "chrome-deck-chrome-v1.0.0-chrome.zip",
           browser_download_url:
-            "https://github.com/SanderCokart/BrowserDeck/releases/download/chrome-v1.0.0/chrome-deck-chrome-v1.0.0-chrome.zip",
+            "https://github.com/SanderCokart/browser-deck/releases/download/chrome-v1.0.0/chrome-deck-chrome-v1.0.0-chrome.zip",
         },
       ],
     });

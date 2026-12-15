@@ -3,10 +3,10 @@ import { parseVersion } from "@browser-deck/deck/features/updates/model/version"
 import type { LatestRelease } from "@browser-deck/deck/shared/types";
 
 /** Where releases are published; `scripts/release.mjs` creates them with `gh release create`. */
-export const RELEASES_REPO = "SanderCokart/BrowserDeck";
+export const RELEASES_REPO = "SanderCokart/browser-deck";
 
 /**
- * The repo name before the BrowserDeck rename. Asset URLs of releases
+ * The repo name before the browser-deck rename. Asset URLs of releases
  * published under it carry this name forever, so the updater and the
  * in-place installer accept both until every install has moved over.
  */

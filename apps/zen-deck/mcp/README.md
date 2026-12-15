@@ -29,13 +29,13 @@ path.
 macOS or Linux:
 
 ```bash
-mkdir -p ~/.zen-deck && curl -fL -o ~/.zen-deck/zen-deck-mcp.mjs https://github.com/SanderCokart/BrowserDeck/releases/latest/download/zen-deck-mcp.mjs
+mkdir -p ~/.zen-deck && curl -fL -o ~/.zen-deck/zen-deck-mcp.mjs https://github.com/SanderCokart/browser-deck/releases/latest/download/zen-deck-mcp.mjs
 ```
 
 Windows (PowerShell):
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.zen-deck" | Out-Null; Invoke-WebRequest https://github.com/SanderCokart/BrowserDeck/releases/latest/download/zen-deck-mcp.mjs -OutFile "$HOME\.zen-deck\zen-deck-mcp.mjs"
+New-Item -ItemType Directory -Force "$HOME\.zen-deck" | Out-Null; Invoke-WebRequest https://github.com/SanderCokart/browser-deck/releases/latest/download/zen-deck-mcp.mjs -OutFile "$HOME\.zen-deck\zen-deck-mcp.mjs"
 ```
 
 Check it runs. It prints the release version. Replace `<home>` with your home folder, for

@@ -1,4 +1,4 @@
-# BrowserDeck marketing kit
+# browser-deck marketing kit
 
 One tab deck for two browsers. **Zendeck** is the Zen/Firefox app
 (`apps/zen-deck`), **ChromeDeck** is the Chrome app (`apps/chrome-deck`);
@@ -10,8 +10,8 @@ announcements — keep feature claims in step with the app READMEs.
 
 | Thing           | Name                                                                                                            |
 | --------------- | --------------------------------------------------------------------------------------------------------------- |
-| Repository      | `SanderCokart/BrowserDeck` (renamed from `Zen-Deck`; links redirect)                                            |
-| Family          | BrowserDeck                                                                                                     |
+| Repository      | `SanderCokart/browser-deck` (renamed from `Zen-Deck`; links redirect)                                           |
+| Family          | browser-deck                                                                                                    |
 | Zen/Firefox app | Zendeck (package `zen-deck`, releases `vX.Y.Z`)                                                                 |
 | Chrome app      | ChromeDeck (package `chrome-deck`, releases `chrome-vX.Y.Z`)                                                    |
 | Release assets  | `zen-deck-vX.Y.Z-firefox.zip`, `zen-deck-mcp.mjs` (kept for installed installs), `chrome-deck-X.Y.Z-chrome.zip` |
@@ -21,7 +21,7 @@ Both releases ship their MCP twin attached (`zen-deck-mcp.mjs` / `chrome-deck-mc
 
 ## Loglines
 
-- **BrowserDeck** (family): one tab deck for Zen and Chrome — search every
+- **browser-deck** (family): one tab deck for Zen and Chrome — search every
   tab, pin the pages that matter, and stay focused.
 - **Zendeck**: control surface for Zen Browser: tab search, spaces, timers,
   hosts, and AI agents.
@@ -87,7 +87,7 @@ hardware kit. MIT licensed.
 
 **Description:**
 
-BrowserDeck — Zendeck for Zen/Firefox and ChromeDeck for Chrome: one tab-search deck (spaces, pins, timers, todos, issue navigator) for two browsers.
+browser-deck — Zendeck for Zen/Firefox and ChromeDeck for Chrome: one tab-search deck (spaces, pins, timers, todos, issue navigator) for two browsers.
 
 **Topics:** `zen-browser`, `firefox-extension`, `chrome-extension`,
 `tab-manager`, `productivity`, `browser-extension`
@@ -103,7 +103,7 @@ the honest-limits list above.
 **X thread (Zendeck or ChromeDeck):**
 
 > `<App> <version> — <tagline>.`
-> One deck, two browsers: the BrowserDeck tab search now lives in <Zen/Chrome> too.
+> One deck, two browsers: the browser-deck tab search now lives in <Zen/Chrome> too.
 > <Highlight 1, with GIF>
 > <Highlight 2, with GIF>
 > Free and open source (MIT). <link>
@@ -111,7 +111,7 @@ the honest-limits list above.
 **LinkedIn:**
 
 > Zendeck/ChromeDeck `<version>` is out: `<tagline>`. <Two sentences on the
-> headline change and who it helps, with a screenshot.> BrowserDeck is the
+> headline change and who it helps, with a screenshot.> browser-deck is the
 > monorepo behind both — one shared search UI, two browsers. <link>
 
 **Discord / community:**

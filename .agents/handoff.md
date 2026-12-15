@@ -36,7 +36,7 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
 - `apps/chrome-mcp`: standalone MCP server for ChromeDeck (port 47653, so
   it runs alongside Zendeck's MCP in `apps/zen-deck/mcp` on 47652). Built
   this session; `pnpm verify:mcp` 10/10 end-to-end.
-- Naming sweep done: display names are Zendeck / ChromeDeck / BrowserDeck
+- Naming sweep done: display names are Zendeck / ChromeDeck / browser-deck
   (manifests, titles, READMEs, settings). Package ids (`zen-deck`,
   `chrome-deck`, `@browser-deck/*`), the add-on ID
   (`zen-deck@extension.example`), asset names (`zen-deck-<tag>-firefox.zip`,
@@ -75,7 +75,7 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
 3. **Release readiness:** versions Zendeck 5.7.0 / ChromeDeck 1.0.0;
    name sweep (83 files); ChromeDeck `LICENSE`; list-based Zendeck updater
    (walks releases, skips `chrome-v*` tags + prereleases, accepts Zen-Deck
-   and BrowserDeck asset URLs; `zenUpdate` experiment and MCP download
+   and browser-deck asset URLs; `zenUpdate` experiment and MCP download
    accept/fall back across both names); ChromeDeck `scripts/release.mjs`
    (`chrome-v` tags, prerelease by default, `--full` to lift; dry-run
    verified); marketing kit + cross-borrowing sections in root/both READMEs;
@@ -130,8 +130,8 @@ eyeball the regenerated `search-omnibar` still when smoke-testing.
    `--notes-since v5.6.0` if generating). This ships the dual-name updater
    to 5.6.0 installs while their Zen-Deck URL check still passes. Manual
    Zen smoke test (above) before this step.
-3. **Rename the GitHub repo** `SanderCokart/Zen-Deck` → `BrowserDeck`
-   (`gh repo rename BrowserDeck`; update the local remote). Old URLs
+3. **Rename the GitHub repo** `SanderCokart/Zen-Deck` → `browser-deck`
+   (`gh repo rename browser-deck`; update the local remote). Old URLs
    redirect; 5.7.0 accepts both names. Update the repo description/topics
    from `docs/marketing.md`.
 4. **ChromeDeck 1.0.0:** `cd apps/chrome-deck && pnpm release 1.0.0 --title "Deck, owned" --notes-file docs/releases/v1.0.0.md`

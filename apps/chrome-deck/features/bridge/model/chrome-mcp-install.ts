@@ -4,7 +4,7 @@ export const MCP_SERVER_NAME = "chrome-deck";
 /** The release asset's name, attached to ChromeDeck releases by `scripts/release.mjs`. */
 export const MCP_SERVER_FILE_NAME = "chrome-deck-mcp.mjs";
 
-const RELEASES_REPO = "SanderCokart/BrowserDeck";
+const RELEASES_REPO = "SanderCokart/browser-deck";
 const LEGACY_RELEASES_REPO = "SanderCokart/Zen-Deck";
 
 /**

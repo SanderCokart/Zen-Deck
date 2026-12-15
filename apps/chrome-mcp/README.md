@@ -11,7 +11,7 @@ extension UI (they are Zendeck-only). Layout create/rename/move is one tool
 MCP client ──stdio──▶ chrome-deck-mcp ◀──WebSocket (127.0.0.1:47653)── ChromeDeck extension ──▶ Chrome
 ```
 
-This is a standalone app in the BrowserDeck monorepo (`apps/chrome-mcp`),
+This is a standalone app in the browser-deck monorepo (`apps/chrome-mcp`),
 separate from Zendeck's MCP server (`apps/zen-deck/mcp`, port 47652) so both
 browsers can be driven at once. Modeled on Zendeck's ZenMCP
 (`apps/zen-deck/mcp`) — same stdio front, loopback bridge, token pairing
@@ -39,13 +39,13 @@ release exists, build it from source — see Development.)
 macOS or Linux:
 
 ```bash
-mkdir -p ~/.chrome-deck && curl -fL -o ~/.chrome-deck/chrome-deck-mcp.mjs https://github.com/SanderCokart/BrowserDeck/releases/download/chrome-v1.0.0/chrome-deck-mcp.mjs
+mkdir -p ~/.chrome-deck && curl -fL -o ~/.chrome-deck/chrome-deck-mcp.mjs https://github.com/SanderCokart/browser-deck/releases/download/chrome-v1.0.0/chrome-deck-mcp.mjs
 ```
 
 Windows (PowerShell):
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.chrome-deck" | Out-Null; Invoke-WebRequest https://github.com/SanderCokart/BrowserDeck/releases/download/chrome-v1.0.0/chrome-deck-mcp.mjs -OutFile "$HOME\.chrome-deck\chrome-deck-mcp.mjs"
+New-Item -ItemType Directory -Force "$HOME\.chrome-deck" | Out-Null; Invoke-WebRequest https://github.com/SanderCokart/browser-deck/releases/download/chrome-v1.0.0/chrome-deck-mcp.mjs -OutFile "$HOME\.chrome-deck\chrome-deck-mcp.mjs"
 ```
 
 Check it runs. It prints the release version. Replace `<home>` with your home folder, for example `/Users/you` or `C:/Users/you`:

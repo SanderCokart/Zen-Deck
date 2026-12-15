@@ -13,9 +13,9 @@
 // Every experiment script of an add-on shares one global; keep everything local.
 (() => {
   // Must match RELEASE_DOWNLOAD_PREFIXES in features/updates/model/release.ts:
-  // the BrowserDeck name and the pre-rename Zen-Deck name its releases carry.
+  // the browser-deck name and the pre-rename Zen-Deck name its releases carry.
   const RELEASE_DOWNLOAD_PREFIXES = [
-    "https://github.com/SanderCokart/BrowserDeck/releases/download/",
+    "https://github.com/SanderCokart/browser-deck/releases/download/",
     "https://github.com/SanderCokart/Zen-Deck/releases/download/",
   ];
 

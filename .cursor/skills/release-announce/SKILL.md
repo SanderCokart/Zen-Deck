@@ -60,7 +60,7 @@ X length: substitute each `http://` or `https://` token with 23 characters, then
 
 Order: parent, then one feature at a time, then fixes, then detailed install. Number every post `k/N` on its last line. `N` is the final count after packing.
 
-1. **Parent.** `Zendeck X.Y` plus the tagline. Then the Highlights in a few sentences (what you type, what you get). Then the GitHub release URL: `https://github.com/SanderCokart/BrowserDeck/releases/tag/vX.Y.Z`. Then `Walkthrough in the thread.` Attach the reveal card (`docs/releases/vX.Y.Z-reveal.png`). The image is the reveal: logo, version, slogan. Do not attach a product screenshot here.
+1. **Parent.** `Zendeck X.Y` plus the tagline. Then the Highlights in a few sentences (what you type, what you get). Then the GitHub release URL: `https://github.com/SanderCokart/browser-deck/releases/tag/vX.Y.Z`. Then `Walkthrough in the thread.` Attach the reveal card (`docs/releases/vX.Y.Z-reveal.png`). The image is the reveal: logo, version, slogan. Do not attach a product screenshot here.
 2. **IMPORTANT** (only if the notes have one): one tweet, the upgrade-breaking fact, right after the parent.
 3. **Features**, including those already named in Highlights, then the remaining Feature summaries, in notes order. One feature per tweet, two if 280 forces a split. Write what the person does and what the product does. Attach that feature's GIF (motion, under ~2 MB) or a still if there is no GIF.
 4. **Fixes.** One tweet if it fits, else split. Describe each fix, not only the lead phrase. Text only.
@@ -77,9 +77,9 @@ Same order, one post each when it fits: hook (highlights), release URL, then a s
 Raw URL shape (after the tag exists):
 
 ```
-https://raw.githubusercontent.com/SanderCokart/BrowserDeck/vX.Y.Z/apps/zen-deck/docs/releases/vX.Y.Z-reveal.png
-https://raw.githubusercontent.com/SanderCokart/BrowserDeck/vX.Y.Z/apps/zen-deck/docs/screenshots/dark/<file>.png
-https://raw.githubusercontent.com/SanderCokart/BrowserDeck/vX.Y.Z/apps/zen-deck/docs/gifs/<file>.gif
+https://raw.githubusercontent.com/SanderCokart/browser-deck/vX.Y.Z/apps/zen-deck/docs/releases/vX.Y.Z-reveal.png
+https://raw.githubusercontent.com/SanderCokart/browser-deck/vX.Y.Z/apps/zen-deck/docs/screenshots/dark/<file>.png
+https://raw.githubusercontent.com/SanderCokart/browser-deck/vX.Y.Z/apps/zen-deck/docs/gifs/<file>.gif
 ```
 
 If `git rev-parse vX.Y.Z` fails, Discord lists local files and says to paste after the GitHub release is up.

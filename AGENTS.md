@@ -1,4 +1,4 @@
-# BrowserDeck — monorepo guide
+# browser-deck — monorepo guide
 
 Turborepo + pnpm workspaces holding the Deck browser extensions. Each app has
 its own `AGENTS.md`; read it before working in that app.
@@ -88,7 +88,7 @@ assets `zen-deck-<tag>-firefox.zip` + `zen-deck-mcp.mjs`), ChromeDeck
 `chrome-vX.Y.Z` (`apps/chrome-deck/scripts/release.mjs`, asset
 `chrome-deck-<version>-chrome.zip`). Zendeck's in-extension updater scans
 the releases list and only trusts plain-semver tags carrying a
-`-firefox.zip` asset under either repo name (BrowserDeck, or the
+`-firefox.zip` asset under either repo name (browser-deck, or the
 pre-rename Zen-Deck its older releases live under), so ChromeDeck releases
 never hide Zendeck updates. ChromeDeck releases are GitHub prereleases by
 default (`--full` lifts that): installs on Zendeck 5.6.0 or older read
@@ -96,7 +96,7 @@ GitHub's `releases/latest`, which a full ChromeDeck release would claim.
 
 **Publish order matters.** Zendeck 5.7.0 (the first monorepo build; the
 branch's `main` shipped 5.6.0 from the old layout) must publish _before_
-the GitHub repo is renamed `Zen-Deck` → `BrowserDeck`: installs on 5.6.0
+the GitHub repo is renamed `Zen-Deck` → `browser-deck`: installs on 5.6.0
 or older only accept download URLs under the Zen-Deck name, in both the
 updater and the `zenUpdate` experiment. 5.7.0 accepts both names, so after
 it ships the rename is safe. Release Zendeck with an exact version

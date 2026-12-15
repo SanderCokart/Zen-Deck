@@ -76,7 +76,7 @@ export function ChromeBridgeSettings() {
     setFailedVersion(undefined);
     const extensionVersion = browser.runtime.getManifest().version;
     try {
-      // Releases from before the BrowserDeck rename answer under the old
+      // Releases from before the browser-deck rename answer under the old
       // repo name; try both until one answers.
       let response: Response | undefined;
       for (const url of chromeMcpServerDownloadUrls(extensionVersion)) {

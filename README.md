@@ -1,4 +1,4 @@
-# BrowserDeck
+# browser-deck
 
 Monorepo for the Deck browser extensions: Turborepo + pnpm workspaces.
 Contributor and agent rules are in [AGENTS.md](AGENTS.md); each app has its own

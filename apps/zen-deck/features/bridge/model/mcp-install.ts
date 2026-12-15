@@ -20,7 +20,7 @@ export function mcpServerDownloadUrl(extensionVersion: string): string {
 
 /**
  * The same asset under both repo names: releases published before the
- * BrowserDeck rename live under the old name until the rename carries them
+ * browser-deck rename live under the old name until the rename carries them
  * over, so the settings page tries the current name, then the legacy one.
  */
 export function mcpServerDownloadUrls(extensionVersion: string): string[] {

@@ -5,7 +5,7 @@ Zen's tab deck, rebuilt for Chrome. Deck owns your tabs: search them all with
 Zen pins tabs — close one and it unloads instead of disappearing.
 
 ChromeDeck is the Chrome (MV3) sibling of [Zendeck](../zen-deck/README.md) —
-together they are the two **BrowserDeck** apps. The search UI, timers, todos,
+together they are the two **browser-deck** apps. The search UI, timers, todos,
 tags and settings are shared with the Zendeck build; what is different is the
 tab model underneath, rebuilt around what Chrome actually lets an extension
 do (see [How it works in Chrome](#how-it-works-in-chrome)).

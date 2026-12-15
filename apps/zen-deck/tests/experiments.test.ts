@@ -28,7 +28,7 @@ describe("experiment scripts", () => {
 
 describe("zenUpdate", () => {
   const url =
-    "https://github.com/SanderCokart/BrowserDeck/releases/download/v4.0.2/zen-deck-v4.0.2-firefox.zip";
+    "https://github.com/SanderCokart/browser-deck/releases/download/v4.0.2/zen-deck-v4.0.2-firefox.zip";
 
   /** Runs the experiment against a fake AddonManager whose download holds `addon`. */
   function installer(addon: { id: string; version: string }) {
