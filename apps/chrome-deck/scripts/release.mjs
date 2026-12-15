@@ -26,6 +26,7 @@ function run(label, command, args, options = {}) {
   console.log(`==> ${label}`);
   const result = spawnSync(command, args, {
     cwd: rootDir,
+    encoding: "utf8",
     stdio: options.capture ? "pipe" : "inherit",
     // Windows needs a shell to resolve pnpm (.cmd shims cannot be spawned directly).
     shell: options.shell ?? process.platform === "win32",
