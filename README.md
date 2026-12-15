@@ -20,10 +20,11 @@ mode must stay on.
 
 ## Apps
 
-| App                                 | Browser             | Notes                                                                                                               |
-| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `apps/zen-deck` (**Zendeck**)       | Zen / Firefox (MV2) | The full extension. History preserved via `git subtree` from `zen-tab-search`.                                      |
-| `apps/chrome-deck` (**ChromeDeck**) | Chrome (MV3)        | The same deck on a tab model ChromeDeck owns outright. Its README documents how Chrome's limits were worked around. |
+| App                                 | Browser             | Notes                                                                                                                    |
+| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `apps/zen-deck` (**Zendeck**)       | Zen / Firefox (MV2) | The full extension. History preserved via `git subtree` from `zen-tab-search`.                                           |
+| `apps/chrome-deck` (**ChromeDeck**) | Chrome (MV3)        | The same deck on a tab model ChromeDeck owns outright. Its README documents how Chrome's limits were worked around.      |
+| `apps/chrome-mcp`                   | Node (MCP server)   | Standalone MCP server for ChromeDeck (port 47653). Zendeck's MCP server still lives in `apps/zen-deck/mcp` (port 47652). |
 
 ## One deck, two browsers
 

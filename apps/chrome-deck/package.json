@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify:commands": "node scripts/verify-commands.mjs",
+    "verify:mcp": "node scripts/verify-mcp.mjs",
     "recordings": "node scripts/record-videos.mjs",
     "screenshots": "playwright install chromium && playwright test -c screenshots/playwright.config.ts",
     "screenshots:dev": "vite --config screenshots/vite.config.ts"

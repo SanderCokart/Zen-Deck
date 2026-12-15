@@ -144,6 +144,7 @@
     "./features/updates/ui/hooks/useUpdateStatus": "./src/features/updates/ui/hooks/useUpdateStatus.ts",
     "./shared/log": "./src/shared/log.ts",
     "./shared/messaging/bridge-protocol": "./src/shared/messaging/bridge-protocol.ts",
+    "./shared/messaging/chrome-bridge-protocol": "./src/shared/messaging/chrome-bridge-protocol.ts",
     "./shared/messaging/client": "./src/shared/messaging/client.ts",
     "./shared/messaging/protocol": "./src/shared/messaging/protocol.ts",
     "./shared/text": "./src/shared/text.ts",

@@ -33,6 +33,9 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
 - `apps/chrome-deck` (**ChromeDeck**): Chrome MV3 port, Deck-owned tabs are
   the only mode (phases 0–6 + phase 8 cleanup). Prepared version: **1.0.0**.
   `pnpm verify:commands` 18/18 in real Chromium.
+- `apps/chrome-mcp`: standalone MCP server for ChromeDeck (port 47653, so
+  it runs alongside Zendeck's MCP in `apps/zen-deck/mcp` on 47652). Built
+  this session; `pnpm verify:mcp` 10/10 end-to-end.
 - Naming sweep done: display names are Zendeck / ChromeDeck / BrowserDeck
   (manifests, titles, READMEs, settings). Package ids (`zen-deck`,
   `chrome-deck`, `@browser-deck/*`), the add-on ID
@@ -78,9 +81,17 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
    verified); marketing kit + cross-borrowing sections in root/both READMEs;
    draft `docs/releases/v1.0.0.md`; regenerated screenshots/recordings;
    deleted stale artifacts (ChromeDeck `organize-tabs.mp4`, three 0-byte
-   Zendeck GIFs). MCP work beyond dual-name URLs was **parked by the user**
-   (ChromeMCP not started; ZenMCP still lacks a replace-pinned-url tool and
-   any tag tools — bridge commands for the former exist).
+   Zendeck GIFs).
+4. **Chrome MCP** (afterthought pass, same session): standalone
+   `apps/chrome-mcp` server (24 `chrome_*` tools, Deck-id addressed,
+   `chrome_apply_patch` adapted for flat folders) plus the extension
+   bridge in `apps/chrome-deck/features/bridge/` (offscreen WebSocket
+   client with backoff, token lifecycle + keepalive alarm, command
+   handlers over deck-state, pairing UI in Dev settings, real
+   `getBridgeStatus`). ChromeDeck's release script now builds and attaches
+   `chrome-deck-mcp.mjs`. ZenMCP still lacks a replace-pinned-url tool and
+   tag tools (ChromeMCP ships both); its code stays in `apps/zen-deck/mcp`
+   for 5.7.0.
 
 Root `pnpm check` 15/15 after all of the above; `verify:commands` 18/18.
 
@@ -139,8 +150,9 @@ both open); `getDebugInfo` prints Zendeck-shaped data on Chrome (4.2).
 
 **Publish sequence above**, then phase 7 (fixed manifest `key`, opt-in
 `storage.sync`, export/import) for a real Web Store release. ChromeMCP is
-parked (user direction 2026-12-15); resume with the bridge design in
-transfer item 3.6 when picked up. Decide the port candidates from the
+built (`apps/chrome-mcp`, transfer 3.6 checked off); remaining MCP debt is
+Zendeck-side (replace-pinned tool, tag tools) and transfer 4.1
+in-extension updates. Decide the port candidates from the
 readiness report: by-issue grouping for Zendeck, Zen-side e2e command
 verification (ChromeDeck's `verify:commands` has no Zendeck equivalent).
 

@@ -213,11 +213,11 @@ export const ZEN_SETTINGS_CAPABILITIES: SettingsCapabilities = {
   overlayPinnedSources: true,
 };
 
-/** Chrome has Deck's own spaces and essentials; no hosts experiment, MCP, or nested folders. */
+/** Chrome has Deck's own spaces and essentials and its own MCP bridge; no hosts experiment or nested folders. */
 export const CHROME_SETTINGS_CAPABILITIES: SettingsCapabilities = {
   grids: true,
   hosts: false,
-  mcp: false,
+  mcp: true,
   nestedFolders: false,
   overlayPinnedSources: false,
 };

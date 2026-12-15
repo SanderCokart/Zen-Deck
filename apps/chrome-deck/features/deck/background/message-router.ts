@@ -13,6 +13,7 @@ import {
   onDeckChanged,
 } from "@/features/deck-state/background/register";
 import { handleDeckRequest, NOT_HANDLED } from "@/features/deck-state/background/ui-requests";
+import { isChromeBridgeConnected } from "@/features/bridge/background/chrome-bridge";
 import { isDeckNewTabTab } from "@/features/search/deck-new-tab";
 import {
   type ExtensionRequest,
@@ -273,7 +274,7 @@ async function handle(
     case "getUpdateStatus":
       return updateStatus();
     case "getBridgeStatus":
-      return { connected: false };
+      return { connected: isChromeBridgeConnected() };
     case "openTimerPopup":
       return openTimerPopup(tabRefOf(message));
     case "openSettings":

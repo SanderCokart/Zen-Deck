@@ -41,6 +41,7 @@ import {
   playOverlayWhooshFromCommand,
   registerOverlayWhoosh,
 } from "@/features/search/overlay-whoosh";
+import { registerChromeBridge } from "@/features/bridge/background/chrome-bridge";
 
 const MENU_SIDE_PANEL = "chrome-deck-open-side-panel";
 
@@ -72,6 +73,7 @@ export default defineBackground(() => {
   // Content scripts must not read Deck's storage (deck-state plan, "Storage").
   void restrictStorageToTrustedContexts();
   registerOverlayWhoosh();
+  registerChromeBridge();
   registerDeckMessageRouter({
     // Only tabs Deck state did not claim reach these: close/discard outright;
     // the reducer hears about a linked tab's removal through its own events.

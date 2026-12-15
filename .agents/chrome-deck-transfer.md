@@ -343,7 +343,7 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       **Chrome:** `StatusBar` is already in `SearchApp`. Stubs:
       `latest: null`, `canInstall: false`, `connected: false`.
 
-- [ ] **3.6 MCP bridge**
+- [x] **3.6 MCP bridge**
       Done when: the Dev MCP flag shows a real pairing UI (not the
       placeholder in `apps/chrome-deck/features/settings/ui/mount.tsx`);
       `getBridgeStatus` reflects a live connection; tools that only need
@@ -352,6 +352,10 @@ Adds fullscreen (already the overlay), grids, todos, status colours.
       Chrome: loopback WebSocket from the extension is the likely shape;
       no Zen experiment. Ship a Chrome-specific MCP package or a second
       binary — do not teach Zen’s updater to install it.
+      Done: standalone `apps/chrome-mcp` server (port 47653) plus
+      `apps/chrome-deck/features/bridge/` (offscreen socket, Deck-id
+      handlers, real pairing UI, live `getBridgeStatus`);
+      `pnpm verify:mcp` drives representative tools end-to-end (10/10).
 
 ## 4. Shipping / Chrome-only
 

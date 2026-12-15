@@ -10,6 +10,7 @@ import {
   isOverlayWhooshPlayMessage,
   OVERLAY_WHOOSH_READY_TYPE,
 } from "@/features/search/overlay-transition-sound";
+import { initChromeBridgeClient } from "@/features/bridge/offscreen/bridge-client";
 
 function signalReady(): void {
   void browser.runtime.sendMessage({ type: OVERLAY_WHOOSH_READY_TYPE }).catch(() => undefined);
@@ -25,3 +26,6 @@ browser.runtime.onMessage.addListener((raw: unknown) => {
 });
 
 signalReady();
+
+// The chrome-mcp bridge socket lives here too (the worker cannot hold one).
+initChromeBridgeClient();

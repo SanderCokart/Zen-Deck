@@ -622,7 +622,7 @@ describe("DisplaySettingsApp", () => {
     root.remove();
   });
 
-  it("shows spaces and essentials, hides nested folders, hosts and MCP on Chrome", async () => {
+  it("shows spaces, essentials and MCP, hides nested folders and hosts on Chrome", async () => {
     Object.assign(globalThis, {
       browser: {
         storage: {
@@ -645,7 +645,7 @@ describe("DisplaySettingsApp", () => {
     expect(root.querySelector("[data-testid='zen-groupSubfolders']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-complexity-grids']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-complexity-hosts']")).toBeNull();
-    expect(root.querySelector("[data-testid='zen-complexity-mcp']")).toBeNull();
+    expect(root.querySelector("[data-testid='zen-complexity-mcp']")).toBeTruthy();
     expect(root.querySelector("[data-testid='zen-spaceGap']")).toBeNull();
     expect(root.querySelector("[data-testid='zen-essentialGap']")).toBeNull();
 

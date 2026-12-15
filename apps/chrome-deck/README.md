@@ -678,8 +678,10 @@ make them, with no save button.
 - **Data** wipes the extension's storage when you want a clean slate.
   Uninstalling does not clear it, so onboarding would not run again.
 
-Host overrides and the MCP bridge are Zen experiments, not part of Chrome
-Deck; Settings hides what Chrome cannot honour.
+Host overrides are a Zendeck experiment and stay hidden here. The MCP
+bridge is ChromeDeck's own: in the Dev preset, the **AI agents (MCP)**
+module pairs this browser with the standalone `chrome-mcp` server
+(token-gated, loopback only — see `apps/chrome-mcp`).
 
 ![The complexity module: preset slider and a switch per feature](docs/screenshots/complexity-settings.png)
 
@@ -831,8 +833,10 @@ limit:
   its override) the stock New Tab page; the popup stands in there.
 - Deck names do not appear in Chrome's tab strip — Chrome has no API for
   that. Titles there are the pages' own.
-- Host overrides and AI-agent (MCP) control are Zen-only features; they
-  need Zen's experiment APIs and are not in this build.
+- Host overrides are a Zendeck-only feature (Zen's experiment APIs).
+  AI-agent (MCP) control runs through the separate `chrome-mcp` server,
+  opt-in in Settings (Dev preset) with a token; nothing connects until
+  you pair it.
 - Tree-style nested folders are a Zen feature; Deck folders are one level
   deep, in a pinned or a normal section.
 - Incognito uses the popup fallback and needs **Allow in Incognito** on the
@@ -849,6 +853,7 @@ pnpm build              # .output/chrome-mv3 → chrome://extensions → Load un
 pnpm dev                # live-reloading dev build
 pnpm check              # tsc + eslint + vitest
 pnpm verify:commands    # the `>` commands, end-to-end in real Chromium (Playwright)
+pnpm verify:mcp         # chrome-mcp end-to-end: real extension + spawned server over stdio
 ```
 
 On the `feature/monorepo` branch, `pnpm build:chrome-beta` at the root
@@ -890,8 +895,9 @@ pnpm release 1.0.0 --title "Deck, owned" --notes-file docs/releases/v1.0.0.md
 
 The script requires a clean working tree and an authenticated GitHub CLI,
 bumps `package.json`, builds and zips, verifies the built manifest
-(name + version), commits, tags, pushes, and creates the release with the
-zip attached. Minor and major releases (`x.y.0`) need `--title`; patch
+(name + version), builds the `chrome-mcp` server, commits, tags, pushes,
+and creates the release with the zip and `chrome-deck-mcp.mjs` attached.
+Minor and major releases (`x.y.0`) need `--title`; patch
 releases stay `chrome-vX.Y.Z`. Draft notes live in
 [`docs/releases/`](docs/releases/v1.0.0.md).
 
@@ -906,8 +912,10 @@ releases stay `chrome-vX.Y.Z`. Draft notes live in
 | `features/forge/`                     | GitHub/GitLab page reading, auto-names, labels, target branches, organize                                                          |
 | `features/search/`                    | Overlay injection, required-shortcut list, transition sounds                                                                       |
 | `features/settings/`                  | Settings window mount and data wipe                                                                                                |
+| `features/bridge/`                  | chrome-mcp bridge: offscreen WebSocket client, Deck-id command handlers, settings pairing module (server lives in `apps/chrome-mcp`) |
 | `features/timers/`, `features/todos/` | Popup windows and background alarms for tabbed and tabless timers/todos                                                            |
 | `scripts/verify-commands.mjs`         | End-to-end `>` command checks against the built extension in Chromium (`pnpm verify:commands`)                                     |
+| `scripts/verify-mcp.mjs`              | End-to-end chrome-mcp checks: real extension paired with the spawned server over stdio (`pnpm verify:mcp`)                          |
 | `scripts/record-videos.mjs`           | README recordings from the harness (`pnpm recordings`)                                                                             |
 | `screenshots/`                        | The mocked harness and capture list behind `docs/screenshots/`                                                                     |
 | `@browser-deck/deck`                  | The shared search UI both Deck apps render (`packages/deck`)                                                                       |

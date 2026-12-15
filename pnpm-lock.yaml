@@ -258,6 +258,52 @@ importers:
         specifier: ^0.20.7
         version: 0.20.26(@types/node@25.9.1)(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.61.1)(supports-color@7.2.0)(yaml@2.9.0)
 
+  apps/chrome-mcp:
+    dependencies:
+      '@browser-deck/deck':
+        specifier: workspace:*
+        version: link:../../packages/deck
+      valibot:
+        specifier: ^1.5.0
+        version: 1.5.0(typescript@5.9.3)
+    devDependencies:
+      '@browser-deck/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@browser-deck/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@browser-deck/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/vitest-config
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.1
+        version: 1.32.1(supports-color@7.2.0)(zod@4.4.3)
+      '@types/node':
+        specifier: ^25.9.1
+        version: 25.9.1
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+      esbuild:
+        specifier: ^0.27.7
+        version: 0.27.7
+      eslint:
+        specifier: ^9.39.4
+        version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.6(@types/node@25.9.1)(happy-dom@17.6.3)(jiti@2.7.0)(lightningcss@1.32.0)(supports-color@7.2.0)(yaml@2.9.0)
+      ws:
+        specifier: ^8.22.0
+        version: 8.22.0
+      zod:
+        specifier: ~4.4.3
+        version: 4.4.3
+
   apps/zen-deck:
     dependencies:
       '@browser-deck/core':

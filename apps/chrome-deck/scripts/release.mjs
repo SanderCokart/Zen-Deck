@@ -334,7 +334,7 @@ function printDryRun({ oldVersion, newVersion, tagName, full, draft, title, note
   console.log(`Title: ${releaseTitle(newVersion, title)}`);
   console.log(`GitHub prerelease: ${full ? "no" : "yes"}`);
   console.log(`GitHub draft: ${draft ? "yes" : "no"}`);
-  console.log("Assets: chrome-deck-<version>-chrome.zip (from .output)");
+  console.log("Assets: chrome-deck-<version>-chrome.zip (from .output), chrome-deck-mcp.mjs");
   if (notes.sinceTag) {
     console.log(`Generated notes since: ${notes.sinceTag}`);
   }
@@ -422,6 +422,13 @@ function main() {
     fail("No zip artifact was found in .output after pnpm zip.");
   }
 
+  releaseStep = "MCP server build";
+  run("Bundling MCP server", "pnpm", ["--filter", "chrome-mcp", "build"]);
+  const mcpArtifact = path.join(rootDir, "..", "chrome-mcp", "dist", "chrome-deck-mcp.mjs");
+  if (!fs.existsSync(mcpArtifact)) {
+    fail(`No MCP server bundle was found at ${path.relative(rootDir, mcpArtifact)}.`);
+  }
+
   releaseStep = "release commit";
   run("Staging version files", "git", ["add", packagePath], { shell: false });
   run("Committing version bump", "git", ["commit", "-m", `Release ${tagName}`], { shell: false });
@@ -442,6 +449,7 @@ function main() {
     "create",
     tagName,
     zipArtifact,
+    mcpArtifact,
     "--title",
     releaseTitle(newVersion, args.title),
     "--verify-tag",
