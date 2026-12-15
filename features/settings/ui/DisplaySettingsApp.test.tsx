@@ -41,6 +41,12 @@ describe("DisplaySettingsApp", () => {
     expect(root.querySelector<HTMLInputElement>("[data-testid='zen-groupFolders']")?.checked).toBe(
       false,
     );
+    const supportLink = root.querySelector<HTMLAnchorElement>(
+      "a[href='https://buymeacoffee.com/sandercokart']",
+    );
+    expect(supportLink?.textContent).toBe("Buy me a coffee");
+    expect(supportLink?.target).toBe("_blank");
+    expect(supportLink?.rel).toBe("noopener noreferrer");
 
     render(null, root);
     root.remove();

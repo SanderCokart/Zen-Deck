@@ -4,6 +4,8 @@ Find any tab, switch spaces, add context, and stay focused in Zen Browser.
 
 Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
 
+If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+
 ## Contents
 
 - [Installation](#installation)
@@ -433,6 +435,8 @@ Zen Deck stands on two pieces of work we could not have done without:
 - **Shu Ding** ([@shuding](https://github.com/shuding)) — [SPEC-01](https://github.com/shuding/spec-01) is the hardware kit behind the look and the interface sounds ([live demo](https://spec-01.vercel.app)). The keys, wells, LCD, and the clicks, latches, and chimes are his design.
 
 See [LICENSE](LICENSE) for the full MIT license text.
+
+If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
 
 ## Why this cannot be published on AMO
 
