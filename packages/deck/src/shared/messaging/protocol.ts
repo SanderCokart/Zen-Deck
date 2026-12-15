@@ -34,14 +34,14 @@ export const tabInfoSchema = v.object({
   score: v.optional(v.number()),
   active: v.optional(v.boolean()),
   /**
-   * False for a tab the browser has not loaded (Chrome Deck: no Chrome tab
+   * False for a tab the browser has not loaded (ChromeDeck: no Chrome tab
    * behind the Deck tab). The row is drawn dimmed. Absent means loaded.
    */
   loaded: v.optional(v.boolean()),
-  /** Chrome Deck pins: the page closing goes back to. */
+  /** ChromeDeck pins: the page closing goes back to. */
   pinnedUrl: v.optional(v.string()),
   /**
-   * Chrome Deck: the row is a Deck tab (`domId` is its Deck id), so its name
+   * ChromeDeck: the row is a Deck tab (`domId` is its Deck id), so its name
    * lives in Deck state (`renameDeckTab`), loaded or not.
    */
   deckOwned: v.optional(v.boolean()),
@@ -78,7 +78,7 @@ export const tabTimerSchema = v.object({
   /** Identifies the timer across browser sessions, which give tabs new IDs. */
   timerId: v.string(),
   tabId: tabIdSchema,
-  /** Chrome Deck: the Deck tab, when it has no live tab here (`tabId` is then 0). */
+  /** ChromeDeck: the Deck tab, when it has no live tab here (`tabId` is then 0). */
   domId: optionalDomIdSchema,
   endAt: v.number(),
   originalLabel: v.fallback(v.string(), ""),
@@ -234,7 +234,7 @@ export const overlayFolderInfoSchema = v.object({
   spaceName: v.string(),
   parentId: v.optional(v.string()),
   collapsed: v.fallback(v.boolean(), false),
-  /** Chrome Deck: false when the folder sits among the normal tabs. */
+  /** ChromeDeck: false when the folder sits among the normal tabs. */
   pinned: v.optional(v.boolean()),
 });
 
@@ -258,7 +258,7 @@ export const chromeDeckSpaceSchema = v.object({
   /** The space this window last switched to; its bookmarks follow closed pins. */
   active: v.optional(v.boolean()),
   /**
-   * A Deck-owned space (Chrome Deck's own tab state), not a bookmark folder.
+   * A Deck-owned space (ChromeDeck's own tab state), not a bookmark folder.
    * There is always one active, so the menu has no "No space" and switching
    * closes nothing.
    */
@@ -330,13 +330,13 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("openTimerPopup"),
-    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    /** ChromeDeck sends `deckTabId` instead for a Deck tab with no live tab. */
     tabId: optionalTabIdSchema,
     deckTabId: optionalDomIdSchema,
   }),
   v.object({
     type: v.literal("setTimer"),
-    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    /** ChromeDeck sends `deckTabId` instead for a Deck tab with no live tab. */
     tabId: optionalTabIdSchema,
     deckTabId: optionalDomIdSchema,
     endAt: v.optional(v.number()),
@@ -345,7 +345,7 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("clearTimer"),
-    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    /** ChromeDeck sends `deckTabId` instead for a Deck tab with no live tab. */
     tabId: optionalTabIdSchema,
     deckTabId: optionalDomIdSchema,
   }),
@@ -362,7 +362,7 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("setTodo"),
-    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    /** ChromeDeck sends `deckTabId` instead for a Deck tab with no live tab. */
     tabId: optionalTabIdSchema,
     deckTabId: optionalDomIdSchema,
     /** "none" removes the tab from the todo list, which is what marking it done means. */
@@ -370,7 +370,7 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("setTabStatus"),
-    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    /** ChromeDeck sends `deckTabId` instead for a Deck tab with no live tab. */
     tabId: optionalTabIdSchema,
     deckTabId: optionalDomIdSchema,
     /** "none" clears the tab's status color. */
@@ -378,7 +378,7 @@ export const extensionRequestSchema = v.variant("type", [
   }),
   v.object({
     type: v.literal("setTabTags"),
-    /** Chrome Deck sends `deckTabId` instead for a Deck tab with no live tab. */
+    /** ChromeDeck sends `deckTabId` instead for a Deck tab with no live tab. */
     tabId: optionalTabIdSchema,
     deckTabId: optionalDomIdSchema,
     /** The tab's whole tag list; empty clears it. */
@@ -470,6 +470,10 @@ export const extensionRequestSchema = v.variant("type", [
       "No tabs to reload.",
     ),
   ),
+  v.object({
+    type: v.literal("openTabs"),
+    tabIds: v.pipe(v.array(tabIdSchema), v.minLength(1)),
+  }),
   v.pipe(
     v.object({
       type: v.literal("sleepTabs"),
@@ -614,6 +618,8 @@ export const extensionRequestSchema = v.variant("type", [
     type: v.literal("organizeForgeIssueTabs"),
     mode: forgeOrganizeModeSchema,
     tabIds: v.optional(v.array(tabIdSchema)),
+    /** ChromeDeck: Deck ids of the listed entries, loaded or not. */
+    deckTabIds: v.optional(v.array(v.pipe(v.string(), v.minLength(1)))),
     anchorTabId: optionalTabIdSchema,
   }),
   v.object({
@@ -705,7 +711,7 @@ export const OMNIBAR_SHOWN_TYPE = "omnibarShown" as const;
 /** A panel the omnibar shows in place of its tab, issue and todo columns. */
 export const omnibarViewSchema = v.variant("kind", [
   v.object({ kind: v.literal("timers") }),
-  /** `tabId` is a Deck id for a Chrome Deck tab with no live tab. */
+  /** `tabId` is a Deck id for a ChromeDeck tab with no live tab. */
   v.object({
     kind: v.literal("timer"),
     tabId: v.union([tabIdSchema, v.pipe(v.string(), v.minLength(1))]),
@@ -776,6 +782,7 @@ export const EXTENSION_REQUEST_TYPES = [
   "installUpdate",
   "closeTab",
   "reloadTabs",
+  "openTabs",
   "sleepTabs",
   "groupTabs",
   "moveTabsToNamedSpace",
@@ -900,6 +907,7 @@ export type ExtensionSuccessMap = {
   installUpdate: void;
   closeTab: void;
   reloadTabs: void;
+  openTabs: void;
   sleepTabs: void;
   groupTabs: void;
   moveTabsToNamedSpace: void;
@@ -1082,6 +1090,7 @@ export function parseExtensionSuccess<T extends ExtensionRequestType>(
     case "closeTab":
     case "leaveChromeDeckSpace":
     case "reloadTabs":
+    case "openTabs":
     case "sleepTabs":
     case "groupTabs":
     case "moveTabsToNamedSpace":

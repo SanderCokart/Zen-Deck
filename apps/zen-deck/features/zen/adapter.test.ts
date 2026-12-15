@@ -408,6 +408,35 @@ describe("reload, sleep, group and named space", () => {
     expect(reloadTab).toHaveBeenCalledWith(4);
   });
 
+  it("wakes discarded tabs together, then switches to the last one", async () => {
+    const reloadTab = vi.fn(async () => undefined);
+    const activateTab = vi.fn(async () => undefined);
+    const getTab = vi.fn(async (tabId: number) => ({
+      id: tabId,
+      windowId: 1,
+      discarded: tabId === 3 || tabId === 5,
+    }));
+    const workspace = createZenWorkspaceAdapter({
+      getZenTabsApi: () => undefined,
+      browser: {
+        queryTabs: async () => [],
+        getTab,
+        focusWindow: async () => undefined,
+        activateTab,
+        createTab: async () => ({ id: 1, windowId: 1 }),
+        removeTab: async () => undefined,
+        reloadTab,
+        discardTabs: async () => undefined,
+      },
+    });
+    await workspace.openTabs([3, 4, 5]);
+    expect(reloadTab).toHaveBeenCalledWith(3);
+    expect(reloadTab).toHaveBeenCalledWith(5);
+    expect(reloadTab).not.toHaveBeenCalledWith(4);
+    expect(activateTab).toHaveBeenCalledTimes(1);
+    expect(activateTab).toHaveBeenCalledWith(5);
+  });
+
   it("sleeps tabs through discard, and reports when that is missing", async () => {
     const discardTabs = vi.fn(async () => undefined);
     const workspace = createZenWorkspaceAdapter({

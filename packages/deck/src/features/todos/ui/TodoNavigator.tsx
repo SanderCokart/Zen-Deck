@@ -10,11 +10,10 @@ import type { DisplaySettings } from "../../settings/model/display-settings";
 import { tabActionFlags } from "../../settings/model/complexity";
 import { TagChips } from "../../tags/ui/TagButton";
 import { TimerForm } from "../../timers/ui/TimerForm";
-import { TRAFFIC_LIGHT_OPTIONS } from "../../status/model/status";
 import type { CustomTodo } from "../model/custom-todo";
 import { CustomTodoRow } from "./components/CustomTodoRow";
+import { TodoClearMenu } from "./components/TodoClearMenu";
 import { isTodoRowAction, useRowDrag } from "./hooks/useRowDrag";
-import { customTodoIdsToClear, todoTabIdsToClear, type TodoClearFilter } from "../model/todo";
 import { statusRowClass } from "../../status/ui/traffic-light";
 import {
   tabKey,
@@ -25,10 +24,6 @@ import {
   type TabKey,
 } from "../../../shared/types";
 import { cn } from "@browser-deck/ui/cn";
-import { ChevronDownIcon } from "@browser-deck/ui/primitives/ChevronDownIcon";
-import { ConfirmWell } from "@browser-deck/ui/primitives/ConfirmWell";
-import { MenuPanel, useDropdown } from "@browser-deck/ui/primitives/Menu";
-import { TooltipFor, tooltipTriggerProps, useTooltip } from "@browser-deck/ui/primitives/Tooltip";
 import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
 
 /**
@@ -41,43 +36,9 @@ import { scrollIntoViewWhen } from "@browser-deck/ui/lib/scroll-into-view";
  * color, done after a confirmation, and can close those tabs as well. Only
  * rendered while there is at least one todo.
  */
-type PendingClear = { filter: TodoClearFilter; close: boolean };
-
 /** Stands in for a custom todo handler when the column is given none. */
 const noop = () => {};
 const NO_TIMERS: Map<TabKey, TabTimer> = new Map();
-
-/** The confirmation the "Clear" menu shows before marking `count` todos done. */
-function clearMessage(
-  filter: TodoClearFilter,
-  count: number,
-  close: boolean,
-  tabCount: number,
-): string {
-  const which = filter === "all" ? "" : ` with status ${filter}`;
-  const todos = count === 1 ? "1 todo" : `${count} todos`;
-  if (close && tabCount > 0) {
-    return `Mark ${todos}${which} as done and close their tabs?`;
-  }
-  return `Mark ${todos}${which} as done?`;
-}
-
-/** "All" plus one entry per status color, with how many todos each would clear. */
-function clearOptions(
-  tabs: TabInfo[],
-  statuses: Map<TabKey, TrafficLight>,
-  customTodos: readonly CustomTodo[],
-): { filter: TodoClearFilter; label: string; count: number }[] {
-  return [{ light: "all" as const, label: "All" }, ...TRAFFIC_LIGHT_OPTIONS].map(
-    ({ light, label }) => ({
-      filter: light,
-      label,
-      count:
-        todoTabIdsToClear(tabs, statuses, light).length +
-        customTodoIdsToClear(customTodos, light).length,
-    }),
-  );
-}
 
 /** The same row as an issue in the issue navigator, so a todo looks like one. */
 function todoRowClass(light: TrafficLight | undefined, selected: boolean, grab = false): string {
@@ -338,18 +299,8 @@ export function TodoNavigator({
    */
   fill?: boolean;
 }) {
-  // The omnibar is a <browser> in Zen's chrome, not a tab, so `window.confirm`
-  // has nowhere to show and returns false: the confirmation lives in the column.
-  const [pendingClear, setPendingClear] = useState<PendingClear | null>(null);
   const [dragging, setDragging] = useState(false);
-  const clearTooltip = useTooltip();
-  const clearMenu = useDropdown("[data-testid='zen-todo-clear-wrap']");
   const clearCustom = allCustomTodos ?? customTodos;
-  const pendingTabIds =
-    pendingClear === null ? [] : todoTabIdsToClear(allTabs, statuses, pendingClear.filter);
-  const pendingCustomIds =
-    pendingClear === null ? [] : customTodoIdsToClear(clearCustom, pendingClear.filter);
-  const pendingCount = pendingTabIds.length + pendingCustomIds.length;
   const reorderIds = tabKeys(tabs);
   const detectForge = displaySettings?.detectForgeIssues !== false;
   const forgeEntries = useMemo(
@@ -449,98 +400,15 @@ export function TodoNavigator({
           <span class="zs-head-rule" aria-hidden="true" />
           <span class="flex shrink-0 items-center gap-[var(--zen-space-2)]">
             <span class="text-zen-danger">{allTabs.length + clearCustom.length} to do</span>
-            <>
-              <span class="relative inline-flex items-center" data-testid="zen-todo-clear-wrap">
-                <button
-                  type="button"
-                  class="zs-key text-zen-subtle hover:text-zen-text h-[var(--zen-mini-key)] py-0 pr-[calc(var(--zen-icon-sm)+var(--zen-space-4))] pl-[var(--zen-space-3)] font-[inherit] text-[length:var(--zen-text-sm)] leading-none tracking-[0.04em] normal-case"
-                  aria-label="Clear todos"
-                  aria-haspopup="menu"
-                  aria-expanded={clearMenu.open}
-                  data-testid="zen-todo-clear"
-                  {...tooltipTriggerProps(clearTooltip)}
-                  onClick={() => {
-                    clearTooltip.hide();
-                    clearMenu.toggle();
-                  }}
-                >
-                  Clear…
-                </button>
-                <ChevronDownIcon class="text-zen-subtle pointer-events-none absolute right-[var(--zen-space-2)] h-[var(--zen-icon-sm)] w-[var(--zen-icon-sm)]" />
-                {clearMenu.open && (
-                  <MenuPanel
-                    align="right"
-                    class="min-w-[calc(var(--zen-font-size)*14)]"
-                    data-testid="zen-todo-clear-menu"
-                  >
-                    {(
-                      [
-                        { close: false, heading: "Mark done" },
-                        { close: true, heading: "Mark done and close" },
-                      ] as const
-                    ).map((group) => (
-                      <div key={group.heading}>
-                        <p class="text-zen-muted m-0 px-[var(--zen-space-2)] pt-[var(--zen-space-1)] pb-[var(--zen-space-1)] font-mono text-[length:var(--zen-text-xs)] tracking-[0.12em] uppercase">
-                          {group.heading}
-                        </p>
-                        {clearOptions(allTabs, statuses, clearCustom).map(
-                          ({ filter, label, count }) => (
-                            <button
-                              key={`${group.close ? "close" : "done"}-${filter}`}
-                              type="button"
-                              role="menuitem"
-                              disabled={count === 0}
-                              data-testid={`zen-todo-clear-${group.close ? "close" : "done"}-${filter}`}
-                              class="zs-label text-zen-subtle hover:text-zen-text flex w-full cursor-pointer items-center justify-between border-0 bg-transparent px-[var(--zen-space-2)] py-[var(--zen-space-1)] text-left font-[inherit] disabled:cursor-not-allowed disabled:opacity-40"
-                              onClick={() => {
-                                clearMenu.close();
-                                if (count > 0) {
-                                  setPendingClear({ filter, close: group.close });
-                                }
-                              }}
-                            >
-                              <span>{label}</span>
-                              <span class="text-zen-muted">{count}</span>
-                            </button>
-                          ),
-                        )}
-                      </div>
-                    ))}
-                  </MenuPanel>
-                )}
-              </span>
-              <TooltipFor tooltip={clearTooltip} content="Mark several todos as done" />
-            </>
+            <TodoClearMenu
+              tabs={allTabs}
+              statuses={statuses}
+              customTodos={clearCustom}
+              onClear={onClear}
+              onDeleteCustomTodo={onDeleteCustomTodo}
+            />
           </span>
         </div>
-      )}
-      {pendingClear !== null && pendingCount > 0 && (
-        <ConfirmWell
-          layout="row"
-          label="Confirm clearing todos"
-          testId="zen-todo-clear-confirm"
-          message={clearMessage(
-            pendingClear.filter,
-            pendingCount,
-            pendingClear.close,
-            pendingTabIds.length,
-          )}
-          confirmLabel={
-            pendingClear.close && pendingTabIds.length > 0 ? "Done & close" : "Mark done"
-          }
-          confirmTestId="zen-todo-clear-confirm-button"
-          cancelTestId="zen-todo-clear-cancel-button"
-          danger={pendingClear.close && pendingTabIds.length > 0}
-          onConfirm={() => {
-            const close = pendingClear.close;
-            setPendingClear(null);
-            onClear(pendingTabIds, close);
-            for (const id of pendingCustomIds) {
-              onDeleteCustomTodo?.(id);
-            }
-          }}
-          onCancel={() => setPendingClear(null)}
-        />
       )}
       {/* One scroll area: tab todos, then custom todos, each reordered within its own group. */}
       <div class={cn(listClass, dragging && "select-none")} data-testid="zen-todo-list">

@@ -64,6 +64,7 @@ function handlers(overrides: Partial<MessageRouterHandlers> = {}): MessageRouter
     closeTab: vi.fn(async () => undefined),
     reopenClosedTab: vi.fn(async () => undefined),
     reloadTabs: vi.fn(async () => undefined),
+    openTabs: vi.fn(async () => undefined),
     sleepTabs: vi.fn(async () => undefined),
     groupTabs: vi.fn(async () => undefined),
     moveTabsToNamedSpace: vi.fn(async () => undefined),
@@ -348,6 +349,7 @@ describe("dispatchExtensionMessage", () => {
   it("dispatches reload, sleep, group and named-space moves", async () => {
     const api = handlers();
     const reload = dispatchExtensionMessage(api, { type: "reloadTabs", tabIds: [4, 5] });
+    const open = dispatchExtensionMessage(api, { type: "openTabs", tabIds: [4, 5] });
     const sleep = dispatchExtensionMessage(api, { type: "sleepTabs", tabIds: [4] });
     const group = dispatchExtensionMessage(api, {
       type: "groupTabs",
@@ -362,6 +364,8 @@ describe("dispatchExtensionMessage", () => {
     if (
       !reload.handled ||
       !reload.async ||
+      !open.handled ||
+      !open.async ||
       !sleep.handled ||
       !sleep.async ||
       !group.handled ||
@@ -371,8 +375,9 @@ describe("dispatchExtensionMessage", () => {
     ) {
       throw new Error("expected async dispatch");
     }
-    await Promise.all([reload.promise, sleep.promise, group.promise, move.promise]);
+    await Promise.all([reload.promise, open.promise, sleep.promise, group.promise, move.promise]);
     expect(api.reloadTabs).toHaveBeenCalledWith([4, 5]);
+    expect(api.openTabs).toHaveBeenCalledWith([4, 5], undefined);
     expect(api.sleepTabs).toHaveBeenCalledWith([4]);
     expect(api.groupTabs).toHaveBeenCalledWith([4], "Work", undefined);
     expect(api.moveTabsToNamedSpace).toHaveBeenCalledWith([4, 5], "Personal", undefined);

@@ -1,8 +1,8 @@
 /**
  * Answers the Deck message protocol (`@browser-deck/deck/shared/messaging/protocol`)
- * with Chrome's tab API, so the search UI shared with Zen Deck runs unchanged.
+ * with Chrome's tab API, so the search UI shared with Zendeck runs unchanged.
  *
- * Settings open and wipe are implemented. Feature requests that Chrome Deck has
+ * Settings open and wipe are implemented. Feature requests that ChromeDeck has
  * not ported yet return an error, which the UI already shows like any failed action.
  */
 import {
@@ -37,10 +37,8 @@ import {
   type ChromeGroupBits,
   chromeGroupTitles,
   groupTabsByName,
-  moveTabGroupsInOrder,
   overlayFoldersFromChromeGroups,
 } from "./tab-groups";
-import { organizeForgeIssueTabs } from "@/features/forge/background/forge-tab-organize-service";
 
 type Sender = Browser.runtime.MessageSender;
 
@@ -87,20 +85,8 @@ async function getSnapshot(sender: Sender): Promise<SearchSnapshot> {
   return searchSnapshot.compose(live.map((tab) => toTabInfo(tab, anchor, titles)));
 }
 
-async function pinTabs(tabIds: number[]): Promise<number> {
-  const first = tabIds[0];
-  if (first === undefined) return 0;
-  await browser.tabs.ungroup([first, ...tabIds.slice(1)]).catch(() => undefined);
-  let pinned = 0;
-  for (const id of tabIds) {
-    await browser.tabs.update(id, { pinned: true });
-    pinned += 1;
-  }
-  return pinned;
-}
-
 async function switchTab(tabId: number | undefined) {
-  if (tabId === undefined) throw new Error("Chrome Deck needs a tab ID to switch.");
+  if (tabId === undefined) throw new Error("ChromeDeck needs a tab ID to switch.");
   const tab = await browser.tabs.update(tabId, { active: true });
   if (tab?.windowId != null) await browser.windows.update(tab.windowId, { focused: true });
 }
@@ -155,7 +141,7 @@ async function handle(
     case "getTabs":
       return (await getSnapshot(sender)).tabs;
     case "getTab": {
-      if (message.tabId === undefined) throw new Error("Chrome Deck needs a tab ID.");
+      if (message.tabId === undefined) throw new Error("ChromeDeck needs a tab ID.");
       const snapshot = await getSnapshot(sender);
       const row = tabInfoAt(snapshot.tabs, message.tabId);
       if (row) return row;
@@ -224,19 +210,6 @@ async function handle(
     }
     case "switchTab":
       return switchTab(message.tabId);
-    case "organizeForgeIssueTabs": {
-      const snapshot = await getSnapshot(sender);
-      const result = await organizeForgeIssueTabs({
-        tabs: snapshot.tabs,
-        mode: message.mode,
-        tabIds: message.tabIds,
-        groupTabs: groupTabsByName,
-        pinTabs,
-        moveGroups: moveTabGroupsInOrder,
-      });
-      notifySnapshotChanged();
-      return result;
-    }
     case "listChromeDeckSpaces":
       return deckSpacesForWindow((await chromeWindowForSender(sender)).windowId);
     case "leaveChromeDeckSpace":
@@ -257,6 +230,23 @@ async function handle(
     case "reloadTabs":
       await Promise.all(message.tabIds.map((id) => browser.tabs.reload(id)));
       return undefined;
+    case "openTabs": {
+      // The search UI sends this only outside Deck-owned mode; wake discarded
+      // tabs together and land on the last one, like Zendeck's adapter.
+      await Promise.all(
+        message.tabIds.map(async (id) => {
+          try {
+            const tab = await browser.tabs.get(id);
+            if (tab.discarded) await browser.tabs.reload(id);
+          } catch {
+            // Closed between listing and opening: switching reports it.
+          }
+        }),
+      );
+      const last = message.tabIds.at(-1);
+      if (last !== undefined) await switchTab(last);
+      return undefined;
+    }
     case "sleepTabs":
       return handlers.sleepTabs(message.tabIds);
     case "openUrl":
@@ -291,7 +281,7 @@ async function handle(
     case "resetExtensionData":
       return handlers.resetExtensionData();
     default:
-      throw new Error(`Chrome Deck does not support "${message.type}" yet.`);
+      throw new Error(`ChromeDeck does not support "${message.type}" yet.`);
   }
 }
 

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
+  FORGE_GROUP_BY_ISSUE_KEY,
+  forgeFolderKeyFor,
   forgeTreeKeys,
   nearestCollapsedGroup,
   groupToCollapse,
@@ -8,13 +10,14 @@ import {
 import type { ForgeKindFilter } from "../../forge/model/forge-filter";
 import { ForgeIssueNavigator } from "../../forge/ui/ForgeIssueNavigator";
 import { useForgeCollapse, useStoredCollapse } from "../../forge/ui/useForgeCollapse";
-import type { StoredStateCache } from "@browser-deck/ui/hooks/useStoredValue";
+import { useStoredValue, type StoredStateCache } from "@browser-deck/ui/hooks/useStoredValue";
 import { useComplexitySetup } from "./hooks/useComplexitySetup";
 import {
   collectTabFolderKeys,
   TAB_FOLDER_COLLAPSED_STORAGE_KEY,
 } from "../model/tab-folder-collapse";
 import {
+  buildForgeIssueEntries,
   filterCustomTodos,
   parseTodoNavigatorQuery,
   type ForgeIssueSortMode,
@@ -24,8 +27,11 @@ import { commandPaneTitle, parseSearchCommand, uniqueCommandNames } from "../mod
 import { pluralize } from "../../../shared/text";
 import { parseTodoPhrase } from "../../todos/model/todo-phrase";
 import { TodoNavigator } from "../../todos/ui/TodoNavigator";
+import { TodoClearMenu } from "../../todos/ui/components/TodoClearMenu";
 import { useTodoOrder } from "../../todos/ui/useTodoOrder";
+import { listSoonestTimers } from "../../timers/model/dock";
 import { TimersDock } from "../../timers/ui/TimersDock";
+import { UpcomingTimersStrip } from "../../timers/ui/UpcomingTimersStrip";
 import { useTablessTimers } from "../../timers/ui/useTablessTimers";
 import {
   TRAFFIC_LIGHT_MENU_SELECTOR,
@@ -87,12 +93,16 @@ import type { OmnibarView } from "../../../shared/messaging/protocol";
 import {
   isActivatableTab,
   isEssentialTab,
+  isPinnedTab,
+  itemKey,
   MAX_DECK_ESSENTIALS,
+  splitTabKeys,
   tabBrowserId,
   tabKey,
   type TabKey,
   tabBrowserIds,
   type SearchItem,
+  type SpaceInfo,
   type TabInfo,
 } from "../../../shared/types";
 import { tabMatchesForgeProjectHome, type ForgeIssueEntry } from "../../forge/model/forge-label";
@@ -143,7 +153,7 @@ export interface SearchAppProps {
   /** Commands the user must bind by hand; a bar asks for them while unbound. */
   requiredShortcuts?: readonly RequiredShortcut[];
   /**
-   * Overlay open/close whoosh. Chrome Deck's in-page frame leaves this off:
+   * Overlay open/close whoosh. ChromeDeck's in-page frame leaves this off:
    * its AudioContext stays suspended, so the content script / offscreen
    * document plays those voices instead.
    */
@@ -199,6 +209,14 @@ export function SearchApp({
   const [forgeTodosOnly, setForgeTodosOnly] = useState(false);
   // All, Issues and Requests each remember their own collapsed groups.
   const forgeCollapse = useForgeCollapse(forgeKindFilter, cache);
+  // Navigator grouping: by issue in Deck-owned mode, by branch (tree) in Zen;
+  // the header toggle flips it and the choice is remembered.
+  const { value: groupByIssue, set: setGroupByIssue } = useStoredValue<boolean>(
+    FORGE_GROUP_BY_ISSUE_KEY,
+    (raw) => (typeof raw === "boolean" ? raw : searchInteraction.deckBulkTabActions),
+    cache,
+    { initial: searchInteraction.deckBulkTabActions, label: "forge grouping" },
+  );
   const tabFolderCollapse = useStoredCollapse(TAB_FOLDER_COLLAPSED_STORAGE_KEY, cache);
   const [timerTabId, setTimerTabId] = useState<TabKey | null>(null);
   const [showTimers, setShowTimers] = useState(false);
@@ -341,6 +359,7 @@ export function SearchApp({
     timers: timerIds,
     statuses,
     preserveTabOrder: searchInteraction.preserveTabOrder,
+    groupByIssue,
   });
 
   const listedTabs = useMemo(
@@ -759,6 +778,18 @@ export function SearchApp({
       ((layout === "overlay" || isNewTab) &&
         (layout === "newtab" || displaySettings.fullscreen) &&
         !mergeTodosIntoForge));
+  // Stacked overlay (no timers column): the next timers sit in the NOW-row gap
+  // as compact LCD chips instead.
+  const showCompactTimers =
+    !isSidePanel &&
+    layout === "overlay" &&
+    displaySettings.fullscreen &&
+    surfaceSettings.timers &&
+    mergeTodosIntoForge &&
+    (timers.size > 0 || tablessTimers.timers.length > 0);
+  const compactUpcomingTimers = showCompactTimers
+    ? listSoonestTimers([...timers.values()].filter((timer) => itemKey(timer) !== currentTabId))
+    : [];
   // Below 2400, todos share the issues pane so they do not eat a third of the
   // overlay. At 2400px and up they get a column when overlayTodoColumn is on.
   const stackTodosWithForge = mergeTodosIntoForge && showForgeColumn && showTodoColumn;
@@ -823,9 +854,11 @@ export function SearchApp({
       const providers = results.forgeProviderGroups;
       let key: string | undefined;
       if (action === "collapse") {
-        key = entry ? groupToCollapse(entry, collapsed) : undefined;
+        key = entry
+          ? groupToCollapse(entry, collapsed, forgeFolderKeyFor(entry, providers, groupByIssue))
+          : undefined;
       } else {
-        key = nearestCollapsedGroup(providers, collapsed, index);
+        key = nearestCollapsedGroup(providers, collapsed, index, groupByIssue);
       }
       if (!key) return undefined;
       sound.play("tick");
@@ -833,7 +866,7 @@ export function SearchApp({
       const next = new Set(collapsed);
       if (action === "collapse") next.add(key);
       else next.delete(key);
-      return visibleForgeEntries(providers, next).length;
+      return visibleForgeEntries(providers, next, groupByIssue).length;
     },
   });
 
@@ -917,6 +950,27 @@ export function SearchApp({
       sound.play("error");
       debugError(label, error);
     };
+    // Command targets as rows. A Deck tab with no live tab here is keyed by
+    // its Deck id; splitTabKeys turns keys into the tabIds/deckTabIds fields
+    // the Deck-aware messages take. Zen targets are all browser-id keys, so
+    // Zen sees the same messages as before.
+    const deckOwnedMode = searchInteraction.deckBulkTabActions;
+    const targetKeys = (targets: readonly TabInfo[]): TabKey[] =>
+      targets.flatMap((tab) => {
+        const id = tabBrowserId(tab);
+        if (id !== undefined) return [id];
+        const key = tabKey(tab);
+        return key !== undefined ? [key] : tab.domId ? [tab.domId] : [];
+      });
+    const deckIdsOf = (targets: readonly TabInfo[]): string[] =>
+      targets.flatMap((tab) => (tab.domId ? [tab.domId] : []));
+    /** Targets with no Deck id: the plain browser-id messages still serve them. */
+    const plainBrowserIdsOf = (targets: readonly TabInfo[]): number[] =>
+      targets.flatMap((tab) => {
+        if (tab.domId) return [];
+        const id = tabBrowserId(tab);
+        return id !== undefined ? [id] : [];
+      });
     if (plan.type === "clear-todos") {
       const count = results.allTodoTabs.length + customTodos.todos.length;
       if (count === 0) return;
@@ -933,7 +987,9 @@ export function SearchApp({
     }
     if (plan.type === "fold") {
       tabFolderCollapse.setKeys(collectTabFolderKeys(results.itemGroups));
-      forgeCollapse.setKeys(forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup));
+      forgeCollapse.setKeys(
+        forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup, groupByIssue),
+      );
       finish("tick");
       return;
     }
@@ -944,6 +1000,22 @@ export function SearchApp({
       return;
     }
     if (plan.type === "delete" || plan.type === "dedupe") {
+      if (deckOwnedMode) {
+        // Remove the Deck rows outright: closeTab on a pin would only unload it.
+        const deckIds = deckIdsOf(plan.tabs);
+        if (deckIds.length > 0) {
+          void sendExtensionMessage({ type: "removeDeckTabs", ids: deckIds }).catch((error) =>
+            fail("Could not delete tabs:", error),
+          );
+        }
+        for (const tabId of plainBrowserIdsOf(plan.tabs)) {
+          void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
+            fail("Could not delete tab:", error),
+          );
+        }
+        finish("success");
+        return;
+      }
       for (const tabId of plan.tabIds) {
         void sendExtensionMessage({ type: "closeTab", tabId }).catch((error) =>
           fail("Could not delete tab:", error),
@@ -953,43 +1025,116 @@ export function SearchApp({
       return;
     }
     if (plan.type === "close") {
-      void sendExtensionMessage({ type: "sleepTabs", tabIds: plan.tabIds })
+      void sendExtensionMessage({ type: "sleepTabs", ...splitTabKeys(targetKeys(plan.tabs)) })
         .then(() => finish("success"))
         .catch((error) => fail("Could not close tabs:", error));
       return;
     }
     if (plan.type === "reload") {
-      void sendExtensionMessage({ type: "reloadTabs", tabIds: plan.tabIds })
+      void sendExtensionMessage({ type: "reloadTabs", ...splitTabKeys(targetKeys(plan.tabs)) })
         .then(() => finish("tick"))
         .catch((error) => fail("Could not reload tabs:", error));
       return;
     }
     if (plan.type === "open") {
-      const last = plan.tabIds.at(-1);
+      if (!deckOwnedMode) {
+        // One message: the background wakes discarded tabs together and
+        // switches once, instead of activating each tab in turn.
+        finish("success");
+        void sendExtensionMessage({ type: "openTabs", tabIds: plan.tabIds })
+          .then(() => requestClose())
+          .catch((error) => fail("Could not open tabs:", error));
+        return;
+      }
       void (async () => {
-        for (const tabId of plan.tabIds) {
-          const tab = tabs.find((item) => tabBrowserId(item) === tabId);
+        for (const tab of plan.tabs) {
           await sendExtensionMessage({
             type: "switchTab",
-            tabId,
-            domId: tab?.domId || undefined,
+            tabId: tabBrowserId(tab),
+            domId: tab.domId || undefined,
           });
         }
       })()
         .then(() => {
-          if (last !== undefined) requestClose();
+          if (plan.tabs.length > 0) requestClose();
           finish("success");
         })
         .catch((error) => fail("Could not open tabs:", error));
       return;
     }
     if (plan.type === "group") {
+      if (searchInteraction.manageDeckFolders) {
+        void (async () => {
+          const plainIds = plainBrowserIdsOf(plan.tabs);
+          if (plainIds.length > 0) {
+            await sendExtensionMessage({ type: "groupTabs", tabIds: plainIds, name: plan.name });
+          }
+          const deckIds = deckIdsOf(plan.tabs);
+          if (deckIds.length > 0) {
+            // The new folder takes the section its tabs live in, as a folder
+            // made for a tab in the panel menu does.
+            const pinned = plan.tabs.some((tab) => tab.pinned === true || isEssentialTab(tab));
+            const created = await sendExtensionMessage({
+              type: "createDeckFolder",
+              name: plan.name,
+              pinned,
+            });
+            await sendExtensionMessage({
+              type: "moveDeckTabsToFolder",
+              ids: deckIds,
+              folderId: created.id,
+            });
+          }
+        })()
+          .then(() => finish("success"))
+          .catch((error) => fail("Could not group tabs:", error));
+        return;
+      }
       void sendExtensionMessage({ type: "groupTabs", tabIds: plan.tabIds, name: plan.name })
         .then(() => finish("success"))
         .catch((error) => fail("Could not group tabs:", error));
       return;
     }
     if (plan.type === "space") {
+      if (deckOwnedMode) {
+        void (async () => {
+          const plainIds = plainBrowserIdsOf(plan.tabs);
+          if (plainIds.length > 0) {
+            await sendExtensionMessage({
+              type: "moveTabsToNamedSpace",
+              tabIds: plainIds,
+              name: plan.name,
+            });
+          }
+          const deckIds = deckIdsOf(plan.tabs);
+          if (deckIds.length > 0) {
+            const byName = (list: readonly SpaceInfo[]) =>
+              list.find((space) => space.name.toLowerCase() === plan.name.toLowerCase());
+            const wasActiveId = spaces.find((space) => space.isActive)?.id;
+            let space = byName(spaces);
+            if (!space) {
+              await sendExtensionMessage({ type: "createDeckSpace", name: plan.name });
+              const fresh = await sendExtensionMessage({ type: "getSpaces" }).catch(
+                () => [] as SpaceInfo[],
+              );
+              space = byName(fresh);
+              if (!space) throw new Error(`Space “${plan.name}” was not created.`);
+            }
+            await sendExtensionMessage({
+              type: "moveDeckTabsToSpace",
+              ids: deckIds,
+              spaceId: space.id,
+            });
+            // Creating a Deck space switches this window to it; put the window back.
+            if (wasActiveId && wasActiveId !== space.id) {
+              await sendExtensionMessage({ type: "switchSpace", spaceId: wasActiveId });
+            }
+          }
+        })()
+          .then(() => finish("success"))
+          .catch((error) => fail("Could not move tabs:", error));
+        return;
+      }
       void sendExtensionMessage({
         type: "moveTabsToNamedSpace",
         tabIds: plan.tabIds,
@@ -1000,7 +1145,7 @@ export function SearchApp({
       return;
     }
     if (plan.type === "todo") {
-      for (const tabId of plan.tabIds) todoActions.setTodo(tabId, plan.status);
+      for (const key of targetKeys(plan.tabs)) todoActions.setTodo(key, plan.status);
       finish(plan.status === "todo" ? "mark" : "success");
       return;
     }
@@ -1013,7 +1158,7 @@ export function SearchApp({
       return;
     }
     if (plan.type === "timer") {
-      for (const tabId of plan.tabIds) timerActions.setTimer(tabId, plan.endAt, plan.repeat);
+      for (const key of targetKeys(plan.tabs)) timerActions.setTimer(key, plan.endAt, plan.repeat);
       finish("mark");
     }
   };
@@ -1134,8 +1279,8 @@ export function SearchApp({
   };
 
   const forgeKeys = useMemo(
-    () => forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup),
-    [includeTodosGroup, results.forgeProviderGroups],
+    () => forgeTreeKeys(results.forgeProviderGroups, includeTodosGroup, groupByIssue),
+    [groupByIssue, includeTodosGroup, results.forgeProviderGroups],
   );
   const showForgeCollapse = forgeKeys.length > 0 && !results.forgeNavigatorQuery.active;
   const forgeAllCollapsed =
@@ -1378,7 +1523,7 @@ export function SearchApp({
               </div>
               {showCurrentTabStrip && results.currentTab ? (
                 <div
-                  class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-start justify-between gap-[var(--zen-space-4)]"
+                  class="mb-[var(--zen-space-5)] flex max-w-full min-w-0 shrink-0 items-center justify-between gap-[var(--zen-space-4)]"
                   data-testid="zen-header-row"
                 >
                   {showCurrentTabStrip && results.currentTab ? (
@@ -1406,6 +1551,23 @@ export function SearchApp({
                     />
                   ) : (
                     <span />
+                  )}
+                  {compactUpcomingTimers.length > 0 && (
+                    <UpcomingTimersStrip
+                      timers={compactUpcomingTimers}
+                      tabs={tabs}
+                      forgeEntries={results.taggedForgeEntries}
+                      onActivateTimer={(key) => {
+                        const tab = tabs.find((item) => tabKey(item) === key);
+                        activateTab(
+                          typeof key === "number" ? key : undefined,
+                          tab?.domId ?? (typeof key === "string" ? key : undefined),
+                          "timer tab",
+                        );
+                      }}
+                      onEditTimer={openTimer}
+                      onClearTimer={timerActions.clearTimer}
+                    />
                   )}
                 </div>
               ) : undefined}
@@ -1642,6 +1804,23 @@ export function SearchApp({
                     todosPane={
                       stackTodosWithForge ? renderTodoNavigator(true, todosOnly) : undefined
                     }
+                    todoClear={
+                      stackTodosWithForge ? (
+                        <TodoClearMenu
+                          tabs={results.allTodoTabs}
+                          statuses={statuses}
+                          customTodos={customTodos.todos}
+                          onClear={(tabIds, close) => {
+                            sound.play("success");
+                            todoActions.clearTodos(tabIds, close);
+                          }}
+                          onDeleteCustomTodo={(id) => {
+                            sound.play("success");
+                            customTodos.remove(id);
+                          }}
+                        />
+                      ) : undefined
+                    }
                     collapsed={results.forgeTreeCollapsed}
                     onToggleGroup={forgeCollapse.toggle}
                     allCollapsed={forgeAllCollapsed}
@@ -1710,17 +1889,65 @@ export function SearchApp({
                     onOpenStatusMenu={toggleStatusMenu}
                     displaySettings={surfaceSettings}
                     onFilterRef={filterByRef}
-                    onOrganize={(mode: ForgeOrganizeMode) => {
-                      sound.play("tick");
-                      const tabIds = tabBrowserIds(
-                        results.listedForgeIssueEntries.map((entry) => entry.tab),
-                      );
-                      void sendExtensionMessage({
-                        type: "organizeForgeIssueTabs",
-                        mode,
-                        tabIds,
-                      }).catch((error) => debugError("Could not organize issue tabs:", error));
-                    }}
+                    groupByIssue={groupByIssue}
+                    {...(searchInteraction.deckBulkTabActions
+                      ? {
+                          onToggleGrouping: () => {
+                            sound.play("tick");
+                            setGroupByIssue(!groupByIssue);
+                          },
+                          onOpenAllForgeEntries: () => {
+                            sound.play("tick");
+                            // Every forge tab in the space, whatever the kind
+                            // filter, query or todo marks left listed; a tab
+                            // that fails to open does not stop the rest.
+                            const targets = buildForgeIssueEntries(tabs);
+                            void (async () => {
+                              for (const entry of targets) {
+                                try {
+                                  await sendExtensionMessage({
+                                    type: "switchTab",
+                                    tabId: tabBrowserId(entry.tab),
+                                    domId: entry.tab.domId || undefined,
+                                  });
+                                } catch (error) {
+                                  debugError("Could not open issue tab:", error);
+                                }
+                              }
+                            })();
+                          },
+                        }
+                      : {
+                          onOrganize: (mode: ForgeOrganizeMode) => {
+                            sound.play("tick");
+                            const tabIds = tabBrowserIds(
+                              results.listedForgeIssueEntries.map((entry) => entry.tab),
+                            );
+                            void sendExtensionMessage({
+                              type: "organizeForgeIssueTabs",
+                              mode,
+                              tabIds,
+                            }).catch((error) =>
+                              debugError("Could not organize issue tabs:", error),
+                            );
+                          },
+                        })}
+                    {...(searchInteraction.deckBulkTabActions
+                      ? {
+                          onPinUnpinnedForgeEntries: () => {
+                            sound.play("tick");
+                            const ids = results.listedForgeIssueEntries.flatMap((entry) =>
+                              !isPinnedTab(entry.tab) && entry.tab.domId ? [entry.tab.domId] : [],
+                            );
+                            if (ids.length === 0) return;
+                            void sendExtensionMessage({
+                              type: "setDeckTabsPinned",
+                              ids,
+                              pinned: true,
+                            }).catch((error) => debugError("Could not pin issue tabs:", error));
+                          },
+                        }
+                      : {})}
                     onConfirmOrganizeChange={(confirm) => {
                       const next = { ...displaySettings, confirmOrganizeForgeTabs: confirm };
                       setDisplaySettings(next);

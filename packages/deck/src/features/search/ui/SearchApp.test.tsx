@@ -8,7 +8,7 @@ import {
   type SearchInteraction,
 } from "../../settings/model/complexity";
 
-/** SearchApp still supports Deck-owned rows; Chrome Deck no longer uses this. */
+/** SearchApp still supports Deck-owned rows; ChromeDeck no longer uses this. */
 const DECK_OWNED_TAB_INTERACTION: SearchInteraction = {
   ...CHROME_SEARCH_INTERACTION,
   reorderTabs: true,
@@ -171,6 +171,7 @@ function mountSearchApp(
   searchInteraction?: SearchInteraction,
   playOpenTransitionSound?: boolean,
 ) {
+  const createdSpaces: Partial<SpaceInfo>[] = [];
   const sendMessage = vi.fn(
     async (message: { type: string; tabId?: number; tabIds?: number[] }) => {
       if (message.type === "getSnapshot") {
@@ -193,6 +194,17 @@ function mountSearchApp(
       }
       if (message.type === "createDeckFolder") {
         return { id: "new-folder" };
+      }
+      if (message.type === "getSpaces") {
+        return [...snapshotSpaces, ...createdSpaces];
+      }
+      if (message.type === "createDeckSpace") {
+        createdSpaces.push({
+          id: "space-created",
+          name: (message as { name?: string }).name ?? "",
+          isActive: true,
+        });
+        return undefined;
       }
       if (message.type === "organizeForgeIssueTabs") {
         return { foldersCreated: 1, tabsMoved: 1, skipped: 0 };
@@ -277,7 +289,7 @@ function mountSearchApp(
     />,
     root,
   );
-  return { root, onClose, sendMessage, writeText, bookmarkCreates, createdTabs };
+  return { root, onClose, sendMessage, writeText, bookmarkCreates, createdTabs, createdSpaces };
 }
 
 function resolvedMotion() {
@@ -1907,6 +1919,451 @@ describe("SearchApp", () => {
     root.remove();
   });
 
+  // ChromeDeck commands run against Deck state: targets with no live tab
+  // here are named by Deck id, and group/space/delete file Deck rows.
+  describe("commands in Deck-owned mode", () => {
+    const chromeTabs: Partial<TabInfo>[] = [
+      {
+        id: 1,
+        domId: "deck-live",
+        deckOwned: true,
+        title: "Live tab",
+        url: "https://example.com/live",
+        favIconUrl: "",
+        windowId: 1,
+        active: true,
+      },
+      {
+        id: null,
+        domId: "deck-parked",
+        deckOwned: true,
+        loaded: false,
+        title: "Parked settings",
+        url: "https://example.com/settings",
+        favIconUrl: "",
+        windowId: 1,
+      },
+      {
+        id: null,
+        domId: "deck-pin",
+        deckOwned: true,
+        loaded: false,
+        pinned: true,
+        title: "Parked roadmap",
+        url: "https://example.com/roadmap",
+        favIconUrl: "",
+        windowId: 1,
+      },
+    ];
+    const chromeSpaces: Partial<SpaceInfo>[] = [
+      { id: "space-work", name: "Work", isActive: true },
+      { id: "space-home", name: "Home" },
+    ];
+
+    async function mountChromeCommandTabs(snapshotTabs: Partial<TabInfo>[] = chromeTabs) {
+      const mounted = mountSearchApp(
+        vi.fn(),
+        snapshotTabs,
+        "popup",
+        undefined,
+        chromeSpaces,
+        [],
+        [],
+        undefined,
+        [],
+        false,
+        undefined,
+        undefined,
+        DECK_OWNED_TAB_INTERACTION,
+      );
+      await vi.waitFor(() => expect(mounted.root.textContent).toContain("Live tab"));
+      const run = async (value: string) => {
+        const input = mounted.root.querySelector<HTMLInputElement>(
+          "[data-testid='zen-search-input']",
+        )!;
+        input.value = value;
+        input.dispatchEvent(new InputEvent("input", { bubbles: true }));
+        // A trailing command filters by the words before it; wait for the
+        // list (and its selection) to follow before running the command.
+        const word = value.split(" ")[0]!;
+        const wanted =
+          word === "settings"
+            ? "Parked settings"
+            : word === "roadmap"
+              ? "Parked roadmap"
+              : undefined;
+        if (wanted) {
+          await vi.waitFor(() => expect(mounted.root.textContent).toContain(wanted));
+        }
+        input.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+        );
+      };
+      return { ...mounted, run };
+    }
+
+    it("unloads every match by Deck id with >close *", async () => {
+      const { root, sendMessage, run } = await mountChromeCommandTabs();
+      await run(">close * example");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "sleepTabs",
+          tabIds: [1],
+          deckTabIds: ["deck-parked", "deck-pin"],
+        }),
+      );
+      render(null, root);
+      root.remove();
+    });
+
+    it("removes Deck rows outright with >delete *, never closeTab", async () => {
+      const { root, sendMessage, run } = await mountChromeCommandTabs();
+      await run(">delete * example");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "removeDeckTabs",
+          ids: ["deck-live", "deck-parked", "deck-pin"],
+        }),
+      );
+      expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "closeTab" }));
+      render(null, root);
+      root.remove();
+    });
+
+    it("dedupes an unloaded copy by Deck id", async () => {
+      const copies: Partial<TabInfo>[] = [
+        { ...chromeTabs[0], url: "https://example.com/a" },
+        { ...chromeTabs[1], url: "https://example.com/a#note" },
+      ];
+      const { root, sendMessage, run } = await mountChromeCommandTabs(copies);
+      await run(">dedupe");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "removeDeckTabs",
+          ids: ["deck-parked"],
+        }),
+      );
+      render(null, root);
+      root.remove();
+    });
+
+    it("sets a timer and a todo on an unloaded tab by Deck id", async () => {
+      const { root, sendMessage, run } = await mountChromeCommandTabs();
+      await run("settings >timer 20m");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "setTimer", deckTabId: "deck-parked" }),
+        ),
+      );
+      await run("roadmap >todo");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "setTodo",
+          deckTabId: "deck-pin",
+          status: "todo",
+        }),
+      );
+      render(null, root);
+      root.remove();
+    });
+
+    it("reloads and opens an unloaded tab by Deck id", async () => {
+      const { root, sendMessage, run } = await mountChromeCommandTabs();
+      await run("settings >reload");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "reloadTabs",
+          tabIds: [],
+          deckTabIds: ["deck-parked"],
+        }),
+      );
+      await run("settings >open");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "switchTab", domId: "deck-parked" }),
+        ),
+      );
+      render(null, root);
+      root.remove();
+    });
+
+    it("files tabs into a new Deck folder with >group", async () => {
+      const { root, sendMessage, run } = await mountChromeCommandTabs();
+      await run("settings >group -- Trips");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "createDeckFolder",
+          name: "Trips",
+          pinned: false,
+        }),
+      );
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "moveDeckTabsToFolder",
+          ids: ["deck-parked"],
+          folderId: "new-folder",
+        }),
+      );
+      expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "groupTabs" }));
+      render(null, root);
+      root.remove();
+    });
+
+    it("moves tabs to a named Deck space with >space, creating it when missing", async () => {
+      const { root, sendMessage, run } = await mountChromeCommandTabs();
+      await run("settings >space -- Home");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "moveDeckTabsToSpace",
+          ids: ["deck-parked"],
+          spaceId: "space-home",
+        }),
+      );
+      await run("roadmap >space -- Trips");
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({ type: "createDeckSpace", name: "Trips" }),
+      );
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "moveDeckTabsToSpace",
+          ids: ["deck-pin"],
+          spaceId: "space-created",
+        }),
+      );
+      // Creating the space switched the window to it; the command switches back.
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith({
+          type: "switchSpace",
+          spaceId: "space-work",
+        }),
+      );
+      expect(sendMessage).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: "moveTabsToNamedSpace" }),
+      );
+      render(null, root);
+      root.remove();
+    });
+
+    it("hides Organize in Deck mode and opens every listed entry with Open all", async () => {
+      const forgeTabs: Partial<TabInfo>[] = [
+        {
+          id: 1,
+          domId: "deck-issue",
+          deckOwned: true,
+          title: "Login broken",
+          customLabel: "ISSUE: #4 - Login broken",
+          url: "https://github.com/acme/app/issues/4",
+          favIconUrl: "",
+          windowId: 1,
+          active: true,
+        },
+        {
+          id: null,
+          domId: "deck-mr",
+          deckOwned: true,
+          loaded: false,
+          title: "Login fix",
+          customLabel: "PR: #4 - !8 - Login broken",
+          url: "https://github.com/acme/app/pull/8",
+          favIconUrl: "",
+          windowId: 1,
+        },
+        {
+          // A todo-marked issue: filtered out of the navigator list, but
+          // Open all must still reach it.
+          id: null,
+          domId: "deck-todo-issue",
+          deckOwned: true,
+          loaded: false,
+          title: "Docs",
+          customLabel: "ISSUE: #9 - Docs",
+          url: "https://github.com/acme/app/issues/9",
+          favIconUrl: "",
+          windowId: 1,
+        },
+      ];
+      const onClose = vi.fn();
+      const mounted = mountSearchApp(
+        onClose,
+        forgeTabs,
+        "overlay",
+        undefined,
+        chromeSpaces,
+        [{ tabId: 0, domId: "deck-todo-issue", status: "todo" }],
+        [],
+        undefined,
+        [],
+        false,
+        undefined,
+        undefined,
+        DECK_OWNED_TAB_INTERACTION,
+      );
+      const { root, sendMessage } = mounted;
+      await vi.waitFor(() => expect(root.textContent).toContain("Login broken"));
+      // Grouping is built into the Deck navigator: no Organize filing button.
+      expect(root.querySelector("[data-testid='zen-organize-forge']")).toBeNull();
+      expect(root.querySelector("[data-testid='zen-issue-folder']")?.textContent).toContain("#4");
+      // The first tab switch fails; the rest must still be attempted.
+      sendMessage.mockImplementationOnce(async () => {
+        throw new Error("boom");
+      });
+      root.querySelector<HTMLButtonElement>("[data-testid='zen-open-all-forge']")!.click();
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "switchTab", domId: "deck-todo-issue" }),
+        ),
+      );
+      const switches = sendMessage.mock.calls
+        .map(([message]) => message as { type: string; domId?: string })
+        .filter((message) => message.type === "switchTab")
+        .map((message) => message.domId);
+      expect(switches).toEqual(["deck-issue", "deck-mr", "deck-todo-issue"]);
+      expect(onClose).not.toHaveBeenCalled();
+      render(null, root);
+      root.remove();
+    });
+
+    it("switches the navigator grouping with the fork toggle", async () => {
+      const forgeTabs: Partial<TabInfo>[] = [
+        {
+          id: 1,
+          domId: "deck-issue",
+          deckOwned: true,
+          title: "Login broken",
+          customLabel: "ISSUE: #4 - Login broken",
+          url: "https://github.com/acme/app/issues/4",
+          favIconUrl: "",
+          windowId: 1,
+          active: true,
+        },
+        {
+          id: null,
+          domId: "deck-mr",
+          deckOwned: true,
+          loaded: false,
+          title: "Login fix",
+          customLabel: "PR: #4 - !8 - Login broken",
+          url: "https://github.com/acme/app/pull/8",
+          favIconUrl: "",
+          windowId: 1,
+        },
+      ];
+      const mounted = mountSearchApp(
+        vi.fn(),
+        forgeTabs,
+        "overlay",
+        undefined,
+        chromeSpaces,
+        [],
+        [],
+        undefined,
+        [],
+        false,
+        undefined,
+        undefined,
+        DECK_OWNED_TAB_INTERACTION,
+      );
+      const { root } = mounted;
+      await vi.waitFor(() => expect(root.textContent).toContain("Login broken"));
+      const folderLabels = () =>
+        [...document.querySelectorAll("[data-testid='zen-issue-folder']")].map(
+          (node) => node.textContent ?? "",
+        );
+      expect(folderLabels().some((text) => text.includes("#4 Login broken"))).toBe(true);
+      const toggle = root.querySelector<HTMLButtonElement>(
+        "[data-testid='zen-forge-grouping-toggle']",
+      )!;
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      toggle.click();
+      await vi.waitFor(() =>
+        expect(folderLabels().some((text) => text.includes("target unknown"))).toBe(true),
+      );
+      expect(folderLabels().some((text) => text.includes("#4 Login broken"))).toBe(false);
+      root.querySelector<HTMLButtonElement>("[data-testid='zen-forge-grouping-toggle']")!.click();
+      await vi.waitFor(() =>
+        expect(folderLabels().some((text) => text.includes("#4 Login broken"))).toBe(true),
+      );
+      render(null, root);
+      root.remove();
+    });
+
+    it("pins every unpinned issue tab from the navigator button", async () => {
+      const forgeTabs: Partial<TabInfo>[] = [
+        {
+          id: 1,
+          domId: "deck-issue",
+          deckOwned: true,
+          title: "Login broken",
+          customLabel: "ISSUE: #4 - Login broken",
+          url: "https://github.com/acme/app/issues/4",
+          favIconUrl: "",
+          windowId: 1,
+          active: true,
+        },
+        {
+          id: null,
+          domId: "deck-mr",
+          deckOwned: true,
+          loaded: false,
+          pinned: true,
+          title: "Login fix",
+          customLabel: "PR: #4 - !8 - Login broken",
+          url: "https://github.com/acme/app/pull/8",
+          favIconUrl: "",
+          windowId: 1,
+        },
+        {
+          id: null,
+          domId: "deck-issue-2",
+          deckOwned: true,
+          loaded: false,
+          title: "Docs",
+          customLabel: "ISSUE: #9 - Docs",
+          url: "https://github.com/acme/app/issues/9",
+          favIconUrl: "",
+          windowId: 1,
+        },
+      ];
+      const mounted = mountSearchApp(
+        vi.fn(),
+        forgeTabs,
+        "overlay",
+        undefined,
+        chromeSpaces,
+        [],
+        [],
+        undefined,
+        [],
+        false,
+        undefined,
+        undefined,
+        DECK_OWNED_TAB_INTERACTION,
+      );
+      const { root, sendMessage } = mounted;
+      await vi.waitFor(() => expect(root.textContent).toContain("Login broken"));
+      const button = root.querySelector<HTMLButtonElement>(
+        "[data-testid='zen-pin-unpinned-forge']",
+      )!;
+      expect(button).toBeTruthy();
+      expect(button.textContent).toContain("2");
+      button.click();
+      await vi.waitFor(() =>
+        expect(sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "setDeckTabsPinned", pinned: true }),
+        ),
+      );
+      const call = sendMessage.mock.calls.find(
+        ([message]) => (message as { type: string }).type === "setDeckTabsPinned",
+      )!;
+      expect((call[0] as unknown as { ids: string[] }).ids).toEqual(
+        expect.arrayContaining(["deck-issue", "deck-issue-2"]),
+      );
+      expect((call[0] as unknown as { ids: string[] }).ids).toHaveLength(2);
+      render(null, root);
+      root.remove();
+    });
+  });
+
   it("deletes matching tabs from a leading >delete with operators", async () => {
     const { root, sendMessage } = mountSearchApp(
       vi.fn(),
@@ -2102,13 +2559,13 @@ describe("SearchApp", () => {
     );
 
     await vi.waitFor(() =>
-      expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "switchTab" })),
+      expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "openTabs" })),
     );
     expect(sendMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "switchTab", tabId: 2 }),
+      expect.objectContaining({ type: "openTabs", tabIds: [2] }),
     );
     expect(sendMessage).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: "switchTab", tabId: 1 }),
+      expect.objectContaining({ type: "openTabs", tabIds: expect.arrayContaining([1]) }),
     );
 
     render(null, root);
@@ -3047,8 +3504,7 @@ describe("SearchApp", () => {
       DECK_OWNED_TAB_INTERACTION,
     );
     await vi.waitFor(() => expect(root.textContent).toContain("Third"));
-    const rows = () =>
-      [...root.querySelectorAll<HTMLElement>("[data-testid='zen-search-item']")];
+    const rows = () => [...root.querySelectorAll<HTMLElement>("[data-testid='zen-search-item']")];
     const pickRow = (index: number) =>
       rows()[index]!.dispatchEvent(
         new PointerEvent("pointerdown", { bubbles: true, button: 0, ctrlKey: true }),
@@ -3061,7 +3517,12 @@ describe("SearchApp", () => {
 
     const rightClickThird = () =>
       rows()[2]!.dispatchEvent(
-        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 20,
+          clientY: 20,
+        }),
       );
     rightClickThird();
     await vi.waitFor(() =>
@@ -3105,10 +3566,14 @@ describe("SearchApp", () => {
       (el) => el.textContent?.includes("Move to folder"),
     )!;
     moveButton.click();
-    await vi.waitFor(() => expect(root.querySelector("[data-testid='zen-tab-folder-menu']")).toBeTruthy());
-    const docsItem = [...root.querySelectorAll<HTMLButtonElement>("[data-testid='zen-tab-folder-menu'] [role='menuitem']")].find(
-      (el) => el.textContent?.includes("Docs"),
-    )!;
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid='zen-tab-folder-menu']")).toBeTruthy(),
+    );
+    const docsItem = [
+      ...root.querySelectorAll<HTMLButtonElement>(
+        "[data-testid='zen-tab-folder-menu'] [role='menuitem']",
+      ),
+    ].find((el) => el.textContent?.includes("Docs"))!;
     docsItem.click();
     await vi.waitFor(() =>
       expect(sendMessage).toHaveBeenCalledWith({
@@ -3267,7 +3732,12 @@ describe("SearchApp", () => {
     await vi.waitFor(() => expect(root.textContent).toContain("Second tab"));
     const openFolderMenu = async () => {
       root.querySelector("[data-testid='zen-folder-group']")!.dispatchEvent(
-        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 20,
+          clientY: 20,
+        }),
       );
       await vi.waitFor(() =>
         expect(root.querySelector("[data-testid='zen-folder-context-menu']")).toBeTruthy(),
@@ -3307,7 +3777,15 @@ describe("SearchApp", () => {
 
   it("right-clicking the tab list background opens the list menu; rows keep their own menu", async () => {
     const chromeTabs: Partial<TabInfo>[] = [
-      { id: 1, domId: "a", title: "First", url: "https://a.example", favIconUrl: "", windowId: 1, active: true },
+      {
+        id: 1,
+        domId: "a",
+        title: "First",
+        url: "https://a.example",
+        favIconUrl: "",
+        windowId: 1,
+        active: true,
+      },
       { id: 2, domId: "b", title: "Second", url: "https://b.example", favIconUrl: "", windowId: 1 },
     ];
     const { root, sendMessage, bookmarkCreates, createdTabs } = mountSearchApp(
@@ -3329,7 +3807,12 @@ describe("SearchApp", () => {
     const list = () => root.querySelector<HTMLElement>("ul[role='listbox']")!;
     const openListMenu = async () => {
       list().dispatchEvent(
-        new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+        new MouseEvent("contextmenu", {
+          bubbles: true,
+          cancelable: true,
+          clientX: 20,
+          clientY: 20,
+        }),
       );
       await vi.waitFor(() =>
         expect(root.querySelector("[data-testid='zen-list-context-menu']")).toBeTruthy(),
@@ -3390,7 +3873,12 @@ describe("SearchApp", () => {
 
     // A row right-click still opens the tab menu, not the list menu.
     root.querySelector("[data-testid='zen-search-item']")!.dispatchEvent(
-      new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 }),
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 20,
+        clientY: 20,
+      }),
     );
     await vi.waitFor(() =>
       expect(root.querySelector("[data-testid='zen-tab-context-menu']")).toBeTruthy(),

@@ -191,8 +191,8 @@
 
 /* Pickr appends the panel to body, outside the element carrying the theme tokens. */
 body:has([data-zen-ui][data-theme="dark"]) .pcr-app[data-theme="nano"] {
-  --pickr-panel: #1b1b1b;
-  --pickr-panel-hi: #262626;
+  --pickr-panel: #000;
+  --pickr-panel-hi: #111;
   --pickr-well: #151515;
   --pickr-ink: #ededea;
   --pickr-muted: #a9a9a4;
