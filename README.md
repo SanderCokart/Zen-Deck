@@ -12,9 +12,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=v5&expanded=true">Get Zen Deck</a>
+  <a href="https://github.com/SanderCokart/Zen-Deck/releases/latest">Get Zen Deck</a>
   ·
-  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=chrome-deck%40&expanded=true">Get Chrome Deck</a>
+  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=tag%3Achrome-deck%401&expanded=true">Get Chrome Deck</a>
   ·
   <a href="https://buymeacoffee.com/sandercokart">Buy me a coffee</a>
 </p>
@@ -69,13 +69,13 @@ shared deck, each twin is built for its own browser.
   <tr>
     <td width="50%" valign="top">
       <strong>Install:</strong> the <code>zen-deck-vX.Y.Z-firefox.zip</code> from a
-      <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=v5&expanded=true">Zen Deck release</a>,
+      <a href="https://github.com/SanderCokart/Zen-Deck/releases/latest">Zen Deck release</a>,
       through <code>about:addons</code>. Updates install in place from the extension.<br /><br />
       <a href="apps/zen-deck/README.md"><strong>Read the Zen Deck guide →</strong></a>
     </td>
     <td width="50%" valign="top">
       <strong>Install:</strong> unzip <code>chrome-deck-X.Y.Z-chrome.zip</code> from a
-      <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=chrome-deck%40&expanded=true">Chrome Deck release</a>
+      <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=tag%3Achrome-deck%401&expanded=true">Chrome Deck release</a>
       and choose <strong>Load unpacked</strong> in <code>chrome://extensions</code>.
       A Chrome Web Store listing is planned.<br /><br />
       <a href="apps/chrome-deck/README.md"><strong>Read the Chrome Deck guide →</strong></a>

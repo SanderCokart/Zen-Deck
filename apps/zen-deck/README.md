@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=v5&expanded=true">Download</a>
+  <a href="https://github.com/SanderCokart/Zen-Deck/releases/latest">Download</a>
   ·
   <a href="#installation">Install</a>
   ·
@@ -69,7 +69,7 @@ Zen Deck has a twin. [Chrome Deck](../chrome-deck/README.md) brings the same dec
 
 ### From a GitHub release (recommended)
 
-1. Download `zen-deck-vX.Y.Z-firefox.zip` from the latest [Zen Deck release](https://github.com/SanderCokart/Zen-Deck/releases?q=v5&expanded=true). Chrome Deck releases (`chrome-deck@X.Y.Z`) live on the same page; skip those. (The repository is being renamed to `SanderCokart/browser-deck`; GitHub redirects the old address.)
+1. Download `zen-deck-vX.Y.Z-firefox.zip` from the latest [Zen Deck release](https://github.com/SanderCokart/Zen-Deck/releases/latest). Chrome Deck releases (`chrome-deck@X.Y.Z`) live on the same page; skip those. (The repository is being renamed to `SanderCokart/browser-deck`; GitHub redirects the old address.)
 2. Open `about:config` in Zen Browser.
 3. Set these preferences and restart Zen:
 

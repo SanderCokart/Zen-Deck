@@ -92,8 +92,12 @@ the releases list and only trusts plain-semver tags carrying a
 pre-rename Zen-Deck its older releases live under), so Chrome Deck releases
 never hide Zen Deck updates.
 
-Each app has its own newest release, found by its tag prefix (the READMEs
-link the releases list filtered by prefix). GitHub's repo-wide **Latest**
+Each app has its own newest release, found by its tag prefix. The READMEs
+link Zen Deck to `releases/latest` and Chrome Deck to
+`releases?q=tag%3Achrome-deck%401`: GitHub's plain release search also
+matches release notes (Zen Deck 5.7.0's mention Chrome Deck), and `tag:`
+only prefix-matches from the version on, so bump that `1` at Chrome Deck
+2.0. GitHub's repo-wide **Latest**
 badge stays on Zen Deck: installs on Zen Deck 5.6.0 or older read
 `releases/latest` for updates, and every Zen Deck version documents
 `releases/latest/download/zen-deck-mcp.mjs`. So a Chrome Deck release is
