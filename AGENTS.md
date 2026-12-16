@@ -85,14 +85,37 @@ are reused, not its model).
 Each app releases from this repository with its own tag prefix, so they
 never collide: Zen Deck `vX.Y.Z` (`apps/zen-deck/scripts/release.mjs`,
 assets `zen-deck-<tag>-firefox.zip` + `zen-deck-mcp.mjs`), Chrome Deck
-`chrome-vX.Y.Z` (`apps/chrome-deck/scripts/release.mjs`, asset
+`chrome-deck@X.Y.Z` (`apps/chrome-deck/scripts/release.mjs`, asset
 `chrome-deck-<version>-chrome.zip`). Zen Deck's in-extension updater scans
 the releases list and only trusts plain-semver tags carrying a
 `-firefox.zip` asset under either repo name (browser-deck, or the
 pre-rename Zen-Deck its older releases live under), so Chrome Deck releases
-never hide Zen Deck updates. Chrome Deck releases are GitHub prereleases by
-default (`--full` lifts that): installs on Zen Deck 5.6.0 or older read
-GitHub's `releases/latest`, which a full Chrome Deck release would claim.
+never hide Zen Deck updates.
+
+Each app has its own newest release, found by its tag prefix (the READMEs
+link the releases list filtered by prefix). GitHub's repo-wide **Latest**
+badge stays on Zen Deck: installs on Zen Deck 5.6.0 or older read
+`releases/latest` for updates, and every Zen Deck version documents
+`releases/latest/download/zen-deck-mcp.mjs`. So a Chrome Deck release is
+published with `--latest=false`, prerelease (the script's default) or
+`--full`; it is still the newest Chrome Deck. By hand:
+`gh release edit <tag> --draft=false --latest=false`.
+
+**Planned: Zen Deck moves to Changesets-style tags (`zen-deck@X.Y.Z`).**
+Chrome Deck uses them from 1.0.0. Zen Deck keeps `vX.Y.Z` for now: the
+updaters in 5.6.0, 5.6.1 and 5.7.0 accept only tags matching
+`^v?\d+\.\d+\.\d+$` and read the version from the tag, so a
+`zen-deck@` tag is invisible to them. The migration, like the rename shim:
+
+1. A `vX.Y.Z` release whose updater (`features/updates/model/release.ts`,
+   `parseVersion`) also accepts `zen-deck@X.Y.Z`, with tests.
+2. The next release onward is tagged `zen-deck@X.Y.Z`. Older installs take
+   two hops: to the last `v` release, then on. The Zen Deck release script
+   finds the previous tag in both styles (`--match`), and the docs' `q=v5`
+   release filters change.
+3. Accepted cost: installs on 5.6.0 (which read `releases/latest`) stop
+   seeing updates once Latest carries a `zen-deck@` tag; they install by
+   hand, as after the rename.
 
 **Publish order matters.** Zen Deck 5.7.0 (the first monorepo build; the
 branch's `main` shipped 5.6.0 from the old layout) must publish _before_

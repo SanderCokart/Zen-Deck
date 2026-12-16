@@ -13,7 +13,7 @@ announcements — keep feature claims in step with the app READMEs.
 | Repository      | `SanderCokart/browser-deck` (renamed from `Zen-Deck`; links redirect)                                           |
 | Family          | Browser Deck                                                                                                    |
 | Zen/Firefox app | Zen Deck (package `zen-deck`, releases `vX.Y.Z`)                                                                |
-| Chrome app      | Chrome Deck (package `chrome-deck`, releases `chrome-vX.Y.Z`)                                                   |
+| Chrome app      | Chrome Deck (package `chrome-deck`, releases `chrome-deck@X.Y.Z`)                                               |
 | Release assets  | `zen-deck-vX.Y.Z-firefox.zip`, `zen-deck-mcp.mjs` (kept for installed installs), `chrome-deck-X.Y.Z-chrome.zip` |
 | npm scopes      | `@browser-deck/{core,deck,ui,...}` (unchanged by the rename)                                                    |
 

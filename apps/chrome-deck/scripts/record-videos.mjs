@@ -4,8 +4,10 @@
 //   node scripts/record-videos.mjs search-typing   # one flow
 //
 // Each flow drives the harness with Playwright, the video is converted with
-// ffmpeg into docs/recordings/<name>.mp4. Add a flow to FLOWS below.
-// (Zen's record-gif.mjs is the GIF sibling of this script.)
+// ffmpeg into docs/recordings/<name>.mp4 and docs/gifs/<name>.gif. Add a flow
+// to FLOWS below. GitHub strips <video> tags pointing at repository files, so
+// the README embeds the GIFs and links the MP4s for full quality.
+// (Zen's record-gif.mjs is the GIF-only sibling of this script.)
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +17,7 @@ import { chromium } from "@playwright/test";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const outDir = path.join(root, "docs", "recordings");
+const gifDir = path.join(root, "docs", "gifs");
 const PORT = 4180;
 const base = `http://127.0.0.1:${PORT}/screenshots/index.html`;
 const SIZE = { width: 1600, height: 1150 };
@@ -279,6 +282,16 @@ function toMp4(video, mp4, trimSeconds) {
   if (result.status !== 0) throw new Error("ffmpeg failed");
 }
 
+// Same palette recipe as Zen Deck's record-gif.mjs, so both READMEs match.
+export function toGif(mp4, gif) {
+  const filter =
+    "fps=15,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4";
+  const result = spawnSync("ffmpeg", ["-y", "-i", mp4, "-vf", filter, "-loop", "0", gif], {
+    stdio: "inherit",
+  });
+  if (result.status !== 0) throw new Error("ffmpeg (gif) failed");
+}
+
 const wanted = process.argv.slice(2);
 const names = wanted.length > 0 ? wanted : Object.keys(FLOWS);
 for (const name of names) {
@@ -287,6 +300,7 @@ for (const name of names) {
 }
 
 mkdirSync(outDir, { recursive: true });
+mkdirSync(gifDir, { recursive: true });
 const server = spawn(
   "pnpm",
   [
@@ -327,7 +341,11 @@ try {
     const mp4 = path.join(outDir, `${name}.mp4`);
     toMp4(path.join(dir, video), mp4, Math.max(0, (page.readyAt - startedAt) / 1000));
     rmSync(dir, { recursive: true, force: true });
-    console.log(`${name}.mp4 ${(statSync(mp4).size / 1024 / 1024).toFixed(2)} MB`);
+    const gif = path.join(gifDir, `${name}.gif`);
+    toGif(mp4, gif);
+    console.log(
+      `${name}.mp4 ${(statSync(mp4).size / 1024 / 1024).toFixed(2)} MB, .gif ${(statSync(gif).size / 1024 / 1024).toFixed(2)} MB`,
+    );
   }
   await browser.close();
 } finally {

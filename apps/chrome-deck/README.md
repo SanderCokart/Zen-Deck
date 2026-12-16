@@ -1,24 +1,46 @@
-# Chrome Deck
+<p align="center">
+  <img src="icon.png" alt="Chrome Deck logo" width="128" height="128" />
+</p>
 
-Zen's tab deck, rebuilt for Chrome. Deck owns your tabs: search them all with
-`Alt+F`, live in them from the side panel with `Alt+S`, and pin pages the way
-Zen pins tabs — close one and it unloads instead of disappearing.
+<h1 align="center">Chrome Deck</h1>
 
-Chrome Deck is the Chrome (MV3) sibling of [Zen Deck](../zen-deck/README.md) —
-together they are the two **browser-deck** apps. The search UI, timers, todos,
-tags and settings are shared with the Zen Deck build; what is different is the
-tab model underneath, rebuilt around what Chrome actually lets an extension
-do (see [How it works in Chrome](#how-it-works-in-chrome)).
+<p align="center">
+  <strong>Zen's tab deck, rebuilt for Chrome.</strong>
+</p>
 
-The borrowing runs both ways. Chrome Deck took Zen Deck's deck wholesale —
-search, sidebar behaviour, commands, the hardware look — and the port gave
-ideas back into the shared deck: `>` commands planned against tab rows so
-unloaded tabs stay reachable, the active-tab picking model, and the
-navigator's section model, and the MCP bridge shape itself (ZenMCP's
-design, adapted to Deck tab ids and an offscreen socket). A few Chrome Deck behaviours stay Chrome-only
-where Zen Deck's native spaces already answer differently (by-issue grouping,
-pin-unpinned, open-all); the root [README](../../README.md) lists what each
-app borrowed from the other.
+<p align="center">
+  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=chrome-deck%40&expanded=true">Download</a>
+  ·
+  <a href="#installation-and-setup">Install</a>
+  ·
+  <a href="#features">Features</a>
+  ·
+  <a href="#ai-agents-mcp">AI agents (MCP)</a>
+  ·
+  <a href="https://buymeacoffee.com/sandercokart">Buy me a coffee</a>
+</p>
+
+Deck owns your tabs. Search them all with `Alt+F`, live in them from the
+side panel with `Alt+S`, and pin pages the way Zen pins tabs: close one and
+it unloads instead of disappearing. Chrome's own tab features are not good
+enough to keep, so Chrome Deck asks you to leave them behind: its side
+panel and full-window search replace them (see
+[Make Deck your tab list](#make-deck-your-tab-list)).
+
+Chrome Deck is the Chrome (MV3) twin of [Zen Deck](../zen-deck/README.md);
+together they make up [Browser Deck](../../README.md). The search UI,
+timers, todos, tags and settings are shared with Zen Deck. What differs is
+the tab model underneath, rebuilt around what Chrome actually lets an
+extension do (see [How it works in Chrome](#how-it-works-in-chrome)).
+
+The borrowing runs both ways. Chrome Deck took Zen Deck's deck wholesale:
+search, sidebar behaviour, commands, the hardware look. The port gave ideas
+back to the shared deck: `>` commands planned against tab rows so unloaded
+tabs stay reachable, the active-tab picking model, and the navigator's
+section model. Its MCP server follows the design of Zen Deck's, adapted to
+Deck tab ids and an offscreen socket. A few behaviours stay Chrome Deck-only
+where Zen's native spaces already answer differently: by-issue grouping,
+**Pin unpinned** and **Open all**.
 
 <p align="center">
   <picture>
@@ -30,6 +52,7 @@ app borrowed from the other.
 ## Contents
 
 - [Installation and setup](#installation-and-setup)
+  - [Make Deck your tab list](#make-deck-your-tab-list)
 - [Features](#features)
 
 <details>
@@ -60,6 +83,7 @@ app borrowed from the other.
 - [Gaps](#gaps)
 - [Sound](#sound)
 - [Reuse an open tab](#reuse-an-open-tab)
+- [AI agents (MCP)](#ai-agents-mcp)
 
 </details>
 
@@ -72,12 +96,22 @@ app borrowed from the other.
 
 ## Installation and setup
 
-1. **Load the extension.** Build it (below) or take the unpacked beta folder,
-   then open `chrome://extensions`, turn on **Developer mode**, and choose
-   **Load unpacked**. Pick the built folder (`apps/chrome-deck/.output/chrome-mv3`
-   after a local build, or the beta `chrome-deck/` folder at the repository
-   root on `feature/monorepo`). Chrome does not load a `.zip` directly: unzip it first, then pick
-   the folder inside.
+Chrome Deck is not in the Chrome Web Store yet: it has not been through
+review, so for now you install the release zip unpacked. A Web Store listing
+is planned.
+
+1. **Load the extension.** Download `chrome-deck-X.Y.Z-chrome.zip` from the
+   latest [Chrome Deck release](https://github.com/SanderCokart/Zen-Deck/releases?q=chrome-deck%40&expanded=true)
+   and unzip it somewhere it can stay; Chrome loads the extension from that
+   folder every time it starts. Open `chrome://extensions`, turn on
+   **Developer mode**, choose **Load unpacked**, and pick the unzipped folder.
+   Chrome does not load a `.zip` directly. (Building it yourself? Pick
+   `apps/chrome-deck/.output/chrome-mv3` after `pnpm build`; see
+   [Development](#development).)
+
+   To update, unzip the new release over the same folder and click the
+   reload arrow on Chrome Deck's card in `chrome://extensions`. Your Deck
+   state stays in the browser profile, so tabs and settings are kept.
 2. **Bind the shortcuts Chrome will not set for you.** Open
    `chrome://extensions/shortcuts`:
 
@@ -98,12 +132,39 @@ app borrowed from the other.
    the Web Store, where the overlay cannot be injected, `Alt+F` falls back to
    the toolbar popup hanging from this icon.
 
+4. **Leave Chrome's tabs behind.** See
+   [Make Deck your tab list](#make-deck-your-tab-list) below.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/shortcut-notice.png">
     <img src="docs/screenshots/shortcut-notice.png" alt="The search with the Shortcuts not set notice bar naming the keys Chrome left unbound" width="860" />
   </picture>
 </p>
+
+### Make Deck your tab list
+
+Chrome Deck is meant to replace Chrome's tab features, not sit beside
+them. Once it is installed, stop managing tabs in Chrome's own tab strip:
+Deck's side panel (`Alt+S`) is your tab list, and the full-window search
+(`Alt+F`, or any New Tab) is where you find, open, sort and close tabs.
+Chrome's strip only shows the tabs Deck has loaded right now, so treat it
+as a status line, not a workspace.
+
+Set Chrome up so Deck is the only tab list you look at:
+
+- **Use horizontal tabs.** If you switched Chrome to vertical tabs,
+  right-click that tab sidebar and choose **Show tabs at the top** (the
+  label varies by Chrome version), or at least collapse it to icons. A
+  second vertical tab list next to Deck's only duplicates it, without
+  spaces, essentials or pins that remember their page.
+- **Keep Deck's side panel open** with `Alt+S` as your sidebar, and close
+  it with `Alt+S` when you want the full width; `Alt+F` still reaches
+  everything.
+- **Close tabs through Deck.** Bind `Ctrl+W` (step 2 above), so a pin
+  unloads instead of disappearing.
+- **Organise with Deck,** with its spaces, folders, pins and essentials,
+  rather than Chrome's tab groups.
 
 ## Features
 
@@ -137,7 +198,7 @@ controls — click the strip to close the search; that tab is already on
 screen.
 
 <p align="center">
-  <video src="docs/recordings/overlay-open.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/overlay-open.gif" alt="Alt+F opening the search over a page" width="100%" />
 </p>
 
 - **Spaces and essential tabs** sit in grids above the list. Searching finds
@@ -151,7 +212,7 @@ screen.
   a badge, lists every running timer.
 - **Status bar** along the bottom counts tabs, essentials and spaces, plus
   issue, todo and timer counts once there are any, and shows the running
-  version with its check-for-updates button.
+  version.
 - **Keyboard:** `Up`/`Down` move one result, `Left`/`Right` jump several,
   `Enter` activates, `Escape` closes, `Tab` moves between the tab list and
   the issue navigator. `Ctrl`/`Shift`-click picks tabs for bulk actions
@@ -164,10 +225,12 @@ screen.
 Typing filters tabs, issues and todos together, across every space:
 
 <p align="center">
-  <video src="docs/recordings/search-typing.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/search-typing.gif" alt="Typing filters tabs, issues and todos together" width="100%" />
 </p>
 
-![Filtering the search to GitLab](docs/screenshots/search-query.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/search-query.png"><img src="docs/screenshots/search-query.png" alt="Filtering the search to GitLab" width="100%" /></picture>
+</p>
 
 The **Simple** preset drops the grids, issue navigator and todo column for a
 Spotlight-shaped search; **Enhanced** adds timers and row actions; **Pro**
@@ -175,7 +238,9 @@ adds the todo column and status colours; **Dev** adds the navigator, tags
 and labels. The complexity slider in Settings picks the preset, and every
 flag can be toggled individually (see [Settings](#settings)).
 
-![The Simple preset: one column, no grids](docs/screenshots/concept-simple.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/concept-simple.png"><img src="docs/screenshots/concept-simple.png" alt="The Simple preset: one column, no grids" width="100%" /></picture>
+</p>
 
 ### Commands
 
@@ -187,6 +252,13 @@ match: `>close * gitlab, docs`. While you type, the pane renames itself to
 listing exactly what the command will touch — Deck tabs included whether
 they are loaded or not. Open, close, delete, group and space leave
 essential tabs alone.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/command-close-all.png">
+    <img src="docs/screenshots/command-close-all.png" alt="The pane renamed To close, listing every tab the command will touch" width="100%" />
+  </picture>
+</p>
 
 | Command             | What it does                                                                                                                                 |
 | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -204,14 +276,16 @@ essential tabs alone.
 | `>dedupe`           | Delete extra copies of the same page, keeping one                                                                                            |
 
 <p align="center">
-  <video src="docs/recordings/command-close.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/command-close.gif" alt="Typing >close * search and running it" width="100%" />
 </p>
 
 <p align="center">
-  <video src="docs/recordings/command-menu.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/command-menu.gif" alt="The > command list under the search field" width="100%" />
 </p>
 
-![The command menu under the search field](docs/screenshots/command-menu.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/command-menu.png"><img src="docs/screenshots/command-menu.png" alt="The command menu under the search field" width="100%" /></picture>
+</p>
 
 ### Filters
 
@@ -231,13 +305,15 @@ word to match:
 | `-`       | `-draft`           | Hides titles containing that word                                        |
 
 <p align="center">
-  <video src="docs/recordings/query-operator.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/query-operator.gif" alt="Completing the status: filter" width="100%" />
 </p>
 
-![`status:green` keeping only the green tab](docs/screenshots/query-operator-status.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/query-operator-status.png"><img src="docs/screenshots/query-operator-status.png" alt="`status:green` keeping only the green tab" width="100%" /></picture>
+</p>
 
 <p align="center">
-  <video src="docs/recordings/query-exclude.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/query-exclude.gif" alt="Hiding titles that contain a word with -" width="100%" />
 </p>
 
 ### Side panel
@@ -249,10 +325,12 @@ tiles, then the space's pinned folders and loose pins, a divider, the
 Unloaded tabs are dimmed but fully listed, timers still counting on them.
 
 <p align="center">
-  <video src="docs/recordings/sidebar-pick.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/sidebar-pick.gif" alt="Picking tabs in the side panel" width="100%" />
 </p>
 
-![The side panel on its own: essentials, pins, folders, divider and space bar](docs/screenshots/sidebar.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/sidebar.png"><img src="docs/screenshots/sidebar.png" alt="The side panel on its own: essentials, pins, folders, divider and space bar" width="100%" /></picture>
+</p>
 
 Organising is by dragging, Zen-style:
 
@@ -283,7 +361,10 @@ space shows that space's pick and keeps the other one's unseen:
   `Escape` clears the pick.
 
 <p align="center">
-  <img src="docs/screenshots/sidebar-picked.png" alt="Two sidebar tabs picked with Ctrl-click, one of them an unloaded pin still showing its timer" width="420" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/sidebar-picked.png">
+    <img src="docs/screenshots/sidebar-picked.png" alt="Two sidebar tabs picked with Ctrl-click, one of them an unloaded pin still showing its timer" width="420" />
+  </picture>
 </p>
 
 Each row, folder head, space icon and empty stretch of panel has its own
@@ -295,7 +376,10 @@ own stack, unloaded tabs included, where Chrome's session restore never
 knew them.
 
 <p align="center">
-  <img src="docs/screenshots/sidebar-background-menu.png" alt="The sidebar background menu: Close sidebar, New tab, New folder, Reload and Bookmark selected, Select all, Reopen closed tab" width="420" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/sidebar-background-menu.png">
+    <img src="docs/screenshots/sidebar-background-menu.png" alt="The sidebar background menu: Close sidebar, New tab, New folder, Reload and Bookmark selected, Select all, Reopen closed tab" width="420" />
+  </picture>
 </p>
 
 ### Pins and pinned URLs
@@ -340,7 +424,9 @@ place; their menu can still reload or unload them by Deck ID, and search
 finds them by page title, by URL, and by their Deck name. Commands skip
 essentials: open, close, delete, group and space never touch a tile.
 
-![The essentials grid above the tab list](docs/screenshots/search-omnibar.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/search-omnibar.png"><img src="docs/screenshots/search-omnibar.png" alt="The essentials grid above the tab list" width="100%" /></picture>
+</p>
 
 ### Spaces
 
@@ -360,7 +446,10 @@ then its emoji. Click to switch, `+` to add one, and right-click for
 space's tabs and folders). `Alt+Shift+→`/`←` step between spaces.
 
 <p align="center">
-  <img src="docs/screenshots/sidebar-space-menu.png" alt="Right-clicking a space icon: Change icon, Rename, Delete space" width="420" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/sidebar-space-menu.png">
+    <img src="docs/screenshots/sidebar-space-menu.png" alt="Right-clicking a space icon: Change icon, Rename, Delete space" width="420" />
+  </picture>
 </p>
 
 Tabs and folders move between spaces by dragging them onto a space icon —
@@ -405,7 +494,7 @@ tab count. While a query is typed, every match shows, folded or not.
 </table>
 
 <p align="center">
-  <video src="docs/recordings/folder-collapse.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/folder-collapse.gif" alt="Collapse all folding every folder, then Expand all" width="100%" />
 </p>
 
 A tab's menu **Move to folder** lists the space's folders and highlights
@@ -450,18 +539,20 @@ the marks and the by-issue grouping are Deck-only — Zen's navigator has
 neither.
 
 <p align="center">
-  <video src="docs/recordings/open-all-issues.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/open-all-issues.gif" alt="Open all loading every issue and request tab" width="100%" />
 </p>
 
 <p align="center">
-  <video src="docs/recordings/grouping-toggle.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/grouping-toggle.gif" alt="Switching the navigator from by-issue to by-branch grouping" width="100%" />
 </p>
 
 <p align="center">
-  <video src="docs/recordings/issue-sort.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/issue-sort.gif" alt="Sorting the navigator by number and recency" width="100%" />
 </p>
 
-![The navigator grouped by issue, with the pin and open-all buttons](docs/screenshots/issues-grouped.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/issues-grouped.png"><img src="docs/screenshots/issues-grouped.png" alt="The navigator grouped by issue, with the pin and open-all buttons" width="100%" /></picture>
+</p>
 
 ### Todos
 
@@ -474,7 +565,7 @@ list and lives only in Todos, except while a `>` command is typed, so
 `>close *` can still reach it.
 
 <p align="center">
-  <video src="docs/recordings/todo-reorder.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/todo-reorder.gif" alt="Dragging a todo to reorder it" width="100%" />
 </p>
 
 ### Todos without a tab
@@ -487,7 +578,14 @@ to rename. They survive restarts and their timers fire even when no Deck
 page is open. An `@` query filters their titles like tab todos.
 
 <p align="center">
-  <video src="docs/recordings/custom-todo.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/custom-todo-compose.png">
+    <img src="docs/screenshots/custom-todo-compose.png" alt="Composing a tabless todo with @ in the search field" width="100%" />
+  </picture>
+</p>
+
+<p align="center">
+  <img src="docs/gifs/custom-todo.gif" alt="Adding a tabless todo with a timer from one sentence" width="100%" />
 </p>
 
 ### Timers
@@ -501,7 +599,7 @@ and the ⏱ button beside the search field — badged with the running count —
 lists every timer for jumping to, editing or clearing.
 
 <p align="center">
-  <video src="docs/recordings/timers-list.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/timers-list.gif" alt="Opening the active timers list" width="100%" />
 </p>
 
 Besides the presets, the **When** field reads plain language: `45m`,
@@ -510,12 +608,16 @@ Besides the presets, the **When** field reads plain language: `45m`,
 pressing **Set**, or pick the date and time there directly.
 
 <p align="center">
-  <video src="docs/recordings/timer-form.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/timer-natural-language.png"><img src="docs/screenshots/timer-natural-language.png" alt="Typing “friday at 5pm” fills in the end time" width="100%" /></picture>
+</p>
+
+<p align="center">
+  <img src="docs/gifs/timer-form.gif" alt="Typing a plain-language time into the timer form" width="100%" />
 </p>
 
 |                         Active timers                          |                              The timer form in the search                              |
 | :------------------------------------------------------------: | :------------------------------------------------------------------------------------: |
-| ![Active timers list](docs/screenshots/timers-from-search.png) | ![Timer form with presets and a plain-language field](docs/screenshots/timer-form.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/timers-from-search.png"><img src="docs/screenshots/timers-from-search.png" alt="Active timers list" width="100%" /></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/timer-form.png"><img src="docs/screenshots/timer-form.png" alt="Timer form with presets and a plain-language field" width="100%" /></picture> |
 
 Timers work on tabs that are not loaded anywhere, and timers with no tab
 at all (`>alarm stretch in 20m`, or a timed `@` todo) sit in the same dock.
@@ -524,7 +626,12 @@ clicking it opens its tab — by Deck ID, so an unloaded pin opens at its
 pinned page. On pages where the overlay cannot run, `Alt+T` opens the same
 form in its own popup window:
 
-![Typing “friday at 5pm” fills in the end time](docs/screenshots/timer-natural-language.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/timer-popup.png">
+    <img src="docs/screenshots/timer-popup.png" alt="The timer form in its own popup window" width="560" />
+  </picture>
+</p>
 
 ### Status colours
 
@@ -535,7 +642,10 @@ set at once. It tints the tab's row in every column, search and panel
 alike. The colours are blank canvas: what they mean is entirely up to you.
 
 <p align="center">
-  <img src="docs/screenshots/tab-status.png" alt="The traffic-light status menu: Red, Orange, Green" width="360" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/tab-status.png">
+    <img src="docs/screenshots/tab-status.png" alt="The traffic-light status menu: Red, Orange, Green" width="360" />
+  </picture>
 </p>
 
 ### Tags
@@ -548,12 +658,12 @@ creates it). Right-click a chip to add its name to the query with `tag:`.
 Tags are in the **Dev** preset, the one that has the issue navigator.
 
 <p align="center">
-  <video src="docs/recordings/tag-query.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/tag-query.gif" alt="Filtering by tag from a chip" width="100%" />
 </p>
 
 |                             Tag chips on a row                             |                          `tag:Bug` in the search                           |
 | :------------------------------------------------------------------------: | :------------------------------------------------------------------------: |
-| ![An issue row with its tag chips](docs/screenshots/issue-tags.png)        | ![Filtering to the tagged issue](docs/screenshots/query-tag.png)           |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/issue-tags.png"><img src="docs/screenshots/issue-tags.png" alt="An issue row with its tag chips" width="100%" /></picture>        | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/query-tag.png"><img src="docs/screenshots/query-tag.png" alt="Filtering to the tagged issue" width="100%" /></picture>           |
 
 ### Quick actions
 
@@ -565,7 +675,9 @@ timer, a tag toggle or a status colour, each with an icon, a name and a
 tooltip you choose, or a key that opens the timer form or closes the tab.
 Custom keys are stored with your settings.
 
-![A row's quick actions on hover](docs/screenshots/quick-actions.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/quick-actions.png"><img src="docs/screenshots/quick-actions.png" alt="A row's quick actions on hover" width="100%" /></picture>
+</p>
 
 ### Renaming
 
@@ -578,7 +690,10 @@ title, with the name on hover. Forge auto-names (`ISSUE:`/`MR:`/`PR:`)
 never overwrite or clear a name you typed.
 
 <p align="center">
-  <img src="docs/screenshots/rename-tab.png" alt="The rename dialog" width="520" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/rename-tab.png">
+    <img src="docs/screenshots/rename-tab.png" alt="The rename dialog" width="520" />
+  </picture>
 </p>
 
 ### The tab menu
@@ -598,10 +713,19 @@ Right-clicking a picked row keeps the pick: the menu then acts on every
 picked tab at once (bulk Pin/Unpin, Close, Reload, Bookmark, Move).
 
 <p align="center">
-  <video src="docs/recordings/tab-menu.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/sidebar-tab-menu.png">
+    <img src="docs/screenshots/sidebar-tab-menu.png" alt="The tab menu in the side panel" width="420" />
+  </picture>
 </p>
 
-![The tab menu in the search](docs/screenshots/tab-context-menu.png)
+<p align="center">
+  <img src="docs/gifs/tab-menu.gif" alt="Opening the tab menu" width="100%" />
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/tab-context-menu.png"><img src="docs/screenshots/tab-context-menu.png" alt="The tab menu in the search" width="100%" /></picture>
+</p>
 
 ### Web search
 
@@ -648,7 +772,9 @@ form of the search (tabs only, no issue columns); clicking the toolbar
 button opens it there too. Incognito gets the popup as well, once the
 extension is allowed in incognito windows.
 
-![The toolbar popup fallback](docs/screenshots/search-popup.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/search-popup.png"><img src="docs/screenshots/search-popup.png" alt="The toolbar popup fallback" width="100%" /></picture>
+</p>
 
 ### Settings
 
@@ -657,16 +783,20 @@ gear at the right of the search field, from the toolbar button's popup, or
 in `chrome://extensions` → Chrome Deck → **Options**. Changes apply as you
 make them, with no save button.
 
-![The gear beside the search field opens Settings](docs/screenshots/settings-gear.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/settings-gear.png"><img src="docs/screenshots/settings-gear.png" alt="The gear beside the search field opens Settings" width="100%" /></picture>
+</p>
 
 <p align="center">
-  <video src="docs/recordings/settings-scroll.mp4" width="100%" controls muted loop playsinline autoplay></video>
+  <img src="docs/gifs/settings-scroll.gif" alt="Scrolling through Settings" width="100%" />
 </p>
 
 <details>
 <summary>The full settings page</summary>
 
-![Settings page](docs/screenshots/display-settings.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/display-settings.png"><img src="docs/screenshots/display-settings.png" alt="Settings page" width="100%" /></picture>
+</p>
 
 </details>
 
@@ -679,17 +809,13 @@ make them, with no save button.
 - **Data** wipes the extension's storage when you want a clean slate.
   Uninstalling does not clear it, so onboarding would not run again.
 
-Host overrides are a Zen Deck experiment and stay hidden here. The MCP
-bridge is Chrome Deck's own: in the Dev preset, the **AI agents (MCP)**
-module pairs this browser with the standalone `chrome-mcp` server
-(token-gated, loopback only — see `apps/chrome-mcp`). Zen Deck carries
-the parallel ZenMCP server (`apps/zen-deck/mcp`, port 47652) for the
-same Deck in Zen; host overrides and nested folders remain
-Zen Deck-only, while Deck-owned spaces, the side-panel tab list,
-by-issue grouping, Pin unpinned and Open all remain Chrome Deck-only
-for now.
+Host overrides are a Zen Deck feature and stay hidden here. In the Dev
+preset, the **AI agents (MCP)** module pairs this browser with Chrome
+Deck's MCP server (see [AI agents (MCP)](#ai-agents-mcp)).
 
-![The complexity module: preset slider and a switch per feature](docs/screenshots/complexity-settings.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/complexity-settings.png"><img src="docs/screenshots/complexity-settings.png" alt="The complexity module: preset slider and a switch per feature" width="100%" /></picture>
+</p>
 
 ### Layout and theme
 
@@ -717,9 +843,11 @@ the extension, so it looks the same on every machine.
 
 |                                Colour keys                                 |                          Colours on the search                           |
 | :------------------------------------------------------------------------: | :----------------------------------------------------------------------: |
-| ![Settings with a kiln palette](docs/screenshots/custom-colors-settings.png) | ![The search tinted by the custom palette](docs/screenshots/display-colors.png) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/custom-colors-settings.png"><img src="docs/screenshots/custom-colors-settings.png" alt="Settings with a kiln palette" width="100%" /></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/display-colors.png"><img src="docs/screenshots/display-colors.png" alt="The search tinted by the custom palette" width="100%" /></picture> |
 
-![A larger font size and density](docs/screenshots/spacing-size-and-zoom.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/spacing-size-and-zoom.png"><img src="docs/screenshots/spacing-size-and-zoom.png" alt="A larger font size and density" width="100%" /></picture>
+</p>
 
 ### Gaps
 
@@ -774,7 +902,36 @@ open, loaded or as an unloaded pin. You click the link; Chrome switches to
 your existing Deck tab (loading the pin at its page) rather than opening a
 second copy.
 
-![The Reuse tab setting](docs/screenshots/external-links-settings.png)
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/external-links-settings.png"><img src="docs/screenshots/external-links-settings.png" alt="The Reuse tab setting" width="100%" /></picture>
+</p>
+
+### AI agents (MCP)
+
+Claude, Cursor and other MCP clients can drive this same deck through
+Chrome Deck's MCP server, [`chrome-mcp`](../chrome-mcp/README.md). Its 24
+`chrome_*` tools address tabs by Deck id, so they reach unloaded pins and
+essentials as easily as loaded tabs:
+
+- list spaces, folders and tabs, loaded or not
+- create, rename and move spaces, folders and tabs in one patch
+  (`chrome_apply_patch`), then activate, close, unload or move them
+- set timers, tab todos and tabless todos, traffic-light colours and tags
+- read and edit a pin's remembered page, and detect GitHub and GitLab
+  issue and request tabs
+
+**Setup.** Every Chrome Deck release attaches `chrome-deck-mcp.mjs`, one
+self-contained file that needs Node.js 20 or newer. In Settings (Dev
+preset), tick **AI agents (MCP) → Let a local MCP server control Chrome**,
+copy the token, and register the server with your client using that
+token. The [chrome-mcp guide](../chrome-mcp/README.md#install) has the
+download commands and client configs.
+
+The server listens on `127.0.0.1:47653` only, and the extension must
+present the token from your settings, so nothing else on your machine or
+on the web can drive Chrome through it. Turning the module off deletes
+the token. Zen Deck's MCP server uses port 47652, so one agent can drive
+both browsers at once.
 
 ## Keyboard shortcuts
 
@@ -840,8 +997,7 @@ limit:
 - Deck names do not appear in Chrome's tab strip — Chrome has no API for
   that. Titles there are the pages' own.
 - Host overrides are a Zen Deck-only feature (Zen's experiment APIs).
-  AI-agent (MCP) control runs through the separate `chrome-mcp` server
-  (Zen Deck's twin is ZenMCP),
+- AI-agent (MCP) control runs through the separate `chrome-mcp` server,
   opt-in in Settings (Dev preset) with a token; nothing connects until
   you pair it.
 - Tree-style nested folders are a Zen feature; Deck folders are one level
@@ -863,10 +1019,6 @@ pnpm verify:commands    # the `>` commands, end-to-end in real Chromium (Playwri
 pnpm verify:mcp         # chrome-mcp end-to-end: real extension + spawned server over stdio
 ```
 
-On the `feature/monorepo` branch, `pnpm build:chrome-beta` at the root
-writes the loadable beta (`chrome-deck/` and `chrome-deck.zip`) at the
-repository root.
-
 README stills come from a mocked UI harness, not from a live Chrome. They
 render the real search, side panel, New Tab, settings and timer window
 against demo data shaped like Deck's own snapshot:
@@ -874,7 +1026,7 @@ against demo data shaped like Deck's own snapshot:
 ```bash
 pnpm screenshots        # Playwright captures into docs/screenshots/ (+ dark/)
 pnpm screenshots:dev    # serve the harness at http://127.0.0.1:4178/screenshots/index.html?scene=sidebar
-pnpm recordings         # Playwright flows → docs/recordings/*.mp4 (ffmpeg)
+pnpm recordings         # Playwright flows → docs/recordings/*.mp4 + docs/gifs/*.gif (ffmpeg)
 ```
 
 Scenes: `search-omnibar`, `sidebar`, `newtab`, `search-popup`,
@@ -885,15 +1037,18 @@ shot, then regenerate. Recordings are the flows in
 `scripts/record-videos.mjs` against the same harness; add a flow there
 when a feature needs movement, then regenerate. Stills are captured in
 both colour schemes (`docs/screenshots/` and `docs/screenshots/dark/`);
-recordings are dark-only, like Zen Deck's GIFs.
+recordings are dark-only, like Zen Deck's GIFs. This README embeds the
+GIFs: GitHub strips `<video>` tags that point at files in the repository,
+so the MP4s are kept for posts and store listings.
 
 ## Releasing Chrome Deck
 
-Releases are GitHub prereleases from this monorepo, tagged `chrome-vX.Y.Z`
-(Zen Deck's updater only trusts plain-semver tags with a `-firefox.zip`
-asset, so it skips these; the prerelease default also keeps Chrome Deck out
-of GitHub's "Latest", which older Zen Deck installs read). `--full` lifts
-that once Zen Deck 5.7.0's list-based updater has shipped.
+Releases come from this monorepo, tagged `chrome-deck@X.Y.Z`: Zen Deck's
+updater only trusts plain-semver tags with a `-firefox.zip` asset, so it
+skips these. They are prereleases by default; `--full` makes a full
+release. Either way the script passes `--latest=false`: GitHub's "Latest"
+must stay on Zen Deck, because older Zen Deck installs read it for updates
+and Zen Deck's MCP install command downloads from `releases/latest`.
 
 ```bash
 pnpm release patch --dry-run --generate-notes   # preview
@@ -905,7 +1060,7 @@ bumps `package.json`, builds and zips, verifies the built manifest
 (name + version), builds the `chrome-mcp` server, commits, tags, pushes,
 and creates the release with the zip and `chrome-deck-mcp.mjs` attached.
 Minor and major releases (`x.y.0`) need `--title`; patch
-releases stay `chrome-vX.Y.Z`. Draft notes live in
+releases stay `chrome-deck@X.Y.Z`. Draft notes live in
 [`docs/releases/`](docs/releases/v1.0.0.md).
 
 ## Project structure

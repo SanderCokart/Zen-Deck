@@ -1,12 +1,35 @@
-# Zen Deck
+<p align="center">
+  <img src="icon.png" alt="Zen Deck logo" width="128" height="128" />
+</p>
 
-Find any tab, switch spaces, add context, and stay focused in Zen Browser.
+<h1 align="center">Zen Deck</h1>
+
+<p align="center">
+  <strong>Find any tab, switch spaces, add context, and stay focused in Zen Browser.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=v5&expanded=true">Download</a>
+  ·
+  <a href="#installation">Install</a>
+  ·
+  <a href="#features">Features</a>
+  ·
+  <a href="mcp/README.md">AI agents (MCP)</a>
+  ·
+  <a href="https://buymeacoffee.com/sandercokart">Buy me a coffee</a>
+</p>
 
 Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
 
-If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/search-omnibar.png">
+    <img src="docs/screenshots/search-omnibar.png" alt="Zen Deck's omnibar with spaces, essential tabs, folders, the issue navigator and todos" width="100%" />
+  </picture>
+</p>
 
-Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../chrome-deck/README.md) brings the same deck to Chrome, and both render one shared search UI — features flow both ways between them — search, timers, todos, tags, the issue navigator, and even the MCP servers (`zen_*` here, `chrome_*` in Chrome Deck) — (the root [README](../../README.md) lists what each borrowed from the other).
+Zen Deck has a twin. [Chrome Deck](../chrome-deck/README.md) brings the same deck to Chrome, and the two make up [Browser Deck](../../README.md). They render one shared search UI, and features travel both ways between them: search, commands, timers, todos, tags, the issue navigator, even the MCP servers (`zen_*` tools here, `chrome_*` in Chrome Deck). What Zen Deck keeps for itself rides on Zen's own APIs: native spaces and nested folders, renamed essentials, and per-tab host overrides.
 
 ## Contents
 
@@ -15,6 +38,7 @@ Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../c
   - [Build from source](#build-from-source)
 - [Features](#features)
   - [Settings](#settings)
+  - [Complexity presets](#complexity-presets)
   - [Omnibar](#omnibar)
   - [Commands](#commands)
   - [Filters](#filters)
@@ -31,7 +55,7 @@ Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../c
   - [Layout and theme](#layout-and-theme)
   - [Gaps](#gaps)
   - [Sound](#sound)
-  - [Reuse an open tab for external links](#reuse-an-open-tab-for-external-links)
+  - [Reuse an open tab for links](#reuse-an-open-tab-for-links)
   - [AI agents (MCP)](#ai-agents-mcp)
 - [Important notices](#important-notices)
 - [Credits and license](#credits-and-license)
@@ -45,7 +69,7 @@ Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../c
 
 ### From a GitHub release (recommended)
 
-1. Download the latest `.zip` from the [Releases page](https://github.com/SanderCokart/Zen-Deck/releases). (The repository becomes `SanderCokart/browser-deck` after the rename; this link redirects in the meantime.)
+1. Download `zen-deck-vX.Y.Z-firefox.zip` from the latest [Zen Deck release](https://github.com/SanderCokart/Zen-Deck/releases?q=v5&expanded=true). Chrome Deck releases (`chrome-deck@X.Y.Z`) live on the same page; skip those. (The repository is being renamed to `SanderCokart/browser-deck`; GitHub redirects the old address.)
 2. Open `about:config` in Zen Browser.
 3. Set these preferences and restart Zen:
 
@@ -68,7 +92,7 @@ Zen Deck is one of the two **browser-deck** apps. Its sibling [Chrome Deck](../c
 ### Build from source
 
 ```bash
-pnpm install          # at the repository root (browser-deck monorepo)
+pnpm install          # at the repository root (Browser Deck monorepo)
 cd apps/zen-deck
 pnpm zip
 ```
@@ -91,6 +115,49 @@ Every option in this guide lives in **Display options**. Open it by clicking Zen
 ![Display options page](docs/screenshots/display-settings.png)
 
 </details>
+
+### Complexity presets
+
+The **Complexity** slider at the top of Display options picks how much deck you get. **Simple** is a single Spotlight-style list. **Enhanced** adds timers and row keys. **Pro** adds the todo column and status colours. **Dev** adds the issue navigator, tags and forge labels. Every feature also has its own switch under the slider; change one and the preset reads **Custom**.
+
+<table>
+  <tr>
+    <th width="50%">Simple</th>
+    <th width="50%">Enhanced</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/concept-simple.png">
+        <img src="docs/screenshots/concept-simple.png" alt="The Simple preset: one list, no grids" width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/concept-enhanced-timers.png">
+        <img src="docs/screenshots/concept-enhanced-timers.png" alt="The Enhanced preset with timers and row keys" width="100%" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th width="50%">Pro</th>
+    <th width="50%">Dev</th>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/concept-pro.png">
+        <img src="docs/screenshots/concept-pro.png" alt="The Pro preset with the todo column and status colours" width="100%" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/concept-dev.png">
+        <img src="docs/screenshots/concept-dev.png" alt="The Dev preset with the issue navigator and tags" width="100%" />
+      </picture>
+    </td>
+  </tr>
+</table>
 
 ### Omnibar
 
@@ -117,11 +184,19 @@ The omnibar is hosted by the browser window rather than drawn on top of the page
 
 </details>
 
-![Omnibar with spaces, folders, GitHub/GitLab issues, and todos](docs/screenshots/search-omnibar.png)
+<p align="center">
+  <img src="docs/gifs/search-omnibar.gif" alt="The omnibar opening over the browser window" width="100%" />
+</p>
 
 Type to filter. **Show issues only in the Issue Navigator** and **Show merge requests or pull requests only in the Issue Navigator** keep those tabs in the middle column and drop them out of the tab list, independently.
 
 ![Filtering the omnibar to GitLab issues and merge requests](docs/screenshots/search-query.png)
+
+The navigator's sort cycles number and recency in both directions. Its organize button files issue and request tabs into Zen folders, either in the order the list shows them or grouped with the issue they belong to.
+
+|                          Sorting the navigator                           |                       Organizing issue tabs into folders                       |
+| :----------------------------------------------------------------------: | :----------------------------------------------------------------------------: |
+| ![Sorting the navigator by number and recency](docs/gifs/issue-sort.gif) | ![Filing issue and request tabs into Zen folders](docs/gifs/organize-tabs.gif) |
 
 ### Commands
 
@@ -146,7 +221,16 @@ What you typed is the filter, and the highlighted row is the target. `>close` un
 
 Open, close, delete, group and space leave essential tabs alone. While you type close, delete, group, space or dedupe, the Tabs pane becomes **To close**, **To delete**, **To group · dest** or **To move · dest**, a flat list of what the command will touch. Issue and request tabs show there too, so `>close * 346323` reaches a merge request.
 
-![Closing every tab that contains search](docs/screenshots/dark/command-close-all.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/command-close-all.png">
+    <img src="docs/screenshots/command-close-all.png" alt="Closing every tab that contains search" width="100%" />
+  </picture>
+</p>
+
+|                  `>close`, then `* search`                   |                             The command list                             |
+| :----------------------------------------------------------: | :----------------------------------------------------------------------: |
+| ![Typing >close, then * search](docs/gifs/command-close.gif) | ![The > command list under the search field](docs/gifs/command-menu.gif) |
 
 ### Filters
 
@@ -162,23 +246,44 @@ These terms narrow tabs, and issues when the navigator is on. They complete from
 | `tag:`    | `tag:Bug,"my tag"` | Issues that have every named tag                                                |
 | `-`       | `-beta`            | Hides titles that contain that word                                             |
 
+|                   Completing a filter                    |                        Hiding a word with `-`                        |
+| :------------------------------------------------------: | :------------------------------------------------------------------: |
+| ![Completing status:green](docs/gifs/query-operator.gif) | ![Excluding titles that contain a word](docs/gifs/query-exclude.gif) |
+
 ### Tags
 
 Name tags and pick their colours in Settings (they are backed up with your settings). Issue and request rows show their tags as chips under the title. The tag key, the fifth key on those rows, adds or removes one. Right-click an issue for quick tags: your starred tags, or every tag when none are starred, plus a field that finds a tag or creates it. Right-click a chip to add its name to the query. Tags are on in the **Dev** preset, the one that has the issue navigator; without it there are no rows to tag.
 
-![An issue row with tag chips](docs/screenshots/dark/issue-tags.png)
+|                                                                                           Tag chips on an issue                                                                                            |                `tag:` in the search                 |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/issue-tags.png"><img src="docs/screenshots/issue-tags.png" alt="An issue row with tag chips" width="100%" /></picture> | ![Filtering issues by tag](docs/gifs/tag-query.gif) |
 
 ### Quick actions
 
 Settings → **Quick actions** decides which keys sit on a tab row. Turn off the built-in keys you do not use (To-do, Copy link, Timer, Status, Tags; Reload starts off). Add your own keys: a timer of a set length, such as 25 minutes, or a tag toggle, each with an icon, a name and a tooltip you choose.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/quick-actions.png">
+    <img src="docs/screenshots/quick-actions.png" alt="A tab row's quick-action keys" width="720" />
+  </picture>
+</p>
+
 ### Todos without a tab
 
 Besides marking a tab as todo, type `@` then a sentence and press `Shift+Enter`: `@call Sam in 20m`. The time in the sentence becomes a timer, which can repeat (`@stretch every 30m`). These todos sit under the tab todos in the todo column. Drag to reorder, `Enter` to rename. They survive restarts, are backed up with your settings, and their timers fire even when the omnibar is closed.
 
+|                     A todo with a timer, from one sentence                     |                      Dragging to reorder                      |
+| :----------------------------------------------------------------------------: | :-----------------------------------------------------------: |
+| ![Typing @call Sam in 20m and pressing Shift+Enter](docs/gifs/custom-todo.gif) | ![Dragging a todo to a new place](docs/gifs/todo-reorder.gif) |
+
 ### Folders
 
 Click a folder's header to fold it, and the folder eases open or shut again. Folders can be nested, and each subfolder folds on its own.
+
+<p align="center">
+  <img src="docs/gifs/folder-groups.gif" alt="Nested folders folding and unfolding" width="720" />
+</p>
 
 The Tabs and Issues and requests headers each have a **Collapse all** button in the middle of the rule. It turns into **Expand all** once every group in that column is folded, so one click folds or opens the whole column.
 
@@ -276,6 +381,10 @@ The ⏱ button beside the search field, with a badge counting the running timers
   <img src="docs/screenshots/timers-button.png" alt="The active timers button beside the search field" width="240" />
 </p>
 
+<p align="center">
+  <img src="docs/gifs/timers-from-search.gif" alt="Opening the active timers list from the search field" width="720" />
+</p>
+
 Timers survive a restart, including on tabs in a space you haven't opened yet. When one finishes you get a notification, and clicking it switches to the tab. If the tab was closed, the notice says so, and clicking it searches for the tab by name instead.
 
 Besides the presets, the **When** field reads plain language. It has the keyboard as soon as the timer controls open; the search field stays inactive until you go back. Type a duration like `45m`, `2h`, or `1d 30m`, or a moment like `tomorrow at 9am`, `friday at 5pm`, or `next monday`. **Ends at** fills in as you type, so you can check the result before pressing **Set**, or pick the date and time there directly.
@@ -315,6 +424,16 @@ The **Theme** module picks **System**, **Light**, or **Dark**. System follows th
 
 The interface uses IBM Plex Mono and Inter, bundled with the extension, so the overlay looks the same on every machine.
 
+**Transition** picks how the omnibar arrives: **Fade** (the default), from the **Top**, **Bottom**, **Left** or **Right**, **Zoom**, or **None**, with a duration slider beside it.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/gifs/transition-fade.gif" alt="Fade" width="100%" /><p align="center">Fade</p></td>
+    <td width="33%"><img src="docs/gifs/transition-top.gif" alt="From the top" width="100%" /><p align="center">Top</p></td>
+    <td width="33%"><img src="docs/gifs/transition-zoom.gif" alt="Zoom" width="100%" /><p align="center">Zoom</p></td>
+  </tr>
+</table>
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/background-opacity-settings.png">
@@ -339,9 +458,9 @@ The four colour keys start on AUTO. Light and dark each keep their own palette u
 
 **Custom colors** tint the hardware tokens: the red accent, the chassis frame, the cards, and the ink. Pick a colour for each and the omnibar uses it in both light and dark. Each colour has a reset that returns it to AUTO. The example is a warm dark palette, bronze on brown, with the text left on AUTO.
 
-|                                           Color keys                                           |                              On the omnibar                              |
-| :--------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------: |
-| ![Accent, frame and panels set to a kiln palette](docs/screenshots/custom-colors-settings.png) | ![Omnibar with themed panel colors](docs/screenshots/display-colors.png) |
+|                                           Color keys                                           |                          On the omnibar                           |
+| :--------------------------------------------------------------------------------------------: | :---------------------------------------------------------------: |
+| ![Accent, frame and panels set to a kiln palette](docs/screenshots/custom-colors-settings.png) | ![Omnibar with themed panel colors](docs/gifs/display-colors.gif) |
 
 <p align="center">
   <picture>
@@ -394,7 +513,7 @@ When another app opens a link in Zen (a mail client, Slack, a terminal), or you 
 
 Claude, Cursor, and other MCP clients can list tabs and folders, apply a tree patch to create/rename/move spaces, folders and tabs (and set a tab's host overrides), close and delete, reorder tabs, set colors, timers and todos (including tabless custom todos), edit a pinned tab's restore URL, and label GitHub and GitLab tabs. Turn the bridge on in Display options, then follow [mcp/README.md](mcp/README.md). It only listens on this computer and only accepts the token from your settings. For an agent on another machine, see [Remote agents over SSH](mcp/README.md#remote-agents-over-ssh).
 
-Chrome Deck has its own twin: the standalone `chrome-mcp` server (`apps/chrome-mcp` in this repo, port 47653) drives the same Deck in Chrome by Deck tab id, loaded or unloaded. Zen Deck-only stays Zen Deck-only — host overrides, nested folders, native Zen spaces — just as Deck-owned spaces, the side-panel tab list, by-issue grouping, Pin unpinned and Open all stay Chrome Deck-only for now.
+Chrome Deck has the twin of this server: [`chrome-mcp`](../chrome-mcp/README.md) (port 47653, attached to Chrome Deck releases as `chrome-deck-mcp.mjs`) drives the same deck in Chrome. One agent can register both and work in either browser.
 
 ![AI agents (MCP) setting](docs/screenshots/mcp-settings.png)
 
@@ -409,7 +528,7 @@ Chrome Deck has its own twin: the standalone `chrome-mcp` server (`apps/chrome-m
 
 Zen Deck stands on two pieces of work we could not have done without:
 
-- **Anton Dobrovinskiy** — this repository is a fork of [Zen Tab Search](https://github.com/AntonDobrovinskiy/Zen-Tab-Search) (MIT). Anton retains copyright as per that license. The git history here was rewritten.
+- **Anton Dobrovinskiy** — Zen Deck is a fork of [Zen Tab Search](https://github.com/AntonDobrovinskiy/Zen-Tab-Search) (MIT). Anton retains copyright as per that license. The git history here was rewritten.
 - **Shu Ding** ([@shuding](https://github.com/shuding)) — [SPEC-01](https://github.com/shuding/spec-01) is the hardware kit behind the look and the interface sounds ([live demo](https://spec-01.vercel.app)). The keys, wells, LCD, and the clicks, latches, and chimes are his design.
 
 See [LICENSE](LICENSE) for the full MIT license text.
@@ -424,7 +543,7 @@ The only supported distribution method for this extension is sideloading a zip (
 
 ## Creating a release
 
-Releases are published as GitHub release zips. The release script bumps the package version, commits the version files, tags the commit, builds the extension zip and the MCP server bundle, creates a GitHub release, and attaches both.
+Releases are published as GitHub release zips from this monorepo, tagged `vX.Y.Z` (Chrome Deck's tags are `chrome-deck@X.Y.Z`, so the two never collide). Zen Deck is planned to move to the same style, `zen-deck@X.Y.Z`, once a release's updater accepts both; see the Releases section of the root `AGENTS.md`. Run the script from `apps/zen-deck`. It bumps the package version, commits the version files, tags the commit, builds the extension zip and the MCP server bundle, creates a GitHub release, and attaches both.
 
 ```bash
 pnpm release patch --message "Maintenance release"
@@ -438,7 +557,7 @@ Use `patch`/`bump`, `minor`, `major`, or an exact `x.y.z` version. Minor and maj
 
 Release checklist:
 
-1. Start from `main` with `git status` clean.
+1. Start from `main` with `git status` clean (the whole repository, not just this app).
 2. Confirm GitHub CLI auth with `gh auth status`.
 3. Preview the release with `pnpm release patch --dry-run --generate-notes`.
 4. Run the release command, for example `pnpm release patch --generate-notes`.
@@ -448,9 +567,7 @@ If a release fails, follow the recovery instructions printed by the script befor
 
 ## Development
 
-**Using Cursor?** Run the `[/quick-start](.cursor/commands/quick-start.md)` command.
-
-Otherwise, install once at the root of the browser-deck monorepo (this app is
+Install once at the root of the Browser Deck monorepo (this app is
 `apps/zen-deck`), then start the dev build:
 
 ```bash
@@ -489,7 +606,7 @@ Pre-commit hooks run through Husky (installed at the repository root) and lint-s
 
 ## Project structure
 
-Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Shared tooling (ESLint, Vitest, TypeScript, Prettier configs and the screenshot harness) lives in `packages/`; see the root README.
+Zen Deck is `apps/zen-deck` in the Browser Deck monorepo. The search UI it shares with Chrome Deck is `@browser-deck/deck` (`packages/deck`), the design system is `@browser-deck/ui`, and shared tooling lives in `packages/` too; see the [root README](../../README.md).
 
 ```
 entrypoints/          WXT entry points (background, content script, options)
@@ -501,6 +618,7 @@ public/experiment/    Privileged Experiment API (zenTabs) — required for cross
 public/icon/          Extension icons
 scripts/              Build and release helpers
 docs/screenshots/     Feature stills used above, generated by `pnpm screenshots`
+docs/gifs/            Feature recordings used above, generated by `node scripts/record-gif.mjs`
 screenshots/          Mocked UI harness (scenes, mock, demo data); plumbing from @browser-deck/screenshot-harness
 ```
 

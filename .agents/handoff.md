@@ -1,120 +1,87 @@
 # Handoff
 
-For Claude Opus. Updated 2026-12-16 — this replaces the earlier entries;
-git history is the log. Read the root `AGENTS.md` and the touched app's
-`AGENTS.md` before working there.
+Updated 2026-12-16 — replaces earlier entries; git history is the log.
+Read the root `AGENTS.md` and the touched app's `AGENTS.md` first.
 
 ## State
 
-- **`feature/monorepo` is pushed to origin at `f726d97`, tree clean.** The
-  branch was 4 ahead (3 readiness commits + the media-URL fix) and was
-  pushed for this handoff: `09f7b54..f726d97`. Root `pnpm check` was green
-  just before that commit (18/18 tasks; `@browser-deck/deck` 813 tests).
-- **Three GitHub drafts on `SanderCokart/Zen-Deck`, all still drafts:**
-  - `v5.6.1` — the shim (below), unpublished. Title is just `v5.6.1`.
-    https://github.com/SanderCokart/Zen-Deck/releases/tag/untagged-ea36b28fc4e181fc51a5
-  - `v5.7.0` — "Zen Deck 5.7.0 — One deck, two browsers", draft, not a
-    prerelease.
-    https://github.com/SanderCokart/Zen-Deck/releases/tag/untagged-c4d3e1a5b1c6c3ba7f83
-  - `chrome-v1.0.0` — "Chrome Deck 1.0.0 — Deck, owned", draft **and**
-    prerelease.
-    https://github.com/SanderCokart/Zen-Deck/releases/tag/untagged-c564d28ddde65a426e9e
-
-  Draft `untagged-*` ids regenerate on every edit — refer to drafts by tag.
-
-- **Latest is still `v5.6.0`.** Nothing below has been published.
-- **5.6.1 shim** lives on `main` in the old single-app layout, in the
-  worktree at `C:\Users\cokar\AppData\Local\Temp\ZenDeck-main-shim-561`.
-  Routing commit `8dadfd5` ("resolve releases under both repo names") is
-  exactly five updater files (`features/updates/background/update-service.ts`,
-  `features/updates/model/release.ts` + its test, `public/experiment/zenUpdate/api.js`,
-  `tests/experiments.test.ts`) — list-based release lookup with dual-name
-  (`Zen-Deck` + `browser-deck`) fallback so 5.6.0 installs can find 5.7.0
-  after the rename. `52d6ed1` on top strips the post-5.6.0 additions
-  (coffee link) so the shim is routing-only. Release point is branch
-  **`release-5.6.1-point` at `2d613d7`** ("Release v5.6.1"); diff vs
-  `v5.6.0` is those five files plus the version bump. Tests 36/36. The
-  worktree's `main` tip (`a3698f9`) has the coffee link restored
-  (`a78d915`) for post-5.6.1 main — **publish 5.6.1 from the release
-  point, not from the `main` tip.**
-- **Chrome MCP is standalone** at `apps/chrome-mcp` (port 47653): 24
-  `chrome_*` tools over stdio, `pnpm verify:mcp` 10/10 end-to-end. Zen
-  Deck's MCP stays put for now in `apps/zen-deck/mcp` (port 47652).
-- **Backups exist and were used throughout:**
-  `backup/feature-monorepo-2026-12-16`, `backup/main-pre-5.6.1-2026-12-16`.
-  Don't delete them blindly.
+- **Runbook Phase 0 done for `feature/monorepo`** (pushed): updater
+  fallback, release scripts (Chrome Deck tags `chrome-deck@X.Y.Z`, never
+  repo-wide Latest), two-word name sweep, and the docs overhaul (Browser
+  Deck root README with both logos, Zen Deck and Chrome Deck READMEs, twin
+  release notes, Chrome Deck GIFs in `apps/chrome-deck/docs/gifs/`).
+  `pnpm check` green.
+- **Three GitHub drafts on `SanderCokart/Zen-Deck`, all unpublished:**
+  `v5.6.1`, `v5.7.0`, `chrome-v1.0.0` (retagged `chrome-deck@1.0.0` in the re-cut). Their **tags are already pushed**
+  and assets attached. Publishing = taking a draft live
+  (`gh release edit <tag> --draft=false`), **not** re-running a release
+  script (that would cut 5.6.2 / collide with existing tags). Draft bodies
+  on GitHub are stale (internal "Preview draft" block, old slogans):
+  replace them with the repo files before publishing.
+- **Latest is still `v5.6.0`.**
+- **5.6.1 shim**: worktree `C:\Users\cokar\AppData\Local\Temp\ZenDeck-main-shim-561`.
+  `release-5.6.1-point` = tag `v5.6.1` = `2d613d7` (pushed). New notes in
+  `docs/releases/v5.6.1.md` and the README twin/rename notice are
+  committed on the shim's `main` and pushed with it (fast-forward from
+  `249a93b`). Never publish from the `main` tip; the release is the tag.
+- **Backups:** `backup/feature-monorepo-2026-12-16`,
+  `backup/main-pre-5.6.1-2026-12-16`. Don't delete blindly.
 
 ## Naming (must know)
 
-Two words in prose — **Zen Deck**, **Chrome Deck**, **Browser Deck** —
-and dashes only in slugs/URLs: `zen-deck`, `chrome-deck`, `browser-deck`
-(the future repo name; it does not exist on GitHub yet — the live repo is
-still `SanderCokart/Zen-Deck`). Forward references to `browser-deck` in
-release copy are deliberate and marked as going live with the rename.
+Prose, UI strings, manifest names and MCP messages: **Zen Deck**,
+**Chrome Deck**, **Browser Deck**, always two words. Slugs/URLs only:
+`zen-deck`, `chrome-deck`, `browser-deck`; the repo slug stays `Zen-Deck`
+until the rename. The sweep fixed both manifest names (Zen's had regressed
+to "Zendeck"; 5.6.0 shipped "Zen Deck"; Chrome's was "ChromeDeck", which
+`apps/chrome-deck/scripts/release.mjs` also checks). Identifiers such as
+`listChromeDeckSpaces` were left alone.
+
+## Slogans
+
+5.6.1 "Making room for a twin" · 5.7.0 "Two of a kind" · Chrome 1.0.0
+"Separated at build" · root README "Two of a kind. One tab deck, dealt
+twice." GitHub draft titles still carry the old ones.
+
+## Media and the rename (researched)
+
+- READMEs use **relative paths**: resolved at render time, so they survive
+  the rename. GitHub strips `<video>` pointing at repo files (verified via
+  the markdown API), so READMEs embed GIFs; MP4s stay for posts.
+- Release bodies cannot use relative paths. They use
+  `raw.githubusercontent.com/SanderCokart/Zen-Deck/<tag>/…`, which GitHub
+  keeps serving after a rename (tested on renamed repos) **as long as no
+  repo named `Zen-Deck` is ever created again**. Pinned to tags, so
+  deleting `feature/monorepo` cannot break them.
+- The 5.7.0 / Chrome Deck 1.0.0 notes reference files (Chrome GIFs) that the
+  current tags lack: those 404 until the tags are re-cut.
+- Links (not images) use the old slug and rely on redirects; after the
+  rename, sweep `SanderCokart/Zen-Deck` → `SanderCokart/browser-deck`.
 
 ## Remaining, in order
 
-1. **Publish 5.6.1 first**, from the shim worktree at
-   `release-5.6.1-point`: `npm run release -- patch --message "<notes>"`
-   with the notes text from `docs/releases/v5.6.1.md` in that worktree
-   (the file is untracked there). Use `--message`, **not**
-   `--generate-notes`. Then give 5.6.0 installs an uptake window to move
-   to 5.6.1.
-2. **Publish 5.7.0 and `chrome-v1.0.0` simultaneously** once 5.6.1 is
-   live. The three drafts already exist with full notes/media; publishing
-   is a release-script run per app (exact version `5.7.0` for Zen Deck —
-   a minor bump collides with the existing `v5.6.0` tag; Chrome Deck
-   stays a prerelease unless `--full` is deliberate). **Before merging or
-   deleting `feature/monorepo`, repoint the drafts' media URLs** from the
-   `SanderCokart/Zen-Deck/feature/monorepo/…` branch pin to the release
-   tags — branch-pinned raw URLs break when the branch goes.
-3. **GitHub rename `Zen-Deck` → `browser-deck` is LAST**, after both
-   releases are out. Old URLs redirect; 5.6.1/5.7.0 accept both names.
-   Update the local remote and repo description/topics afterwards.
-4. **Move Zen MCP to `apps/zen-mcp` later**, mirroring the standalone
-   `apps/chrome-mcp` shape. It stays in `apps/zen-deck/mcp` until then.
-5. **Chrome Deck README polish** (`apps/chrome-deck/README.md`): embed
-   the remaining 35 screenshots (49 of 84 are referenced today; most of
-   the rest are dark twins of light-only embeds — the 4 light files not
-   embedded at all are `command-close-all.png`, `custom-todo-compose.png`,
-   `sidebar-tab-menu.png`, `timer-popup.png`), and add a dedicated MCP
-   section like Zen Deck's "AI agents (MCP)" (capability list + setup),
-   instead of the current passing mentions in Settings/Known limits.
-6. **Optional ports to Zen Deck:** by-issue navigator grouping,
-   Pin unpinned, and Open all (Chrome Deck-only today; Zen Deck's
-   navigator groups by project/branch instead).
-7. **Manual 5.7.0 smoke test was skipped** (install the official 5.6.0
-   zip in a scratch Zen profile, then 5.7.0 over it via about:addons,
-   confirm settings/tabs survive). It is mechanically verified instead:
-   addon ID, permissions and the four experiments match the 5.6.0 zip,
-   and the updater accepts same-ID + exact-version in-place updates.
-   Still worth the manual pass before publishing if time allows.
+Follow **`.agents/release-runbook.md`** (validated end to end). Phase 0
+(land the work) is done; next is Phase 1: release 5.6.1 → re-cut and release 5.7.0 with Chrome Deck 1.0.0 →
+fast-forward `main` → rename. 5.6.1 is the compatibility layer for users
+who update; staying on 5.6.0 means a manual 5.7.0 install after the
+rename, which is accepted (no waiting periods needed). Then:
+Chrome Deck 1.0.1 to the Chrome Web Store; Zen Deck's planned move to
+`zen-deck@X.Y.Z` tags (steps in root `AGENTS.md`, Releases); Zen's MCP to `apps/zen-mcp`;
+optional ports to Zen Deck (by-issue grouping, Pin unpinned, Open all).
 
-## Constraints — do not break these
+Fixed during validation (pushed, tested):
 
-- **Nothing published beyond the three drafts.** No release goes live
-  except by the sequence above; no draft is marked Latest (Chrome Deck's
-  prerelease flag also keeps it out of Latest, which older Zen Deck
-  installs read).
-- **No rename** of `SanderCokart/Zen-Deck` until step 3 — installs on
-  5.6.0/5.6.1 resolve releases under the `Zen-Deck` name first.
-- **5.6.1 stays routing-only.** No feature ports or UI changes on the
-  shim; publish from `release-5.6.1-point`, never from the `main` tip.
-- **Install deps only at the repo root** (`pnpm install`); run
-  `pnpm check` at the root before committing. LF line endings only.
-- **Docs-only until publish:** the README item (5) and optional ports
-  (6) are the only queued code/doc work; everything else is release
-  mechanics.
+- 5.7.0's update check asked only `browser-deck` (404 until the rename);
+  it now falls back to `Zen-Deck` (`fetchReleasesListResponse`). The MCP
+  "release page" link uses the legacy name, which redirects later.
+- `apps/chrome-deck/scripts/release.mjs` always passes `--latest=false`,
+  `--full` included.
+- `apps/zen-deck/scripts/release.mjs` finds the previous tag with
+  `--match "v[0-9]*"` (it used to find Chrome Deck's tag).
 
 ## Gotchas
 
-- Draft media URLs (screenshots, GIFs, MP4s, logos) currently pin the
-  `feature/monorepo` branch under the live `Zen-Deck` slug and all
-  resolve (246 unique URLs verified 200 after the `f726d97` push). They
-  must be repointed to tags at publish/rename time — see step 2.
-- Chrome Deck's README already embeds all 18 recording flows; an embed
-  count that ignores `<picture>` `srcset` reads "62" and undercounts —
-  the gallery really is 42 dark/light pairs = 84 screenshots.
-- One Zen Deck gallery `<picture>` had its dark `<source>` dropped in
-  `f726d97` because `dark/host-overrides-browser-menu.png` does not
-  exist; the light `<img>` remains.
+- `apps/zen-deck/docs/screenshots/dark/host-overrides-browser-menu.png`
+  does not exist; those embeds are light-only on purpose.
+- Chrome Deck's in-app update check always reports no update
+  (`updateStatus()` in its message router); the READMEs no longer promise it.
