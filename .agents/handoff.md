@@ -50,7 +50,7 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
   placeholder, collapse-all tabs-only) after the stacked-todos rework
   invalidated it; two early-scene timeouts are flakes (rerun passes).
 
-## Just pushed / just committed (2026-12-15, local branch, unpushed)
+## Just pushed / just committed (2026-12-16, `feature/monorepo` pushed to origin)
 
 1. **The Dec-12 Deck-owned WIP** (previously uncommitted): by-issue
    navigator grouping with fork toggle, **Pin unpinned** + pin-off marks,
@@ -98,6 +98,23 @@ root `AGENTS.md` §Releases (tag policy + publish order). The GitHub repo is
    `docs/marketing.md` now name the sibling app and its MCP twin, based-
    on-each-other/shared-functionality wording included, with app-specific
    behaviours called out honestly. Historical release docs untouched.
+6. **Draft media URLs fixed + branch pushed (2026-12-16):** every raw media
+   embed in the three draft release docs repointed from
+   `SanderCokart/browser-deck/<tag>/…` (404: repo not renamed yet, and the
+   tags exist only as drafts) to
+   `SanderCokart/Zen-Deck/feature/monorepo/…`, and `feature/monorepo` pushed
+   to origin so those raw URLs resolve. Chrome Deck's gallery already embeds
+   all 84 screenshots (42 `<picture>` dark-`srcset`/light-`img` pairs) plus
+   the 18 recordings and logo — nothing was missing (a `src`-only count
+   reads 62 and misses every `srcset`). Zen Deck: dropped one `<source>`
+   whose dark file (`dark/host-overrides-browser-menu.png`) does not exist;
+   the light `<img>` remains. 5.6.1 shim logo remapped to
+   `apps/zen-deck/public/icon/128.png` (there is no root `icon.png` on this
+   branch). All three GitHub drafts were re-edited with the fixed notes via
+   `gh release edit` and verified still drafts after the URL check.
+   **Gotcha:** the draft media URLs pin the `feature/monorepo` branch —
+   repoint them to the release tags (and the `browser-deck` slug) at
+   publish/rename time, before the branch is merged or deleted.
 
 Root `pnpm check` 15/15 after all of the above; `verify:commands` 18/18.
 
@@ -163,6 +180,7 @@ readiness report: by-issue grouping for Zen Deck, Zen-side e2e command
 verification (Chrome Deck's `verify:commands` has no Zen Deck equivalent).
 
 Known smaller things: Zen Deck GIFs beyond the 10 scripted flows are orphans
-from older recording scripts (kept; release docs pin them by tag URL);
+from older recording scripts (kept; release docs pin them by
+`feature/monorepo` raw URL until publish — see item 6 above);
 `to-dos.md` at the root is still uncommitted scratch. Rebuild `chrome-deck/`
 after Chrome Deck source changes (`pnpm build:chrome-beta`).
