@@ -49,9 +49,9 @@ function printUsage() {
   const output = [
     "Usage:",
     '  pnpm release patch --message "Release notes"',
-    "  pnpm release minor --title \"Dial in the deck\" --notes-file ./RELEASE.md",
+    '  pnpm release minor --title "Dial in the deck" --notes-file ./RELEASE.md',
     "  pnpm release patch --generate-notes",
-    "  pnpm release major --title \"A new feel for Zen\" --canary --notes-file ./RELEASE.md",
+    '  pnpm release major --title "A new feel for Zen" --canary --notes-file ./RELEASE.md',
     "  pnpm release patch --dry-run",
     "",
     "Bump:",
@@ -65,7 +65,7 @@ function printUsage() {
     "",
     "Title:",
     "  --title <text>  Required for minor and major (x.y.0). GitHub title becomes",
-    "                  Zendeck x.y.0 — <text>. Patch releases stay vX.Y.Z.",
+    "                  Zen Deck x.y.0 — <text>. Patch releases stay vX.Y.Z.",
     "",
     "Options:",
     "  --canary       GitHub prerelease; not marked Latest",
@@ -233,10 +233,16 @@ function resolveNotesFile(notesFile) {
 
 function latestReachableTag() {
   try {
-    return run("Finding latest release tag", "git", ["describe", "--tags", "--abbrev=0"], {
-      capture: true,
-      shell: false,
-    });
+    // Zen Deck tags only: chrome-deck@X.Y.Z tags share this repository.
+    return run(
+      "Finding latest release tag",
+      "git",
+      ["describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],
+      {
+        capture: true,
+        shell: false,
+      },
+    );
   } catch {
     return undefined;
   }
@@ -321,7 +327,7 @@ function needsNamedTitle(version) {
 function releaseTitle(newVersion, canary, title) {
   const tagName = `v${newVersion}`;
   if (title) {
-    const named = `Zendeck ${newVersion} — ${title}`;
+    const named = `Zen Deck ${newVersion} — ${title}`;
     return canary ? `${named} (canary)` : named;
   }
   return canary ? `${tagName} (canary)` : tagName;
@@ -376,9 +382,7 @@ function main() {
   currentTagName = tagName;
   const notes = resolveReleaseNotes(args, tagName);
   if (needsNamedTitle(newVersion) && !args.title) {
-    fail(
-      `Minor and major releases need --title (for example --title "Dial in the deck").`,
-    );
+    fail(`Minor and major releases need --title (for example --title "Dial in the deck").`);
   }
   if (args.title && !needsNamedTitle(newVersion)) {
     fail("--title is only for minor and major releases (x.y.0).");

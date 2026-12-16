@@ -1,7 +1,7 @@
 /** Name the MCP server is registered under in client configs. */
 export const MCP_SERVER_NAME = "chrome-deck";
 
-/** The release asset's name, attached to ChromeDeck releases by `scripts/release.mjs`. */
+/** The release asset's name, attached to Chrome Deck releases by `scripts/release.mjs`. */
 export const MCP_SERVER_FILE_NAME = "chrome-deck-mcp.mjs";
 
 const RELEASES_REPO = "SanderCokart/browser-deck";
@@ -10,19 +10,22 @@ const LEGACY_RELEASES_REPO = "SanderCokart/Zen-Deck";
 /**
  * The server from the release that matches this extension. The bridge
  * protocol refuses a server from another release, so this is the release's,
- * not the latest. ChromeDeck tags carry the `chrome-v` prefix.
+ * not the latest. Chrome Deck tags carry the `chrome-deck@` prefix.
  */
 export function chromeMcpServerDownloadUrls(extensionVersion: string): string[] {
-  const tag = `chrome-v${extensionVersion}`;
+  const tag = `chrome-deck@${extensionVersion}`;
   return [
     `https://github.com/${RELEASES_REPO}/releases/download/${tag}/${MCP_SERVER_FILE_NAME}`,
     `https://github.com/${LEGACY_RELEASES_REPO}/releases/download/${tag}/${MCP_SERVER_FILE_NAME}`,
   ];
 }
 
-/** The release page, for downloading by hand when the direct download fails. */
+/**
+ * The release page, for downloading by hand when the direct download fails.
+ * Under the pre-rename name: it answers today and redirects after the rename.
+ */
 export function chromeMcpServerReleasePageUrl(extensionVersion: string): string {
-  return `https://github.com/${RELEASES_REPO}/releases/tag/chrome-v${extensionVersion}`;
+  return `https://github.com/${LEGACY_RELEASES_REPO}/releases/tag/chrome-deck@${extensionVersion}`;
 }
 
 /** Stand-ins the user replaces: where they saved the server, and the token from this page. */

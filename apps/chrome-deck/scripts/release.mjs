@@ -3,14 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// ChromeDeck releases, adapted from Zendeck's scripts/release.mjs.
-// Differences: tags are `chrome-vX.Y.Z` (so Zendeck's updater, which only
+// Chrome Deck releases, adapted from Zen Deck's scripts/release.mjs.
+// Differences: tags are `chrome-deck@X.Y.Z` (so Zen Deck's updater, which only
 // trusts plain-semver tags with a -firefox.zip asset, skips them), the asset
 // is the MV3 zip, and releases are prereleases by default (--full lifts
-// that) so a ChromeDeck release never becomes GitHub "Latest" — Zendeck
-// installs on 5.6.0 or older read that endpoint and would stop seeing
-// Zendeck updates until the next Zendeck release. Publish --full only once
-// Zendeck 5.7.0 (list-based updater) has shipped.
+// that). A Chrome Deck release is never GitHub "Latest", full or not:
+// Zen Deck installs on 5.6.0 or older read `releases/latest` for updates,
+// and every Zen Deck version documents `releases/latest/download/
+// zen-deck-mcp.mjs` as the MCP server download. Latest belongs to Zen Deck.
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const packagePath = path.join(rootDir, "package.json");
@@ -63,11 +63,11 @@ function printUsage() {
     "",
     "Title:",
     "  --title <text>  Required for minor and major (x.y.0). GitHub title becomes",
-    "                  ChromeDeck x.y.0 - <text>. Patch releases stay chrome-vX.Y.Z.",
+    "                  Chrome Deck x.y.0 - <text>. Patch releases stay chrome-deck@X.Y.Z.",
     "",
     "Options:",
-    "  --full         Publish as a full release (GitHub Latest). Default is a",
-    "                 prerelease; see the header of this script before using it.",
+    "  --full         Publish as a full release (still never GitHub Latest).",
+    "                 Default is a prerelease.",
     "  --draft        GitHub draft release; publish it on GitHub after review",
     "  --dry-run",
     "",
@@ -231,13 +231,13 @@ function resolveNotesFile(notesFile) {
   return resolved;
 }
 
-/** Newest `chrome-v*` tag, so generated notes cover only ChromeDeck releases. */
+/** Newest `chrome-deck@*` tag, so generated notes cover only Chrome Deck releases. */
 function latestChromeTag() {
   try {
-    const output = run("Finding latest ChromeDeck tag", "git", [
+    const output = run("Finding latest Chrome Deck tag", "git", [
       "tag",
       "--list",
-      "chrome-v*",
+      "chrome-deck@*",
       "--sort=-v:refname",
     ], { capture: true, shell: false });
     return output.split("\n")[0]?.trim() || undefined;
@@ -281,7 +281,7 @@ function resolveReleaseNotes(args, tagName) {
   const sinceTag = args.notesSince || latestChromeTag();
   if (!sinceTag) {
     fail(
-      "No chrome-v* tag exists yet, so there is no range to generate notes from. " +
+      "No chrome-deck@* tag exists yet, so there is no range to generate notes from. " +
         "Pass --notes-file (see docs/releases/) or --notes-since <ref>.",
     );
   }
@@ -320,9 +320,9 @@ function needsNamedTitle(version) {
 }
 
 function releaseTitle(newVersion, title) {
-  const tagName = `chrome-v${newVersion}`;
+  const tagName = `chrome-deck@${newVersion}`;
   if (title) {
-    return `ChromeDeck ${newVersion} — ${title}`;
+    return `Chrome Deck ${newVersion} — ${title}`;
   }
   return tagName;
 }
@@ -372,7 +372,7 @@ function main() {
   const pkg = JSON.parse(fs.readFileSync(packagePath, "utf8"));
   const oldVersion = pkg.version;
   const newVersion = bumpVersion(oldVersion, bump);
-  const tagName = `chrome-v${newVersion}`;
+  const tagName = `chrome-deck@${newVersion}`;
   currentTagName = tagName;
   const notes = resolveReleaseNotes(args, tagName);
   if (needsNamedTitle(newVersion) && !args.title) {
@@ -384,7 +384,7 @@ function main() {
     fail("--title is only for minor and major releases (x.y.0).");
   }
 
-  console.log(`Release: chrome-v${oldVersion} -> ${tagName}`);
+  console.log(`Release: chrome-deck@${oldVersion} -> ${tagName}`);
 
   if (args.dryRun) {
     printDryRun({
@@ -412,9 +412,9 @@ function main() {
   run("Creating extension zip", "pnpm", ["run", "zip"]);
 
   const manifest = JSON.parse(fs.readFileSync(builtManifest, "utf8"));
-  if (manifest.version !== newVersion || manifest.name !== "ChromeDeck") {
+  if (manifest.version !== newVersion || manifest.name !== "Chrome Deck") {
     fail(
-      `Built manifest is ${manifest.name} ${manifest.version}, expected ChromeDeck ${newVersion}.`,
+      `Built manifest is ${manifest.name} ${manifest.version}, expected Chrome Deck ${newVersion}.`,
     );
   }
 
@@ -455,8 +455,10 @@ function main() {
     releaseTitle(newVersion, args.title),
     "--verify-tag",
   ];
+  // Never Latest (see the header); a full release only drops the prerelease flag.
+  releaseArgs.push("--latest=false");
   if (!args.full) {
-    releaseArgs.push("--prerelease", "--latest=false");
+    releaseArgs.push("--prerelease");
   }
   if (args.draft) {
     releaseArgs.push("--draft");
