@@ -1,7 +1,7 @@
 import {
   LEGACY_RELEASE_DOWNLOAD_PREFIX,
+  LEGACY_RELEASES_REPO,
   RELEASE_DOWNLOAD_PREFIX,
-  RELEASES_REPO,
 } from "@/features/updates/model/release";
 
 /** Name the MCP server is registered under in client configs. */
@@ -30,9 +30,12 @@ export function mcpServerDownloadUrls(extensionVersion: string): string[] {
   ];
 }
 
-/** The release page, for downloading by hand when the direct download fails. */
+/**
+ * The release page, for downloading by hand when the direct download fails.
+ * Under the legacy name: it answers before the rename and redirects after it.
+ */
 export function mcpServerReleasePageUrl(extensionVersion: string): string {
-  return `https://github.com/${RELEASES_REPO}/releases/tag/v${extensionVersion}`;
+  return `https://github.com/${LEGACY_RELEASES_REPO}/releases/tag/v${extensionVersion}`;
 }
 
 /** Stand-ins the user replaces: where they saved the server, and the token from this page. */

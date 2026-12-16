@@ -3,7 +3,7 @@ import { DEBUG, debugWarn } from "@browser-deck/core/debug";
 import { formatError, LOG_PREFIX } from "@browser-deck/deck/shared/log";
 import { latestReleaseSchema } from "@browser-deck/deck/shared/messaging/protocol";
 import type { LatestRelease, UpdateStatus } from "@browser-deck/deck/shared/types";
-import { LATEST_RELEASE_API_URL, parseLatestRelease } from "@/features/updates/model/release";
+import { fetchReleasesListResponse, parseLatestRelease } from "@/features/updates/model/release";
 import { isNewerVersion } from "@browser-deck/deck/features/updates/model/version";
 
 /** The last update check, kept so each omnibar open does not ask GitHub again. */
@@ -45,16 +45,8 @@ export interface UpdateServiceDeps {
 function defaultDeps(): UpdateServiceDeps {
   return {
     currentVersion: () => browser.runtime.getManifest().version,
-    fetchLatestRelease: async () => {
-      const response = await fetch(LATEST_RELEASE_API_URL, {
-        headers: { Accept: "application/vnd.github+json" },
-        cache: "no-store",
-      });
-      if (!response.ok) {
-        throw new Error(`GitHub answered ${response.status}.`);
-      }
-      return response.json();
-    },
+    // browser-deck first, then Zen-Deck, so checks work across the rename.
+    fetchLatestRelease: fetchReleasesListResponse,
     readCheck: async () =>
       (await browser.storage.local.get(UPDATE_CHECK_STORAGE_KEY))[UPDATE_CHECK_STORAGE_KEY],
     writeCheck: (check) => browser.storage.local.set({ [UPDATE_CHECK_STORAGE_KEY]: check }),
@@ -124,7 +116,7 @@ export function createUpdateService(overrides: Partial<UpdateServiceDeps> = {}) 
   async function availableUpdate(): Promise<LatestRelease> {
     const status = await getStatus();
     if (!status.updateAvailable || !status.latest) {
-      throw new Error("Zendeck is up to date.");
+      throw new Error("Zen Deck is up to date.");
     }
     return status.latest;
   }

@@ -81,9 +81,9 @@ describe("mcpServerDownloadUrl", () => {
 });
 
 describe("mcpServerReleasePageUrl", () => {
-  it("links the release page of the matching version", () => {
+  it("links the matching release page under the name that works on both sides of the rename", () => {
     expect(mcpServerReleasePageUrl("5.4.0")).toBe(
-      "https://github.com/SanderCokart/browser-deck/releases/tag/v5.4.0",
+      "https://github.com/SanderCokart/Zen-Deck/releases/tag/v5.4.0",
     );
   });
 });

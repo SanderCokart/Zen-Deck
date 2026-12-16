@@ -13,11 +13,37 @@ export const RELEASES_REPO = "SanderCokart/browser-deck";
 export const LEGACY_RELEASES_REPO = "SanderCokart/Zen-Deck";
 
 /**
- * Recent releases, newest first. The list (not GitHub's `releases/latest`)
- * so a ChromeDeck release — tag `chrome-vX.Y.Z`, no Firefox zip — sharing
- * this repository can never hide Zendeck updates.
+ * Recent releases, newest first, under both repo names, tried in order. The
+ * list (not GitHub's `releases/latest`) so a Chrome Deck release — tag
+ * `chrome-deck@X.Y.Z`, no Firefox zip — sharing this repository can never hide
+ * Zen Deck updates. browser-deck comes first: it is the name for good once
+ * the repository is renamed. Until then it answers 404 and the Zen-Deck
+ * endpoint answers instead (after the rename GitHub redirects that one too).
  */
-export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=30`;
+export const RELEASES_API_URLS = [
+  `https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=30`,
+  `https://api.github.com/repos/${LEGACY_RELEASES_REPO}/releases?per_page=30`,
+];
+
+/** Fetches the releases list from the first repo name that answers. */
+export async function fetchReleasesListResponse(): Promise<unknown> {
+  let lastError: unknown;
+  for (const url of RELEASES_API_URLS) {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+      });
+      if (response.ok) {
+        return response.json();
+      }
+      lastError = new Error(`GitHub answered ${response.status}.`);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("GitHub releases unreachable.");
+}
 
 /**
  * Release-asset URL prefixes the in-place install accepts. Anything else
@@ -43,13 +69,13 @@ const githubReleaseSchema = v.object({
 
 type GithubRelease = v.InferOutput<typeof githubReleaseSchema>;
 
-/** The update a single release offers, if it is a Zendeck release at all. */
+/** The update a single release offers, if it is a Zen Deck release at all. */
 function updateFromRelease(release: GithubRelease): LatestRelease | undefined {
   // Canaries (prereleases) and drafts never show up as updates.
   if (release.draft || release.prerelease) {
     return undefined;
   }
-  // Tag must be plain semver: `chrome-v1.0.0` and friends are not Zendeck.
+  // Tag must be plain semver: `chrome-deck@1.0.0` and friends are not Zen Deck.
   if (!parseVersion(release.tag_name)) {
     return undefined;
   }
@@ -69,9 +95,9 @@ function updateFromRelease(release: GithubRelease): LatestRelease | undefined {
 }
 
 /**
- * The version, release page and Firefox zip of the newest Zendeck release
+ * The version, release page and Firefox zip of the newest Zen Deck release
  * in a GitHub releases response (the list endpoint, or a single release
- * object). Undefined when no listed release is a Zendeck release.
+ * object). Undefined when no listed release is a Zen Deck release.
  */
 export function parseLatestRelease(response: unknown): LatestRelease | undefined {
   const list = v.safeParse(v.array(githubReleaseSchema), response);
