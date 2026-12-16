@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SanderCokart/Zen-Deck/releases?q=tag%3Achrome-deck%401&expanded=true">Download</a>
+  <a href="https://github.com/SanderCokart/browser-deck/releases?q=tag%3Achrome-deck%401&expanded=true">Download</a>
   ·
   <a href="#installation-and-setup">Install</a>
   ·
@@ -101,7 +101,7 @@ review, so for now you install the release zip unpacked. A Web Store listing
 is planned.
 
 1. **Load the extension.** Download `chrome-deck-X.Y.Z-chrome.zip` from the
-   latest [Chrome Deck release](https://github.com/SanderCokart/Zen-Deck/releases?q=tag%3Achrome-deck%401&expanded=true)
+   latest [Chrome Deck release](https://github.com/SanderCokart/browser-deck/releases?q=tag%3Achrome-deck%401&expanded=true)
    and unzip it somewhere it can stay; Chrome loads the extension from that
    folder every time it starts. Open `chrome://extensions`, turn on
    **Developer mode**, choose **Load unpacked**, and pick the unzipped folder.

@@ -11,7 +11,7 @@ Read the root `AGENTS.md` and the touched app's `AGENTS.md` first.
   Deck root README with both logos, Zen Deck and Chrome Deck READMEs, twin
   release notes, Chrome Deck GIFs in `apps/chrome-deck/docs/gifs/`).
   `pnpm check` green.
-- **Released 2026-12-16 (runbook Phases 1–3 done):** Zen Deck 5.6.1, then
+- **Released and renamed 2026-12-16 (runbook Phases 1–4 done):** Zen Deck 5.6.1, then
   Chrome Deck 1.0.0 (`chrome-deck@1.0.0`, full release, not Latest) and
   Zen Deck 5.7.0 (`v5.7.0`, **Latest**) together. Both 5.7.0 and Chrome
   Deck 1.0.0 are built from the merge commit `2d3804e`, which joined `main`
@@ -36,8 +36,8 @@ Read the root `AGENTS.md` and the touched app's `AGENTS.md` first.
 
 Prose, UI strings, manifest names and MCP messages: **Zen Deck**,
 **Chrome Deck**, **Browser Deck**, always two words. Slugs/URLs only:
-`zen-deck`, `chrome-deck`, `browser-deck`; the repo slug stays `Zen-Deck`
-until the rename. The sweep fixed both manifest names (Zen's had regressed
+`zen-deck`, `chrome-deck`, `browser-deck`; the repo slug is `browser-deck`
+(formerly `Zen-Deck`). The sweep fixed both manifest names (Zen's had regressed
 to "Zendeck"; 5.6.0 shipped "Zen Deck"; Chrome's was "ChromeDeck", which
 `apps/chrome-deck/scripts/release.mjs` also checks). Identifiers such as
 `listChromeDeckSpaces` were left alone.
@@ -60,14 +60,16 @@ twice." GitHub draft titles still carry the old ones.
   deleting `feature/monorepo` cannot break them.
 - The 5.7.0 / Chrome Deck 1.0.0 notes reference files (Chrome GIFs) that the
   current tags lack: those 404 until the tags are re-cut.
-- Links (not images) use the old slug and rely on redirects; after the
-  rename, sweep `SanderCokart/Zen-Deck` → `SanderCokart/browser-deck`.
+- READMEs link `SanderCokart/browser-deck`. Published release notes and
+  their repo files keep the old slug (history; redirects and old raw URLs
+  keep working).
 
 ## Remaining, in order
 
 Follow **`.agents/release-runbook.md`** (validated end to end). Phase 0
 Phases 0–3 are done (5.6.1, then 5.7.0 with Chrome Deck 1.0.0, `main`
-fast-forwarded). Next is Phase 4: rename the repo to `browser-deck`. 5.6.1 is the compatibility layer for users
+fast-forwarded), and Phase 4 renamed the repo to `browser-deck`
+(2026-12-16, verified live). The release chain is complete. 5.6.1 is the compatibility layer for users
 who update; staying on 5.6.0 means a manual 5.7.0 install after the
 rename, which is accepted (no waiting periods needed). Then:
 Chrome Deck 1.0.1 to the Chrome Web Store; Zen Deck's planned move to

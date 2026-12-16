@@ -5,7 +5,7 @@ Validated 2026-12-16 against the real draft assets, the updater code of
 (`nodejs/io.js` → `nodejs/node`: API `301` to `repositories/<id>`, which
 `fetch` follows; old download URLs `301`; old raw URLs served directly).
 Run every command from the repo root unless a phase says otherwise.
-`R=SanderCokart/Zen-Deck` until Phase 4.
+`R=SanderCokart/Zen-Deck` until Phase 4. **All phases done 2026-12-16; the repo is now `SanderCokart/browser-deck`.**
 
 ## Rename replay (verified 2026-12-16)
 

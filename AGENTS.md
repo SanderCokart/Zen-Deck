@@ -121,15 +121,13 @@ updaters in 5.6.0, 5.6.1 and 5.7.0 accept only tags matching
    seeing updates once Latest carries a `zen-deck@` tag; they install by
    hand, as after the rename.
 
-**Publish order matters.** Zen Deck 5.7.0 (the first monorepo build; the
-branch's `main` shipped 5.6.0 from the old layout) must publish _before_
-the GitHub repo is renamed `Zen-Deck` → `browser-deck`: installs on 5.6.0
-or older only accept download URLs under the Zen-Deck name, in both the
-updater and the `zenUpdate` experiment. 5.7.0 accepts both names, so after
-it ships the rename is safe. Release Zen Deck with an exact version
-(`pnpm release 5.7.0 --title "…" --notes-since v5.6.0`): a minor bump
-from this branch's 5.5.0 base would collide with the existing `v5.6.0`
-tag. See `.agents/handoff.md` for the full runbook.
+**The repo was renamed `Zen-Deck` → `browser-deck`** on 2026-12-16, after
+Zen Deck 5.6.1 and 5.7.0 shipped. GitHub redirects the old name, so never
+create a repository called `Zen-Deck` again: that would break every
+redirect, including the old-name media URLs in published release notes.
+Keep `LEGACY_RELEASES_REPO` and the legacy download prefix in the updater
+and `zenUpdate`: 5.6.1+ installs and older notes rely on them. Installs on
+5.6.0 or older only accept the old name and update by hand.
 
 Chrome Deck **beta** (unpacked, `feature/monorepo` only): `pnpm build:chrome-beta`
 writes `chrome-deck/` (Load unpacked) and `chrome-deck.zip` at the repo root.

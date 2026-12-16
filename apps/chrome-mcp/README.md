@@ -38,13 +38,13 @@ release exists, build it from source — see Development.)
 macOS or Linux:
 
 ```bash
-mkdir -p ~/.chrome-deck && curl -fL -o ~/.chrome-deck/chrome-deck-mcp.mjs https://github.com/SanderCokart/Zen-Deck/releases/download/chrome-deck@1.0.0/chrome-deck-mcp.mjs
+mkdir -p ~/.chrome-deck && curl -fL -o ~/.chrome-deck/chrome-deck-mcp.mjs https://github.com/SanderCokart/browser-deck/releases/download/chrome-deck@1.0.0/chrome-deck-mcp.mjs
 ```
 
 Windows (PowerShell):
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\.chrome-deck" | Out-Null; Invoke-WebRequest https://github.com/SanderCokart/Zen-Deck/releases/download/chrome-deck@1.0.0/chrome-deck-mcp.mjs -OutFile "$HOME\.chrome-deck\chrome-deck-mcp.mjs"
+New-Item -ItemType Directory -Force "$HOME\.chrome-deck" | Out-Null; Invoke-WebRequest https://github.com/SanderCokart/browser-deck/releases/download/chrome-deck@1.0.0/chrome-deck-mcp.mjs -OutFile "$HOME\.chrome-deck\chrome-deck-mcp.mjs"
 ```
 
 Check it runs. It prints the release version. Replace `<home>` with your home folder, for example `/Users/you` or `C:/Users/you`:
