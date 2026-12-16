@@ -171,7 +171,7 @@ export function TabContextMenu({
   tags: tagSection,
 }: TabContextMenuProps) {
   const tabId = tabBrowserId(tab);
-  /** Todos, status and timers also work on a ChromeDeck tab with no live tab. */
+  /** Todos, status and timers also work on a Chrome Deck tab with no live tab. */
   const key = tabKey(tab);
   const bulk = (pickedTabs?.length ?? 0) > 1 ? pickedTabs! : undefined;
   const toPin = bulk?.filter((item) => !isPinnedTab(item)) ?? [];

@@ -1,4 +1,4 @@
-// End-to-end check of chrome-mcp: builds ChromeDeck and the MCP server,
+// End-to-end check of chrome-mcp: builds Chrome Deck and the MCP server,
 // loads the extension unpacked in Chromium (Playwright), spawns the real
 // server over stdio, pairs it with a settings token, then drives
 // representative chrome_* tools over JSON-RPC and asserts on Deck state.
@@ -22,7 +22,7 @@ const extensionPath = path.join(appDir, ".output", "chrome-mv3");
 const TOKEN = "verify-token";
 
 if (!process.env.VERIFY_SKIP_BUILD) {
-  console.log("Building ChromeDeck and chrome-mcp…");
+  console.log("Building Chrome Deck and chrome-mcp…");
   const ext = spawnSync("pnpm build", { cwd: appDir, shell: true, stdio: "inherit" });
   if (ext.status !== 0) process.exit(ext.status ?? 1);
   const mcp = spawnSync("node scripts/build.mjs", { cwd: mcpDir, shell: true, stdio: "inherit" });

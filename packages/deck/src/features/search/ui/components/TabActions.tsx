@@ -85,7 +85,7 @@ export function TabActions({
   const showTagsFeature = tagContext !== null && tags;
   const quick = useQuickActionContext();
   const tabId = tabBrowserId(tab);
-  /** Todos and timers also work on a ChromeDeck tab with no live tab. */
+  /** Todos and timers also work on a Chrome Deck tab with no live tab. */
   const key = tabKey(tab);
   const showOpen = onOpenTab !== undefined;
   const showClose = onCloseTab !== undefined && !(tabId === undefined && isPinnedTab(tab));

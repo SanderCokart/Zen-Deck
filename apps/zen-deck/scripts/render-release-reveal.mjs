@@ -85,7 +85,7 @@ const html = `<!DOCTYPE html>
   <body>
     <div class="card">
       <img src="${iconUrl}" alt="" />
-      <h1>Zendeck ${version}</h1>
+      <h1>Zen Deck ${version}</h1>
       <div class="rule"></div>
       <p>${tagline}</p>
     </div>

@@ -20,7 +20,7 @@ import {
   parseExtensionRequest,
 } from "@browser-deck/deck/shared/messaging/protocol";
 
-/** Zen tabs always have an id; only ChromeDeck sends a Deck id instead. */
+/** Zen tabs always have an id; only Chrome Deck sends a Deck id instead. */
 function zenTabId(tabId: number | undefined): number {
   if (tabId === undefined) throw new Error("Missing tab ID.");
   return tabId;
@@ -64,7 +64,7 @@ export interface MessageRouterHandlers {
   openUpdate(page: "download" | "releaseNotes"): Promise<void>;
   installUpdate(): Promise<void>;
   closeTab(tabId: number): Promise<void>;
-  /** Restore the most recently closed tab (ChromeDeck keeps its own stack instead). */
+  /** Restore the most recently closed tab (Chrome Deck keeps its own stack instead). */
   reopenClosedTab(): Promise<void>;
   reloadTabs(tabIds: number[]): Promise<void>;
   openTabs(tabIds: number[], anchorTabId?: number): Promise<void>;
@@ -254,7 +254,7 @@ function handleParsedRequest(
       return handlers.removeTabFromFolder(message.tabId);
     case "organizeForgeIssueTabs":
       return handlers.organizeForgeIssueTabs(message.mode, anchorTabId, message.tabIds);
-    // Zen's rows always carry a tab id; only ChromeDeck sends a Deck id.
+    // Zen's rows always carry a tab id; only Chrome Deck sends a Deck id.
     case "getPinnedUrl":
       return message.tabId == null
         ? Promise.resolve(undefined)
@@ -298,7 +298,7 @@ function handleParsedRequest(
     case "listChromeDeckSpaces":
     case "switchChromeDeckSpace":
     case "leaveChromeDeckSpace":
-      return Promise.reject(new Error(`Zendeck does not support "${message.type}".`));
+      return Promise.reject(new Error(`Zen Deck does not support "${message.type}".`));
   }
 }
 

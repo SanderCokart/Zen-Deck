@@ -22,7 +22,7 @@ function log(message: string): void {
 
 const token = process.env.ZEN_BRIDGE_TOKEN?.trim();
 if (!token) {
-  log('ZEN_BRIDGE_TOKEN is not set. Copy it from "AI agents (MCP)" in Zendeck\'s settings.');
+  log('ZEN_BRIDGE_TOKEN is not set. Copy it from "AI agents (MCP)" in Zen Deck\'s settings.');
   process.exit(1);
 }
 

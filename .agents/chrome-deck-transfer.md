@@ -1,9 +1,9 @@
-# ChromeDeck feature transfer
+# Chrome Deck feature transfer
 
-Checklist for porting Zendeck behaviour into ChromeDeck. The search UI already
+Checklist for porting Zen Deck behaviour into Chrome Deck. The search UI already
 lives in `@browser-deck/deck`; almost every remaining item is a **background
 handler** (and Chrome-shaped persistence) so that UI can stop getting
-`ChromeDeck does not support "…" yet.`
+`Chrome Deck does not support "…" yet.`
 
 Work **one unchecked item**, then check it off. Do not start the next item in
 the same change. Skip a box only by marking it `[x]` and writing **Chrome:
@@ -44,7 +44,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 - Chrome has no Zen spaces, essentials, or experiment APIs. Map or close
   those items; do not stub a fake Zen API. The mapping is:
 
-  | Zen                                                         | ChromeDeck                                                                                                                                                                                                                     | Not this                                                                                                                                                                 |
+  | Zen                                                         | Chrome Deck                                                                                                                                                                                                                    | Not this                                                                                                                                                                 |
   | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
   | Space (isolated tab set you switch)                         | A **normal window**. `SpaceInfo.id` = `windowId`. `space:` / `>space` / the spaces grid switch or move between windows (item 2.1).                                                                                             | Tab groups (same strip). Edge Workspaces (no extension API, N.8).                                                                                                        |
   | Folder (nested inside a space)                              | A **tab group** in that window. `folderId` = `groupId`, `folderName` = group title. One level only (item 1.8).                                                                                                                 | Nested `folderPath`. Saved/pinned groups on the bookmarks bar: `tabGroups.query` only sees **open** groups, group ids die with the session, and there is no restore API. |
@@ -53,7 +53,7 @@ either has a Chrome handler or a written **Chrome:** close-out.
 
   Do not invent workspaces by moving idle tabs into a minimized window. That is a fake Zen API and it destroys tab groups (Chrome drops the group when a tab changes window).
 
-## Already in ChromeDeck
+## Already in Chrome Deck
 
 - [x] Shared `SearchApp` + display settings + complexity flags (`packages/deck`)
 - [x] Floating settings window (`openSettings` → `settings.html` 940×820)
@@ -430,5 +430,5 @@ Check these only to record the decision. Do not implement.
       Folders are the same `chrome.tabGroups` call on Edge as on Chrome.
       Edge Collections are saved pages, not live-tab folders. Do not split
       a folder adapter per browser. A third app (`apps/edge-deck`) waits
-      until Edge ships a workspaces extension API. Until then ChromeDeck
+      until Edge ships a workspaces extension API. Until then Chrome Deck
       on Edge is windows-as-spaces, groups-as-folders, same as Chrome.

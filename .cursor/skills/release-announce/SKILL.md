@@ -1,9 +1,9 @@
 ---
 name: release-announce
-description: Announce a Zendeck GitHub release as a copy-paste kit — X launch thread, LinkedIn post, Discord message — from docs/releases/vX.Y.Z.md plus captured GIFs and screenshots. Use when asked to announce a version, write an X thread, LinkedIn or Discord copy, or social posts from release notes.
+description: Announce a Zen Deck GitHub release as a copy-paste kit — X launch thread, LinkedIn post, Discord message — from docs/releases/vX.Y.Z.md plus captured GIFs and screenshots. Use when asked to announce a version, write an X thread, LinkedIn or Discord copy, or social posts from release notes.
 ---
 
-> **Monorepo:** Zendeck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
 
 # Release announce
 
@@ -23,14 +23,14 @@ Open `docs/releases/vX.Y.Z.md`. Collect:
 
 | Field               | Where                                                                                                           |
 | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Version display     | `Zendeck X.Y` from the `<h1>` (drop `.0`)                                                                       |
+| Version display     | `Zen Deck X.Y` from the `<h1>` (drop `.0`)                                                                      |
 | Tagline             | Centre `<strong>` under the title                                                                               |
 | Highlights          | `## Highlights` bullets: lead phrase plus the rest of the bullet                                                |
 | Features            | Each `<summary>` plus the body inside `<details>`                                                               |
 | Bug fixes           | Same, under `## Bug fixes`                                                                                      |
 | Install             | `## Install or update`                                                                                          |
 | Upgrade callout     | `> [!IMPORTANT]` if present                                                                                     |
-| Reveal card         | `docs/releases/vX.Y.Z-reveal.png`: logo, `Zendeck X.Y`, tagline                                                 |
+| Reveal card         | `docs/releases/vX.Y.Z-reveal.png`: logo, `Zen Deck X.Y`, tagline                                                |
 | First feature still | First image after the Highlights list (`docs/screenshots/dark/…`)                                               |
 | Per-feature media   | GIF then still from that feature's section; else a matching file under `docs/gifs/` or `docs/screenshots/dark/` |
 
@@ -60,7 +60,7 @@ X length: substitute each `http://` or `https://` token with 23 characters, then
 
 Order: parent, then one feature at a time, then fixes, then detailed install. Number every post `k/N` on its last line. `N` is the final count after packing.
 
-1. **Parent.** `Zendeck X.Y` plus the tagline. Then the Highlights in a few sentences (what you type, what you get). Then the GitHub release URL: `https://github.com/SanderCokart/browser-deck/releases/tag/vX.Y.Z`. Then `Walkthrough in the thread.` Attach the reveal card (`docs/releases/vX.Y.Z-reveal.png`). The image is the reveal: logo, version, slogan. Do not attach a product screenshot here.
+1. **Parent.** `Zen Deck X.Y` plus the tagline. Then the Highlights in a few sentences (what you type, what you get). Then the GitHub release URL: `https://github.com/SanderCokart/browser-deck/releases/tag/vX.Y.Z`. Then `Walkthrough in the thread.` Attach the reveal card (`docs/releases/vX.Y.Z-reveal.png`). The image is the reveal: logo, version, slogan. Do not attach a product screenshot here.
 2. **IMPORTANT** (only if the notes have one): one tweet, the upgrade-breaking fact, right after the parent.
 3. **Features**, including those already named in Highlights, then the remaining Feature summaries, in notes order. One feature per tweet, two if 280 forces a split. Write what the person does and what the product does. Attach that feature's GIF (motion, under ~2 MB) or a still if there is no GIF.
 4. **Fixes.** One tweet if it fits, else split. Describe each fix, not only the lead phrase. Text only.
@@ -91,7 +91,7 @@ Done when LinkedIn is one post with a 210-character hook, and Discord is ≤2000
 Write `docs/releases/vX.Y.Z-announce.md`. Each paste body is a markdown fence whose only contents are what the user copies (X fences include the `k/N` line).
 
 ````markdown
-# Zendeck X.Y announce
+# Zen Deck X.Y announce
 
 ## X
 

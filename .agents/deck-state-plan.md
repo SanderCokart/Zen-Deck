@@ -1,4 +1,4 @@
-# ChromeDeck: Deck-owned tabs (plan v2)
+# Chrome Deck: Deck-owned tabs (plan v2)
 
 **Status: approved direction (2026-12-11), not built.** Replaces `trim.md`
 and the bookmark-spaces / Zen-pins workarounds. `custom-plan.md` stays
@@ -6,7 +6,7 @@ abandoned; this plan reuses some of its UI code, not its model.
 
 ## The idea
 
-ChromeDeck keeps its own tab list and **behaves exactly like Zen**:
+Chrome Deck keeps its own tab list and **behaves exactly like Zen**:
 spaces, pinned tabs, essentials, folders, normal tabs, Ctrl+W unloads pins
 and closes normal tabs, the context menu edits a pin's URL. The **side
 panel is the tab list** (Zen's sidebar). Chrome's tab strip is not used.
@@ -76,7 +76,7 @@ back from git history.
 Chrome's tabs are always imported, with no question (decided 2026-12-11):
 Chrome's pinned tabs become Deck pins, open tabs become normal tabs, and
 Chrome's pins are unpinned. Pinning a tab on Chrome's strip later does the
-same. The setup card says so in its first line. The old ChromeDeck
+same. The setup card says so in its first line. The old Chrome Deck
 bookmark spaces are **not** imported: the extension was never released, so
 there is nothing to stay compatible with or clean up.
 
@@ -166,8 +166,8 @@ they don't.
   loads or is focused and the duplicate is removed. Otherwise a new normal
   tab at the **top** of the normal list, so it is easy to find (Zen puts it
   at the bottom; deviating on purpose, decided 2026-12-11).
-  Chrome has no API that says "this came from another app" (Zendeck uses
-  its `consumeExternalTab` experiment). ChromeDeck infers it: a tab
+  Chrome has no API that says "this came from another app" (Zen Deck uses
+  its `consumeExternalTab` experiment). Chrome Deck infers it: a tab
   created **with a real URL already set** (`pendingUrl`) and **no opener**.
   It cannot stop the tab from being created, only act on it in
   `tabs.onCreated` before the page loads, so a reused tab shows a brief
@@ -430,14 +430,14 @@ handoff entry.
 8. **Remove what this replaces:** `zenPins`, `pin-store`, `active-space`,
    bookmark spaces, `window-queue`, `unloadWhenReady`, discard-based
    unload, Organize "In tabs" / "In bookmarks", bookmark stash. Organize
-   becomes Zendeck's: arrange tabs in the issues pane's structure.
+   becomes Zen Deck's: arrange tabs in the issues pane's structure.
    Issues and requests always leave the tab list for the issues pane
    (no setting), unless the Issues feature is off in Settings.
 
 **Later, not for the first version:** the MCP bridge and the rest of the
-transfer checklist. **Releases:** ChromeDeck aims for the Chrome Web Store
+transfer checklist. **Releases:** Chrome Deck aims for the Chrome Web Store
 (it uses no experimental APIs); a GitHub release with its own tag prefix
-and an in-extension updater is the fallback, and Zendeck's updater must
+and an in-extension updater is the fallback, and Zen Deck's updater must
 skip Chrome releases.
 
 ## Settled decisions

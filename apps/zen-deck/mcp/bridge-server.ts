@@ -18,7 +18,7 @@ const YIELD_GRACE_MS = 1_000;
 const DEFAULT_RETRY_MS = { held: 5_000, transient: 1_000, other: 5_000 };
 
 const ENABLE_HINT =
-  'Check that Zen is open, that the installed Zendeck build includes the MCP bridge, and that "AI agents (MCP)" is turned on in its settings.';
+  'Check that Zen is open, that the installed Zen Deck build includes the MCP bridge, and that "AI agents (MCP)" is turned on in its settings.';
 
 export interface BridgeHolder {
   pid: number;
@@ -456,7 +456,7 @@ export class ZenBridge {
         if (!hello || !tokensMatch(this.#token, hello.token)) {
           this.#reject(
             socket,
-            `Zen tried to connect at ${new Date().toISOString()}, but its token does not match ZEN_BRIDGE_TOKEN. Copy the token again from "AI agents (MCP)" in Zendeck's settings, update ZEN_BRIDGE_TOKEN in your MCP client's config, and restart the client.`,
+            `Zen tried to connect at ${new Date().toISOString()}, but its token does not match ZEN_BRIDGE_TOKEN. Copy the token again from "AI agents (MCP)" in Zen Deck's settings, update ZEN_BRIDGE_TOKEN in your MCP client's config, and restart the client.`,
           );
           return;
         }
@@ -506,7 +506,7 @@ export class ZenBridge {
     ) {
       return undefined;
     }
-    return `Version mismatch: the Zendeck extension uses bridge protocol ${String(hello.protocolVersion)} but this MCP server (version ${this.#version}) uses ${BRIDGE_PROTOCOL_VERSION}. Install the extension and zen-deck-mcp.mjs from the same release, then restart Zen and your MCP client.`;
+    return `Version mismatch: the Zen Deck extension uses bridge protocol ${String(hello.protocolVersion)} but this MCP server (version ${this.#version}) uses ${BRIDGE_PROTOCOL_VERSION}. Install the extension and zen-deck-mcp.mjs from the same release, then restart Zen and your MCP client.`;
   }
 
   #settle(response: BridgeResponse): void {

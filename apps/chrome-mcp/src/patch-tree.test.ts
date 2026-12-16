@@ -23,7 +23,7 @@ function fakeRequest() {
   return { request, commands };
 }
 
-describe("applyPatchTree (ChromeDeck)", () => {
+describe("applyPatchTree (Chrome Deck)", () => {
   it("dry-run plans creates without calling the bridge", async () => {
     const { request } = fakeRequest();
     const { dryRun, results } = await applyPatchTree(
@@ -107,7 +107,7 @@ describe("applyPatchTree (ChromeDeck)", () => {
       { snapshot, request },
     );
     expect(results[0]).toMatchObject({ status: "failed" });
-    expect(results[0]?.error).toMatch(/Zendeck-only/);
+    expect(results[0]?.error).toMatch(/Zen Deck-only/);
   });
 
   it("fails unpinning a tab that stays in a pinned folder", async () => {

@@ -249,7 +249,7 @@ export const ZEN_SEARCH_INTERACTION: SearchInteraction = {
 };
 
 /**
- * ChromeDeck: the list is Deck's own tabs (deck-state plan phase 3) with
+ * Chrome Deck: the list is Deck's own tabs (deck-state plan phase 3) with
  * Deck order, drag reorder, pin/unpin and folders. Rows carry Deck ids in
  * `domId`, which these actions send.
  */
@@ -263,5 +263,5 @@ export const CHROME_SEARCH_INTERACTION: SearchInteraction = {
   renameTabs: true,
   listBackgroundMenu: true,
   setupIntro:
-    "Your open tabs are in ChromeDeck now: tabs you had pinned are pins, the rest are normal tabs. They are listed in the side panel (Alt+S), where Deck's tabs live from now on.",
+    "Your open tabs are in Chrome Deck now: tabs you had pinned are pins, the rest are normal tabs. They are listed in the side panel (Alt+S), where Deck's tabs live from now on.",
 };

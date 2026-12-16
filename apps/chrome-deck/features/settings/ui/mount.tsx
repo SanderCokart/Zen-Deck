@@ -9,7 +9,7 @@ import "@browser-deck/deck/styles.css";
 export function mountChromeSettings(root: HTMLElement): void {
   render(
     <DisplaySettingsApp
-      productName="ChromeDeck"
+      productName="Chrome Deck"
       wipeHint="Clears this extension's storage. Uninstalling does not, so onboarding would not run again."
       capabilities={CHROME_SETTINGS_CAPABILITIES}
       extra={(settings) => (settings.mcp ? <ChromeBridgeSettings /> : null)}

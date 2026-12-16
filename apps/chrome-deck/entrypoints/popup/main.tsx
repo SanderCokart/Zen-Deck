@@ -15,7 +15,7 @@ import "@browser-deck/ui/fonts.css";
 import "@browser-deck/deck/styles.css";
 
 /**
- * Zendeck's search, unchanged. `?overlay` is the in-page frame Alt+F injects
+ * Zen Deck's search, unchanged. `?overlay` is the in-page frame Alt+F injects
  * (overlay.content.ts), which closes by asking its parent page; otherwise this
  * is the toolbar popup, used where Chrome blocks scripts (chrome://, Web Store,
  * incognito NTP). Deck’s New Tab override is a separate page, not this popup.

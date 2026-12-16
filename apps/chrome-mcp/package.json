@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP server for ChromeDeck: lets Claude, Cursor and other MCP clients drive the same Deck the ChromeDeck search uses.",
+  "description": "MCP server for Chrome Deck: lets Claude, Cursor and other MCP clients drive the same Deck the Chrome Deck search uses.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",

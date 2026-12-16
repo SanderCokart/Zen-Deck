@@ -1,4 +1,4 @@
-// Builds icon.png from Zendeck's icon.png with the Z swapped for a C.
+// Builds icon.png from Zen Deck's icon.png with the Z swapped for a C.
 // The plate, LED and texture stay Zen's pixels: the Z is painted over with
 // mirrored plate from beside it, and the C is drawn with edge profiles and
 // glyph texture sampled from the Z itself, so groove, bevel and grain match.

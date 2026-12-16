@@ -8,7 +8,7 @@ import {
   type SearchInteraction,
 } from "../../settings/model/complexity";
 
-/** SearchApp still supports Deck-owned rows; ChromeDeck no longer uses this. */
+/** SearchApp still supports Deck-owned rows; Chrome Deck no longer uses this. */
 const DECK_OWNED_TAB_INTERACTION: SearchInteraction = {
   ...CHROME_SEARCH_INTERACTION,
   reorderTabs: true,
@@ -1919,7 +1919,7 @@ describe("SearchApp", () => {
     root.remove();
   });
 
-  // ChromeDeck commands run against Deck state: targets with no live tab
+  // Chrome Deck commands run against Deck state: targets with no live tab
   // here are named by Deck id, and group/space/delete file Deck rows.
   describe("commands in Deck-owned mode", () => {
     const chromeTabs: Partial<TabInfo>[] = [

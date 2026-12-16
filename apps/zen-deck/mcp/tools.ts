@@ -252,7 +252,7 @@ export function registerZenTools(server: McpServer, bridge: ZenBridge): void {
 
   tool(
     "zen_list_custom_todos",
-    "Tabless todos stored in Zendeck (title, timer, status). Not the same as tabs marked todo.",
+    "Tabless todos stored in Zen Deck (title, timer, status). Not the same as tabs marked todo.",
     {},
     readOnly,
     () => ({ type: "listCustomTodos" }),

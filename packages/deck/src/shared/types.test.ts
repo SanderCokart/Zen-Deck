@@ -11,7 +11,7 @@ const row = (fields: Partial<TabInfo>): TabInfo => ({
 });
 
 describe("tab keys", () => {
-  it("is the browser id, else a ChromeDeck tab's Deck id", () => {
+  it("is the browser id, else a Chrome Deck tab's Deck id", () => {
     expect(tabKey(row({ id: 4, domId: "d4", deckOwned: true }))).toBe(4);
     expect(tabKey(row({ domId: "d4", deckOwned: true }))).toBe("d4");
     // A Zen row without a browser id (an essential) has no key, as before.

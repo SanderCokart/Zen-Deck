@@ -34,7 +34,7 @@ export const DEMO_SPACES: SpaceInfo[] = [
 ];
 
 /**
- * ChromeDeck folders are flat (no nesting) and each belongs to a section:
+ * Chrome Deck folders are flat (no nesting) and each belongs to a section:
  * `pinned` folders sit above the sidebar divider, the rest below it.
  */
 export const DEMO_FOLDERS: OverlayFolderInfo[] = [

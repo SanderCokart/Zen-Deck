@@ -24,7 +24,7 @@ function command(name: SearchCommand["name"], extra: Partial<SearchCommand> = {}
   return { name, arg: "", all: false, ...extra };
 }
 
-/** A ChromeDeck tab with no live tab in this window: its Deck id is its only handle. */
+/** A Chrome Deck tab with no live tab in this window: its Deck id is its only handle. */
 function unloadedTab(domId: string, extra: Partial<TabInfo> = {}): TabInfo {
   return {
     id: null,

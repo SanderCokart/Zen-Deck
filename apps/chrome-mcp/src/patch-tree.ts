@@ -6,9 +6,9 @@ import type {
 import type { SpaceInfo } from "@browser-deck/deck/shared/messaging/protocol";
 
 /**
- * Tree patching for ChromeDeck, adapted from Zendeck's `zen_apply_patch`:
+ * Tree patching for Chrome Deck, adapted from Zen Deck's `zen_apply_patch`:
  * nested children inherit space/folder, `id` patches, missing `id` creates,
- * and nothing is deleted. ChromeDeck differences: tabs are addressed by Deck
+ * and nothing is deleted. Chrome Deck differences: tabs are addressed by Deck
  * id, folders are flat (a folder nested under a folder lands as a sibling
  * in the same space), and host overrides do not exist (a node asking for
  * them fails explicitly).
@@ -24,7 +24,7 @@ export type TabPatchNode = {
   folderId?: string;
   essential?: boolean;
   pinned?: boolean;
-  /** Zendeck-only; a node carrying this fails instead of being ignored. */
+  /** Zen Deck-only; a node carrying this fails instead of being ignored. */
   hostOverrides?: unknown[];
 };
 
@@ -33,7 +33,7 @@ export type FolderPatchNode = {
   id?: string;
   name?: string;
   spaceId?: string;
-  /** Parent folder. ChromeDeck folders are flat, so this is ignored for placement. */
+  /** Parent folder. Chrome Deck folders are flat, so this is ignored for placement. */
   folderId?: string;
   /** Section for a new folder: pins by default. */
   pinned?: boolean;
@@ -356,7 +356,7 @@ export async function applyPatchTree(
       continue;
     }
     if (node.hasHostOverrides) {
-      fail(node, "Host overrides are Zendeck-only; ChromeDeck has no per-tab hosts routing.");
+      fail(node, "Host overrides are Zen Deck-only; Chrome Deck has no per-tab hosts routing.");
       continue;
     }
     if (node.inputId === undefined) {

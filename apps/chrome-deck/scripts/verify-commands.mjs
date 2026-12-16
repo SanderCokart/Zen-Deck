@@ -1,5 +1,5 @@
 // End-to-end check of the `>` omnibar commands against the real extension:
-// builds ChromeDeck, loads it unpacked in Chromium (Playwright), seeds Deck
+// builds Chrome Deck, loads it unpacked in Chromium (Playwright), seeds Deck
 // tabs through the real background, then types each command into the actual
 // SearchApp (New Tab surface) and asserts on Deck state in storage.
 //
@@ -22,7 +22,7 @@ const extensionPath = path.join(appDir, ".output", "chrome-mv3");
 if (!process.env.VERIFY_SKIP_BUILD) {
   const manifest = path.join(extensionPath, "manifest.json");
   if (!existsSync(manifest) || process.env.VERIFY_BUILD) {
-    console.log("Building ChromeDeck…");
+    console.log("Building Chrome Deck…");
     const build = spawnSync("pnpm build", { cwd: appDir, shell: true, stdio: "inherit" });
     if (build.status !== 0) process.exit(build.status ?? 1);
   }

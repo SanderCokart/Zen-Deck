@@ -255,7 +255,7 @@ export function createTabValues<T>(
       return enqueue(async () => {
         if (typeof tab === "number" && !isUsableTabId(tab)) throw new Error("Invalid tab ID.");
         const deckId = await deckIdOf(tab);
-        if (!deckId) throw new Error("That tab is not in ChromeDeck.");
+        if (!deckId) throw new Error("That tab is not in Chrome Deck.");
         const store = await read();
         if (value === undefined) {
           if (!(deckId in store)) return;

@@ -1,4 +1,4 @@
-/* ChromeDeck's side panel: Deck's tab list, Zen-style. Plain CSS (Tailwind
+/* Chrome Deck's side panel: Deck's tab list, Zen-style. Plain CSS (Tailwind
    does not scan this app), on the design system's tokens. */
 .cd-sidebar {
   display: flex;

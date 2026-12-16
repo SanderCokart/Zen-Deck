@@ -1,4 +1,4 @@
-# Contributing to Zendeck
+# Contributing to Zen Deck
 
 Thanks for your interest in contributing. This project is a fork (with rewritten git history) of Anton Dobrovinskiy's original Zen Tab Search under the MIT license. Anton retains the copyright as per the MIT terms.
 
@@ -16,7 +16,7 @@ Prerequisites:
 - pnpm
 - Zen Browser (this extension is exclusive to Zen Browser)
 
-Zendeck is `apps/zen-deck` in the browser-deck monorepo. Install dependencies
+Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Install dependencies
 once, at the repository root:
 
 ```bash

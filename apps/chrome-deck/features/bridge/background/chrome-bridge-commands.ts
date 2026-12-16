@@ -197,7 +197,7 @@ export async function executeChromeBridgeCommand(
   const deckReq = async (message: ExtensionRequest): Promise<unknown> => {
     const answer = await deps.deckRequest(message, windowId);
     if (answer === NOT_HANDLED) {
-      throw new Error(`ChromeDeck could not handle "${message.type}" for this tab.`);
+      throw new Error(`Chrome Deck could not handle "${message.type}" for this tab.`);
     }
     return answer;
   };
@@ -372,7 +372,7 @@ export async function executeChromeBridgeCommand(
             ? `folder:${tab.folderId}`
             : `${tab.spaceId ?? ""}:${tab.kind}`;
       if (groupOf(mover) !== groupOf(target)) {
-        throw new Error("moveTabAfter stays within one space section or folder in ChromeDeck.");
+        throw new Error("moveTabAfter stays within one space section or folder in Chrome Deck.");
       }
       const group = model.state.tabs.filter((tab) => groupOf(tab) === groupOf(target));
       const without = group.filter((tab) => tab.id !== mover.id);
@@ -401,7 +401,7 @@ export async function executeChromeBridgeCommand(
         }
       }
       if (!deckTabId) {
-        throw new Error("ChromeDeck did not adopt the new tab.");
+        throw new Error("Chrome Deck did not adopt the new tab.");
       }
       const after = await deps.readModel();
       const tab = requireTab(after, deckTabId);
@@ -577,7 +577,7 @@ export async function executeChromeBridgeCommand(
     }
     default: {
       const type = (command as { type: string }).type;
-      throw new Error(`ChromeDeck bridge does not support "${type}".`);
+      throw new Error(`Chrome Deck bridge does not support "${type}".`);
     }
   }
 }

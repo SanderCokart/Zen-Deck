@@ -110,7 +110,7 @@ export function ChromeBridgeSettings() {
       >
         <FieldText
           label="Let a local MCP server control Chrome"
-          hint={`Claude, Cursor and other MCP clients can then read and organise your tabs, folders and spaces through the ChromeDeck MCP server. It connects only over this computer (127.0.0.1:${CHROME_BRIDGE_PORT}) and only with the token below.`}
+          hint={`Claude, Cursor and other MCP clients can then read and organise your tabs, folders and spaces through the Chrome Deck MCP server. It connects only over this computer (127.0.0.1:${CHROME_BRIDGE_PORT}) and only with the token below.`}
         />
       </Switch>
       {token && (

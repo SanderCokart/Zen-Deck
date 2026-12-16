@@ -154,7 +154,7 @@ describe("parseExtensionRequest", () => {
     });
   });
 
-  it("accepts ChromeDeck bookmark space messages", () => {
+  it("accepts Chrome Deck bookmark space messages", () => {
     expect(parseExtensionRequest({ type: "listChromeDeckSpaces" })).toEqual({
       type: "listChromeDeckSpaces",
     });

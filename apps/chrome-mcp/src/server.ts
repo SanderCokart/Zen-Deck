@@ -21,7 +21,7 @@ function log(message: string): void {
 
 const token = process.env.CHROME_BRIDGE_TOKEN?.trim();
 if (!token) {
-  log('CHROME_BRIDGE_TOKEN is not set. Copy it from "AI agents (MCP)" in ChromeDeck\'s settings.');
+  log('CHROME_BRIDGE_TOKEN is not set. Copy it from "AI agents (MCP)" in Chrome Deck\'s settings.');
   process.exit(1);
 }
 
@@ -38,7 +38,7 @@ await server.connect(new StdioServerTransport());
 log(`MCP server ${VERSION} ready`);
 
 // The listening socket would keep this process alive after its MCP client is
-// gone, holding the port so no other client's server could reach ChromeDeck.
+// gone, holding the port so no other client's server could reach Chrome Deck.
 let shuttingDown = false;
 function shutDown(reason: string): void {
   if (shuttingDown) {

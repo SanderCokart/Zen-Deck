@@ -3,22 +3,22 @@ import { folderInfoSchema, TRAFFIC_LIGHTS, timerRepeatSchema } from "./protocol"
 import { BRIDGE_TOKEN_STORAGE_KEY } from "./bridge-protocol";
 
 /**
- * Wire protocol between the ChromeDeck extension and its local MCP server
+ * Wire protocol between the Chrome Deck extension and its local MCP server
  * (`apps/chrome-mcp`). The extension dials out to a WebSocket that the MCP
  * server listens on, bound to loopback, and authenticates with the token
  * from settings before it may send commands.
  *
- * ChromeDeck tabs are addressed by Deck id (`deckTabId`), never by Chrome
+ * Chrome Deck tabs are addressed by Deck id (`deckTabId`), never by Chrome
  * tab id: a Deck tab exists unloaded, in another window, or with no live
  * Chrome tab at all, and Chrome tab ids change across sessions. Zen's
  * bridge (`bridge-protocol.ts`) addresses Zen tabs by browser id instead;
- * the two servers listen on different ports (47652 Zendeck, 47653
- * ChromeDeck) so both browsers can be driven at once.
+ * the two servers listen on different ports (47652 Zen Deck, 47653
+ * Chrome Deck) so both browsers can be driven at once.
  */
 
 export { BRIDGE_TOKEN_STORAGE_KEY };
 
-/** Loopback port the chrome-mcp server listens on (Zendeck's uses 47652). */
+/** Loopback port the chrome-mcp server listens on (Zen Deck's uses 47652). */
 export const CHROME_BRIDGE_PORT = 47653;
 export const CHROME_BRIDGE_URL = `ws://127.0.0.1:${CHROME_BRIDGE_PORT}`;
 

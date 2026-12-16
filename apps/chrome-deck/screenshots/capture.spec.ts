@@ -457,7 +457,7 @@ const captures: Capture[] = [
 captureScenes({
   captures,
   outputDir: screenshotsRoot,
-  describe: "ChromeDeck README screenshots",
+  describe: "Chrome Deck README screenshots",
   clips: {
     omnibar: "[data-omnibar]",
     popup: "[data-harness-popup]",

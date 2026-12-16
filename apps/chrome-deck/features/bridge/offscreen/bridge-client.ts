@@ -112,13 +112,13 @@ async function forwardToWorker(command: ChromeBridgeCommand): Promise<ChromeBrid
     const response = (await Promise.race([
       browser.runtime.sendMessage({ type: CHROME_BRIDGE_COMMAND_TYPE, command }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("ChromeDeck worker did not answer in time.")), COMMAND_TIMEOUT_MS),
+        setTimeout(() => reject(new Error("Chrome Deck worker did not answer in time.")), COMMAND_TIMEOUT_MS),
       ),
     ])) as ChromeBridgeCommandResult | undefined;
     if (response?.ok) {
       return { ok: true, result: response.result };
     }
-    return { ok: false, error: response?.ok === false ? response.error : "ChromeDeck worker did not answer." };
+    return { ok: false, error: response?.ok === false ? response.error : "Chrome Deck worker did not answer." };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }

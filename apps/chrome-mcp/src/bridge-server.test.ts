@@ -76,7 +76,7 @@ describe("ChromeBridge", () => {
     expect(server.status().problem).toMatch(/chrome-deck-mcp\.mjs/);
   });
 
-  it("refuses commands while ChromeDeck is not connected", async () => {
+  it("refuses commands while Chrome Deck is not connected", async () => {
     const server = await startBridge();
     await expect(server.request({ type: "listSpaces" })).rejects.toThrow(/has not connected/);
   });

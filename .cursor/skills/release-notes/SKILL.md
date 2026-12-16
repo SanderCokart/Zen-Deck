@@ -1,9 +1,9 @@
 ---
 name: release-notes
-description: Write Zendeck GitHub release notes for a minor or major release (x.y.0) in the house style of 5.0.0, 5.1.0 and 5.2.0. Diffs against the previous release, captures screenshots or GIFs for highlights, and writes docs/releases/vX.Y.Z.md. Use when asked for release notes, a changelog, or before `pnpm release minor|major`.
+description: Write Zen Deck GitHub release notes for a minor or major release (x.y.0) in the house style of 5.0.0, 5.1.0 and 5.2.0. Diffs against the previous release, captures screenshots or GIFs for highlights, and writes docs/releases/vX.Y.Z.md. Use when asked for release notes, a changelog, or before `pnpm release minor|major`.
 ---
 
-> **Monorepo:** Zendeck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
+> **Monorepo:** Zen Deck is `apps/zen-deck` in the browser-deck monorepo. Run the commands below and resolve paths from `apps/zen-deck`; run `pnpm install` only at the repository root.
 
 # Release notes
 
@@ -60,7 +60,7 @@ Commit images **before** tagging. Notes link to them at the tag (see below), so 
 
 Order of sections. Drop a section if empty; do not reorder.
 
-1. **Header block**: centred logo (128px), `<h1 align="center">Zendeck X.Y</h1>`, centred one-line tagline or two-line bold tagline.
+1. **Header block**: centred logo (128px), `<h1 align="center">Zen Deck X.Y</h1>`, centred one-line tagline or two-line bold tagline.
 2. **Callouts** only when needed: `> [!IMPORTANT]` for upgrade-breaking news (5.0.0 add-on ID change).
 3. **`## Highlights`**: bullet list as in step 2. Hero image after it with an italic caption.
 4. **One `##` section per highlight**, in the same order. Each: 1 to 3 short paragraphs of what it does and how to use it, key names in **bold**, shortcuts and literals in `code`, then its image or GIF with an italic caption saying what to look at. Use a two-column table for before/after or two states. Use a comparison table for preset-style matrices.
@@ -116,7 +116,7 @@ sed "s#/Zen-Deck/vX.Y.Z/#/Zen-Deck/$SHA/#g" apps/zen-deck/docs/releases/vX.Y.Z.m
 
 ```bash
 gh release create "vX.Y.Z-preview" --draft --target "$SHA" \
-  --title "Zendeck X.Y.0 — <short phrase> (preview)" --notes-file "$TMPDIR/preview.md"
+  --title "Zen Deck X.Y.0 — <short phrase> (preview)" --notes-file "$TMPDIR/preview.md"
 ```
 
 4. Give the user the draft URL that `gh` prints. Check it yourself first: `gh release view vX.Y.Z-preview --json body` and confirm each image URL returns 200 (`curl -sI <url>`).
@@ -127,7 +127,7 @@ gh release create "vX.Y.Z-preview" --draft --target "$SHA" \
 
 Learned from the three releases:
 
-- Title: `Zendeck X.Y.0 — <short phrase>` (set by `--title`, not in the body).
+- Title: `Zen Deck X.Y.0 — <short phrase>` (set by `--title`, not in the body).
 - Plain, concrete, second person ("Rest on a key and its name prints out"). Name the actual keys, shortcuts and menu labels.
 - Short sentences. One idea each. Say what it does before why it matters.
 - Compare to the previous version when it clarifies ("5.1 showed every surface at once. That deck is still here.").

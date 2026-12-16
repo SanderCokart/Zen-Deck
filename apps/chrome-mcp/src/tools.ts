@@ -49,7 +49,7 @@ const tabPatch = z.object({
   hostOverrides: z
     .array(z.unknown())
     .optional()
-    .describe("Zendeck-only; a node carrying this fails instead of being ignored"),
+    .describe("Zen Deck-only; a node carrying this fails instead of being ignored"),
 });
 
 const folderPatch: z.ZodType<Extract<PatchTreeNode, { type: "folder" }>> = z.lazy(() =>
@@ -58,7 +58,7 @@ const folderPatch: z.ZodType<Extract<PatchTreeNode, { type: "folder" }>> = z.laz
     id: folderId.optional().describe("Existing folder to patch; omit to create"),
     name: folderName.optional().describe("Set or overwrite the folder name"),
     spaceId: spaceId.optional(),
-    folderId: folderId.optional().describe("Ignored for placement: ChromeDeck folders are flat"),
+    folderId: folderId.optional().describe("Ignored for placement: Chrome Deck folders are flat"),
     pinned: z
       .boolean()
       .optional()
@@ -149,7 +149,7 @@ export function registerChromeTools(server: McpServer, bridge: ChromeBridge): vo
     "chrome_status",
     {
       description:
-        "Whether ChromeDeck is connected, and if not why (token, version, port held). Call first if other chrome_ tools fail.",
+        "Whether Chrome Deck is connected, and if not why (token, version, port held). Call first if other chrome_ tools fail.",
       annotations: readOnly,
     },
     async () => asText(bridge.status()),
@@ -188,7 +188,7 @@ export function registerChromeTools(server: McpServer, bridge: ChromeBridge): vo
 
   workflow(
     "chrome_list_folders",
-    'Folders (including empty), with space and section. ChromeDeck folders are flat and one level deep; path is the folder name.',
+    'Folders (including empty), with space and section. Chrome Deck folders are flat and one level deep; path is the folder name.',
     z.object({}),
     readOnly,
     async () => {
@@ -223,7 +223,7 @@ export function registerChromeTools(server: McpServer, bridge: ChromeBridge): vo
 
   tool(
     "chrome_delete_folder",
-    "Delete folders AND every tab in them (loaded tabs close too). This cannot be undone except via Reopen in ChromeDeck.",
+    "Delete folders AND every tab in them (loaded tabs close too). This cannot be undone except via Reopen in Chrome Deck.",
     { folderIds },
     destructive,
     (input) => ({ type: "deleteFolder", folderIds: input.folderIds }),
@@ -323,7 +323,7 @@ export function registerChromeTools(server: McpServer, bridge: ChromeBridge): vo
 
   workflow(
     "chrome_list_custom_todos",
-    "Tabless todos stored in ChromeDeck (title, timer, status). Not the same as tabs marked todo.",
+    "Tabless todos stored in Chrome Deck (title, timer, status). Not the same as tabs marked todo.",
     z.object({}),
     readOnly,
     async () =>
@@ -369,7 +369,7 @@ export function registerChromeTools(server: McpServer, bridge: ChromeBridge): vo
 
   workflow(
     "chrome_list_tags",
-    "Tag definitions (id, name, color) configured in ChromeDeck settings.",
+    "Tag definitions (id, name, color) configured in Chrome Deck settings.",
     z.object({}),
     readOnly,
     async () =>

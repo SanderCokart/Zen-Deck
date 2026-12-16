@@ -153,7 +153,7 @@ export interface SearchAppProps {
   /** Commands the user must bind by hand; a bar asks for them while unbound. */
   requiredShortcuts?: readonly RequiredShortcut[];
   /**
-   * Overlay open/close whoosh. ChromeDeck's in-page frame leaves this off:
+   * Overlay open/close whoosh. Chrome Deck's in-page frame leaves this off:
    * its AudioContext stays suspended, so the content script / offscreen
    * document plays those voices instead.
    */

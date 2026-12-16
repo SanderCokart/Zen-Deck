@@ -161,7 +161,7 @@ function FakeChrome({
         <span class="ccd-tools" title="Extensions">
           <PuzzleGlyph />
         </span>
-        <span class="ccd-tools" data-active={extensionActive || undefined} title="ChromeDeck">
+        <span class="ccd-tools" data-active={extensionActive || undefined} title="Chrome Deck">
           <DeckGlyph />
         </span>
         <span class="ccd-avatar" aria-hidden="true" />
@@ -201,7 +201,7 @@ function HarnessApp() {
     // The same mount as entrypoints/settings (features/settings/ui/mount).
     return (
       <DisplaySettingsApp
-        productName="ChromeDeck"
+        productName="Chrome Deck"
         wipeHint="Clears this extension's storage. Uninstalling does not, so onboarding would not run again."
         capabilities={CHROME_SETTINGS_CAPABILITIES}
       />

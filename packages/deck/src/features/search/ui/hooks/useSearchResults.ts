@@ -84,7 +84,7 @@ export interface UseSearchResultsOptions {
   statuses?: ReadonlyMap<TabKey, TrafficLight>;
   /** Keep snapshot order (Deck) instead of bubbling essentials/spaces. */
   preserveTabOrder?: boolean;
-  /** ChromeDeck: the navigator groups by issue (unmatched first, then per-issue sections). */
+  /** Chrome Deck: the navigator groups by issue (unmatched first, then per-issue sections). */
   groupByIssue?: boolean;
 }
 

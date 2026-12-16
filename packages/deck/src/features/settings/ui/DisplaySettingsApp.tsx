@@ -253,7 +253,7 @@ const DEFAULT_WIPE_HINT =
   "Clears storage and the profile backup. Uninstalling the add-on does not, so onboarding would not run again.";
 
 export function DisplaySettingsApp({
-  productName = "Zendeck",
+  productName = "Zen Deck",
   wipeHint = DEFAULT_WIPE_HINT,
   credits,
   extra,

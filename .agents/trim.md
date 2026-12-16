@@ -1,10 +1,10 @@
-# ChromeDeck trim
+# Chrome Deck trim
 
 > **Superseded (2026-12-11)** by `.agents/deck-state-plan.md`: Deck owns the
 > tab list again, in the side panel. Kept for history.
 
-Wishes for cutting ChromeDeck down to a **developer companion**. Side panel + New Tab confirmed. Deck-owned tab store (`deck-tabs/`) is
-stripped; Chrome's tabs are the source of truth. Zendeck stays the full
+Wishes for cutting Chrome Deck down to a **developer companion**. Side panel + New Tab confirmed. Deck-owned tab store (`deck-tabs/`) is
+stripped; Chrome's tabs are the source of truth. Zen Deck stays the full
 product.
 
 Related: `.agents/chrome-extension-apis.md` (what Chrome will and will not
@@ -13,7 +13,7 @@ product direction, even though the code is still on the branch.
 
 ## Product
 
-ChromeDeck is for people who already live in GitHub/GitLab issues, merge
+Chrome Deck is for people who already live in GitHub/GitLab issues, merge
 requests, and todos. It is not a tab manager and it is not a Zen clone on
 Chrome.
 

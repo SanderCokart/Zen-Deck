@@ -175,7 +175,7 @@ export function UpdateNotice({ showIdle = true }: { showIdle?: boolean }) {
           </span>
           {install.kind === "installing" && (
             <span class="text-zen-muted">
-              Zendeck restarts on the new version when it is done.
+              Zen Deck restarts on the new version when it is done.
             </span>
           )}
           {install.kind === "failed" && (
