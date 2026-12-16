@@ -15,12 +15,16 @@ Read the root `AGENTS.md` and the touched app's `AGENTS.md` first.
   Deck 5.6.1 — Making room for a twin", notes from the shim's
   `docs/releases/v5.6.1.md`. Assets unchanged (byte-identical to the
   verified draft); 5.6.0's update rules accept it.
-- **Two GitHub drafts left on `SanderCokart/Zen-Deck`:** `v5.7.0` and
-  `chrome-v1.0.0` (retagged `chrome-deck@1.0.0` in the re-cut). Their tags
-  are pushed but their zips are stale: re-cut them (runbook Phase 2)
-  before publishing. Publishing = `gh release edit <tag> --draft=false`,
-  **not** re-running a release script. Their draft bodies on GitHub are
-  stale; the re-cut replaces them with the repo files.
+- **Two drafts, re-cut and ready (runbook Phase 2 done):** `v5.7.0`
+  ("Zen Deck 5.7.0 — Two of a kind") and `chrome-deck@1.0.0` ("Chrome Deck
+  1.0.0 — Separated at build"). Both tags are on the merge commit
+  `2d3804e`, which joins `main` and `v5.6.1` into `feature/monorepo`
+  (`-s ours`, tree unchanged). Assets rebuilt from it, byte-checked against
+  the uploads; bodies equal the repo notes; all 259 note URLs load. The
+  old `chrome-v1.0.0` tag is deleted. The Chrome draft is still marked
+  prerelease: Phase 3 publishes it with `--prerelease=false
+--latest=false`. Publishing = `gh release edit`, **not** a release
+  script.
 - **5.6.1 shim**: worktree `C:\Users\cokar\AppData\Local\Temp\ZenDeck-main-shim-561`.
   `release-5.6.1-point` = tag `v5.6.1` = `2d613d7` (pushed). New notes in
   `docs/releases/v5.6.1.md` and the README twin/rename notice are
@@ -63,8 +67,8 @@ twice." GitHub draft titles still carry the old ones.
 ## Remaining, in order
 
 Follow **`.agents/release-runbook.md`** (validated end to end). Phase 0
-(land the work) and Phase 1 (release 5.6.1) are done; next is Phase 2:
-re-cut 5.7.0 and Chrome Deck 1.0.0 → release them together → fast-forward
+(land the work), Phase 1 (release 5.6.1) and Phase 2 (re-cut) are done;
+next is Phase 3: release 5.7.0 and Chrome Deck 1.0.0 together → fast-forward
 `main` → rename. 5.6.1 is the compatibility layer for users
 who update; staying on 5.6.0 means a manual 5.7.0 install after the
 rename, which is accepted (no waiting periods needed). Then:
