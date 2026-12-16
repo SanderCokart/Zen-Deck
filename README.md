@@ -2,6 +2,8 @@
 
 Find any tab, switch spaces, add context, and stay focused in Zen Browser.
 
+> **Zen Deck is getting a twin.** The next release, 5.7.0, ships together with **Chrome Deck**, the same deck rebuilt for Chrome, from one Browser Deck monorepo. This repository is being renamed to `SanderCokart/browser-deck`; GitHub will redirect this address. Install 5.6.1 when it is offered so your updater can follow the move.
+
 Zen Deck is a control surface for [Zen Browser](https://zen-browser.app/): search tabs and spaces, run timers, pin hosts, track issues, and let AI agents drive the same deck.
 
 If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com/sandercokart) to support its development.
@@ -29,7 +31,7 @@ If Zen Deck is useful to you, you can [buy me a coffee](https://buymeacoffee.com
   - [Layout and theme](#layout-and-theme)
   - [Gaps](#gaps)
   - [Sound](#sound)
-  - [Reuse an open tab for external links](#reuse-an-open-tab-for-external-links)
+  - [Reuse an open tab for links](#reuse-an-open-tab-for-links)
   - [AI agents (MCP)](#ai-agents-mcp)
 - [Important notices](#important-notices)
 - [Credits and license](#credits-and-license)
